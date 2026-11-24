@@ -13037,7 +13037,9 @@ pidfds after confirming their session membership. Ordinary Stop signals
 the server tree, releases the guard once the tree appears empty, and waits
 for the guard to finish checking the session. Other POSIX systems still
 rely on the idle-sleep backstop if the app dies. The Linux process tests
-use a stand-in listener. The real WSL repeat belongs to `CARD#11`.
+use a stand-in listener. The real WSL critic and its listener were gone by
+the first sample after app death on November 24. The session was empty by
+0.331 s. [Card result](verified.md#wsl-critic-cleanup-after-abrupt-owning-app-death-2026-11-24)
 
 **The key, and who listens on the port.** Its CORS allows every origin, so a
 web page in this browser could reach a keyless server: each start gets a fresh
