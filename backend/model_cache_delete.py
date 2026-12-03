@@ -8,14 +8,15 @@ cached lite-infer alias of them. `plan()` reads the inventory's own scan
 (`model_cache_storage._scan` and its per-file index) under the same scan
 reservation and answers, without changing anything on disk:
 
-- a repository the group alone names (no other entry's recipe does): the
-  whole `models--org--name` folder - every revision, unselected files,
-  `refs/`, `.no_exist/` - and each lite repository the same way;
-- a repository other entries' recipes also name: file by file (stage 4),
-  the group's selected files at its recorded commits, a file another entry
-  selects too kept while that sharer is present (the last-holder rule) and
-  taken with the last holder otherwise; a revision the delete empties takes
-  its refs and `.no_exist/<commit>` with it;
+- a repository the group alone names, other than an app selector's source:
+  the whole `models--org--name` folder, including every revision, unselected
+  files, `refs/`, and `.no_exist/`. Each lite repository goes the same way;
+- a repository other entries' recipes also name, or the repository an app
+  selector names before `@`: the group's selected files at its recorded
+  commits, file by file (stage 4). A file another entry selects too is kept
+  while that sharer is present (the last-holder rule) and taken with the
+  last holder otherwise. An emptied revision takes its refs and
+  `.no_exist/<commit>` with it;
 - the entry's converted tree and its work directories, and older converted
   trees whose marker names the entry's own source repository and file.
 
@@ -394,6 +395,11 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
     named = {repo for repo, models in index.recipe_repos.items() if models & group}
     result.repositories = frozenset(named | aliases | set(lite_ids))
     owned = {repo for repo in result.repositories if not index.recipe_repos.get(repo, frozenset()) - group}
+    # An app selector claims part of its source repo even when it is the only
+    # catalogue entry there. The remaining files can be other checkpoints.
+    selector_repo, separator, _ = entry.repo.partition("@")
+    if separator:
+        owned.discard(selector_repo)
     shared = result.repositories - owned
 
     touched: set[str] = set()
@@ -412,7 +418,7 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
         result.parts.append(Part(kind, repo=repo, whole=True, bytes=size, files=snapshot_entries, units=[folder]))
         touched.add(repo)
 
-    # Repositories other entries' recipes name too: file by file.
+    # Shared repositories and selectors' source repositories: file by file.
     present = context.present() | _present_entries(index)
     pending_repos = {getattr(source, "repo", None) for source in context.pending}
     taken: dict[Path, tuple[model_cache_storage.IndexedFile, frozenset[str]]] = {}
@@ -578,9 +584,12 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
         repos = sorted({part.repo for part in result.parts if part.shared_repository and part.repo})
         others = sorted({_label(entry_of(model)) for repo in repos for model in index.recipe_repos.get(repo, ())}
                         - {entry.name})
-        collect.hold(4, f"Its files in {', '.join(repos)} sit in a repository "
-                        f"{', '.join(others)} also use{'s' if len(others) == 1 else ''}; deleting files "
-                        "inside a shared repository is not built yet.")
+        if others:
+            collect.hold(4, f"Its files in {', '.join(repos)} sit in a repository "
+                            f"{', '.join(others)} also use{'s' if len(others) == 1 else ''}; deleting files "
+                            "inside a shared repository is not built yet.")
+        else:
+            collect.hold(4, f"Its files in {', '.join(repos)} require file-level deletion, which is not built yet.")
     for removal in collect.removals:
         if not _inside(removal.path, collect.roots[removal.root]):
             collect.hold(1, "A planned file lies outside this server's caches; nothing can be deleted.")

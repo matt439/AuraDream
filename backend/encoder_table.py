@@ -410,6 +410,7 @@ _EXACT: dict[str, Callable[[str], list[EncoderSpec]]] = {
     _key(anima_loading.MODEL_ID): _anima,
     _key(anima_loading.AESTHETIC_MODEL_ID): _anima,
     _key(anima_loading.PREVIEW_MODEL_ID): _anima,
+    _key(anima_loading.NOVA_MODEL_ID): _anima,
     _key(netayume_loading.MODEL_ID): _netayume,
     _key(newbie_loading.MODEL_ID): _newbie,
     # Ahead of the "flux.1" family, whose FluxPipeline it is not.

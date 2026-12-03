@@ -1567,6 +1567,47 @@ ANIMA_PREVIEW_GUIDE = {
     },
 }
 
+_NOVA_CARD = "https://pixai.art/model/2084271948609266873"
+_NOVA_COVER = "https://images-ng.pixai.art/images/orig/fcd18de5-4f90-4500-94f5-162129f76b23"
+_NOVA_PREFIX = "masterpiece, best quality, score_9, score_8, score_7, year 2025, newest, highres, absurdres, very aesthetic"
+_NOVA_EXAMPLE = (
+    f"{_NOVA_PREFIX}, safe, 1girl, solo, neon hydroelectric turbine engineer, very long "
+    "gradient pink-white hair with red streaks, night, giant purple machinery behind her, "
+    "wet metal, pressure mist"
+)
+NOVA_ANIME_GUIDE = {
+    "prompt": (
+        f"The author suggests this positive prefix: {_NOVA_PREFIX}. "
+        "The cover image prompt continues with subject tags and descriptive phrases. "
+        "The author recommends 20–30 steps at CFG 4–6 with Euler a Normal. "
+        "AuraDream uses a fixed FlowMatch Euler schedule with shift 3. "
+        "A negative prompt applies at CFG above 1."
+    ),
+    "size": (
+        "Start at 1024x1024 (1.05 MP), tested in AuraDream on the RTX 5080 with FP8 "
+        "and model offload. The author's cover example uses 960x1680 (1.61 MP), with "
+        "no published maximum."
+    ),
+    "pixels": (1024**2 / 1e6, 960 * 1680 / 1e6),
+    "pixels_word": "example",
+    "pixels_source": "the author's cover example and AuraDream's 1 MP test",
+    "examples": [_NOVA_EXAMPLE],
+    "example_notes": {_NOVA_EXAMPLE: "Shortened from the author's cover image prompt."},
+    "tag_helper": {
+        "groups": [
+            {"label": "Quality", "tags": ["masterpiece", "best quality", "very aesthetic"]},
+            {"label": "Score", "tags": ["score_9", "score_8", "score_7", "score_3", "score_2", "score_1"]},
+            {"label": "Period", "tags": ["newest", "early", "old"]},
+            {"label": "Meta", "tags": ["highres", "absurdres"]},
+        ],
+        "recommended_prefix": _NOVA_PREFIX.split(", "),
+        "year_tag": True,
+        "vocabulary": "danbooru",
+        "hybrid_prompt": True,
+    },
+    "analysis": {"url": _NOVA_CARD},
+}
+
 NETAYUME_GUIDE = {
     "prompt": (
         "NetaYume Lumina v4 is an anime finetune of Neta Lumina. Its author's "

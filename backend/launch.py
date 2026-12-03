@@ -32,7 +32,7 @@ from backend import card_facts  # cold: torch only when a card is asked for
 from backend.loader_choices import FORMATS, OFFLOADS, QUANTIZATIONS, default_format
 # What config.py falls back to, from the one module both may import - importing
 # config itself is the one thing this module must not do.
-from backend.model_defaults import DEFAULT_MODEL_ID, DEFAULT_OFFLOAD, DEFAULT_QUANT, defaults_for
+from backend.model_defaults import DEFAULT_MODEL_ID, DEFAULT_OFFLOAD, DEFAULT_QUANT, NOVA_MODEL_ID, defaults_for
 from backend.startup_preferences import (
     OVERRIDES_VARIABLE,
     LOADER_EXECUTION_ERROR_VARIABLE,
@@ -232,6 +232,7 @@ CHECKPOINTS: tuple[Checkpoint, ...] = (
     # 2026-11-10 (docs/verified.md); no Nunchaku Lite build is wired in.
     Checkpoint("FLUX 3 [Klein]", "black-forest-labs/flux-3-image-klein", "click-through gate"),
     Checkpoint("FLUX 3 [Klein] Base", "black-forest-labs/flux-3-image-klein-base", "click-through gate"),
+    Checkpoint("Nova Anime AL v8.0 (2.9B)", NOVA_MODEL_ID, "open; single file, converted locally on first load"),
     # 12B instruction editor: it edits a gallery image and never generates
     # from text. Last, so the menu's numbers do not move. Listed is not
     # loadable: its loads are held by the backend's gate and the measured

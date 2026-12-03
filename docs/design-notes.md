@@ -1745,6 +1745,29 @@ Sources: [author's model card](https://huggingface.co/Gazingstars123/Anima-2.9B)
 [pinned release](https://huggingface.co/Gazingstars123/Anima-2.9B/tree/9f9cb502dbae7a616c3cc5a530633427fe735665),
 and the shared Anima/Diffusers sources above.
 
+## Nova Anime AL v8.0 (2.9B)
+
+Added 2026-12-03 as `Crody0901/TCAnimaMixesCrody@nova-anime-al-v8.0-2.9b`.
+Crody publishes multiple Nova checkpoints in the same repository. The
+selector preserves this version's identity in setups and saved images. It
+resolves to `NovaAnimeAMV8029B.safetensors` (5,843,219,920 bytes) at
+`7c6bbd4a6423c298d124d49a2072f9ddc30f28fd`. The CPU converter checks SHA-256
+`cc10cba2072f9d14104dba715bcf273456cae31e0930cb84bd4e1a9fac045051` before
+reading the weights. [Pinned upload](https://huggingface.co/Crody0901/TCAnimaMixesCrody/commit/7c6bbd4a6423c298d124d49a2072f9ddc30f28fd) ·
+[File metadata](https://huggingface.co/Crody0901/TCAnimaMixesCrody/blob/7c6bbd4a6423c298d124d49a2072f9ddc30f28fd/NovaAnimeAMV8029B.safetensors)
+
+Nova uses the 40-layer Anima transformer with the `model.diffusion_model.`
+prefix and supplies its own learned conditioner. The conversion reuses the
+pinned official Anima Base configs, Qwen3 encoder, Qwen-Image VAE and
+tokenizers. The separate cached tree keeps the weights and reproduction
+identity tied to the selected file. [Shared component tree](https://huggingface.co/circlestone-labs/Anima-Base-v1.0-Diffusers/tree/073c3a9db359c31ad0e8aa268d15775473c2176c)
+
+The author's recipe recommends Euler a / Normal, 20–30 steps and CFG 4–6.
+AuraDream's `AnimaNovaPipeline` uses FlowMatch Euler shift 3 through its
+existing callback-capable Anima blocks and opens at 30 steps and CFG 5.
+Refine, inpaint, references, user LoRAs and Nunchaku remain unavailable for
+this recipe. [Author's release](https://civitai.com/models/3070047/nova-anime-al)
+
 ## Profiles key off the checkpoint id
 
 `model_defaults.py` keys recommended steps/CFG/mu off the checkpoint id, not the

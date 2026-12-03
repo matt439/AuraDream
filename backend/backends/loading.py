@@ -354,6 +354,8 @@ def lora_refusal(model_id: str) -> str | None:
         return "User LoRAs are not supported by this Anima Aesthetic integration"
     if key == anima_loading.PREVIEW_MODEL_ID.lower():
         return "User LoRAs are not supported by this Anima 2.9B Preview integration"
+    if key == anima_loading.NOVA_MODEL_ID.lower():
+        return "User LoRAs are not supported by this Nova Anime AL integration"
     if key == newbie_loading.MODEL_ID.lower():
         return "User LoRAs are not supported by this NewBie integration"
     if key == flux3_loading.MODEL_ID.lower():

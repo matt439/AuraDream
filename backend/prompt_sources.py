@@ -1424,6 +1424,27 @@ GROUNDING: dict[str, Grounding] = {
             "schedules are different setups.",
         ),
     ),
+    "NOVA_ANIME_GUIDE": Grounding(
+        (Excerpt(
+            "nova.prefix",
+            guides._NOVA_PREFIX,
+            guides._NOVA_CARD,
+            "The author's suggested positive prefix. The author gives no full tag order.",
+            order=True,
+        ),),
+        caveat=(
+            "The author recommends a positive prefix and shows a mixed tag-and-prose prompt. "
+            "Treat the prefix as optional and infer no order for the rest of the prompt."
+        ),
+        unsourced=(
+            "AuraDream uses a fixed FlowMatch Euler schedule with shift 3.",
+            "A negative prompt applies at CFG above 1.",
+        ),
+        sentence_urls=((
+            "The cover image prompt continues with subject tags and descriptive phrases.",
+            guides._NOVA_COVER,
+        ),),
+    ),
     "NETAYUME_GUIDE": Grounding(
         _NETAYUME,
         caveat=(

@@ -15,6 +15,7 @@ from typing import Any, NotRequired, TypedDict
 
 # Resolve the app's remote-kernel policy even for direct converter imports.
 from .. import config as _config  # noqa: F401
+from ..model_defaults import NOVA_MODEL_ID as NOVA_MODEL_ID, NOVA_REPO_ID as NOVA_REPO_ID
 from .single_file import CONVERSION_MARKER, HubFile, HubRepo, cache_root, sweep_work
 
 log = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ class _ConversionRecipe(TypedDict):
     shift: float
     checkpoint_prefix: NotRequired[str]
     transformer_config: NotRequired[dict[str, int]]
+    source_sha256: NotRequired[str]
 
 
 MODEL_ID = "circlestone-labs/Anima"
@@ -51,6 +53,12 @@ PREVIEW_SOURCE: HubFile = {
     "filename": "Anima-2.9B-preview-v1.safetensors",
     "revision": "9f9cb502dbae7a616c3cc5a530633427fe735665",
 }
+NOVA_SOURCE: HubFile = {
+    "repo_id": NOVA_REPO_ID,
+    "filename": "NovaAnimeAMV8029B.safetensors",
+    "revision": "7c6bbd4a6423c298d124d49a2072f9ddc30f28fd",
+}
+NOVA_SHA256 = "cc10cba2072f9d14104dba715bcf273456cae31e0930cb84bd4e1a9fac045051"
 SHARED: HubRepo = {
     "repo_id": "circlestone-labs/Anima-Base-v1.0-Diffusers",
     "revision": "073c3a9db359c31ad0e8aa268d15775473c2176c",
@@ -74,10 +82,17 @@ PREVIEW_RECIPE: _ConversionRecipe = {
     "checkpoint_prefix": "net.",
     "transformer_config": {"num_layers": 40},
 }
+NOVA_RECIPE: _ConversionRecipe = {
+    **RECIPE,
+    "source": NOVA_SOURCE,
+    "transformer_config": {"num_layers": 40},
+    "source_sha256": NOVA_SHA256,
+}
 _RECIPES: dict[str, _ConversionRecipe] = {
     MODEL_ID.lower(): RECIPE,
     AESTHETIC_MODEL_ID.lower(): AESTHETIC_RECIPE,
     PREVIEW_MODEL_ID.lower(): PREVIEW_RECIPE,
+    NOVA_MODEL_ID.lower(): NOVA_RECIPE,
 }
 
 
@@ -86,8 +101,12 @@ def matches(model_id: str) -> bool:
 
 
 def pipeline_class(model_id: str) -> Any:
-    from .anima_pipeline import AnimaAestheticPipeline, AnimaPreviewPipeline, AnimaTurboPipeline
+    from .anima_pipeline import (
+        AnimaAestheticPipeline, AnimaNovaPipeline, AnimaPreviewPipeline, AnimaTurboPipeline,
+    )
 
+    if model_id.lower() == NOVA_MODEL_ID.lower():
+        return AnimaNovaPipeline
     if model_id.lower() == PREVIEW_MODEL_ID.lower():
         return AnimaPreviewPipeline
     if model_id.lower() == AESTHETIC_MODEL_ID.lower():
@@ -151,12 +170,19 @@ def _convert(destination: Path, model_id: str = MODEL_ID) -> None:
 
     shared = Path(snapshot_download(**SHARED, allow_patterns=SHARED_PATTERNS))
     recipe = _RECIPES[model_id.lower()]
-    checkpoint = load_file(hf_hub_download(**recipe["source"]), device="cpu")
+    source = hf_hub_download(**recipe["source"])
+    expected_hash = recipe.get("source_sha256")
+    if expected_hash is not None:
+        with open(source, "rb") as fh:
+            actual_hash = hashlib.file_digest(fh, "sha256").hexdigest()
+        if actual_hash != expected_hash:
+            raise RuntimeError(f"Anima checkpoint SHA-256 mismatch: {source}")
+    checkpoint = load_file(source, device="cpu")
     transformer_state, conditioner_state = _split_checkpoint(
         checkpoint, recipe.get("checkpoint_prefix", "model.diffusion_model."),
     )
     del checkpoint
-    # Preview expands the same-width Base transformer from 28 to 40 layers.
+    # The 2.9B variants expand the same-width Base transformer to 40 layers.
     # Override its pinned architecture before strict loading; all learned
     # layers still come from the selected checkpoint, including the new ones.
     transformer = _load_component(

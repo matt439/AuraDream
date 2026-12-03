@@ -236,11 +236,10 @@ def _load_failure(exc: BaseException) -> tuple[str, str | None, str | None]:
     repo = current_model_id(settings)
     entry = next((checkpoint for checkpoint in CHECKPOINTS if checkpoint.repo == repo), None)
     name = entry.name if entry else repo
-    # The Aesthetic selector records a distinct checkpoint from the same Hub
-    # repository. Error links must point at its real source, not the selector.
+    # Anima selectors can name individual files in a Hub repository.
     from .backends import anima_loading
 
-    hub_repo = anima_loading.MODEL_ID if anima_loading.matches(repo) else repo
+    hub_repo = repo.split("@", 1)[0] if anima_loading.matches(repo) else repo
     page = f"https://huggingface.co/{hub_repo}"
     login = hub_access.LOGIN
     kind = _hub_failure(exc)

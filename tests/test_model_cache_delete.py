@@ -56,11 +56,11 @@ def relatives(result: delete.Plan) -> set[str]:
     return {removal.relative for removal in result.removals}
 
 
-# ------------------------------------------------------------- Anima's three
+# ------------------------------------------------------------- Anima variants
 
 
 def test_anima_aesthetic_keeps_the_base_its_sharers_use_and_turbos_revision(caches):
-    for model in (TURBO, AESTHETIC, PREVIEW):
+    for model in (TURBO, AESTHETIC, PREVIEW, anima_loading.NOVA_MODEL_ID):
         caches.plant(model)
         caches.convert(model)
     before = caches.state()
@@ -76,7 +76,7 @@ def test_anima_aesthetic_keeps_the_base_its_sharers_use_and_turbos_revision(cach
     assert hub.bytes == written(repo, [name])
     assert result.kept_shared == [{
         "bytes": written(ANIMA_BASE, selected_names(caches, AESTHETIC, ANIMA_BASE)),
-        "with": ["Anima 2.9B Preview v1", "Anima Turbo v1.1"],
+        "with": ["Anima 2.9B Preview v1", "Anima Turbo v1.1", "Nova Anime AL v8.0 (2.9B)"],
     }]
     assert result.also_taken_shared == []
     # Its file sits in Turbo's repository: taken file by file (stage 4), its

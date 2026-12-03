@@ -314,6 +314,7 @@ def test_retained_custom_loader_inputs_follow_the_actual_pins():
         anima_loading.MODEL_ID: [anima_loading.SOURCE, anima_loading.SHARED],
         anima_loading.AESTHETIC_MODEL_ID: [anima_loading.AESTHETIC_SOURCE, anima_loading.SHARED],
         anima_loading.PREVIEW_MODEL_ID: [anima_loading.PREVIEW_SOURCE, anima_loading.SHARED],
+        anima_loading.NOVA_MODEL_ID: [anima_loading.NOVA_SOURCE, anima_loading.SHARED],
         netayume_loading.MODEL_ID: [netayume_loading.SOURCE, netayume_loading.SHARED],
         newbie_loading.MODEL_ID: [newbie_loading.SOURCE],
         loading.NOOB_MODEL_ID: [{"repo_id": loading.NOOB_MODEL_ID, "revision": loading.NOOB_REVISION}],

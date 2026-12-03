@@ -574,12 +574,15 @@ def test_the_example_word_is_exactly_where_the_prose_says_no_bound():
         word = guide_for(repo)["pixels_word"]
         size = hints_for(repo)["size"]
         assert (word == "example") == any(phrase in size for phrase in disclaims), (repo, word)
+    from backend.model_defaults import NOVA_MODEL_ID
+
     assert {
         repo for repo in catalogue_repos() if guide_for(repo)["pixels_word"] == "example"
     } == {
         "duongve/NetaYume-Lumina-Image-2.0", "NewBie-AI/NewBie-image-Exp0.1",
         "LyliaEngine/waiIllustriousSDXL_v170", "black-forest-labs/FLUX.1-Kontext-dev",
         "black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base",
+        NOVA_MODEL_ID,
     }
     # Whose sizes the line names them as, exactly where the word is
     # "example": what the size prose calls them, and one author's ("the

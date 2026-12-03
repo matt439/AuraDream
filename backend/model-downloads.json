@@ -1,5 +1,107 @@
 {
   "models": {
+    "Crody0901/TCAnimaMixesCrody@nova-anime-al-v8.0-2.9b": {
+      "converted": {
+        "basis": "Converter recipe and complete serialized component/tokenizer inventory, inspected locally on 2026-12-03; weights were not read by the inventory check.",
+        "files": {
+          "local-diffusion-conversion.json": 578,
+          "model_index.json": 579,
+          "scheduler/scheduler_config.json": 500,
+          "t5_tokenizer/tokenizer.json": 2424069,
+          "t5_tokenizer/tokenizer_config.json": 2554,
+          "text_conditioner/config.json": 342,
+          "text_conditioner/diffusion_pytorch_model.safetensors": 269339400,
+          "text_encoder/config.json": 1473,
+          "text_encoder/model.safetensors": 1192133232,
+          "tokenizer/chat_template.jinja": 2481,
+          "tokenizer/tokenizer.json": 11422924,
+          "tokenizer/tokenizer_config.json": 436,
+          "transformer/config.json": 759,
+          "transformer/diffusion_pytorch_model.safetensors": 5573862232,
+          "vae/config.json": 954,
+          "vae/diffusion_pytorch_model.safetensors": 253806966
+        },
+        "indexes": {
+          "model_index.json": {
+            "_class_name": "AnimaNovaPipeline",
+            "_diffusers_version": "0.42.1",
+            "scheduler": [
+              "diffusers",
+              "FlowMatchEulerDiscreteScheduler"
+            ],
+            "t5_tokenizer": [
+              "transformers",
+              "T5Tokenizer"
+            ],
+            "text_conditioner": [
+              "diffusers",
+              "AnimaTextConditioner"
+            ],
+            "text_encoder": [
+              "transformers",
+              "Qwen3Model"
+            ],
+            "tokenizer": [
+              "transformers",
+              "Qwen2Tokenizer"
+            ],
+            "transformer": [
+              "diffusers",
+              "CosmosTransformer3DModel"
+            ],
+            "vae": [
+              "diffusers",
+              "AutoencoderKLQwenImage"
+            ]
+          }
+        },
+        "recipe": {
+          "dtype": "bfloat16",
+          "scheduler": "FlowMatchEulerDiscreteScheduler",
+          "shared": {
+            "repo_id": "circlestone-labs/Anima-Base-v1.0-Diffusers",
+            "revision": "073c3a9db359c31ad0e8aa268d15775473c2176c"
+          },
+          "shift": 3.0,
+          "source": {
+            "filename": "NovaAnimeAMV8029B.safetensors",
+            "repo_id": "Crody0901/TCAnimaMixesCrody",
+            "revision": "7c6bbd4a6423c298d124d49a2072f9ddc30f28fd"
+          },
+          "source_sha256": "cc10cba2072f9d14104dba715bcf273456cae31e0930cb84bd4e1a9fac045051",
+          "transformer_config": {
+            "num_layers": 40
+          },
+          "version": 1
+        }
+      },
+      "kind": "converted",
+      "observed_at": "2026-12-03",
+      "sources": [
+        {
+          "files": [
+            "NovaAnimeAMV8029B.safetensors"
+          ],
+          "source": "Crody0901/TCAnimaMixesCrody@7c6bbd4a6423c298d124d49a2072f9ddc30f28fd"
+        },
+        {
+          "files": [
+            "t5_tokenizer/tokenizer.json",
+            "t5_tokenizer/tokenizer_config.json",
+            "text_conditioner/config.json",
+            "text_encoder/config.json",
+            "text_encoder/model.safetensors",
+            "tokenizer/chat_template.jinja",
+            "tokenizer/tokenizer.json",
+            "tokenizer/tokenizer_config.json",
+            "transformer/config.json",
+            "vae/config.json",
+            "vae/diffusion_pytorch_model.safetensors"
+          ],
+          "source": "circlestone-labs/Anima-Base-v1.0-Diffusers@073c3a9db359c31ad0e8aa268d15775473c2176c"
+        }
+      ]
+    },
     "Gazingstars123/Anima-2.9B": {
       "converted": {
         "basis": "Converter recipe and complete serialized component/tokenizer inventory, inspected locally on 2026-10-24; weights were not read by the inventory check.",
@@ -2677,6 +2779,149 @@
       "repo_id": "Alpha-VLLM/Lumina-Image-2.0",
       "revision": "53504abd8178b30685b6c4c7a4cd181ff78b73e9",
       "url": "https://huggingface.co/api/models/Alpha-VLLM/Lumina-Image-2.0/revision/53504abd8178b30685b6c4c7a4cd181ff78b73e9?blobs=true"
+    },
+    "Crody0901/TCAnimaMixesCrody@7c6bbd4a6423c298d124d49a2072f9ddc30f28fd": {
+      "commit": "7c6bbd4a6423c298d124d49a2072f9ddc30f28fd",
+      "files": {
+        ".gitattributes": 1570,
+        "CuteCoreAMV11.safetensors": 4182380112,
+        "CuteCoreAMV20.safetensors": 5843281592,
+        "HeavyWeightTest+NewPrompts.zip": 321044345,
+        "Karakuri.safetensors": 5844878672,
+        "NCRRTest.safetensors": 5845377728,
+        "Nova3DCGAMV20.safetensors": 4182517200,
+        "Nova3DCGAMV20.zip": 269290814,
+        "Nova3DCGAMV30.safetensors": 5844030704,
+        "Nova3DCGAMV30.zip": 312356912,
+        "Nova3DCGAMV40.safetensors": 5846489320,
+        "NovaAnimalAMV10.safetensors": 5843940792,
+        "NovaAnimalAMV10p1.zip": 77715900,
+        "NovaAnimalAMV10p2.zip": 236421389,
+        "NovaAnimalAMV20.safetensors": 5845996024,
+        "NovaAnimalAMV20.zip": 344883736,
+        "NovaAnimalAMV20E.safetensors": 5846175936,
+        "NovaAnimalAMV20p1.zip": 156980109,
+        "NovaAnimeAMV30A.safetensors": 4182278640,
+        "NovaAnimeAMV30A.zip": 611534904,
+        "NovaAnimeAMV31A.safetensors": 4182302048,
+        "NovaAnimeAMV31A.zip": 611333608,
+        "NovaAnimeAMV32A.safetensors": 4182306280,
+        "NovaAnimeAMV32APt1.zip": 442051247,
+        "NovaAnimeAMV32APt2.zip": 287440091,
+        "NovaAnimeAMV35.safetensors": 4182274320,
+        "NovaAnimeAMV35.zip": 466470995,
+        "NovaAnimeAMV40.safetensors": 4182350184,
+        "NovaAnimeAMV40.zip": 313541753,
+        "NovaAnimeAMV4029B.safetensors": 5843343888,
+        "NovaAnimeAMV50.safetensors": 5843505944,
+        "NovaAnimeAMV50.zip": 314103389,
+        "NovaAnimeAMV51.safetensors": 5843513328,
+        "NovaAnimeAMV51.zip": 311718325,
+        "NovaAnimeAMV60.safetensors": 5843561632,
+        "NovaAnimeAMV60.zip": 319118037,
+        "NovaAnimeAMV70.safetensors": 5843696296,
+        "NovaAnimeAMV70.zip": 354552866,
+        "NovaAnimeAMV80.safetensors": 5843219920,
+        "NovaAnimeAMV80.zip": 342508452,
+        "NovaAnimeAMV8029B.safetensors": 5843219920,
+        "NovaAnimeAMV8029B.zip": 404455223,
+        "NovaAnimeAMV8029BTest.safetensors": 5843219920,
+        "NovaAnimeAMV8029BTest.zip": 339382230,
+        "NovaAnimeAMV802B.safetensors": 4182230656,
+        "NovaAnimeAMV802B.zip": 347341712,
+        "NovaCartoonAMV20.safetensors": 5843603568,
+        "NovaCartoonAMV20.zip": 278625853,
+        "NovaCartoonAMV30.safetensors": 5843219920,
+        "NovaCartoonAMV30.zip": 301519290,
+        "NovaCrossAMV10.safetensors": 4182350792,
+        "NovaCrossAMV11.safetensors": 4182380544,
+        "NovaCrossAMV11.zip": 286181778,
+        "NovaCrossAMV12.safetensors": 4182441696,
+        "NovaCrossAMV12.zip": 293158074,
+        "NovaCrossAMV20.safetensors": 5843622088,
+        "NovaCrossAMV20.zip": 302626679,
+        "NovaCrossAMV30.safetensors": 5844244240,
+        "NovaCrossAMV30.zip": 344337468,
+        "NovaCrossAMV40.safetensors": 5843219920,
+        "NovaCrossAMV40.zip": 340368654,
+        "NovaCrossAMV41.safetensors": 5843219920,
+        "NovaCrossAMV41.zip": 336490994,
+        "NovaEXAnimeAMV10.safetensors": 4182444688,
+        "NovaEXAnimeAMV10.zip": 326714712,
+        "NovaEXAnimeAMV10p1.zip": 40877563,
+        "NovaEXAnimeAMV11.safetensors": 4182463752,
+        "NovaEXAnimeAMV11.zip": 321419325,
+        "NovaEXAnimeAMV20.safetensors": 5843352720,
+        "NovaEXAnimeAMV20.zip": 319710841,
+        "NovaEXAnimeAMV21.zip": 320643926,
+        "NovaEXAnimeAMV30.safetensors": 5843315000,
+        "NovaEXAnimeAMV30.zip": 332288412,
+        "NovaEXAnimeAMV40.safetensors": 5843219920,
+        "NovaEXAnimeAMV40.zip": 370152171,
+        "NovaEuroAMV10.safetensors": 5843219920,
+        "NovaEuroAMV10.zip": 332190939,
+        "NovaFlatAMV10.safetensors": 4182336096,
+        "NovaFurryAMV30.safetensors": 4182532712,
+        "NovaFurryAMV30.zip": 293123852,
+        "NovaFurryAMV40.safetensors": 5843772976,
+        "NovaFurryAMV40.zip": 228103859,
+        "NovaFurryAMV40p2.zip": 77658391,
+        "NovaFurryAMV50.safetensors": 5844548816,
+        "NovaFurryAMV50.zip": 289898686,
+        "NovaFurryAMV50_p1.zip": 153197638,
+        "NovaFurryAMV50_p2.zip": 138492994,
+        "NovaFurryAMV55.safetensors": 5844548816,
+        "NovaFurryAMV55Release.safetensors": 5843219920,
+        "NovaFurryAMV55_p1.zip": 151427026,
+        "NovaFurryAMV55_p2.zip": 143937706,
+        "NovaFurryAMV60.safetensors": 5845768248,
+        "NovaFurryAMV60.zip": 304210908,
+        "NovaFurryAMV60p2.zip": 92453619,
+        "NovaKemonoAMV10.safetensors": 5843752672,
+        "NovaKemonoAMV10.zip": 261320978,
+        "NovaMatureAMV20.safetensors": 5843591080,
+        "NovaMatureAMV20.zip": 309929830,
+        "NovaOrangeAMV30.safetensors": 4182327696,
+        "NovaOrangeAMV30A.safetensors": 4182379848,
+        "NovaOrangeAMV30A.zip": 328793948,
+        "NovaOrangeAMV40.safetensors": 5843575248,
+        "NovaOrangeAMV40p1.zip": 168533491,
+        "NovaOrangeAMV40p2.zip": 158520632,
+        "NovaOrangeAMV50.safetensors": 5843616184,
+        "NovaOrangeAMV50.zip": 326945114,
+        "NovaOrangeAMV50_p1.zip": 351751607,
+        "NovaOrangeAMV60.safetensors": 5844032624,
+        "NovaOrangeAMV60.zip": 396639319,
+        "NovaOrangeAMV60p1.zip": 60155606,
+        "NovaOrangeAMV60p2.zip": 323192150,
+        "NovaOrangeAMV70.safetensors": 5843219920,
+        "NovaOrangeAMV70.zip": 361942358,
+        "NovaReOrangeAMV10.safetensors": 5843955088,
+        "NovaRealityAMV20.safetensors": 5843421704,
+        "NovaRealityAMV20.zip": 299656728,
+        "NovaRealityAMV21.zip": 280402949,
+        "NovaRealityAMV30.safetensors": 5844770640,
+        "NovaRealityAMV30.zip": 291086224,
+        "README.md": 39,
+        "ReAlima05D1.safetensors": 4182236424,
+        "ReAlima05D2.safetensors": 4182236864,
+        "ReAlima05D3.safetensors": 4182237272,
+        "ReAlima05R1.safetensors": 4182237496,
+        "ReAlima05R2.safetensors": 4182238704,
+        "ReAlima05R3.safetensors": 4182239104,
+        "ReAlima05R4.safetensors": 4182237944,
+        "anima_qwen35_native_stage1.safetensors": 1513311090,
+        "chat_template.jinja": 7755,
+        "hybrid_config.json": 4578,
+        "model.safetensors": 1999991106,
+        "tokenizer.json": 19989442,
+        "tokenizer_config.json": 1210,
+        "validation_metrics.json": 231
+      },
+      "indexes": {},
+      "repo_id": "Crody0901/TCAnimaMixesCrody",
+      "revision": "7c6bbd4a6423c298d124d49a2072f9ddc30f28fd",
+      "url": "https://huggingface.co/api/models/Crody0901/TCAnimaMixesCrody/revision/7c6bbd4a6423c298d124d49a2072f9ddc30f28fd?blobs=true"
     },
     "Gazingstars123/Anima-2.9B@9f9cb502dbae7a616c3cc5a530633427fe735665": {
       "commit": "9f9cb502dbae7a616c3cc5a530633427fe735665",

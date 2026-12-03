@@ -17,7 +17,7 @@ import time
 from .launch import CHECKPOINTS, FORMATS, catalogue_entry, written_id  # noqa: F401 - model_cache_storage reads FORMATS here
 from .model_benchmarks import speed_for
 from .instruction_edit import INSTRUCTION_EDIT_UNAVAILABLE
-from .model_defaults import defaults_for
+from .model_defaults import NOVA_MODEL_ID, defaults_for
 from .refine_qualification import envelope_for
 from .tiled_refine_contract import MODEL_ID as TILED_REFINE_MODEL, QUANTIZATION as TILED_REFINE_QUANT
 
@@ -114,6 +114,11 @@ _FACTS: dict[str, tuple[str, tuple[str, str]]] = {
         "was checked locally at 1024×1024 and 1152×1536 with Windows FP8 and model "
         "offload; other sizes and loading settings remain unmeasured.",
     )),
+    NOVA_MODEL_ID: ("Stylised anime", (
+        "1.61 MP",
+        "The author's 960×1680 cover image gives a reference size. "
+        "AuraDream tested 1024×1024 with Windows FP8 and model offload.",
+    )),
     "duongve/NetaYume-Lumina-Image-2.0": ("Stylised anime", (
         "1.57 MP",
         "Inherited/v2 examples cover 1.05–1.57 MP, "
@@ -175,6 +180,7 @@ _SIZE_LABELS = {
     "OnomaAIResearch/Illustrious-XL-v2.0": "Native max",
     "circlestone-labs/Anima": "Documented max",
     "circlestone-labs/Anima@aesthetic-v1.1": "Documented max",
+    NOVA_MODEL_ID: "Reference size",
     "LyliaEngine/waiIllustriousSDXL_v170": "Reference size",
     "Qwen/Qwen-Image": "Reference size",
     "duongve/NetaYume-Lumina-Image-2.0": "Largest example",
@@ -557,6 +563,7 @@ _LATENTS: dict[str, str] = {
     "circlestone-labs/Anima": _QWEN_LATENTS,
     "circlestone-labs/Anima@aesthetic-v1.1": _QWEN_LATENTS,
     "Gazingstars123/Anima-2.9B": _QWEN_LATENTS,
+    NOVA_MODEL_ID: _QWEN_LATENTS,
     "duongve/NetaYume-Lumina-Image-2.0": _FLUX_LATENTS,
     "NewBie-AI/NewBie-image-Exp0.1": _FLUX_LATENTS,
     "black-forest-labs/FLUX.1-dev": _FLUX_LATENTS,

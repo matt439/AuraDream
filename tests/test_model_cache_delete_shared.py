@@ -26,6 +26,7 @@ import pytest
 
 from backend import model_cache_delete as delete, model_cache_storage
 from backend.backends import single_file
+from backend.model_defaults import NOVA_MODEL_ID
 from backend.refusal_codes import MODEL_CACHE_CHANGED, MODEL_DELETE_HELD, MODEL_DOWNLOADING, MODEL_FILES_IN_USE
 from tests.model_cache_fixtures import LAYOUTS, scratch_caches, touch_later
 
@@ -146,22 +147,44 @@ def test_a_blob_turbos_revision_still_names_stays(caches):
     readable(caches)
 
 
-def test_the_anima_three_in_turn_the_last_takes_the_base(caches):
-    for model in (TURBO, AESTHETIC, PREVIEW):
+def test_the_anima_checkpoints_keep_the_base_until_the_last_holder(caches):
+    for model in (TURBO, AESTHETIC, NOVA_MODEL_ID, PREVIEW):
         caches.plant(model)
     caches.ref(ANIMA_BASE, commit_of(caches, TURBO, ANIMA_BASE))
     base = under(caches.state(), f"home/hub/{stem(ANIMA_BASE)}")
-    for model in (TURBO, AESTHETIC):
+    for model in (TURBO, AESTHETIC, NOVA_MODEL_ID):
         assert run(model).remaining == []
         assert under(caches.state(), f"home/hub/{stem(ANIMA_BASE)}") == base
         readable(caches)
     # Both commits gone: the repository's folder goes with its last file.
     assert not os.path.lexists(caches.folder(TURBO))
     planned = delete.plan(PREVIEW)
-    assert planned.kept_shared == [] and planned.also_taken_shared[0]["with"] == ["Anima Aesthetic v1.1",
-                                                                                  "Anima Turbo v1.1"]
+    assert planned.kept_shared == [] and planned.also_taken_shared[0]["with"] == [
+        "Anima Aesthetic v1.1", "Anima Turbo v1.1", "Nova Anime AL v8.0 (2.9B)"]
     assert run(PREVIEW).remaining == []
     assert not os.path.lexists(caches.folder(ANIMA_BASE)) and not os.path.lexists(caches.folder(PREVIEW))
+    readable(caches)
+
+
+def test_nova_deletes_only_its_pinned_file_in_the_authors_repository(caches):
+    repo, commit, name = caches.own_file(NOVA_MODEL_ID)
+    selected = caches.put(repo, commit, name)
+    caches.put(repo, commit, "NovaAnimeAMV8029BTest.safetensors")
+    caches.put(repo, OLD, name, b"an older revision of the same filename")
+    caches.ref(repo, commit)
+    caches.ref(repo, OLD, "old")
+    retained_note = notes(caches, repo, commit)
+    before = caches.state()
+
+    planned = delete.plan(NOVA_MODEL_ID)
+    [part] = planned.parts
+    assert not part.whole and part.shared_repository and part.revision == commit
+    assert part.entries == [selected] and not part.emptied and part.refs == []
+    outcome = delete.delete(NOVA_MODEL_ID, planned.pin)
+    assert outcome.changed and outcome.remaining == [] and not selected.exists()
+    removed = {f"home/hub/{removal.relative}" for removal in planned.removals}
+    assert caches.state() == {key: value for key, value in before.items() if key not in removed}
+    assert retained_note.exists()
     readable(caches)
 
 

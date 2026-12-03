@@ -51,7 +51,8 @@ A delete of entry E removes, on this server's cache only:
 | Part | Rule |
 |---|---|
 | Selected Hub files | E's files at E's recorded commits (`backend/model-downloads.json` `sources`), where every owner of the file is in E's group, or the last-holder rule (Shared files) applies. |
-| Repositories E owns outright | When no other entry's recipe names the repository, the whole `models--org--name` folder: every revision (GEN#71's other revisions, old downloads beside the recorded one), unselected files at the recorded commit (README, LICENSE, ERNIE's `pe/` and `pe_tokenizer`), `refs/`, `.no_exist/`. Examples: `black-forest-labs/FLUX.1-Krea-dev`, `krea/Krea-2-Turbo`, `baidu/ERNIE-Image-Turbo`. |
+| Repositories E owns outright | When no other entry's recipe names the repository and it is outside an app selector's source, the whole `models--org--name` folder goes, including every revision, unselected files at the recorded commit, `refs/` and `.no_exist/`. Examples include `black-forest-labs/FLUX.1-Krea-dev`, `krea/Krea-2-Turbo` and `baidu/ERNIE-Image-Turbo`. |
+| Source repository of an app selector | In the Hub repository named before `@`, the selected-file rule applies even if E is the only catalogue entry. Deleting Nova Anime AL keeps other Crody checkpoints cached at the same or another revision. |
 | Lite repositories | Whole, with the entry. No other entry claims a `lite-infer/...` repository. |
 | Converted copy | `model_info._conversion_target(E)`'s tree and its `<target.name>-XXXXXXXX` work directories. The zero-byte `<target.name>.lock` stays (How files are removed). |
 | Older converted recipes | Trees whose marker (`CONVERSION_MARKER`) parses as JSON and whose `source.repo_id` *and* `source.filename` are E's (the filename is what tells Anima Turbo's tree from Aesthetic's in one repository; the shared `shared`/`config` repository, SDXL base or Anima-Base, never matches). Every catalogue entry's current `_conversion_target` is always excluded. A tree whose source repository two entries share and whose filename matches neither entry's current one is held (`model_delete_held`), not guessed. Without a readable marker a tree stays "not referenced". *Why the marker, not the folder stem: the stem alone cannot tell a hand-made folder from ours; the marker is the loader's own record.* |
@@ -597,8 +598,8 @@ Riskiest last. Each stage is one or more commits on one branch.
    touched parts and every later one in `remaining`. Choices where this
    plan left room: refs are found again on disk at the unlink, and a ref
    that appeared since the plan refuses the check (`model_cache_changed`);
-   unselected files at the entry's own commit in a shared repository stay
-   (question 4 takes them only where the repository is the entry's alone),
+   unselected files at the entry's own commit in a shared repository or
+   an app selector's source repository stay,
    so such a revision is not emptied and keeps its refs and notes; a blob
    left by a stop (at it, or at an entry after its own entries went) is a
    `remaining` row of its own saying the bytes stay unnamed in `blobs/`,

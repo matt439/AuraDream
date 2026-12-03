@@ -1,4 +1,4 @@
-"""Preview selection and reproduction stay distinct from the other Anima releases."""
+"""Expanded Anima models keep their selected identity through reproduction."""
 from __future__ import annotations
 
 import dataclasses
@@ -9,27 +9,31 @@ from PIL import Image
 
 from backend import jobs, main, schemas, schemas_generate
 from backend.backends import loading
-from backend.backends.anima_loading import PREVIEW_MODEL_ID
+from backend.backends.anima_loading import NOVA_MODEL_ID, PREVIEW_MODEL_ID
 from backend.model_defaults import defaults_for
 from tests import fakes
 from tests.api_helpers import run_one, stream_job
 
 
 @pytest.fixture
-def preview(fake, monkeypatch):
+def expanded_anima(fake, monkeypatch, request):
+    model_id = getattr(request, "param", PREVIEW_MODEL_ID)
     for module in (main, jobs, schemas, schemas_generate, fakes):
         monkeypatch.setattr(
-            module, "settings", dataclasses.replace(module.settings, model_id=PREVIEW_MODEL_ID)
+            module, "settings", dataclasses.replace(module.settings, model_id=model_id)
         )
-    profile = defaults_for(PREVIEW_MODEL_ID)
+    profile = defaults_for(model_id)
     for key in ("cfg_threshold", "true_cfg_supported", "negative_prompt_supported",
                 "mu_supported", "reference_supported", "refine_supported", "inpaint_supported"):
         setattr(fake, key, profile[key])
-    fake.lora_reason = loading.lora_refusal(PREVIEW_MODEL_ID)
+    fake.lora_reason = loading.lora_refusal(model_id)
     return fake
 
 
-def test_preview_applied_settings_and_public_identity_survive_png_and_resume(client, preview, store):
+@pytest.mark.parametrize("expanded_anima", [PREVIEW_MODEL_ID, NOVA_MODEL_ID], indirect=True)
+def test_applied_settings_and_public_identity_survive_png_and_resume(client, expanded_anima, store):
+    model_id = main.settings.model_id
+    guidance = 5 if model_id == NOVA_MODEL_ID else 4
     # A Turbo row with identical generation settings must not count as this
     # preview's completed cell. Profiles alone cannot establish this boundary.
     request = schemas.GenerateRequest(prompt="a fox", width=256, height=256, seed=7911)
@@ -47,16 +51,16 @@ def test_preview_applied_settings_and_public_identity_survive_png_and_resume(cli
     assert gallery["other_models"] == 1
     [row] = gallery["items"]
     assert row["id"] != turbo.id
-    assert row["model_id"] == PREVIEW_MODEL_ID
+    assert row["model_id"] == model_id
     assert client.post("/api/grid", json=body).status_code == 409
 
     job_id, _ = run_one(client, negative_prompt="blurry", seed=7912, mu=0.8, true_cfg=8)
     [row] = client.get(f"/api/jobs/{job_id}").json()["images"]
-    assert (row["model_id"], row["steps"], row["guidance_scale"]) == (PREVIEW_MODEL_ID, 30, 4)
-    assert (row["negative_prompt"], row["true_cfg"], row["mu"]) == ("blurry", 4, None)
+    assert (row["model_id"], row["steps"], row["guidance_scale"]) == (model_id, 30, guidance)
+    assert (row["negative_prompt"], row["true_cfg"], row["mu"]) == ("blurry", guidance, None)
     with Image.open(store.settings.outputs_dir / row["filename"]) as image:
         metadata = json.loads(image.info["auradream"])
-    assert metadata["model"] == PREVIEW_MODEL_ID
+    assert metadata["model"] == model_id
     for key in ("steps", "guidance_scale", "negative_prompt", "true_cfg", "mu", "seed"):
         assert metadata[key] == row[key], key
 
@@ -69,11 +73,11 @@ def test_preview_applied_settings_and_public_identity_survive_png_and_resume(cli
         ({"refine": 1, "strength": 0.4}, "1024×1024"),
     ],
 )
-def test_preview_refuses_unsupported_inputs_before_queuing(client, preview, extra, reason):
+def test_preview_refuses_unsupported_inputs_before_queuing(client, expanded_anima, extra, reason):
     for route in ("/api/generate", "/api/grid"):
         response = client.post(
             route, json={"prompt": "a fox", "width": 256, "height": 256, "seed": 1, **extra}
         )
         assert response.status_code == 422
         assert reason in response.json()["detail"]
-    assert preview.requests == []
+    assert expanded_anima.requests == []

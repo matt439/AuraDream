@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -89,6 +90,7 @@ def test_converted_conditioner_is_strict_and_has_no_meta_parameters(tmp_path):
     (module.MODEL_ID, module.SOURCE, "AnimaTurboPipeline"),
     (module.AESTHETIC_MODEL_ID, module.AESTHETIC_SOURCE, "AnimaAestheticPipeline"),
     (module.PREVIEW_MODEL_ID, module.PREVIEW_SOURCE, "AnimaPreviewPipeline"),
+    (module.NOVA_MODEL_ID, module.NOVA_SOURCE, "AnimaNovaPipeline"),
 ])
 def test_conversion_downloads_only_pinned_variant_and_shared_components(
     monkeypatch, tmp_path, model_id, source, pipeline_name,
@@ -102,7 +104,19 @@ def test_conversion_downloads_only_pinned_variant_and_shared_components(
         return str(tmp_path)
 
     monkeypatch.setattr(huggingface_hub, "snapshot_download", download)
-    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    source_file = tmp_path / "source.safetensors"
+    source_file.write_bytes(b"checkpoint fixture")
+
+    def download_file(**kwargs):
+        download(**kwargs)
+        return str(source_file)
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download_file)
+    if model_id == module.NOVA_MODEL_ID:
+        with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+            module._convert(tmp_path, model_id)
+        downloads.clear()
+        monkeypatch.setitem(module.NOVA_RECIPE, "source_sha256", hashlib.sha256(b"checkpoint fixture").hexdigest())
     prefix = "net." if model_id == module.PREVIEW_MODEL_ID else "model.diffusion_model."
     monkeypatch.setattr(safetensors.torch, "load_file", lambda path, device: {
         prefix + "blocks.0.self_attn.q_proj.weight": torch.ones(1),
@@ -115,7 +129,8 @@ def test_conversion_downloads_only_pinned_variant_and_shared_components(
             return self
 
     def converted(cls, config, state, **overrides):
-        expected = {"num_layers": 40} if model_id == module.PREVIEW_MODEL_ID and cls is diffusers.CosmosTransformer3DModel else {}
+        expanded = model_id in (module.PREVIEW_MODEL_ID, module.NOVA_MODEL_ID)
+        expected = {"num_layers": 40} if expanded and cls is diffusers.CosmosTransformer3DModel else {}
         assert overrides == expected
         components[Path(config).name] = (cls, state)
         return Component()
@@ -163,6 +178,7 @@ def test_conversion_downloads_only_pinned_variant_and_shared_components(
     (module.MODEL_ID, "AnimaTurboPipeline"),
     (module.AESTHETIC_MODEL_ID, "AnimaAestheticPipeline"),
     (module.PREVIEW_MODEL_ID, "AnimaPreviewPipeline"),
+    (module.NOVA_MODEL_ID, "AnimaNovaPipeline"),
 ])
 def test_backend_quantizes_converted_tree_with_concrete_pipeline_and_keeps_public_id(
     monkeypatch, tmp_path, quant, model_id, pipeline_name,

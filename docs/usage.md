@@ -268,6 +268,7 @@ Expand for the selected checkpoint. The table below covers the catalogue.
 | ERNIE-Image Turbo | No | No | No | No | Yes | Yes | No | Yes | No |
 | FLUX 3 [Klein] | No | No | No | Yes | No | No | No | Yes | No |
 | FLUX 3 [Klein] Base | No | No | No | Yes | No | Yes | No | Yes | No |
+| Nova Anime AL v8.0 (2.9B) | No | No | No | No | No | Yes | Yes | No | No |
 | FLUX.1 Kontext [dev] | No | No | No | No | No | No | Yes | No | No |
 <!-- /capability-table -->
 

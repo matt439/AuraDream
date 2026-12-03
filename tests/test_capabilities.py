@@ -16,7 +16,7 @@ from backend import latent_preview, model_info
 from backend.backends import loading
 from backend.instruction_edit import is_edit_only
 from backend.launch import CHECKPOINTS, FORMATS
-from backend.model_defaults import defaults_for
+from backend.model_defaults import NOVA_MODEL_ID, defaults_for
 from backend.tiled_refine_contract import MODEL_ID as TILED_REFINE_MODEL
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,7 +105,7 @@ def test_recorded_answers_per_family():
     no_lora = {entry.repo for entry in _generators() if flag(entry.repo, "lora") == "No"}
     assert no_lora == {
         "circlestone-labs/Anima", "circlestone-labs/Anima@aesthetic-v1.1", "Gazingstars123/Anima-2.9B",
-        "NewBie-AI/NewBie-image-Exp0.1",
+        NOVA_MODEL_ID, "NewBie-AI/NewBie-image-Exp0.1",
         "black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base",
     }
     expands = {entry.repo for entry in CHECKPOINTS if flag(entry.repo, "expand") == "Yes"}

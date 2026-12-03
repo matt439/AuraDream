@@ -449,9 +449,9 @@ paragraphs, never rewording.
   `<tree>-` plus tempfile's 8 characters, a real directory holding only
   `tree`), and each converter's work directory ignores its own cleanup
   errors so a failed conversion reports its own error
-- `backend/backends/anima_loading.py` — pinned CPU conversion of full Anima
-  Turbo, Aesthetic v1.1 and 2.9B Preview v1 and their conditioners, with official shared components
-  and separate cached trees
+- `backend/backends/anima_loading.py` — pinned CPU conversion of Anima Turbo,
+  Aesthetic v1.1, 2.9B Preview v1 and Nova Anime AL v8.0 (2.9B) and their
+  conditioners, with official shared components and separate cached trees
 - `backend/backends/anima_pipeline.py` — upstream Anima modular blocks behind
   the standard pipeline interface, with per-step progress and cancellation
 - `backend/backends/anima_refine.py` — Anima
@@ -1407,13 +1407,14 @@ paragraphs, never rewording.
   repositories with the POST and the page, files inside shared
   repositories; Matt's acceptance on the real cache left) takes one
   catalogue entry, named
-  by its exact official id, and its group (its Nunchaku lite ids and any
+  by its exact id, and its group (its Nunchaku lite ids and any
   cached lite-infer alias). `GET /api/models/storage/plan?model_id=` runs
   `model_cache_delete.plan` on a daemon thread (`model-cache-plan`) under
   the scan reservation (busy: a coded `model_delete_busy` 409) and answers
-  the parts (`hub`/`lite`: a repository only the group's recipes name
-  whole, every revision, unselected file, `refs/` and `.no_exist/`; one
-  other entries' recipes also name file by file, its parts
+  the parts (`hub`/`lite`: a repository exclusively owned by the group
+  goes whole, including every revision, unselected file, `refs/` and `.no_exist/`.
+  A repository named by other entries' recipes or by an app selector before
+  `@` goes file by file at the recorded revision, its parts
   `shared_repository: true`, one per revision, a revision every file of
   which goes `emptied` with its refs as removals; `converted`: the entry's tree and its
   `single_file._is_work` work directories, never the `.lock`;
@@ -1687,6 +1688,18 @@ measured on the card and when.
   describes detailed mixed prompts and the preview's size advice without
   inheriting Turbo distillation or Aesthetic score prohibitions. Do not infer
   measured speed, memory or quality from the other Anima selections.
+
+- `Crody0901/TCAnimaMixesCrody@nova-anime-al-v8.0-2.9b` selects Crody's pinned
+  `NovaAnimeAMV8029B.safetensors`. Keep the full selector in settings and
+  saved metadata and use its repository for Hub access. Verify the source
+  SHA-256 before conversion, then strictly load the checkpoint's own
+  denoiser and conditioner into a separate cached tree with the 40-layer
+  transformer and the `model.diffusion_model.` source prefix. Reuse only
+  the pinned official Anima shared configs, Qwen3 encoder, Qwen-Image VAE
+  and tokenizers. `AnimaNovaPipeline` uses the callback-capable Anima blocks
+  with fixed FlowMatch Euler shift 3. Its exact-id profile starts at 30 steps
+  and CFG 5. The author's separate recipe specifies Euler a / Normal.
+  Mu, references, Refine, inpaint, user LoRAs and Nunchaku are unavailable.
 
 - `black-forest-labs/flux-3-image-klein` (distilled, flow-map, 16 steps, no
   guidance) and `black-forest-labs/flux-3-image-klein-base` (undistilled, 50

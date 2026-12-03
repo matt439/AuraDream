@@ -154,6 +154,8 @@ DEFAULT_OFFLOAD = "model"
 # only: the server's default, the CLI and saved choices are unchanged.
 # Matt chose the installer's lighter Animagine first start everywhere, 2026-11-11.
 OPEN_DEFAULT_MODEL_ID = "cagliostrolab/animagine-xl-4.0"
+NOVA_REPO_ID = "Crody0901/TCAnimaMixesCrody"
+NOVA_MODEL_ID = NOVA_REPO_ID + "@nova-anime-al-v8.0-2.9b"
 
 # The vocabularies config.py validates AURADREAM_QUANT and AURADREAM_OFFLOAD against, and
 # launch.py builds its menus from. An unknown value used to select the heaviest
@@ -1083,6 +1085,34 @@ _EXACT_PROFILES: dict[str, dict[str, Any]] = {
             ),
         },
     },
+    NOVA_MODEL_ID.lower(): {
+        "steps": 30,
+        "guidance_scale": 5.0,
+        "mu": None,
+        "mu_supported": False,
+        "cfg_threshold": 1.0,
+        "negative_prompt_supported": True,
+        "reference_supported": False,
+        "refine_supported": False,
+        "inpaint_supported": False,
+        "true_cfg_supported": False,
+        "guide": guides.NOVA_ANIME_GUIDE,
+        "hints": {
+            "steps": (
+                "Denoising steps. The author recommends 20–30 with Euler a Normal. "
+                "AuraDream starts at {steps} and uses FlowMatch Euler."
+            ),
+            "guidance_scale": (
+                "Classifier-free guidance. The author recommends 4–6, and AuraDream "
+                "starts at {guidance_scale:g}. Above {cfg_threshold:g} the negative "
+                "prompt applies and adds a second pass per step."
+            ),
+            "mu": (
+                "Unavailable: Nova Anime's FlowMatch Euler scheduler uses a fixed "
+                "shift of 3."
+            ),
+        },
+    },
     # FLUX 3 Image Klein and Klein Base, by their exact ids: both contain
     # "klein" and "flux", whose FLUX.2 [klein] and FLUX.1 profiles they are
     # not. The app's own pipeline (`backends/flux3_pipeline.py`): references
@@ -1273,7 +1303,7 @@ def _inpaint_strength_runs(family: str | None) -> list[str]:
 # stops telling the user that a load will decide.
 _OWN_PIPELINES = frozenset({
     "circlestone-labs/anima", "circlestone-labs/anima@aesthetic-v1.1",
-    "gazingstars123/anima-2.9b",
+    "gazingstars123/anima-2.9b", NOVA_MODEL_ID.lower(),
     "newbie-ai/newbie-image-exp0.1",
     "black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base",
 })
