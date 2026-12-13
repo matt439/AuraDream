@@ -791,9 +791,12 @@
   .assistant-body { min-height: 0; overflow-y: auto; }
   @container prompt-assistant (max-height: 500px) {
     .assistant-head { gap: var(--sp-1) var(--sp-2); }
-    .assistant-body { flex: 1 0 auto; min-height: min(11rem, 42dvh); }
+    .assistant-body { flex: 1 1 0; min-height: min(7rem, 28dvh); }
     #assistant-status { height: 1lh; }
     #assistant-instruction { height: var(--h-field); min-height: var(--h-field); }
+  }
+  @container prompt-assistant (max-height: 320px) {
+    .assistant-body { min-height: 0; }
   }
   @container prompt-assistant (max-height: 260px) {
     .assistant-body { display: none; }
@@ -832,6 +835,7 @@
   .op-cross > .op-side { height: auto; }
   .op-presets { flex-wrap: wrap; height: auto; row-gap: var(--sp-2); white-space: normal; }
   .op-band-row { flex-wrap: wrap; height: auto; row-gap: var(--sp-2); }
+  .op-band-row > .help { margin-left: var(--sp-2); }
   .op-band-row .hint { flex: 1 1 0; }
   .op-band-row .op-crop { flex: 1 1 100%; }
 

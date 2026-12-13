@@ -138,12 +138,11 @@ function syncSetups() {
   hold(els.setupsRename, pending || ready || selection || mismatch || name || setupPerformanceReason(), 'Save this name, keeping the saved settings');
   hold(els.setupsDelete, pending || ready || selection, 'Delete only this saved setup');
   hold(els.setupsRestore, setupRestoreReason(), 'Validate and restore this setup with Undo; no work is queued');
-  const canRestore = !!setupsSelected && els.setupsRestore.getAttribute('aria-disabled') === 'false';
-  els.setupsRestore.classList.toggle('primary', canRestore);
-  els.setupsRestore.classList.toggle('ghost', !canRestore);
-  const savePrimary = !setupsSelected && !canRestore;
-  els.setupsSave.classList.toggle('primary', savePrimary);
-  els.setupsSave.classList.toggle('ghost', !savePrimary);
+  const hasSelected = !!setupsSelected;
+  els.setupsRestore.classList.toggle('primary', hasSelected);
+  els.setupsRestore.classList.toggle('ghost', !hasSelected);
+  els.setupsSave.classList.toggle('primary', !hasSelected);
+  els.setupsSave.classList.toggle('ghost', hasSelected);
   hold(els.setupsReload, pending, 'Reread the list; select an item again to replace the editor');
   hold(els.setupsClose, setupsPending === 'write' ? pending : '', 'Close Saved setups');
   hold(els.setupsModels, pending, 'Open Models without switching or loading');

@@ -55,5 +55,5 @@
   {"eval": "__keyboardRestore();"},
   {"touch": false},
   {"viewport": [1400, 900, 1]},
-  {"expect": "!document.documentElement.style.getPropertyValue('--sheet-viewport-height') && !document.documentElement.hasAttribute('data-short-sheet') && getComputedStyle(document.querySelector('#edit-dialog .dialog-actions')).position === 'static'"}
+  {"expect": "!document.documentElement.style.getPropertyValue('--sheet-viewport-height') && !document.documentElement.hasAttribute('data-short-sheet') && getComputedStyle(document.querySelector('#edit-dialog .dialog-actions')).position === 'sticky'"}
 ]

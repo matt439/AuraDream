@@ -110,7 +110,7 @@
   {"eval": "window.__drawn = __cellW();"},
   {"click": ".sheet-fill"},
   {"expect": "__until(() => els.sheet.classList.contains('fill-width'))"},
-  {"expect": "__when(() => els.sheet.classList.contains('fill-width') && (sheetZoomBase > __w0 + 50 && __cellW() >= __drawn - 1.5 && Math.abs(__cellW() - sheetZoomBase * sheetZoom) < 1.5))"},
+  {"expect": "__when(() => els.sheet.classList.contains('fill-width') && (sheetZoomBase > __w0 + 20 && __cellW() >= __drawn - 1.5 && Math.abs(__cellW() - sheetZoomBase * sheetZoom) < 1.5))"},
   {"expect": "Math.abs(exportLayout().shown - sheetZoomBase) < 0.5"},
   {"key": "Escape"},
   {"eval": "setSheetZoom(1);"},

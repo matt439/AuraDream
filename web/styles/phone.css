@@ -487,9 +487,9 @@
     font-size: var(--fs-md); font-weight: 600;
   }
   .prompt-toolbar:not(:has(> :is(#tag-helper, #btn-expand):not([hidden]))) :is(.ghost.tiny, #btn-prompt-assistant) {
-    padding-inline: var(--sp-2);
+    padding-inline: var(--sp-2); white-space: nowrap;
   }
-  @media (width < 360px) {
+  @media (width <= 375px) {
     .prompt-toolbar:not(:has(> :is(#tag-helper, #btn-expand):not([hidden]))) :is(.ghost.tiny, #btn-prompt-assistant) {
       padding-inline: var(--sp-1); font-size: var(--fs-body-sm);
     }

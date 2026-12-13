@@ -18,21 +18,6 @@
 .bundles-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
 .bundles-dialog[open] > * { flex-shrink: 0; }
 .bundle-columns { display: flex; flex-direction: column; gap: var(--sp-3); }
-@media (min-width: 960px) {
-  .bundles-dialog { width: min(1040px, calc(100vw - 2 * var(--sp-4))); padding: var(--sp-4); gap: var(--sp-2); }
-  .bundles-dialog > .bundles-top {
-    top: calc(-1 * var(--sp-4));
-    margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-1));
-    padding: var(--sp-4) var(--sp-4) var(--sp-2);
-  }
-  .bundle-columns {
-    display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-    gap: var(--sp-4); align-items: start;
-  }
-  .bundle-columns .bundle-section { gap: var(--sp-1); padding-top: var(--sp-2); }
-  .bundle-columns .bundle-clear { gap: var(--sp-1); padding: var(--sp-2); }
-  .bundle-columns .bundle-password { grid-template-columns: max-content minmax(0, 190px); }
-}
 .bundles-dialog h2 { margin: 0; font-size: var(--fs-lg); }
 .bundles-dialog h3 { margin: 0; font-size: var(--fs-md); }
 .bundles-dialog h4 { margin: 0; font-size: var(--fs-body-sm); font-weight: 600; }
@@ -184,6 +169,25 @@
 }
 #bundle-browser-details .bundle-tech-details dt { color: var(--text-3); }
 #bundle-browser-details .bundle-tech-details dd { margin: 0; white-space: pre-wrap; }
+@media (min-width: 960px) {
+  .bundles-dialog { width: min(1040px, calc(100vw - 2 * var(--sp-4))); padding: var(--sp-4); gap: var(--sp-2); overflow-anchor: none; }
+  .bundles-dialog > .bundles-top {
+    top: calc(-1 * var(--sp-4));
+    margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-1));
+    padding: var(--sp-4) var(--sp-4) var(--sp-2);
+  }
+  .bundle-columns {
+    display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: var(--sp-4); align-items: start;
+  }
+  .bundle-columns .bundle-section { gap: var(--sp-1); padding-top: var(--sp-2); }
+  .bundle-columns .bundle-clear { gap: var(--sp-1); padding: var(--sp-2); }
+  .bundle-columns .bundle-password { grid-template-columns: max-content minmax(0, 1fr); }
+  .bundle-columns .caps-lock-note {
+    position: static; grid-column: 1 / -1; left: auto; right: auto; white-space: normal;
+  }
+  .bundle-columns .caps-lock-note:empty { display: none; }
+}
 @media (min-width: 1800px) {
   .bundles-dialog { width: min(1120px, calc(100vw - 2 * var(--sp-4))); }
 }

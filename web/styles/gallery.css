@@ -405,11 +405,10 @@
 @media not (pointer: coarse) {
   /* In contact-sheet mode, gallery selection/batch footer controls do not apply;
      hide them to reclaim vertical space and eliminate duplicate More seeds buttons,
-     keeping #gallery-error alive whenever a sheet message is shown. */
+     keeping a fixed slim single-line slot for #gallery-error so messages never
+     shift the sheet under a resting pointer. */
+  .library.sheet-mode .gallery-footer { min-height: calc(var(--fs-label) * var(--lh)); }
   .library.sheet-mode .gallery-footer > :not(#gallery-error) { display: none; }
-  .library.sheet-mode .gallery-footer:has(> #gallery-error[hidden]) {
-    min-height: 0; height: 0; overflow: hidden; margin-top: 0;
-  }
   @container gallery-footer (max-width: 799px) {
     #btn-gallery-import .full { display: none; }
     #btn-gallery-import .short { display: inline; }
@@ -566,7 +565,7 @@
 }
 @media not (pointer: coarse) {
   #search-tip {
-    width: min(460px, calc(100vw - 2 * var(--gutter)));
+    width: min(380px, calc(100vw - 2 * var(--gutter)));
     max-width: none;
     line-height: 1.4;
   }
@@ -591,7 +590,7 @@
    before it, so the row never breaks under the pointer (pointHead). The
    same width as ever until then: the row is one line, and it grows to the
    room either way. */
-.gallery-head.held input[type="search"] { flex-basis: 0; min-width: 0; }
+.gallery-head.held input[type="search"] { min-width: 0; }
 /* Its label changed under a resting pointer: the box keeps its width
    (syncRerender, inline) and the label ends in an ellipsis inside it. */
 #btn-rerender { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
