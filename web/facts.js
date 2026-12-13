@@ -66,7 +66,7 @@ function negativeShown(text) {
 // to the gallery's search (gallery-search.js). `megapixels` (the lightbox's,
 // where a picture is looked at full size) follows the Size with its
 // megapixels to one decimal, "1536×1024 (1.6 MP)", as the size hints say them.
-function factsList(rec, { useSeed: seedButton = false, search = false, megapixels = false } = {}) {
+function factsList(rec, { useSeed: seedButton = false, search = false, megapixels = false, archive = false } = {}) {
   const dl = document.createElement('dl');
   dl.className = 'facts';
   const row = (term, ...value) => {
@@ -99,16 +99,16 @@ function factsList(rec, { useSeed: seedButton = false, search = false, megapixel
   // one after it - "(deleted)" where it has gone, with a Restore where it
   // waits in the recycle bin; and the recipe that ran it.
   if (rec.edit != null) {
-    const restore = rec.edit_missing && rec.edit_binned && rec.edit.source != null
+    const restore = !archive && rec.edit_missing && rec.edit_binned && rec.edit.source != null
       ? [' · ', sourceRestoreButton(rec.edit.source)]
       : [];
-    row('Edited from', editSourceLink(rec), ...restore);
+    row('Edited from', archive ? `#${rec.edit.source ?? '?'}` : editSourceLink(rec), ...restore);
     row('Recipe', `${rec.edit.recipe} · ${EDIT_MODEL_NAME}`);
   }
   if (rec.tiled_refine) {
     const id = rec.tiled_refine.source;
-    const restore = rec.tiled_refine_binned && id != null ? [' · ', sourceRestoreButton(id)] : [];
-    row('Tiled Refine', 'Source ', tiledSourceLink(rec), ...restore).title = rec.tiled_refine.recipe;
+    const restore = !archive && rec.tiled_refine_binned && id != null ? [' · ', sourceRestoreButton(id)] : [];
+    row('Tiled Refine', 'Source ', archive ? `#${id ?? '?'}` : tiledSourceLink(rec), ...restore).title = rec.tiled_refine.recipe;
   }
   if (rec.negative_prompt) row('Negative', negativeShown(rec.negative_prompt)).className = 'text';
   if (rec.spatial_conditioning?.kind === 'regional_prompts') {
@@ -123,16 +123,17 @@ function factsList(rec, { useSeed: seedButton = false, search = false, megapixel
     row('ControlNet', `${mode === 'pose' ? 'Pose' : 'Depth'} · ${guide} · strength ${strength}`).title = revision;
   }
   if (rec.lora) row('LoRA', `${rec.lora} @ ${rec.lora_scale}`);
-  if (rec.reference?.length) row('References', referenceThumbs(rec));
+  if (rec.reference?.length) row('References', archive ? rec.reference.map((id) => `#${id}`).join(', ') : referenceThumbs(rec));
   if (rec.upscaler) row('Upscaler', upscalerName(rec.upscaler));
   if (rec.refine != null && !rec.mask && !rec.outpaint) row('Crop anchor', rec.crop_anchor || 'center');
   if (rec.refine != null) {
     // A source that has gone cannot be opened: said, not linked - with a
     // Restore where it waits in the recycle bin (bin.js).
-    const from = rec.refine_missing ? `#${rec.refine} (${goneWord(rec)})`
+    const from = archive ? `#${rec.refine}`
+      : rec.refine_missing ? `#${rec.refine} (${goneWord(rec)})`
       : factButton(`#${rec.refine}`, `Open #${rec.refine}, the image this was refined from; → comes back here`,
         () => { void openRefineSource(rec); });
-    const restore = rec.refine_missing && rec.refine_binned
+    const restore = !archive && rec.refine_missing && rec.refine_binned
       ? [' · ', sourceRestoreButton(rec.refine)]
       : [];
     row(rec.outpaint ? 'Outpainted from' : rec.mask ? 'Inpainted from' : 'Refined from', from, ` @ ${rec.strength}`, ...restore);
@@ -145,7 +146,7 @@ function factsList(rec, { useSeed: seedButton = false, search = false, megapixel
     // it; the whole mask is a click away in Reuse inpaint…. An outpaint's the
     // server built from the padding and the band.
     if (rec.mask) {
-      row('Mask', maskOutline(rec), rec.mask.slice(0, 16)).title = rec.outpaint
+      row('Mask', ...(archive ? [rec.mask.slice(0, 16)] : [maskOutline(rec), rec.mask.slice(0, 16)])).title = rec.outpaint
         ? `${rec.mask} - built by the server from the padding and the band` : rec.mask;
     }
     // Only the masked area: the box the pass denoised, its padding, and the
@@ -168,18 +169,23 @@ function factsList(rec, { useSeed: seedButton = false, search = false, megapixel
     // Until another image is drawn (renderLightbox), whose seed it is not.
     lbSeedNote = { id: rec.id, text };
   })] : []));
-  const made = new Date(rec.created_at).toLocaleString([], {
-    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
-  row('Created', `${made} · took ${(rec.duration_ms / 1000).toFixed(1)}s`, ...peakFact(rec));
+  if (rec.created_at) {
+    const dt = new Date(rec.created_at);
+    const sameYear = dt.getFullYear() === new Date().getFullYear();
+    const made = dt.toLocaleString([], {
+      ...(sameYear ? {} : { year: 'numeric' }), month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
+    const took = rec.duration_ms != null ? ` · took ${(rec.duration_ms / 1000).toFixed(1)}s` : '';
+    row('Created', `${made}${took}`, ...peakFact(rec));
+  }
   // What the card's ⊞ does: the run id spans every job that worked on a grid,
   // a resumed night included; the job id names one of them.
   const run = rec.run_id ? `run:${rec.run_id}` : rec.job_id ? `job:${rec.job_id}` : null;
   row('Run', run
-    ? factButton('⊞ Show this run', `Show the run that made this as a sheet (${run})`, () => {
+    ? (archive ? run : factButton('⊞ Show this run', `Show the run that made this as a sheet (${run})`, () => {
       if (els.lightbox.open) closeLightbox();
       void showSheetScope(run);
-    })
+    }))
     : 'none: made before runs were grouped');
   if (search) addFactSearches(dl, rec);
   return dl;
@@ -268,7 +274,7 @@ function referenceThumbs(rec) {
       try {
         other = await api(`/api/images/${id}`);
       } catch (err) {
-        if (!gone(err)) showError(err.message);
+        if (!gone(err)) showError(err.message, false, { slot: els.lightbox.open ? els.lbError : els.galleryError, mirror: false });
         return;
       }
       openLightbox(other, [other, rec]);
@@ -452,7 +458,7 @@ async function openRefineSource(rec) {
         lbDrawn = null;
         renderLightbox();
       }
-      showError(comparisonSourceHold(rec));
+      showError(comparisonSourceHold(rec), false, { slot: els.lightbox.open ? els.lbError : els.galleryError, mirror: false });
       return;
     }
     let source = [...lbList, ...galleryRecords, ...viewerRecords].find((r) => r.id === id);
@@ -460,7 +466,8 @@ async function openRefineSource(rec) {
     if (isGone(id) || (from && (!els.lightbox.open || lbList[lbIndex] !== from))) return;
     openLightbox(source, [source, rec]);
   } catch (err) {
-    showError(imageGone(err) ? `#${id} is no longer in the gallery.` : err.message);
+    showError(imageGone(err) ? `#${id} is no longer in the gallery.` : err.message, false,
+      { slot: els.lightbox.open ? els.lbError : els.galleryError, mirror: false });
   }
 }
 

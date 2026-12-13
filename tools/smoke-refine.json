@@ -121,7 +121,7 @@
   {"expect": "JSON.stringify(viewerRecords.map((r) => r.seed).sort()) === '[5,6]'"},
   {"eval": "document.querySelector('#viewer img').click()"},
   {"log": "'the lightbox names the source in its facts, a link to it, and S lays the source beside the pass and takes it away again'"},
-  {"expect": "__when(() => els.lightbox.open && (() => { const row = [...els.lbSettings.querySelectorAll('.facts > div')].find((d) => d.firstChild.textContent === 'Refined from'); return row && row.lastChild.textContent === '#' + window.__source + ' @ 0.1 ⌕' && row.querySelector('button.lb-link').textContent === '#' + window.__source; })() && els.lbRefine.getAttribute('aria-disabled') === 'false')"},
+  {"expect": "__when(() => els.lightbox.open && (() => { const row = [...els.lbSettings.querySelectorAll('.facts > div')].find((d) => d.firstChild.textContent === 'Refined from'); return row && row.lastChild.textContent === '#' + window.__source + ' @ 0.1\\u00a0⌕' && row.querySelector('button.lb-link').textContent === '#' + window.__source; })() && els.lbRefine.getAttribute('aria-disabled') === 'false')"},
   {"expect": "!els.lbCompare.hidden && els.lbCompareOn.getAttribute('aria-pressed') === 'false' && els.lbSrcImg.hidden"},
   {"key": "s"},
   {"expect": "__until(() => lbCompare.id === lbList[lbIndex].id && lbCompare.source.id === window.__source && !els.lbSrcImg.hidden && els.lbCompareOn.getAttribute('aria-pressed') === 'true' && els.lbTagSrc.textContent === 'Source #' + window.__source)"},

@@ -124,10 +124,11 @@
      });
    } catch (err) {
      problem = editSourceGone(err, src);
-@@ -316,7 +328,7 @@
+@@ -334,8 +346,8 @@
    els.editUnavailable.hidden = !reason;
    els.editUnavailableText.textContent = reason;
    const selected = editPreview?.selected_model_id ?? loadedModel;
+   els.editOpenModels.hidden = selected === EDIT_MODEL_ID;
 -  els.editCheckpoint.textContent = `Runs on ${EDIT_MODEL_NAME} (${EDIT_RECIPE})`
 +  els.editCheckpoint.textContent = `Runs on ${EDIT_MODEL_NAME} (${els.editRecipe.value})`
      + (selected && selected !== EDIT_MODEL_ID ? ` · the server has ${editModelName(selected)} selected` : '');

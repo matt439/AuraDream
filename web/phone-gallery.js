@@ -46,8 +46,9 @@ const phoneGalleryMoved = () => [
 // The rows that say under their name what they take: a bulk action's scope
 // (the picks, else what the filter matches), or the reason it is held.
 const gallerySubRows = () => [
-  els.pickedBtn, els.swap, els.refineBatch, els.moreSeeds, els.savedSearches, els.bundles, els.bin,
-  els.restorePicked, els.purgePicked, els.emptyBin, els.deleteUnstarred, els.sheetBtn,
+  els.pickedBtn, els.rerender, els.swap, els.refineBatch, els.moreSeeds, els.savedSearches,
+  $('btn-gallery-import'), els.bundles, els.bin, els.restorePicked, els.purgePicked,
+  els.emptyBin, els.deleteUnstarred, els.sheetBtn, $('btn-review-runs'),
 ];
 
 // From syncPhoneHosts: at boot and at every change of tier.
@@ -380,6 +381,9 @@ function gallerySubText(row, target) {
   }
   switch (row) {
     case els.pickedBtn: return `Review, star, compare, re-render or bin ${them}`;
+    case els.rerender: return 'Run them again at the current panel size';
+    case $('btn-gallery-import'): return 'Save a photo or sketch for references or Refine';
+    case $('btn-review-runs'): return 'Check recent runs for unfinished images';
     case els.restorePicked: return `Back to the gallery: ${them}`;
     case els.purgePicked: return `From disk, after a question: ${them}`;
     case els.emptyBin: return els.binAge.value
@@ -469,10 +473,14 @@ function galleryMorePress(e) {
 }
 
 // Filters' rows: Starred and All models leave it open (the count in its
-// title follows them); Sheet and a run's choice show the gallery they make.
+// title follows them); Sheet, Review unfinished work and a run's choice show
+// the screen or dialog they open.
 function galleryFilterPress(e) {
   const sheet = $('gallery-filter-sheet');
-  if (e.target.closest('button') === els.sheetBtn && els.sheetBtn.getAttribute('aria-disabled') !== 'true') closeGallerySheetFor(sheet);
+  const button = e.target.closest('button');
+  if ((button === els.sheetBtn || button === $('btn-review-runs')) && button.getAttribute('aria-disabled') !== 'true') {
+    closeGallerySheetFor(sheet);
+  }
 }
 
 // ---------------------------------------------------------- the card size
@@ -552,9 +560,12 @@ function initPhoneGallery() {
   $('btn-bin-back').addEventListener('click', () => { if (binMode) toggleBin(); });
   filterSheet.addEventListener('click', galleryFilterPress, true);
   els.runList.addEventListener('change', () => { if (filterSheet.open && els.runList.value) closeGallerySheetFor(filterSheet); });
-  // The gallery's line under the head, over the cards: a tap puts it away.
-  els.galleryError.addEventListener('click', () => {
-    if (isPhone() && !filterSheet.contains(els.galleryError) && !moreSheet.contains(els.galleryError)) {
+  // The gallery's line under the head, over the cards: a tap puts it away,
+  // unless an action button inside it was tapped or it sits inside a sheet.
+  els.galleryError.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    if (isPhone() && !filterSheet.contains(els.galleryError) && !moreSheet.contains(els.galleryError)
+        && !$('runs-sheet').contains(els.galleryError)) {
       showError('', false, { slot: els.galleryError, mirror: false });
     }
   });

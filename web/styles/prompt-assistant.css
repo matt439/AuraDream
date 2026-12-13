@@ -23,9 +23,11 @@
 .assistant-requirement-checks p + p { margin-top: var(--sp-1); }
 .assistant-tools { min-width: 0; flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--sp-2); }
 .assistant-tools select { width: 100%; min-width: 0; min-height: var(--h-md); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel-2); color: var(--text); font: inherit; }
-.assistant-about { position: relative; font-size: var(--fs-label); color: var(--text-3); }
+.assistant-about { font-size: var(--fs-label); color: var(--text-3); }
 .assistant-about summary { cursor: pointer; min-height: var(--h-sm); }
-.assistant-about-content { position: absolute; z-index: 2; bottom: calc(100% + var(--sp-2)); left: 0; width: min(440px, calc(100vw - 2 * var(--panel-pad))); max-height: min(16lh, 50dvh); overflow-y: auto; padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel-2); color: var(--text-2); box-shadow: var(--shadow-pop); }
+/* Anchored to .assistant-compose (above .assistant-input) so popovers open
+   over the conversation log without covering the active message box or Stop. */
+.assistant-about-content { position: absolute; z-index: 4; bottom: calc(100% + var(--sp-2)); left: 0; width: min(440px, calc(100vw - 2 * var(--panel-pad))); max-height: min(16lh, 42dvh); overflow-y: auto; padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel-2); color: var(--text-2); box-shadow: var(--shadow-pop); }
 .assistant-about p + p { margin-top: var(--sp-2); }
 .assistant-about:not(.assistant-pins) .assistant-about-content { left: auto; right: 0; }
 .assistant-about-short { display: none; }
@@ -63,7 +65,17 @@
 .assistant-tag > .check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--h-sm); }
 .assistant-tag p { margin-top: var(--sp-1); }
 .assistant-tag-verdict { font-size: var(--fs-label); color: var(--text-2); }
-#assistant-stale { margin: var(--sp-3) 0; font-size: var(--fs-body-sm); }
+.prompt-assistant-sidebar .warn, .assistant-tools-dialog .warn { color: var(--warn); }
+#assistant-stale {
+  margin: var(--sp-3) 0; padding: var(--sp-2) var(--sp-3);
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line));
+  border-left: 3px solid var(--warn); border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--warn) 8%, var(--panel-2));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  font-size: var(--fs-body-sm); color: var(--warn);
+}
+#assistant-stale[hidden] { display: none; }
+#assistant-stale > button { flex: none; }
 .assistant-compose { position: relative; display: flex; flex-direction: column; gap: var(--sp-2); flex: none; }
 .assistant-focus { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-label); }
 .assistant-focus[hidden] { display: none; }
@@ -87,10 +99,13 @@
 .assistant-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); color: var(--text-3); }
 .assistant-foot .key-hint { font-size: var(--fs-label); }
 .assistant-foot:has(#assistant-compare:not([hidden])) .key-hint { display: none; }
-.assistant-pins .assistant-about-content { max-height: min(26lh, 60dvh); }
+.assistant-pins .assistant-about-content { max-height: min(20lh, 44dvh); }
 #assistant-requirements { margin-block: var(--sp-2); min-height: 4lh; }
 .assistant-draft-tools { position: relative; flex: none; font-size: var(--fs-label); }
-.assistant-draft-tools > summary { cursor: pointer; min-height: var(--h-sm); display: flex; align-items: center; padding-inline: var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
+.assistant-draft-tools > summary { cursor: pointer; min-height: var(--h-sm); display: flex; align-items: center; gap: var(--sp-1); padding-inline: var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); list-style: none; }
+.assistant-draft-tools > summary::-webkit-details-marker { display: none; }
+.assistant-draft-tools > summary::after { content: "▾" / ""; font-size: 0.85em; color: var(--muted); }
+.assistant-draft-tools[open] > summary::after { content: "▴" / ""; }
 .assistant-draft-tool-menu { position: absolute; z-index: 5; top: calc(100% + var(--sp-1)); right: 0; width: min(340px, calc(100vw - 4 * var(--panel-pad))); padding: var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel-2); box-shadow: var(--shadow-pop); overflow-y: auto; overscroll-behavior: contain; }
 .assistant-draft-tools:not([open]) > .assistant-draft-tool-menu { display: none; }
 .assistant-draft-tool-menu.assistant-menu-up { top: auto; bottom: calc(100% + var(--sp-1)); }
@@ -121,8 +136,26 @@
 .assistant-tools-dialog details > p { padding-block: var(--sp-2); }
 .assistant-tools-dialog summary { min-height: var(--h-sm); cursor: pointer; }
 #assistant-comparison-status { min-height: 4lh; }
-@media (min-width: 1280px) {
+/* Dim the inert workspace behind the overlay sidebar so non-interactive
+   controls never look clickable while main is inert (yields to #assistant-scrim
+   when a touch/tablet sheet supplies its own interactive scrim). */
+body.assistant-open:has(> main[inert]):not(:has(> #assistant-scrim:not([hidden])))::before {
+  content: ""; position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 18;
+  background: var(--scrim-soft, rgb(0 0 0 / 0.45)); pointer-events: none;
+}
+@media (min-width: 1480px) {
   body.assistant-open > main { margin-right: var(--assistant-w); }
+}
+@media (min-width: 1800px) and (max-width: 2199px) {
+  body.assistant-open .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) {
+    display: flex !important; flex-direction: column !important; align-items: stretch !important; reading-flow: normal !important;
+  }
+  body.assistant-open .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) #prompt-analysis {
+    contain: none !important; align-self: auto !important; max-height: none !important; overflow-y: visible !important;
+  }
+  body.assistant-open .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) > #viewer:not(:has(> .placeholder:not(.held))) {
+    min-height: 0 !important;
+  }
 }
 @media (min-width: 1800px) {
   :root { --assistant-w: clamp(680px, 36vw, 900px); }
@@ -142,6 +175,8 @@
 @container prompt-assistant (max-height: 450px) {
   /* Keep the reply readable and let the enclosing pane scroll its controls. */
   .assistant-body { min-height: min(12rem, 40dvh); }
+  .assistant-about { position: relative; }
+  .assistant-pins .assistant-about-content { max-height: min(12lh, 52dvh); }
   .assistant-foot > .assistant-about:not(.assistant-pins), .assistant-foot .key-hint { display: none; }
   #assistant-status { height: 1lh; }
   .assistant-compose { gap: var(--sp-1); }

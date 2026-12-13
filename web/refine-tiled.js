@@ -63,10 +63,33 @@ function syncRefineMethod() {
   els.refineTiled.setAttribute('aria-disabled', String(!!reason));
   els.refineTiled.title = reason || 'Refine this source in overlapping tiles';
   els.refineTiledHint.hidden = !refineTiled;
-  const hint = reason || (plan
-    ? `${plan.source_width}×${plan.source_height} → ${plan.width}×${plan.height} · strength ${plan.strength} · ${plan.steps} steps · CFG ${plan.guidance_scale}. Overlaps may show seams, and fine detail can change.`
-    : '');
-  if (refineTiled && els.refineTiledHint.textContent !== hint) els.refineTiledHint.textContent = hint;
+  if (refineTiled) {
+    if (reason) {
+      if (els.refineTiledHint.textContent !== reason) els.refineTiledHint.textContent = reason;
+    } else if (plan) {
+      const specs = [
+        `${plan.source_width}×${plan.source_height} → ${plan.width}×${plan.height}`,
+        `strength ${plan.strength}`,
+        `${plan.steps} steps`,
+        `CFG ${plan.guidance_scale}`,
+      ];
+      const key = specs.join('|');
+      if (els.refineTiledHint.dataset.rendered !== key) {
+        els.refineTiledHint.dataset.rendered = key;
+        const bar = document.createElement('span');
+        bar.className = 'rf-tiled-specs';
+        for (const text of specs) {
+          bar.append(Object.assign(document.createElement('span'), { className: 'rf-tiled-pill', textContent: text }));
+        }
+        const warn = document.createElement('span');
+        warn.className = 'rf-tiled-warn';
+        warn.textContent = 'Overlaps may show seams, and fine detail can change.';
+        els.refineTiledHint.replaceChildren(bar, warn);
+      }
+    } else {
+      els.refineTiledHint.textContent = '';
+    }
+  }
   els.refineTiledHint.classList.toggle('warn', !!reason);
   els.refineSizeField.hidden = refineTiled;
   els.refineStrengthField.hidden = refineTiled;

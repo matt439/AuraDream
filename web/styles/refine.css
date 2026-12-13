@@ -99,7 +99,8 @@
   width: 44px; height: 44px; padding: 0; flex: none; cursor: pointer;
   border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel-2); overflow: hidden;
 }
-.rf-pass-list button:hover, .rf-pass-list button:focus-visible { border-color: var(--accent); outline: none; }
+.rf-pass-list button:hover { border-color: var(--accent); }
+.rf-pass-list button:focus-visible { border-color: var(--accent); outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; }
 @media (forced-colors: active) {
   .rf-pass-list button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
@@ -120,7 +121,20 @@
    its size line in --muted on that fill was about 1.5:1. The button's own
    white, quieter by its size alone: at 0.85 opacity it fell under 4.5:1. */
 .refine-dialog .presets button.active::after { color: inherit; }
-.refine-dialog .presets button:disabled { opacity: 0.45; cursor: not-allowed; }
+.refine-dialog .presets button:disabled,
+.refine-dialog .presets button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.rf-crop { display: flex; flex-direction: column; gap: var(--sp-1); }
+.rf-crop[hidden] { display: none; }
+.rf-recipe-fix { margin: 0; }
+.rf-recipe-fix[hidden] { display: none; }
+.rf-tiled-specs { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-bottom: var(--sp-1); }
+.rf-tiled-pill {
+  display: inline-flex; align-items: center; padding: 1px var(--sp-2);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  background: var(--panel-2); color: var(--text-readout); font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+}
+.rf-tiled-warn { display: block; color: var(--muted); }
 .rf-method { margin-inline-start: auto; }
 .refine-dialog .rf-method button { flex: 0 1 auto; min-width: 0; padding-inline: var(--sp-2); }
 .refine-dialog .rf-method button::after { content: none; }
@@ -138,12 +152,12 @@
 #refine-negative-field.disabled textarea { opacity: 0.45; }
 /* From panel at the far end of the Prompt caption, as Reset is in the
    panel's; the caption's capitals are the label's, not the button's. */
-#refine-prompt-field > span .rf-from-panel { float: right; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.rf-prompt-field > span .rf-from-panel { float: right; letter-spacing: 0; text-transform: none; font-weight: 400; }
 /* What its press did not do, on a line of the caption's own under it - in
    view with the button, where the dialog's error line at its foot was not.
    Empty, a block of no height: the live region is in the page before it
    speaks, and takes no room until then. */
-#refine-prompt-field > span .rf-from-note {
+.rf-prompt-field > span .rf-from-note {
   display: block; clear: both;
   font-size: var(--fs-sm); line-height: 1.4; color: var(--muted);
 }
@@ -171,20 +185,29 @@
    (refuseRefine), so at the preview's size: a line of another height moved
    Refine from under the pointer. */
 #refine-error { font-size: var(--fs-body-sm); margin-top: 2px; white-space: pre-line; }
-.rf-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+.rf-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-2); }
 .rf-actions .primary { min-width: 120px; }
+/* Keep Cancel and the primary submit reachable at the dialog's foot when
+   desktop scrolling opens a fold or tighter 1280x760 viewport. */
+@media not (pointer: coarse) {
+  .refine-dialog .rf-actions {
+    position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
+    background: var(--panel);
+    padding-block: var(--sp-2) var(--gutter);
+    margin-bottom: calc(-1 * var(--gutter));
+    border-top: 1px solid var(--line);
+  }
+}
 /* The shortcut beside the label is Generate's rule (#btn-generate::after). */
 
-/* Two panes: the source large on the left, the controls at the width they
-   have in one column on the right. The figure spans every row and the last
-   is the flexible one, so a picture taller than the controls lengthens that
-   row alone instead of spreading the controls apart. The figure takes the
-   record's shape (--rf-ratio, set by refine.js) so the kept-region frame's
-   percentages are the picture's. */
-@media (min-width: 1600px) {
+/* Two panes from 1200 px: the source large on the left, the controls at their
+   comfortable width on the right. Between 1200 and 1599 px the figure caps at
+   56 vh so opening Prompt and sampling still grows the dialog downward before
+   scrolling; from 1600 px it fills the full viewport height. */
+@media (min-width: 1200px) {
   .refine-dialog {
     --rf-side: calc(var(--rf-narrow) - 2 * var(--gutter) - 2px);
-    --rf-image-h: calc(100vh - var(--rf-top) - var(--sp-4) - 2 * var(--gutter) - 2px);
+    --rf-image-h: min(56vh, calc(100vh - var(--rf-top) - var(--sp-4) - 2 * var(--gutter) - 2px));
     width: min(var(--rf-wide), calc(100vw - 4 * var(--sp-4)));
   }
   .refine-dialog[open] {
@@ -215,12 +238,8 @@
     pointer-events: none;
   }
 }
-
-/* --------------------------------------------------------------- motion */
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  html { scroll-behavior: auto; }
-  /* The load pulses for minutes; a steady dot says the same thing. */
-  .dot.loading { animation: none; opacity: 0.8; }
+@media (min-width: 1600px) {
+  .refine-dialog {
+    --rf-image-h: calc(100vh - var(--rf-top) - var(--sp-4) - 2 * var(--gutter) - 2px);
+  }
 }

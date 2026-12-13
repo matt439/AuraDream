@@ -17,11 +17,14 @@ function refineProseAtCaret() {
 // The Prompt box grows with what it holds, to two fifths of the window:
 // three rows showed 14 of a tag prompt's 41 tags. Only while the fold is
 // open - a closed one has no height to measure.
-function sizeRefinePrompt() {
-  const el = els.refinePrompt;
-  if (!els.refineMore.open) return;
+function sizePassPrompt(el, fold) {
+  if (!el || !fold?.open) return;
   el.style.height = 'auto';
   el.style.height = `${Math.min(el.scrollHeight + 2, Math.round(innerHeight * 0.4))}px`;
+}
+
+function sizeRefinePrompt() {
+  sizePassPrompt(els.refinePrompt, els.refineMore);
 }
 
 function scheduleRefineCheck(delay = 400) {
@@ -492,4 +495,209 @@ function scheduleRefineTags(delay = 400) {
     els.refineTags.title = names.map((tag) => `${tag}: ${unknown.find((r) => r.tag === tag).reason}`).join('\n');
     els.refineTags.hidden = !names.length;
   }, delay);
+}
+
+// Shared prompt authoring tools (auto-grow, From panel, Danbooru tag
+// autocomplete, unknown-tag feedback) for Inpaint, Outpaint and Detailer.
+function createPassPromptTools(cfg) {
+  let tagLayout = null;
+  let tagTimer;
+  let tagEpoch = 0;
+  let wired = false;
+
+  const proseAtCaret = () => {
+    if (!tagHelper?.hybrid_prompt || tagLayout?.model !== loadedModel
+      || tagLayout.prompt !== cfg.prompt.value) return false;
+    const caret = cfg.prompt.selectionStart ?? cfg.prompt.value.length;
+    return tagLayout.parts?.some((part) => part.kind === 'prose' && caret >= part.start && caret <= part.end) ?? false;
+  };
+
+  const size = () => sizePassPrompt(cfg.prompt, cfg.fold);
+
+  const sayFromPanel = (message) => {
+    if (!cfg.fromNote) return;
+    cfg.fromNote.textContent = message;
+    if (message) cfg.fromNote.scrollIntoView({ block: 'nearest' });
+  };
+
+  const fromPanelPlan = () => {
+    const prompt = els.prompt.value;
+    const negative = els.negative.value;
+    const promptDiffers = prompt.trim() !== cfg.prompt.value.trim();
+    const negativeDiffers = negativeSupported && negative.trim() !== cfg.negative.value.trim();
+    const greyed = cfg.negative.disabled;
+    const useTrueCfg = trueCfgSupported && cfg.hasTrueCfg !== false;
+    const knob = `set ${useTrueCfg ? 'True CFG' : 'CFG'} above ${cfgThreshold}`;
+    const problem = !prompt.trim() ? "The panel's prompt is empty: there is nothing to copy"
+      : !promptDiffers && !negativeDiffers
+        ? (negativeSupported ? "This pass's prompt and negative prompt are the panel's already"
+          : "This pass's prompt is the panel's already")
+        : !promptDiffers && greyed
+          ? `This pass's prompt is the panel's already, and its negative prompt is greyed: ${knob} to copy the panel's`
+          : null;
+    return {
+      problem,
+      prompt: promptDiffers ? prompt : null,
+      negative: negativeDiffers && !greyed ? negative : null,
+      knob: negativeDiffers && greyed ? knob : null,
+    };
+  };
+
+  const syncFromPanel = () => {
+    if (!cfg.fromButton) return;
+    const plan = fromPanelPlan();
+    cfg.fromButton.setAttribute('aria-disabled', String(!!plan.problem));
+    cfg.fromButton.title = plan.problem
+      ?? (plan.knob
+        ? `Put the panel's prompt in this pass's box (Ctrl+Z in the box undoes it) - not its negative prompt, greyed here: ${plan.knob} to copy that too`
+        : negativeSupported
+          ? "Put the panel's prompt and negative prompt in this pass's boxes (Ctrl+Z in the box undoes it)"
+          : "Put the panel's prompt in this pass's box (Ctrl+Z in the box undoes it)");
+  };
+
+  const hideSuggestions = () => {
+    if (!cfg.suggestions) return;
+    clearTimeout(tagEditorSuggestionTimer);
+    tagEditorSuggestionEpoch += 1;
+    renderEditorSuggestions(cfg.prompt, cfg.suggestions, [], { pick: applySuggestion });
+  };
+
+  const placeSuggestions = (menu) => {
+    menu.classList.remove('up');
+    if (menu.hidden) return;
+    const box = cfg.prompt.getBoundingClientRect();
+    const frame = cfg.dialog.getBoundingClientRect();
+    const below = frame.bottom - box.bottom;
+    const above = box.top - frame.top;
+    menu.classList.toggle('up', menu.offsetHeight + 20 > below && above > below);
+  };
+
+  const applySuggestion = (suggestion) => {
+    const el = cfg.prompt;
+    const { start, end } = currentTagRange(el);
+    el.focus();
+    el.setSelectionRange(start, end);
+    if (!document.execCommand('insertText', false, suggestion.text)) {
+      el.setRangeText(suggestion.text, start, end, 'end');
+      el.dispatchEvent(new Event('input'));
+    }
+    hideSuggestions();
+    scheduleTags(0);
+  };
+
+  const suggestTags = (event) => {
+    if (!cfg.suggestions) return;
+    if (!cfg.isOpen() || !tagVocabularyEnabled || document.activeElement !== cfg.prompt || proseAtCaret()) {
+      hideSuggestions();
+      return;
+    }
+    const menu = cfg.suggestions;
+    const range = currentTagRange(cfg.prompt);
+    const { query } = range;
+    const prompt = cfg.prompt.value;
+    const model = loadedModel;
+    if (event?.type !== 'input' && !menu.hidden && menu._query === query) return;
+    scheduleEditorSuggestions(cfg.prompt, menu, {
+      query,
+      pick: applySuggestion,
+      place: placeSuggestions,
+      keep: true,
+      current: () => cfg.isOpen() && loadedModel === model
+        && document.activeElement === cfg.prompt && cfg.prompt.value === prompt
+        && currentTagRange(cfg.prompt).start === range.start
+        && currentTagRange(cfg.prompt).end === range.end && !proseAtCaret(),
+    });
+  };
+
+  const scheduleTags = (delay = 400) => {
+    if (!cfg.tags) return;
+    clearTimeout(tagTimer);
+    const epoch = ++tagEpoch;
+    const text = cfg.prompt.value;
+    const model = loadedModel;
+    const tags = promptTagParts(text).slice(0, TAG_LOOKUP_CAP);
+    if (!cfg.isOpen() || !tagVocabularyEnabled || !tags.length) {
+      tagLayout = null;
+      cfg.tags.hidden = true;
+      return;
+    }
+    tagTimer = setTimeout(async () => {
+      let unknown = [];
+      try {
+        const body = await api('/api/tags/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tags, prompt: text }),
+        });
+        if (epoch !== tagEpoch || loadedModel !== model || cfg.prompt.value !== text) return;
+        tagLayout = { model, prompt: text, parts: body.parts };
+        if (proseAtCaret()) hideSuggestions();
+        if (body.available) {
+          unknown = body.results.filter((r, index) => r.valid === false
+            && !body.parts?.some((part) => part.kind === 'prose' && index >= part.first && index <= part.last));
+        }
+      } catch { /* unchecked is not unknown */ }
+      if (epoch !== tagEpoch) return;
+      const names = [...new Set(unknown.map((r) => r.tag))];
+      const listed = names.length > 12 ? [...names.slice(0, 12), `${names.length - 12} more`] : names;
+      cfg.tags.textContent = names.length
+        ? `Not a known tag: ${listed.join(', ')} - the pass still runs with ${names.length === 1 ? 'it' : 'them'}.`
+        : '';
+      cfg.tags.title = names.map((tag) => `${tag}: ${unknown.find((r) => r.tag === tag).reason}`).join('\n');
+      cfg.tags.hidden = !names.length;
+    }, delay);
+  };
+
+  const writeBoxClean = (el, text) => {
+    if (el.disabled) return;
+    replaceBoxText(el, text);
+    hideSuggestions();
+  };
+
+  const copyFromPanel = () => {
+    const plan = fromPanelPlan();
+    if (plan.problem) {
+      sayFromPanel(`${plan.problem}.`);
+      return;
+    }
+    cfg.fold.open = true;
+    if (plan.negative !== null) writeBoxClean(cfg.negative, plan.negative);
+    if (plan.prompt !== null) writeBoxClean(cfg.prompt, plan.prompt);
+    if (!cfg.dialog.contains(document.activeElement)) cfg.fromButton?.focus();
+    size();
+    cfg.onChanged();
+    cfg.onCheck?.(0);
+    scheduleTags(0);
+    if (plan.knob) {
+      sayFromPanel(`Copied the prompt. The negative prompt is greyed, so the panel's was not copied: ${plan.knob} and press From panel again.`);
+    }
+  };
+
+  const bind = () => {
+    if (wired) return;
+    wired = true;
+    cfg.fold?.addEventListener('toggle', size);
+    cfg.prompt?.addEventListener('input', () => { size(); scheduleTags(); });
+    cfg.prompt?.addEventListener('input', suggestTags);
+    cfg.prompt?.addEventListener('click', suggestTags);
+    cfg.prompt?.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) suggestTags(e);
+    });
+    cfg.prompt?.addEventListener('keydown', (e) => {
+      if (cfg.suggestions) editorListKeydown(e, cfg.suggestions, hideSuggestions);
+    });
+    cfg.prompt?.addEventListener('blur', hideSuggestions);
+    if (cfg.fromButton) cfg.fromButton.onclick = copyFromPanel;
+  };
+
+  const reset = () => {
+    clearTimeout(tagTimer);
+    tagEpoch++;
+    tagLayout = null;
+    if (cfg.tags) cfg.tags.hidden = true;
+    hideSuggestions();
+    sayFromPanel('');
+  };
+
+  return { bind, size, syncFromPanel, sayFromPanel, hideSuggestions, scheduleTags, reset };
 }

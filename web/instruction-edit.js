@@ -54,6 +54,7 @@ let editRan = false;
 let editReturn = null;
 let editToModels = false;
 let editHandoff = null;
+let editBackdropWired = false;
 // The steps and guidance the dialog wrote from the preview, so a later
 // answer replaces only what the user has not typed over.
 let editFilled = { steps: '', guidance: '' };
@@ -130,7 +131,19 @@ function editFromCard(rec) {
 // instruction unsent on this image on this checkpoint, that, which it says.
 // The lightbox, where it was opened from, closes for it and comes back on a
 // close that ran nothing. Answers whether it opened.
+function editBackdrop(event) {
+  if (event.target !== els.editDialog) return;
+  const box = els.editDialog.getBoundingClientRect();
+  const inside = event.clientX >= box.left && event.clientX <= box.right
+    && event.clientY >= box.top && event.clientY <= box.bottom;
+  if (!inside) closeEdit();
+}
+
 async function openEdit(rec, from = null) {
+  if (!editBackdropWired) {
+    editBackdropWired = true;
+    els.editDialog.addEventListener?.('click', editBackdrop);
+  }
   if (!rec) return false;
   if (refuseBinned(rec, 'edit')) return false;
   if (editHandoff) {
@@ -321,6 +334,7 @@ function syncEditDialog() {
   els.editUnavailable.hidden = !reason;
   els.editUnavailableText.textContent = reason;
   const selected = editPreview?.selected_model_id ?? loadedModel;
+  els.editOpenModels.hidden = selected === EDIT_MODEL_ID;
   els.editCheckpoint.textContent = `Runs on ${EDIT_MODEL_NAME} (${EDIT_RECIPE})`
     + (selected && selected !== EDIT_MODEL_ID ? ` · the server has ${editModelName(selected)} selected` : '');
   els.editCheckpoint.title = EDIT_MODEL_ID;

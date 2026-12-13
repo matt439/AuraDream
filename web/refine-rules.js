@@ -253,23 +253,89 @@ function maskCropText(area, pad) {
     + ' · live preview shows the area';
 }
 
+// Backdrop-click dismissal for non-canvas modal dialogs (Refine, Edit).
+function dialogBackdropClose(dialog, event, closeFn) {
+  if (event.target !== dialog) return;
+  const box = dialog.getBoundingClientRect();
+  const inside = event.clientX >= box.left && event.clientX <= box.right
+    && event.clientY >= box.top && event.clientY <= box.bottom;
+  if (!inside) closeFn();
+}
+
+// A 3-value strength sweep for Inpaint and Outpaint around the checkpoint's
+// starting strength: for high inpaint defaults (>= 0.85, e.g. 0.9999 or 0.95)
+// offer stepped blend strengths up to the start; otherwise use Refine's
+// half / start / 1.5x neighbourhood on the 0.05 grid.
+function inpaintCompareSweep(steps) {
+  const start = inpaintStartStrength();
+  const raw = start >= 0.85
+    ? [0.6, 0.8, start]
+    : [0.5, 1, 1.5].map((f) => +(Math.floor(+(f * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2));
+  const values = [];
+  const dropped = [];
+  for (const value of raw) {
+    if (values.includes(value)) continue;
+    const why = value <= 0 ? 'rounds to 0'
+      : value > 1 ? `${value} is past 1`
+        : Math.floor(steps * value) < 1 ? `${value} leaves no step at ${steps} steps` : null;
+    if (why) dropped.push(why);
+    else values.push(value);
+  }
+  return { start, values, dropped };
+}
+
+function syncInpaintCompare(button, stepsBox) {
+  if (!button) return;
+  const steps = +stepsBox.value || lastDefaults?.steps || 28;
+  const { values, dropped } = inpaintCompareSweep(steps);
+  const swept = values.length >= 2;
+  const compare = values.join(',');
+  button.setAttribute('aria-disabled', String(!swept));
+  const label = `Compare ${values.length === 2 ? 2 : 3}`;
+  if (button.textContent !== label) button.textContent = label;
+  button.title = swept
+    ? `Write ${compare} into Strength and run side by side as one sheet`
+      + (dropped.length ? ` - ${dropped.join(', and ')}` : '')
+    : `No sweep at ${steps} steps: fewer than two strengths leave a step`;
+}
+
+function fillInpaintCompare(button, strengthBox, stepsBox, onChanged, onFailed) {
+  if (!button) return;
+  const steps = +stepsBox.value || lastDefaults?.steps || 28;
+  const { values } = inpaintCompareSweep(steps);
+  if (button.getAttribute('aria-disabled') === 'true' || values.length < 2) {
+    onFailed(`${button.title}.`);
+    return;
+  }
+  strengthBox.value = values.join(',');
+  onChanged();
+  strengthBox.focus();
+}
+
 // The negative prompt, Mu and True CFG by the panel's rules, as Refine's,
-// in an inpaint class's dialog (the Inpaint and the Outpaint dialog's).
+// in an inpaint class's dialog (Inpaint, Outpaint and Detailer).
 function syncPassSampling(f) {
-  const trueCfg = f.trueCfg.value.trim() === '' ? 0 : +f.trueCfg.value;
-  const reach = trueCfgSupported ? trueCfg : +f.cfg.value;
+  const trueCfg = !f.trueCfg || f.trueCfg.value.trim() === '' ? 0 : +f.trueCfg.value;
+  const hasTrueCfg = trueCfgSupported && !!f.trueCfg;
+  const reach = hasTrueCfg ? trueCfg : +f.cfg.value;
   const off = !negativeSupported || reach <= cfgThreshold;
   f.negative.disabled = off;
-  f.negField.classList.toggle('disabled', off);
-  const knob = trueCfgSupported ? 'True CFG' : 'CFG';
-  f.negNote.textContent = !negativeSupported ? '(this checkpoint takes no negative prompt)'
-    : !trueCfgSupported && !off ? `(runs at CFG > ${cfgThreshold}, no extra cost)`
-      : !off ? TRUE_CFG_LIVE_NOTE : `(needs ${knob} > ${cfgThreshold} — ~2× slower)`;
-  f.mu.placeholder = muPlaceholder();
-  f.mu.disabled = !muSupported;
-  f.muField.classList.toggle('disabled', !muSupported);
-  if (!muSupported) f.mu.value = '';
-  f.trueCfg.disabled = !trueCfgSupported;
-  f.trueCfgField.classList.toggle('disabled', !trueCfgSupported);
-  if (!trueCfgSupported) f.trueCfg.value = '';
+  if (f.negField) f.negField.classList.toggle('disabled', off);
+  const knob = hasTrueCfg ? 'True CFG' : 'CFG';
+  if (f.negNote) {
+    f.negNote.textContent = !negativeSupported ? '(this checkpoint takes no negative prompt)'
+      : !hasTrueCfg && !off ? `(runs at CFG > ${cfgThreshold}, no extra cost)`
+        : !off ? TRUE_CFG_LIVE_NOTE : `(needs ${knob} > ${cfgThreshold} — ~2× slower)`;
+  }
+  if (f.mu) {
+    f.mu.placeholder = muPlaceholder();
+    f.mu.disabled = !muSupported;
+    if (f.muField) f.muField.classList.toggle('disabled', !muSupported);
+    if (!muSupported) f.mu.value = '';
+  }
+  if (f.trueCfg) {
+    f.trueCfg.disabled = !trueCfgSupported;
+    if (f.trueCfgField) f.trueCfgField.classList.toggle('disabled', !trueCfgSupported);
+    if (!trueCfgSupported) f.trueCfg.value = '';
+  }
 }

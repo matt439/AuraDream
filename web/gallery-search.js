@@ -217,7 +217,7 @@ function addFactSearches(dl, rec) {
   const terms = factSearchTerms(rec);
   for (const div of dl.children) {
     const wanted = terms[div.firstChild.textContent];
-    if (wanted?.length) div.lastChild.append(' ', searchButton(wanted));
+    if (wanted?.length) div.lastChild.append('\u00a0', searchButton(wanted));
   }
 }
 

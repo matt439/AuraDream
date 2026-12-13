@@ -130,17 +130,18 @@ function syncSelection() {
   els.select.setAttribute('aria-keyshortcuts', sheetMode ? 'Escape' : 'Escape Control+A Meta+A');
   const n = selection.size;
   const away = n - selectedIds().filter((id) => shown.has(id)).length;
-  const text = n ? `${n} selected${away ? ` · ${away} not shown` : ''}`
+  const text = n ? `${n} picked${away ? ` · ${away} not shown` : ''}`
     : picking ? (touchQuery.matches ? 'Tap images to pick them' : 'Click cards to pick them') : '';
   // Written only when it changes: a page landing re-syncs, and a status
   // repeated is read out again.
   if (els.selectCount.textContent !== text) els.selectCount.replaceChildren(...countParts(n, away, text));
-  els.selectCount.title = away ? `${away} of the selected images are not among the cards this search and its pages show; they stay selected` : text;
+  els.selectCount.title = away ? `${away} of the picked images are not among the cards this search and its pages show; they stay picked` : text;
   // Clear goes with an empty selection. Focus on it moves to Select first,
   // so it does not fall to <body>.
   if (!n && document.activeElement === els.selectClear) els.select.focus({ preventScroll: true });
   els.selectClear.hidden = !n;
   syncPickedButton();
+  if (els.lightbox.open) syncLightboxPick();
   const ids = selectedIds();
   for (const fn of selectionListeners) {
     try { fn(ids); } catch (err) { console.error(err); }
@@ -155,7 +156,7 @@ function countParts(n, away, text) {
   const part = (cls, words) => Object.assign(document.createElement('span'), { className: cls, textContent: words });
   if (!n) return text ? [part('tail', text)] : [];
   const num = part('num', String(n));
-  num.append(part('word', ' selected'));
+  num.append(part('word', ' picked'));
   return away ? [num, part('tail', ` · ${away} not shown`)] : [num];
 }
 
@@ -165,7 +166,7 @@ function syncCardSelected(div) {
   const id = +div.dataset.id;
   const on = selection.has(id);
   div.classList.toggle('selected', on);
-  div.setAttribute('aria-label', `#${id}${on ? ' (selected)' : ''}`);
+  div.setAttribute('aria-label', `#${id}${on ? ' (picked)' : ''}`);
   const img = div.querySelector(':scope > img');
   if (!img) return;
   if (selectMode) img.setAttribute('aria-pressed', String(on));
@@ -361,7 +362,7 @@ function pickLoadedCards() {
   for (const rec of added) selection.set(rec.id, rec);
   syncSelection();
   if (!capped) {
-    showError(`Added ${plural(added.length, 'loaded image')}; ${plural(selection.size, 'image')} selected.${galleryMore ? ' Unloaded images were not picked.' : ''}`,
+    showError(`Added ${plural(added.length, 'loaded image')}; ${plural(selection.size, 'image')} picked.${galleryMore ? ' Unloaded images were not picked.' : ''}`,
       true, { slot: els.galleryError });
   }
 }
@@ -407,7 +408,7 @@ async function pickRun(rec) {
   if (capped) return;
   const partly = page.total > page.items.length
     ? ` ${selectionCap()} images is the most one action takes, so the rest of the run was not picked.` : '';
-  showError(`Added ${added.length} of the run's ${plural(page.total, 'image')}; ${plural(selection.size, 'image')} selected.${partly}`,
+  showError(`Added ${added.length} of the run's ${plural(page.total, 'image')}; ${plural(selection.size, 'image')} picked.${partly}`,
     true, { slot: els.galleryError });
 }
 
@@ -487,7 +488,7 @@ function seedsToGrid() {
 function pickedComparison() {
   if (binMode) return { why: BIN_HELD };
   const records = selectedRecords();
-  if (records.length !== 2) return { why: `Pick exactly 2 images to compare; ${records.length} selected` };
+  if (records.length !== 2) return { why: `Pick exactly 2 images to compare; ${records.length} picked` };
   const [a, b] = records;
   if (a.width * b.height !== b.width * a.height) {
     return { why: `Compare picked needs the same aspect ratio; #${a.id} is ${a.width}x${a.height} and #${b.id} is ${b.width}x${b.height}` };
@@ -511,13 +512,79 @@ function pickedReviewRow(rec) {
   image.loading = 'lazy';
   image.alt = rec.imported_name || rec.prompt || `Image #${rec.id}`;
   image.src = rec.thumb_url || rec.url;
+  image.title = `Click to open #${rec.id} in the lightbox`;
+  image.onclick = () => {
+    const dialog = $('review-picked');
+    if (dialog.open) dialog.close();
+    const list = selectedRecords();
+    const live = list.find((item) => item.id === rec.id) ?? rec;
+    openLightbox(live, list);
+  };
+  const meta = document.createElement('p');
+  meta.className = 'review-picked-meta';
+  const visible = galleryRecords.some((item) => item.id === rec.id);
+  const parts = [`#${rec.id}`];
+  if (rec.favorite) parts.push('★');
+  if (!visible) parts.push('outside filter');
+  const caption = document.createElement('span');
+  caption.className = 'review-picked-caption';
+  caption.textContent = rec.imported_name || clip(rec.prompt || '');
+  caption.title = rec.imported_name || rec.prompt || '';
+  meta.append(parts.join(' · '), caption);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'ghost';
   button.textContent = `Unpick #${rec.id}`;
   button.onclick = () => { if (isSelected(rec.id)) toggleSelected(rec); };
-  row.append(image, button);
+  row.append(image, meta, button);
   return row;
+}
+
+function syncPickedReviewActions() {
+  const clearBtn = $('review-picked-clear');
+  const starBtn = $('review-picked-star');
+  const compareBtn = $('review-picked-compare');
+  const refineBtn = $('review-picked-refine');
+  const moreBtn = $('review-picked-more-seeds');
+  if (!clearBtn) return;
+  const n = selection.size;
+  const setHold = (btn, reason, title) => {
+    btn.setAttribute('aria-disabled', String(!!reason));
+    btn.title = reason || title;
+  };
+  setHold(clearBtn, n ? '' : 'Nothing is picked', 'Clear all picked images');
+  clearBtn.onclick = () => {
+    if (!selection.size) return;
+    clearSelection();
+    $('review-picked').close();
+  };
+  const favWhy = !n ? 'Nothing is picked' : favoriteWriteReason(selectedIds());
+  setHold(starBtn, favWhy, `Star the ${plural(n, 'picked image')}`);
+  starBtn.onclick = () => {
+    if (starBtn.getAttribute('aria-disabled') === 'true') return;
+    void starPicked(true);
+  };
+  const cmp = pickedComparison();
+  setHold(compareBtn, cmp.why, cmp.why || `Compare #${cmp.records[0].id} with #${cmp.records[1].id}`);
+  compareBtn.onclick = () => {
+    if (compareBtn.getAttribute('aria-disabled') === 'true') return;
+    $('review-picked').close();
+    comparePicked();
+  };
+  const refWhy = !n ? 'Nothing is picked' : els.refineBatch.getAttribute('aria-disabled') === 'true' ? els.refineBatch.title : '';
+  setHold(refineBtn, refWhy, els.refineBatch.title || 'Refine the picked images');
+  refineBtn.onclick = () => {
+    if (refineBtn.getAttribute('aria-disabled') === 'true') return;
+    $('review-picked').close();
+    els.refineBatch.click();
+  };
+  const moreWhy = !n ? 'Nothing is picked' : els.moreSeeds.getAttribute('aria-disabled') === 'true' ? els.moreSeeds.title : '';
+  setHold(moreBtn, moreWhy, els.moreSeeds.title || 'Generate more seeds for the picked images');
+  moreBtn.onclick = () => {
+    if (moreBtn.getAttribute('aria-disabled') === 'true') return;
+    $('review-picked').close();
+    els.moreSeeds.click();
+  };
 }
 
 // Use the same selection as bulk actions, including picks outside this
@@ -537,6 +604,7 @@ function syncPickedReview() {
   });
   const count = selection.size ? `${plural(selection.size, 'image')} picked` : 'No images picked.';
   if ($('review-picked-count').textContent !== count) $('review-picked-count').textContent = count;
+  syncPickedReviewActions();
   if (focusedIndex !== -1 && !previous[focusedIndex].isConnected) {
     const next = list.children[Math.min(focusedIndex, list.children.length - 1)];
     (next?.querySelector('button') || $('review-picked-close')).focus({preventScroll: true});
@@ -694,7 +762,7 @@ function galleryActionTarget(purpose, one) {
   if (binMode) return { why: BIN_HELD };
   const ids = selectedIds();
   if (ids.length) {
-    return { scope: { ids }, n: ids.length, words: `the ${ids.length === 1 ? 'selected image' : `${ids.length} selected images`}` };
+    return { scope: { ids }, n: ids.length, words: `the ${ids.length === 1 ? 'picked image' : `${ids.length} picked images`}` };
   }
   const search = els.search.value.trim();
   const filtered = els.favOnly.checked || search !== '';

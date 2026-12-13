@@ -1,21 +1,26 @@
 /* Saved filters have no startup read and keep the gallery's header intact. */
 #btn-saved-searches .short { display: none; }
-@container gallery-footer (max-width: 799px) {
-  #btn-saved-searches .full { display: none; }
-  #btn-saved-searches .short { display: inline; }
-  .gallery-footer #btn-saved-searches { min-width: 24px; padding-inline: 3px; }
+@media not (pointer: coarse) {
+  @container gallery-footer (max-width: 940px) {
+    #btn-saved-searches .full { display: none; }
+    #btn-saved-searches .short { display: inline; }
+  }
 }
 @media (max-width: 700px) {
-  .gallery-footer { gap: var(--sp-2); }
+  .gallery-footer { gap: var(--sp-1); }
   .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])),
   .gallery-footer .picked, .gallery-footer #btn-select-clear:not([hidden]) {
-    margin-right: calc(var(--sp-1) - var(--sp-2));
+    margin-right: 0;
   }
 }
 /* The beside column has the wide tier's larger type but only half a stage.
    Keep every action in view while giving the pick count its own space. */
 @media (min-width: 1800px) {
-  .stage.beside .gallery-footer { gap: var(--sp-1); }
+  .stage.beside .gallery-footer { gap: 3px; }
+  .stage.beside .gallery-footer .select-count { font-size: 11.5px; }
+  .stage.beside .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
+    font-size: 11px; padding-inline: 3px;
+  }
   .stage.beside .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])),
   .stage.beside .gallery-footer .picked,
   .stage.beside .gallery-footer #btn-select-clear:not([hidden]) { margin-right: 0; }
@@ -40,8 +45,13 @@
   display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0;
 }
 .saved-searches-library > label, .saved-searches-editor > label { font-size: var(--fs-label); color: var(--text-2); }
-#saved-searches-list { width: 100%; min-height: 9lh; }
-#saved-searches-list option { overflow: hidden; text-overflow: ellipsis; }
+#saved-searches-list {
+  width: 100%; min-height: 9lh; padding: var(--sp-1);
+  background: var(--panel-2); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  font: inherit; font-size: var(--fs-body-sm);
+}
+#saved-searches-list option { padding: 4px 6px; border-radius: var(--r-xs); overflow: hidden; text-overflow: ellipsis; }
 .saved-searches-ticks { display: flex; gap: var(--sp-4); }
 .saved-searches-actions { display: flex; gap: var(--sp-2); flex: none; flex-wrap: wrap; }
 #saved-searches-apply { margin-left: auto; }

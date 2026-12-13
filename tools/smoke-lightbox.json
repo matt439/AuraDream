@@ -681,7 +681,7 @@
   {"expect":"__pkField.value==='x'&&isSelected(__pk.id)&&selectedIds().length===1"},
   {"eval":"__pkField.remove();els.lbClose.focus({preventScroll:true});"},
   {"key":"Escape"},
-  {"expect":"__until(()=>!els.lightbox.open&&document.querySelector('#gallery .card[data-id=\"'+__pk.id+'\"]')?.classList.contains('selected')&&els.selectCount.textContent.startsWith('1 selected'))"},
+  {"expect":"__until(()=>!els.lightbox.open&&document.querySelector('#gallery .card[data-id=\"'+__pk.id+'\"]')?.classList.contains('selected')&&els.selectCount.textContent.startsWith('1 picked'))"},
   {"eval":"clearSelection();"},
   {"media":{"forced-colors":"","prefers-reduced-motion":""}},
   {"log": "'UI#41: a rapid walk shows the current thumbnail, hides the previous PNG, then preloads one neighbour each way; a missing PNG keeps its thumbnail and error, and close releases preload owners'"},

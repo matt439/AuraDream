@@ -208,10 +208,12 @@ function swapRow(find = '', replace = '') {
   return row;
 }
 
-// A row's Find empty or not: the arrow or the Add toggle, and what Replace
-// with is for.
+// A row's Find and Replace state: show the arrow while both are empty or Find
+// has text; switch to the Add toggle only when Find is empty and Replace has text.
 function syncSwapRowMode(row) {
-  const adding = !row.querySelector('.swap-find').value.trim();
+  const findEmpty = !row.querySelector('.swap-find').value.trim();
+  const replaceHas = !!row.querySelector('.swap-replace').value.trim();
+  const adding = findEmpty && replaceHas;
   const at = row.querySelector('.swap-at');
   row.querySelector('.swap-arrow').hidden = adding;
   at.hidden = !adding;
@@ -670,12 +672,20 @@ function swapBackdrop(event) {
 function setupSwap() {
   els.swap.onclick = openSwapDialog;
   els.swapAdd.onclick = addSwapRow;
+  const hintToggle = document.getElementById?.('swap-hint-toggle');
+  const hintEl = document.getElementById?.('swap-hint');
+  if (hintToggle && hintEl) {
+    hintToggle.onclick = () => {
+      const open = hintEl.classList.toggle('swap-hint-collapsed');
+      hintToggle.setAttribute('aria-expanded', String(!open));
+    };
+  }
   els.swapCancel.onclick = () => els.swapDialog.close();
   els.swapQueue.onclick = () => { void queueSwap(); };
   els.swapDialog.addEventListener('click', swapBackdrop);
   els.swapRows.addEventListener('input', (e) => {
     const row = e.target.closest('.swap-row');
-    if (row && e.target.matches('.swap-find')) syncSwapRowMode(row);
+    if (row && e.target.matches('.swap-find, .swap-replace')) syncSwapRowMode(row);
     swapEdited();
     suggestSwapTags(e);
   });

@@ -179,7 +179,7 @@ function spatialConditioningSubmitHold() {
   if (regionalPromptsRows().length && controlNetSelected()) return 'Choose either ControlNet or region prompts for this run.';
   const why = regionalPromptsReason() || controlNetSubmitHold();
   if (why) return why;
-  return spatialConditioningSelected() && els.thenRefine.checked
+  return spatialConditioningSelected() && thenRefineOn()
     ? 'Turn off Then refine to run with spatial conditioning.' : '';
 }
 
@@ -213,7 +213,13 @@ function initRegionalPrompts() {
     const add = $('regional-prompts-add');
     if (add.getAttribute('aria-disabled') === 'true') { showError(add.title); return; }
     const count = regionalPromptsRows().length;
-    const row = regionalPromptsRow({ prompt: '', left: count ? 50 : 0, top: 0, right: count ? 100 : 50, bottom: 100 });
+    const defaults = [
+      { left: 0, top: 0, right: 50, bottom: 100 },
+      { left: 50, top: 0, right: 100, bottom: 100 },
+      { left: 0, top: 50, right: 100, bottom: 100 },
+      { left: 0, top: 0, right: 100, bottom: 50 },
+    ][count] ?? { left: 25, top: 25, right: 75, bottom: 75 };
+    const row = regionalPromptsRow({ prompt: '', ...defaults });
     $('regional-prompts-rows').append(row);
     regionalPromptsChanged();
     row.querySelector('textarea').focus({ preventScroll: true });

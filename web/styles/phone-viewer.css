@@ -170,6 +170,7 @@
     position: absolute; right: 0; top: 50%; translate: 0 -50%;
     min-width: var(--h-md); justify-content: center; font-size: var(--fs-lg);
   }
+  .lightbox .facts .lb-search::before { content: none; }
   .lightbox .lb-prompt-search { margin: 0; }
 
   /* On its side: the bar a rail at the right, the top bar and the facts

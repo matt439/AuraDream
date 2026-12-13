@@ -103,6 +103,16 @@ function markFavorite(id, value) {
   if (els.lightbox.open && lbList[lbIndex]?.id === id) renderLightbox();
 }
 
+// Wrap an error/note slot's plain message in `.error-text` before appending an
+// inline action button (Restore, Show all) so CSS can ellipsize the text
+// without ever clipping the button off-screen while preserving slot.textContent.
+function appendSlotAction(slot, separator, button) {
+  const span = document.createElement('span');
+  span.className = 'error-text';
+  span.textContent = slot.textContent;
+  slot.replaceChildren(span, separator, button);
+}
+
 // Ids as a note names them: up to six by number, more by count, as the
 // recycle bin's notes do (noteBinned, restoreImages).
 const namesOrCount = (ids) => (ids.length > 6 ? plural(ids.length, 'image') : imageNames(ids));

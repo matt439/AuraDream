@@ -40,9 +40,12 @@
   content: "Instruction · "; color: var(--muted);
 }
 
-/* The wide tier: the picture a pane of its own on the left (inpaint.css's
-   grid), as large as most of the window's height; the controls on the right.
-   Nothing changes under 1800 px. */
+/* Two panes from 1200 px (inpaint.css's grid): keep the right pane wide enough
+   for the single-line card drift note and instruction box; at 1800 px+ grow to
+   the wide-tier height. */
+@media (min-width: 1200px) {
+  .edit-dialog { --ip-side: min(600px, 48vw); --ip-image-h: min(56vh, 520px); }
+}
 @media (min-width: 1800px) {
-  .edit-dialog { --ip-image-h: min(70vh, 1000px); }
+  .edit-dialog { --ip-side: min(600px, calc(540px + 60 * var(--ramp))); --ip-image-h: min(70vh, 1000px); }
 }

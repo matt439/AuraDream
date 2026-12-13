@@ -264,7 +264,7 @@
     "expect": "__until(()=>!__s('dialog').open && !galleryPending && total===1 && galleryRecords[0]?.id===__nebula[0].id)"
   },
   {
-    "expect": "els.search.value==='saved search nebula' && els.favOnly.checked && !els.allModels.checked && selectedIds().join()===String(__pick) && document.getElementById('select-count').textContent.includes('not shown') && els.galleryError.textContent.includes('selected') && scrollY===__applyY && __calls.every((c)=>c.method==='GET') && __calls.filter((c)=>c.path.startsWith('/api/gallery?')).length===1 && __calls.filter((c)=>c.path.startsWith('/api/runs?')).length===1"
+    "expect": "els.search.value==='saved search nebula' && els.favOnly.checked && !els.allModels.checked && selectedIds().join()===String(__pick) && document.getElementById('select-count').textContent.includes('not shown') && els.galleryError.textContent.includes('picked') && scrollY===__applyY && __calls.every((c)=>c.method==='GET') && __calls.filter((c)=>c.path.startsWith('/api/gallery?')).length===1 && __calls.filter((c)=>c.path.startsWith('/api/runs?')).length===1"
   },
   {
     "eval": "api=__baseApi;"

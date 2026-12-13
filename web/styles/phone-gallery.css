@@ -12,7 +12,7 @@
 .gallery-filters, .gallery-more { display: none; }
 /* The selection bar is the phone's alone (phone-select.js), as are the
    bin's ‹, the run chip and a run sheet's foot (phone-runs.js). */
-.phone-select-bar, .bin-back, .phone-run-chip, .sheet-foot { display: none; }
+.phone-select-bar, .bin-back, .phone-run-chip, .sheet-foot, .sheet-controls-toggle { display: none; }
 /* So are the place hung under the head and an empty gallery's screen
    (phone-gallery.js; below). */
 .gallery-place { display: none; }
@@ -171,7 +171,7 @@
   /* (One id's weight, so a button's own rule - More seeds' colour, a
      small button's size - gives way, and the touch tier's red for what
      destroys, at an id and two classes, does not.) */
-  :is(#gallery-more-sheet, #gallery-filter-sheet) :where(.gallery-sheet-group > button, .picked > button) {
+  :is(#gallery-more-sheet, #gallery-filter-sheet) :where(.gallery-sheet-group > button, .picked > button, #gallery-filter-run > #btn-review-runs) {
     display: flex; flex-flow: row wrap; align-items: baseline; align-content: center; gap: 2px 0;
     width: auto; min-width: 0; min-height: 48px; height: auto;
     margin: 0 calc(-1 * var(--sheet-r)) 0 calc(-1 * var(--sheet-l));
@@ -180,12 +180,13 @@
     color: var(--text); font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight);
     text-align: left; white-space: normal;
   }
+  #gallery-filter-sheet #btn-review-runs { border-top: 1px solid var(--line); }
   /* The bin while it is shown, Sheet while it is open: the accent's soft
      fill across the row and an accent bar at its start. */
-  :is(#gallery-more-sheet, #gallery-filter-sheet) :where(.gallery-sheet-group > button).active {
+  :is(#gallery-more-sheet, #gallery-filter-sheet) :where(.gallery-sheet-group > button, #gallery-filter-run > #btn-review-runs).active {
     background-color: var(--accent-soft); color: var(--text); box-shadow: inset 4px 0 0 var(--accent);
   }
-  :is(#gallery-more-sheet, #gallery-filter-sheet) :where(.gallery-sheet-group > button, .picked > button)[aria-disabled="true"] {
+  :is(#gallery-more-sheet, #gallery-filter-sheet) :where(.gallery-sheet-group > button, .picked > button, #gallery-filter-run > #btn-review-runs)[aria-disabled="true"] {
     color: var(--muted); opacity: 1;
   }
   /* What the four over-the-filter actions take, said once over them. */
@@ -205,8 +206,10 @@
   /* Saved searches… by its whole name; the recycle bin by its own ("Bin"
      and its count were the footer's short word; the line under it says how
      many), as its name for a screen reader already does. */
-  #gallery-more-sheet #btn-saved-searches .full { display: inline; }
-  #gallery-more-sheet #btn-saved-searches .short { display: none; }
+  #gallery-more-sheet #btn-saved-searches .full,
+  #gallery-more-sheet #btn-gallery-import .full { display: inline; }
+  #gallery-more-sheet #btn-saved-searches .short,
+  #gallery-more-sheet #btn-gallery-import .short { display: none; }
   #gallery-more-sheet #btn-bin { font-size: 0; }
   #gallery-more-sheet #btn-bin::before { content: "Recycle bin"; font-size: var(--fs-md); line-height: var(--lh-tight); }
   #gallery-more-sheet #btn-bin > .count { display: none; }
@@ -323,6 +326,7 @@
      48 px row with its name; the chosen one tonal, as a chosen size is on
      Create. A run's sheet over the cards leaves the group out. */
   #gallery-more-view[hidden] { display: none; }
+  .gallery-more-view { gap: var(--sp-2); }
   .gallery-more-view .view-row {
     display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
     min-height: 48px;
@@ -450,7 +454,7 @@
     width: 100%; min-width: 0; height: var(--h-md); padding: 0 var(--sp-3); font-size: var(--fs-md);
     border-radius: var(--r-md);
   }
-  #sheet-controls > :is(.sheet-zoom, .sheet-fill, .sheet-export, .sheet-cfg-swipe, .sheet-steps-swipe, .sheet-blind-compare) { display: none; }
+  #sheet-controls > :is(.sheet-zoom, .sheet-fill, .sheet-export, .sheet-export-menu, .sheet-cfg-swipe, .sheet-steps-swipe, .sheet-blind-compare) { display: none; }
   #sheet-controls > .sheet-run-status { grid-column: 1 / -1; font-size: var(--fs-body-sm); }
 
   /* The foot: over the tab bar while a sheet is shown in the Gallery view
@@ -680,6 +684,12 @@
      head and over the foot, 60 px and a hairline: a scroll of the page
      takes the controls up under the head and the matrix fills the screen
      between the two bars. */
+  .sheet-controls-toggle:not([hidden]) {
+    display: inline-flex; align-items: center; align-self: flex-start;
+    min-height: var(--h-md); padding: 0 var(--sp-3);
+  }
+  #sheet:not([data-controls-open]) > #sheet-controls,
+  #sheet:not([data-controls-open]) > #sheet-fixed { display: none; }
   .sheet:not(.wrapped) {
     --sheet-band: max(calc(100vh - var(--sheet-chrome, 0px)),
       calc(100vh - var(--topbar-h) - var(--h-md) - 2 * var(--sp-2) - 1px - var(--phone-bottom-chrome, 0px)));

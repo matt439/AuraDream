@@ -26,6 +26,9 @@ let modelShotsAbort = null;
 let modelShotsFailedAt = 0;
 // The picture that is the strip's one tab stop, by image id.
 let modelShotsStop = null;
+// Once a checkpoint with images has opened the side column during this picker
+// session, keep it expanded while walking rows so nothing shifts under the pointer.
+let modelShotsColumnShown = false;
 
 // As many pictures as the grid holds whole, up to 24: its columns times the
 // rows its height takes - one under the table, as many as the picker's
@@ -33,6 +36,17 @@ let modelShotsStop = null;
 // Measured as the picker stands when the request goes, and again on a
 // resize while it is open (refitModelShots).
 function modelShotsFit() {
+  if (els.modelPicker.classList.contains('model-picker-no-shots')) {
+    if (matchMedia('(min-width: 1280px)').matches) {
+      const cols = matchMedia('(min-width: 1800px)').matches ? 3 : 2;
+      const size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--model-shot-side')) || 150;
+      const rows = Math.max(1, Math.floor((els.modelPicker.clientHeight - 56) / (size + 8)));
+      return Math.max(1, Math.min(MODEL_SHOTS_MAX, cols * rows));
+    }
+    const size = parseFloat(getComputedStyle(els.modelShots).getPropertyValue('--model-shot')) || 64;
+    const cols = Math.max(1, Math.floor((els.modelPicker.clientWidth - 24) / (size + 8)));
+    return Math.max(1, Math.min(MODEL_SHOTS_MAX, cols));
+  }
   const style = getComputedStyle(els.modelShotsList);
   const columns = style.gridTemplateColumns;
   const tracks = /repeat|none/.test(columns) ? [] : columns.trim().split(/\s+/);
@@ -85,6 +99,8 @@ function stopModelShots() {
   modelShotsAbort?.abort();
   modelShotsAbort = null;
   ++modelShotsEpoch;
+  modelShotsColumnShown = false;
+  els.modelPicker.classList.remove('model-picker-no-shots');
   if (modelShots.state === 'pending' && modelShots.id) modelShots.id = null;
 }
 
@@ -189,6 +205,14 @@ function moveModelShotFocus(event) {
 
 function drawModelShots() {
   const { id, records, total, state, reason } = modelShots;
+  if (state === 'ready' && total > 0) modelShotsColumnShown = true;
+  const collapse = !modelShotsColumnShown && (state === 'none' || (state === 'ready' && total === 0));
+  if (els.modelPicker.classList.contains('model-picker-no-shots') !== collapse) {
+    els.modelPicker.classList.toggle('model-picker-no-shots', collapse);
+    if (collapse && !els.modelPickerBody.matches(':hover')) {
+      revealModelControl(modelRadios().find((radio) => radio.checked));
+    }
+  }
   const name = id ? modelLabel(id) : '';
   const hadFocus = els.modelShots.contains(document.activeElement);
   const label = !id ? 'Made with the chosen checkpoint'

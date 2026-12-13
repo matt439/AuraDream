@@ -4949,6 +4949,27 @@ measured on the card and when.
   home as the topbar menu's action, and the otherwise empty home toolbar hides.
   Returning to desktop restores each node to its proper row, including Assistant
   at the right edge of the topbar above its sidebar.
+- Design tokens and base layers (`style.css`, `styles/fields.css`,
+  `styles/analysis.css`): `:root` owns `--focus-ring` (`var(--accent-2)`),
+  scrim/hover tokens (`--backdrop`, `--scrim-pill`, `--scrim-dark`,
+  `--line-subtle-accent`, `--hover-subtle`, `--hover-strong`) and diff tokens
+  (`--diff-del-*`, `--diff-ins-*`). Zero-specificity `:where(dialog:not(.lightbox))`
+  and `:where(select)` provide the dark modal and select baselines; `.sr-only,
+  .tag-summary, .analysis-sr` share `clip-path: inset(50%)`. `web/style.css`
+  holds the canonical `@media (prefers-reduced-motion: reduce)` rule (never
+  duplicated in component sheets) and the shared `@media (forced-colors: active)`
+  pressed-toggle highlight for `[aria-pressed="true"]`. `fields.css` narrows
+  `outline: none` to text/number/search/password/typeless inputs so range and
+  file inputs keep `:focus-visible` rings; interactive controls with
+  `outline: none` restore `2px solid var(--focus-ring)`. `.ghost[aria-disabled="true"]`
+  uses a dashed edge rather than double-dimming; `.primary.small` serves
+  compact primary CTAs; desktop `[aria-expanded="true"]` shows an active state.
+  Docked Prompt Check caps `--runs-w` so search placeholders and `Delete
+  unstarred` keep single-row fit. Structurally inapplicable controls (`binMode`
+  gallery controls, `sheetMode` `.gallery-footer` batch controls, unsupported
+  reference buttons, matching-aspect Refine crop anchor) are hidden rather than
+  left as dimmed `aria-disabled` buttons; temporary holds keep `aria-disabled`
+  with their reason title.
 
 #### The panel's controls
 
@@ -5174,6 +5195,26 @@ measured on the card and when.
 - Help's `?` dialog starts with a short Getting started sequence (Models,
   Prompt, Generate, automatic Gallery saving and Cancel), then the existing
   keyboard inventory. Reading it queues nothing and changes no settings.
+- Models picker and composer layout (`model-switch.js`, `model-shots.js`,
+  `panel.js`, `status.js`, `generation.js`, `tag-helper.js`, `prompt-snippets.js`,
+  `regional-prompts.js`): Quantization, Offload and Nunchaku format fold into
+  `<details id="model-loader">` (auto-opening when non-default, held or on
+  error), `.model-picker-heading-row` includes `#model-filter`, 0-image
+  checkpoints collapse the empty `#model-shots` void until an imaged row opens
+  the fixed column, `#model-capabilities-text` renders scannable
+  `.model-cap-item` pills, `.model-picker-note-actions` sits outside tabbable
+  `.model-picker-note-body`, and `#btn-model-continue` uses `.primary` when
+  already loaded. Below `Generate`, the panel orders `#error`, `#last-run`,
+  `.notification-choice` (`When hidden`), `#grid-section`, `.execution-cache-row`,
+  `#conditioning-section`, then `.png-load`; non-warning `#size-hint` inlines
+  onto closed `#custom-size`; desktop `#progress-head` hides unused
+  `#btn-queue-front` via `data-queued-watched`; resting `#btn-unload` uses
+  quieter chrome; byte sizes across ControlNet, cache and downloads format with
+  binary `humanBytes()`, and free space reads `GiB disk free`. Reset clears and
+  restores `Then refine` (`syncThenRefine`), routes `#grid-prompt` through
+  `rewriteBox`, tag-mode snippets join with `, `, `Insert year` uses
+  `aria-disabled`, `fitTagHelper` clamps `--tag-menu-room` to `viewBand().bottom`,
+  and Regional Prompts Region 3+ cycles non-overlapping bands.
 
 #### Keyboard
 
@@ -5238,6 +5279,12 @@ measured on the card and when.
   button for pending-preview validity. Lightbox redraws preserve valid focus;
   when their owned control disappears or becomes hidden/disabled, Close receives
   focus without scrolling, unless another dialog is open. Comparison controls and S retain their existing behavior.
+- `shortcuts.js` and `aria-keyshortcuts` stay synchronized with live handlers:
+  `Ctrl/Cmd+Enter` covers Edit by instruction and Detail faces/hands alongside
+  Generate/Grid/Refine/batch dialogs; the Inpaint group documents `0`/`1` and
+  `H` (plus pan arrows); `#viewer`/`#recent` notes include `U`; Lightbox
+  navigation/zoom/delete/More seeds buttons and batch dialog submit buttons
+  carry matching `aria-keyshortcuts`.
 
 #### Prompt expansion and the prompt check
 
@@ -6412,16 +6459,37 @@ measured on the card and when.
   `detailer_receipt` refusals retire the frozen review; Queue never silently
   redetects. The dialog shares the Inpaint box and its wide two-pane layout,
   with a fixed review list and message slots to keep controls still.
+- Image-pass and batch dialog ergonomics (`styles/{refine,inpaint,outpaint,instruction-edit,detailer,refine-batch,swap,more-seeds}.css`,
+  `refine-prompt.js`, `reuse.js`): desktop dialogs (`@media not (pointer: coarse)`)
+  keep sticky `.dialog-actions` footers, switch to two-pane layout at `1200px`,
+  expose `✕` close buttons (`data-sheet-close`), show desktop `Ctrl+Enter`
+  submit hints, and align `#then-refine-dialog`'s `Done` button right with a
+  shared `.tr-controls` baseline. Non-canvas dialogs dismiss on backdrop click.
+  Detailer places `Detect regions` first with proactive availability checks,
+  keeps `Strength`/`Base seed` outside `<details id="detailer-recipe">` (`Prompt
+  and sampling`), and shares `createPassPromptTools()` (`refine-prompt.js`) with
+  Inpaint and Outpaint (`From panel`, tag autocomplete, unknown-tag feedback,
+  auto-grow, foreign `mu` notes). `reuse.js` exports `reuseLabel(rec)` for
+  pass-aware labels across buttons, menus and Blind Comparison. `#refine-tiled`
+  and `#btn-more-seeds` dim cleanly under `aria-disabled="true"`; Anima Refine
+  offers 1-click `#refine-recipe-fix`. Inpaint adds a desktop `?` shortcut
+  popover, middle-mouse/Space-hold `1:1` pan, and `Compare 3` (shared with
+  Outpaint). Swap Tags shows `→` on empty row 1 until Replace has text; batch
+  count/error lines scroll (`overflow-y: auto`) without clipping.
 
 #### Edit by instruction and Load settings from PNG
 
 - Edit by instruction… (`instruction-edit.js`, `styles/instruction-edit.css`;
   `smoke-instruction-edit.json`, `tests/test_instruction_edit_ui.py`):
-  - **Entry.** It is a right-click menu item after Outpaint… on a card, a
-    result tile and the lightbox (`syncedItem` over `syncEditTool`, running
-    `editFromCard`). It is live wherever its image is live, the real server
-    included, and is held only for an image in the recycle bin ("restore it
-    first"). There is no card glyph, lightbox button or wide viewer tool.
+  - **Entry.** On a desktop card, result tile or lightbox right-click menu
+    (`context-menu.js`), ordinary images offer `Edit by instruction…` after
+    `Detail faces/hands…` when `FLUX.1 Kontext [dev]` is selected or their
+    record is an edit (`syncedItem` over `syncEditTool`, running
+    `editFromCard`); Reuse still reopens any saved edit, and the phone lightbox
+    Edit sheet (`phone-viewer.js`) keeps it as an entry into `#edit-dialog`.
+    When shown it is live wherever its image is live, held only for an image in
+    the recycle bin ("restore it first"). There is no card glyph, lightbox
+    button or wide viewer tool.
   - **Opening.** It opens `#edit-dialog`, the Inpaint dialog's box with a
     read-only picture. Opening from the lightbox closes the lightbox, and
     Escape gives it back where it was. Focus goes to `#edit-instruction`
@@ -6429,8 +6497,9 @@ measured on the card and when.
   - **Contents.** The source line is the server's "#N · W×H → w×h". The held
     reason `#edit-unavailable` (`defaults.instruction_edit_reason`, else the
     preview's `reason` when it is not the source's own) comes with
-    **Open Models…**, which opens the picker on the editor's row
-    (`showModelPickerAt`) and never switches or queues. Then the instruction,
+    **Open Models…** (hidden when `FLUX.1 Kontext [dev]` is already selected),
+    which opens the picker on the editor's row (`showModelPickerAt`) and never
+    switches or queues. Then the instruction,
     the checkpoint line, the fixed one-line drift note `#edit-drift` (the card
     trial's measured fact, `guides._KONTEXT_DRIFT` verbatim, held equal by
     `test_instruction_edit_ui.py`), seed with its random button, steps and
@@ -6542,8 +6611,9 @@ measured on the card and when.
   settles; close clears their owners. Keep the existing zoom/compare/touch
   image element as the hit target. Large-gallery containment remains as
   measured in the 5,000-row fake receipt; no speculative containment change.
-- Ordinary images offer instruction Edit when the editor is selected or
-  their record is an edit. The wide comparison area starts with Compare…
+- Ordinary images offer instruction Edit in desktop context menus when the
+  editor is selected or their record is an edit (matching "Edit by instruction"
+  above). The wide comparison area starts with Compare…
   until there are neighbours or an explicit expansion. Never offer Finish
   for an error before a job starts; retire its failed-load box when another
   checkpoint becomes ready, using catalogue labels in retained-run advice.
@@ -6551,6 +6621,14 @@ measured on the card and when.
   deferred while that block is hovered or holds focus, then reconciled on
   pointerleave/focusout. Expansion is sticky for that image; preserve the
   narrow tier's existing row-availability policy and action-button position.
+  In the lightbox, inapplicable CFG/Steps compare buttons hide on source passes
+  and during active Source compare; `.lb-side` exposes inline `Copy prompt`,
+  `Copy seed`, desktop `Pick`, and non-breaking `Created` + `⌕`. Blind
+  Comparison guards votes when `!session?.ready || session.revealed`, wraps its
+  header in `.dialog-head`, styles primary CTAs and `[aria-pressed="true"]`
+  choices, leads variant selects with differing parameters, confirms reveal if
+  pairs remain unreviewed, and offers `Open`/`☆ Star`/pass-aware `Reuse` after
+  reveal.
 - The results viewer (panel.js). `clearResults(job)` runs at a job's first
   frame or image: it moves what the strip held into `sessionRecords` (newest
   first, not the same job's) and sets the tier from the job's
@@ -7490,6 +7568,25 @@ measured on the card and when.
   `more`, with `unmatched` beside them (`startJob` registers `more`). All
   unmatched is a 422 naming each. Tier mode takes picks only (`ids`); a
   request without `tier` is the one-size Re-render, its run id unchanged.
+- Gallery, sheets, runs, bundles and bin polish (`gallery.css`, `generation.js`,
+  `gallery-actions.js`, `gallery-select.js`, `sheet-render.js`, `runs.js`,
+  `bundles.css`, `bundle-browser.js`, `saved-searches.js`, `bin.js`):
+  `#gallery-error:has(> button)` keeps inline action buttons (`Restore`, `Show
+  all`) `flex: none` beside ellipsized `.error-text`; sheet errors route to
+  `els.galleryError` and lightbox compare/facts errors to `els.lbError`
+  (`mirror: false`). Exact-size `#btn-rerender` previews via
+  `/api/rerender/preview` + confirmation (showing skipped counts and
+  aspect-ratio mismatch warnings); user-facing selection copy standardizes on
+  `picked`; picked-card context menus keep single-image actions above bulk
+  actions. `sheetMode` hides `.gallery-footer` batch controls and tucks exports
+  under `<details class="sheet-export-menu">`; `binMode` hides inapplicable
+  gallery controls and labels `#bin-age` (`Empty:`). `#review-runs` keeps its
+  lazy open, adds opt-in `Check all` sorting unfinished runs first, and styles
+  `Finish run` `.primary` only when unfinished and actionable. `bundles-dialog`
+  uses a two-column layout at `>=960px` and `bundle-browser.js` renders
+  `factsList(..., { archive: true })` with collapsed technical details.
+  `#search-tip` documents `date:a..b`, `size:landscape|square|<2mp` and pass
+  keys; Saved Searches supports double-click/Enter apply.
 
 #### Swap tags and Mass refine
 
@@ -9742,6 +9839,25 @@ measured on the card and when.
   are it rendered at those sizes, opaque, and are rendered again after any
   change to it. `web/manifest.webmanifest` keeps `display: "browser"` for
   the same reason as above (`tests/test_app_icon.py`).
+- Mobile, tablet and Assistant refinements (`touch.js`, `touch.css`,
+  `phone*.js`, `phone*.css`, `assistant-phone.js`, `prompt-assistant.css`):
+  `.prompt-toolbar` uses 3 equal columns for 3 visible buttons (2×2 for 4+);
+  `#tags-menu` registers in `backLayerList()` and docks above
+  `--phone-bottom-chrome` with 44 px tag targets; phone Models combines loader
+  options into collapsed `#phone-model-loader`, hides `#btn-model-continue` in
+  its 2-col `#models-foot`, keeps `#model-capabilities` collapsed and sizes
+  `#model-filter` to 44 px; phone landscape Run Sheet collapses `#sheet-controls`
+  behind `#sheet-controls-toggle` while keeping `.sheet-export` reachable from
+  `⋯`; phone Detailer/Blind Compare/360 px Refine preserve whole buttons and
+  usable stage height; tablet coarse pointers keep 44 px `#btn-gallery-import`,
+  `.fav-badge` and `.lb-search`, solid `#000` Lightbox with `#lb-inpaint` in
+  portrait, and `#assistant-scrim` with `#assistant-close` focus on overlay
+  open. Desktop Prompt Assistant pushes `<main>` at `1480px+`, stacks Prompt
+  Check at `1800–2199px` while open, anchors `Requirements`/`About` above
+  `.assistant-input`, styles `#assistant-stale` in `var(--warn)` with inline
+  `Continue…`, restores `More ▾`, and dims inert `<main>` when overlaying.
+  Phone topbar `⋯` conditionally includes `Sign out` when passcode is active,
+  and More sheet disambiguates `'Download original PNG'` when `!phoneCanShare()`.
 
 #### Offline and passcode
 
@@ -9749,9 +9865,14 @@ measured on the card and when.
   server is silent shows the offline page, never the browser's error, where
   a service worker is allowed; an open page keeps the topbar's "server not
   answering — retrying" (`goOffline`) everywhere. The worker caches nothing
-  but the offline page, `/sw.js` is not activity (`keep_awake`), and the
+  but the offline page (`auradream-offline-v3`), `/sw.js` is not activity (`keep_awake`), and the
   smoke drives the offline case through the fake's `/api/fake/unreachable`
-  (`tests/test_service_worker.py`, `smoke-offline`).
+  (`tests/test_service_worker.py`, `smoke-offline`). Both `offline.html` (13 px
+  `#clock`) and `passcode.html` use scrollable `min-height: 100dvh` +
+  `margin: auto` with `@media (max-height: 460px)` compact rules so landscape
+  phones never clip the card. `passcode.html` keeps `#747488` input border
+  contrast (≥3:1) and an inline 44×44 `Show`/`Hide` toggle (`#toggle-passcode`)
+  with zero `/static/` loads.
 - Passcode (`web/passcode.html`, `state.js`'s `api()`, `status.js`): while
   the server asks for a passcode (`backend/passcode.py`) a signed-out
   browser gets `passcode.html` for `/`: self-contained (inline style, icon

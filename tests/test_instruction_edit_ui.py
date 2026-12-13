@@ -448,10 +448,37 @@ run(`
   syncEditDialog();
   assert.equal(els.editUnavailable.hidden, false);
   assert.equal(els.editUnavailableText.textContent, 'Instruction editing is not available on this backend.');
+  assert.equal(els.editOpenModels.hidden, true);
   assert.equal(els.editPreview.textContent, words);
   assert.equal(els.editRun.title, 'Instruction editing is not available on this backend.');
+  // On another checkpoint, Open Models… is shown so the user can switch to Kontext.
+  loadedModel = 'black-forest-labs/FLUX.1-Krea-dev';
+  syncEditDialog();
+  assert.equal(els.editUnavailable.hidden, false);
+  assert.equal(els.editOpenModels.hidden, false);
 `);
 """, harness=SWITCH)
+
+
+def test_reuse_label_names_every_pass_kind():
+    _node(r"""
+run(`
+  const binnedIds = new Set();
+  const deletedIds = new Set();
+  const sourceGoneWords = ({ id }, state) => '#' + id + ' is ' + state;
+  const tiledRefineCapabilityReason = () => '';
+  assert.equal(reuseLabel(null), 'Reuse settings');
+  assert.equal(reuseLabel({ id: 1, prompt: 'plain' }), 'Reuse settings');
+  assert.equal(reuseLabel({ id: 2, refine: 1 }), 'Reuse pass…');
+  assert.equal(reuseLabel({ id: 2, refine: 1, refine_missing: true }), 'Reuse settings');
+  assert.equal(reuseLabel({ id: 3, refine: 1, mask: 'aa'.repeat(32) }), 'Reuse inpaint…');
+  assert.equal(reuseLabel({ id: 4, refine: 1, mask: 'aa'.repeat(32), outpaint: { left: 64 } }), 'Reuse outpaint…');
+  assert.equal(reuseLabel({ id: 5, tiled_refine: { source: 1 } }), 'Reuse Tiled Refine…');
+  assert.equal(reuseLabel({ id: 5, tiled_refine: { source: 1 }, tiled_refine_missing: true }), 'Reuse Tiled Refine');
+  assert.equal(reuseLabel(editRecord()), 'Reuse instruction edit…');
+  assert.equal(reuseLabel(editRecord({ edit_missing: true })), 'Reuse instruction edit');
+`);
+""")
 
 
 def test_the_drift_line_is_the_guides_measured_sentence():

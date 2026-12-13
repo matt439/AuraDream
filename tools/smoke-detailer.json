@@ -128,11 +128,11 @@
     "fatal": true
   },
   {
-    "expect": "(() => { const r = els.detailerStage.getBoundingClientRect(); if (!(r.left < 645 && r.top < 132 && r.right > 725 && r.bottom > 204)) return false; window.__drawnBounds = [Math.floor((645-r.left)*__src.width/r.width), Math.floor((132-r.top)*__src.height/r.height), Math.ceil((725-r.left)*__src.width/r.width), Math.ceil((204-r.top)*__src.height/r.height)].join(','); return true; })()",
+    "expect": "(() => { const r = els.detailerStage.getBoundingClientRect(); if (!(r.left < 380 && r.top < 180 && r.right > 500 && r.bottom > 300)) return false; window.__drawnBounds = [Math.floor((380-r.left)*__src.width/r.width), Math.floor((180-r.top)*__src.height/r.height), Math.ceil((500-r.left)*__src.width/r.width), Math.ceil((300-r.top)*__src.height/r.height)].join(','); return true; })()",
     "fatal": true
   },
   {
-    "drag": [645, 132, 725, 204]
+    "drag": [380, 180, 500, 300]
   },
   {
     "expect": "els.detailerBounds.value.split(', ').join(',') === __drawnBounds && !els.detailerDraftBox.hidden",
@@ -159,7 +159,7 @@
     "fatal": true
   },
   {
-    "swipe": [645, 150, 725, 204]
+    "swipe": [380, 200, 460, 254]
   },
   {
     "expect": "__until(() => !!detailerPixelBox() && !els.detailerDraftBox.hidden && detailerPreview.regions.length === 1)",

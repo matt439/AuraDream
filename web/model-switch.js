@@ -8,6 +8,9 @@ let modelRevision = null;
 let modelSwitchSending = false;
 let modelSwitching = false;
 let modelCataloguePending = false;
+let modelCataloguePendingKind = '';
+let modelCataloguePendingRequested = null;
+let modelCataloguePendingRuntime = '';
 let modelCatalogueLoaded = false;
 let modelCatalogueEpoch = 0;
 let modelCatalogueKind = '';
@@ -86,6 +89,131 @@ const MODEL_GROUPING_KEY = 'auradream.model-grouping.v1';
 let modelGroupByType = false;
 // Set while a write was refused, so a later read does not undo this page's choice.
 let modelGroupingUnsaved = false;
+let modelFilterWired = false;
+
+function ensureModelFilter() {
+  const input = $('model-filter');
+  if (!input || modelFilterWired) return;
+  modelFilterWired = true;
+  input.addEventListener('input', applyModelFilter);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && input.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      input.value = '';
+      applyModelFilter();
+    } else if (event.key === 'ArrowDown') {
+      const first = [...els.modelTable.querySelectorAll('.model-row[data-model]')].find((row) => !row.hidden);
+      if (first) {
+        event.preventDefault();
+        first.querySelector('input[name="model-choice"]')?.focus();
+      }
+    }
+  });
+}
+
+function applyModelFilter() {
+  const input = $('model-filter');
+  if (!input) return;
+  const raw = input.value.trim();
+  const tokens = raw ? raw.toLowerCase().split(/\s+/).filter(Boolean) : [];
+  let shown = 0;
+  for (const row of els.modelTable.querySelectorAll('.model-row[data-model]')) {
+    if (!tokens.length) {
+      if (row.hidden) row.hidden = false;
+      shown += 1;
+      continue;
+    }
+    const id = row.dataset.model;
+    const info = modelCatalogueDetails[id] ?? {};
+    const starred = row.querySelector('.model-star')?.getAttribute('aria-pressed') === 'true';
+    const hay = [
+      modelLabel(id), id, info.style, info.access, info.refine === 'Yes' ? 'refine' : '',
+      modelDownloadWord(info), starred ? 'favourite starred' : '',
+    ].filter(Boolean).join(' ').toLowerCase();
+    const match = tokens.every((tok) => hay.includes(tok));
+    if (row.hidden !== !match) row.hidden = !match;
+    if (match) shown += 1;
+  }
+  for (const group of els.modelTable.querySelectorAll('.model-group')) {
+    let any = false;
+    for (let next = group.nextElementSibling; next && !next.classList.contains('model-group'); next = next.nextElementSibling) {
+      if (next.dataset.model && !next.hidden) { any = true; break; }
+    }
+    if (group.hidden !== !any) group.hidden = !any;
+  }
+  const empty = $('model-filter-empty');
+  if (empty) {
+    const none = tokens.length > 0 && shown === 0;
+    if (empty.hidden !== !none) empty.hidden = !none;
+    const msg = none ? `No checkpoints match “${raw}”.` : '';
+    if (empty.textContent !== msg) empty.textContent = msg;
+  }
+}
+
+function syncModelLoaderDisclosure({ opening = false } = {}) {
+  const loader = $('model-loader');
+  if (!loader) return;
+  const quant = modelOptionLabel(els.modelQuantization, els.modelQuantization.value);
+  const format = els.modelQuantization.value === 'nunchaku'
+    ? modelOptionLabel(els.modelFormat, els.modelFormat.value) : '';
+  const offload = modelOptionLabel(els.modelOffload, els.modelOffload.value);
+  const choices = [quant, format, offload].filter(Boolean).join(' · ') || 'Default loader';
+  const held = !!modelOptionHold();
+  const edited = ['quantization', 'offload', 'format'].some((key) => modelPickerEditedKeys.has(key));
+  const note = held ? ' · held for this checkpoint' : edited ? ' · unsaved' : '';
+  const choicesEl = $('model-loader-choices');
+  const noteEl = $('model-loader-note');
+  if (choicesEl && choicesEl.textContent !== choices) choicesEl.textContent = choices;
+  if (noteEl && noteEl.textContent !== note) noteEl.textContent = note;
+  loader.title = `Loader options: ${choices}${note}`;
+  const nonDefault = els.modelQuantization.value === 'nunchaku'
+    || (modelRuntimeSettings && ((modelRuntimeSettings.quantization && modelRuntimeSettings.quantization !== 'fp8')
+      || (modelRuntimeSettings.offload && modelRuntimeSettings.offload !== 'model')));
+  if (opening) {
+    loader.open = Boolean(held || edited || nonDefault || modelState === 'error');
+  } else if (held && !loader.open) {
+    loader.open = true;
+  }
+}
+
+function renderModelCapabilities(container, chosen, info, { stale, pending }) {
+  const key = JSON.stringify([stale, pending, chosen, info?.refine_note ?? '', info?.capabilities_note ?? '', info?.instruction_edit_note ?? '']);
+  if (modelOptionKeys.get(container) === key) return;
+  modelOptionKeys.set(container, key);
+  if (stale) { container.textContent = 'Checkpoint capabilities are unavailable until the catalogue is ready.'; return; }
+  if (pending) { container.textContent = 'Reading checkpoint capabilities…'; return; }
+  if (!info) { container.textContent = 'Choose a checkpoint to see its capabilities.'; return; }
+  const nodes = [];
+  const head = document.createElement('strong');
+  head.className = 'model-cap-name';
+  head.textContent = modelLabel(chosen);
+  nodes.push(head);
+  const rawCaps = info.capabilities_note || '';
+  const split = /^([^.]+)\.\s*(.*)$/.exec(rawCaps);
+  const items = split ? split[1].split(';').map((s) => s.trim()).filter(Boolean) : [];
+  const restCaps = split ? split[2].trim() : rawCaps;
+  if (items.length) {
+    const list = document.createElement('ul');
+    list.className = 'model-cap-list';
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.className = 'model-cap-item';
+      const status = /\byes$/i.test(item) ? 'yes' : /\blimited$/i.test(item) ? 'limited' : 'no';
+      li.dataset.status = status;
+      li.textContent = item;
+      list.append(li);
+    }
+    nodes.push(list);
+  }
+  for (const text of [info.refine_note, restCaps, info.instruction_edit_note].filter(Boolean)) {
+    const p = document.createElement('p');
+    p.className = 'model-cap-line';
+    p.textContent = text;
+    nodes.push(p);
+  }
+  container.replaceChildren(...nodes);
+}
 
 function restoreModelGrouping() {
   if (!modelGroupingUnsaved) {
@@ -479,6 +607,7 @@ function renderModelOptions(wanted) {
   syncModelStars();
   syncModelRowStates();
   syncModelDownloadFacts();
+  if ($('model-filter')?.value) applyModelFilter();
 }
 
 function modelChangeHold() {
@@ -689,7 +818,7 @@ function modelPickerNote() {
   const missing = modelCatalogueDetails[chosen]?.cache_state === 'complete' ? 0
     : Number.isFinite(bytes) ? Math.max(0, bytes - (Number.isFinite(cached) ? cached : 0)) : null;
   const space = Number.isFinite(free) && missing !== null && missing > free
-    ? `Cache drive: ${(free / 1e9).toFixed(1)} GB free; this download may need about ${(missing / 1e9).toFixed(1)} GB more. Free space there before loading; other apps may share this cache.` : '';
+    ? `Cache drive: ${humanBytes(free)} free; this download may need about ${humanBytes(missing)} more. Free space there before loading; other apps may share this cache.` : '';
   // First, on the automatic opening: the finish that saves.
   const offer = modelPickerOffered && !lead && ['unloaded', 'error'].includes(modelState)
     ? 'Switch & load saves this choice for the next start; closing the panel saves nothing.'
@@ -772,26 +901,30 @@ function syncModelSwitch() {
   const formats = [...els.modelFormat.options]
     .map((option) => `${option.textContent}: ${option.dataset.description || option.textContent}`).join('; ');
   if (els.modelFormatHelp.textContent !== formats) els.modelFormatHelp.textContent = formats;
+  syncModelLoaderDisclosure();
   if (!els.modelPicker.hidden) {
     const { text, unsaved } = modelPickerNote();
     const chosen = modelChoice();
     const info = modelCatalogueDetails[chosen];
-    const capabilities = stale ? 'Checkpoint capabilities are unavailable until the catalogue is ready.'
-      : modelCataloguePending ? 'Reading checkpoint capabilities…' : info
-      ? [modelLabel(chosen), modelRefineNote(info), info.instruction_edit_note].filter(Boolean).join(' · ')
-      : 'Choose a checkpoint to see its capabilities.';
     const facts = $('model-capabilities-text');
-    if (facts.textContent !== capabilities) facts.textContent = capabilities;
-    const continueLabel = canContinueToPrompt(chosen, unsaved) ? 'Continue to prompt' : 'Close Models';
+    renderModelCapabilities(facts, chosen, info, { stale, pending: modelCataloguePending });
+    const continueReady = canContinueToPrompt(chosen, unsaved);
+    const continueLabel = continueReady ? 'Continue to prompt' : 'Close Models';
     const close = $('btn-model-continue');
     if (close.textContent !== continueLabel) close.textContent = continueLabel;
+    const promoteContinue = continueReady && !!why;
+    close.classList.toggle('primary', promoteContinue);
+    close.classList.toggle('ghost', !promoteContinue);
+    els.modelSwitch.classList.toggle('primary', !promoteContinue);
+    els.modelSwitch.classList.toggle('ghost', promoteContinue);
     if (els.modelPickerNoteText.textContent !== text) els.modelPickerNoteText.textContent = text;
+    const noteBody = els.modelPickerNote.querySelector('.model-picker-note-body') ?? els.modelPickerNote;
     let progress = els.modelPickerNote.querySelector('.model-download-progress');
     if (!progress) {
       progress = document.createElement('span');
       progress.className = 'model-download-progress';
       progress.setAttribute('aria-hidden', 'true');
-      els.modelPickerNote.append(progress);
+      noteBody.append(progress);
     }
     const loading = modelState === 'loading'
       ? [modelDownloadAmount(), modelLoadClock()].filter(Boolean).join(' · ') : '';
@@ -954,10 +1087,18 @@ function applyModelSettings(reset) {
   // fields another tab changed. A retained draft is not a retained capability.
   const draft = ['quantization', 'offload', 'format', 'compilation', 'attention'].some(edited);
   const wanted = draft ? modelPickerSettings() : selected;
+  const wantedKind = modelCatalogueKey(wanted);
+  const wantedRequested = `${wantedKind}|${selected.model_id}`;
+  // An unchanged poll must not abort and restart an identical in-flight
+  // catalogue fetch (which otherwise loops every 3 s on a slow scan).
+  const pendingMatches = modelCataloguePending
+    && modelCataloguePendingRuntime === modelRuntimeIdentity(selected)
+    && modelCataloguePendingKind === wantedKind
+    && (Boolean(modelChoice()) || modelCataloguePendingRequested === wantedRequested);
   // A runtime id missing from its own catalogue (an off-catalogue launch id
   // under other loading options) is asked for once, not on every poll.
-  if (modelCatalogueKind !== modelCatalogueKey(wanted)
-      || (!modelChoice() && modelCatalogueRequested !== `${modelCatalogueKind}|${selected.model_id}`)) {
+  if (!pendingMatches && (modelCatalogueKind !== wantedKind
+      || (!modelChoice() && modelCatalogueRequested !== `${modelCatalogueKind}|${selected.model_id}`))) {
     void refreshModelCatalogue({ current: !draft });
   }
 }
@@ -1012,6 +1153,7 @@ function showModelPicker(on, { focus = true, offered = false } = {}) {
   els.modelPicker.hidden = !on;
   els.models.setAttribute('aria-expanded', String(on));
   if (on) {
+    ensureModelFilter();
     if (modelPickerMessage && els.error.textContent === modelPickerMessage) showError('');
     // An opening starts from the state, not an earlier press's words.
     modelPressReason = null;
@@ -1024,6 +1166,7 @@ function showModelPicker(on, { focus = true, offered = false } = {}) {
     void refreshModelFavourites();
     if (modelCatalogueLoaded) renderModelOptions(modelChoice() || modelRuntimeSettings?.model_id);
     syncModelSwitch();
+    syncModelLoaderDisclosure({ opening: true });
     syncPerformanceDisclosure({ opening: true });
     modelPerformanceOpening = true;
     // The chosen row's images as they are now, in place of the last opening's.
@@ -1035,6 +1178,11 @@ function showModelPicker(on, { focus = true, offered = false } = {}) {
     }
   } else {
     modelPerformanceOpening = false;
+    const filter = $('model-filter');
+    if (filter && filter.value) {
+      filter.value = '';
+      applyModelFilter();
+    }
     stopModelShots();
     if (focus && els.modelPicker.contains(document.activeElement)) els.models.focus({ preventScroll: true });
   }
@@ -1119,7 +1267,6 @@ async function refreshModelCacheFacts() {
 async function refreshModelCatalogue({ current = false, polled = false } = {}) {
   const epoch = ++modelCatalogueEpoch;
   modelCataloguePending = true;
-  syncModelSwitch();
   // A failed catalogue request must not make its retry use the old runtime
   // quantization while the controls still show the user's edited choice.
   const selected = { ...(!els.modelQuantization.options.length || current ? modelRuntimeSettings : modelPickerSettings()) };
@@ -1131,6 +1278,11 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
   for (const [key, control] of [['compilation', els.modelCompilation], ['attention', els.modelAttention]]) {
     if (modelPickerEditedKeys.has(key)) selected[key] = control.value;
   }
+  const requestedKind = modelCatalogueKey(selected);
+  modelCataloguePendingKind = requestedKind;
+  modelCataloguePendingRequested = `${requestedKind}|${selected.model_id || modelRuntimeSettings?.model_id || loadedModel}`;
+  modelCataloguePendingRuntime = runtimeAsked;
+  syncModelSwitch();
   const query = new URLSearchParams();
   if (selected?.quantization) query.set('quantization', selected.quantization);
   if (selected?.format) query.set('format', selected.format);
@@ -1210,7 +1362,10 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
     if (modelPerformanceOpening) {
       modelPerformanceOpening = false;
       syncExecutionControls();
-      if (!els.modelPickerBody.matches(':hover')) syncPerformanceDisclosure({ opening: true });
+      if (!els.modelPickerBody.matches(':hover')) {
+        syncModelLoaderDisclosure({ opening: true });
+        syncPerformanceDisclosure({ opening: true });
+      }
     }
   } catch (err) {
     if (epoch !== modelCatalogueEpoch) return;
@@ -1227,6 +1382,9 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
   } finally {
     if (epoch === modelCatalogueEpoch) {
       modelCataloguePending = false;
+      modelCataloguePendingKind = '';
+      modelCataloguePendingRequested = null;
+      modelCataloguePendingRuntime = '';
       syncModelSwitch();
       pointModelPicker();
       suggestOpenModel();

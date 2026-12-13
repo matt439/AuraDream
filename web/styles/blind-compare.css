@@ -40,7 +40,18 @@
 }
 .blind-compare-stage[data-pan="true"] { cursor: grab; touch-action: none; }
 .blind-compare-stage[data-pan="true"]:active { cursor: grabbing; }
+.blind-compare-stage:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: -2px; }
 .blind-compare-stage img { position: absolute; max-width: none; user-select: none; }
+.blind-compare :is([data-blind-zoom], [data-blind-vote])[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #fff;
+}
+.blind-compare button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+#blind-compare-reveal { margin-left: auto; }
 #blind-compare-results { display: grid; gap: var(--sp-2); overflow-wrap: anywhere; }
 #blind-compare-results > div { border-top: 1px solid var(--line); padding-top: var(--sp-2); }
 #blind-compare-results > div > p { margin-top: var(--sp-1); white-space: pre-wrap; }
+.blind-compare-result-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2);
+}

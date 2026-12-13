@@ -344,7 +344,7 @@ function noteOutsideView(images, coming) {
   show.title = binMode ? 'Leave the recycle bin, clear the search and Starred, to see every image'
     : 'Clear the search and Starred, and close the sheet, to see every image';
   show.onclick = showAllImages;
-  els.galleryError.append(' · ', show);
+  appendSlotAction(els.galleryError, ' · ', show);
 }
 
 // The gallery unfiltered: the search box emptied, Starred off, the sheet

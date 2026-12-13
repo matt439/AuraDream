@@ -24,13 +24,13 @@
     "expect": "modelState === 'loading' && els.modelShotsLabel.textContent === `Made with ${modelLabel(__flux)}` && !els.modelShotsEmpty.hidden && els.modelShotsEmpty.textContent === `No images made with ${modelLabel(__flux)} yet.` && els.modelShotsAll.hidden && __shots().length === 0 && els.modelShotsList.getAttribute('aria-labelledby') === 'model-shots-label' && els.modelShotsList.tagName === 'UL' && els.modelShots.closest('.model-picker-footer') && els.modelShots.compareDocumentPosition(els.modelLoadOnStartup) & Node.DOCUMENT_POSITION_FOLLOWING && __fetched.length >= 1 && __fetched.every((u) => u.includes('model=' + encodeURIComponent(__flux)))"
   },
   {
-    "log": "'At 1400x900 the strip is a column on the picker s left, beside the table side, which keeps its 900 px; the column is the picker s height, its pictures the gallery s small cards'"
+    "log": "'At 1400x900 an empty opening collapses the empty shots void so the table keeps its 900 px; picking a checkpoint with images expands the left side column and holds it fixed while walking rows'"
   },
   {
-    "expect": "(() => { const picker = els.modelPicker.getBoundingClientRect(), shots = els.modelShots.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(), footer = document.querySelector('.model-picker-footer').getBoundingClientRect(), cols = getComputedStyle(els.modelShotsList).gridTemplateColumns; return getComputedStyle(els.modelShots).position === 'absolute' && shots.left === picker.left + 1 && shots.top === picker.top + 1 && shots.bottom === picker.bottom - 1 && Math.abs(shots.right - body.left) < 0.5 && Math.abs(shots.right - footer.left) < 0.5 && body.right === picker.right - 1 && body.width === 898 && footer.width === 898 && cols === '150px 150px' && picker.left >= 18 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()"
+    "expect": "(() => { const picker = els.modelPicker.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(), footer = document.querySelector('.model-picker-footer').getBoundingClientRect(); return els.modelPicker.classList.contains('model-picker-no-shots') && body.width === 898 && footer.width === 898 && picker.width === 900 && picker.left >= 18 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()"
   },
   {
-    "eval": "window.__footerAt = __footer(); window.__table = els.modelPickerBody.getBoundingClientRect().bottom - els.modelTable.getBoundingClientRect().top;"
+    "eval": "window.__table = els.modelPickerBody.getBoundingClientRect().bottom - els.modelTable.getBoundingClientRect().top;"
   },
   {
     "eval": "__post('/api/fake/load', {seconds: 0})"
@@ -39,22 +39,22 @@
     "log": "`at 1400x900 the picker body shows ${Math.round(els.modelPickerBody.clientHeight)} px, ${Math.floor((els.modelPickerBody.getBoundingClientRect().bottom - __row(__flux).getBoundingClientRect().top) / __row(__flux).offsetHeight)} rows from the chosen one`"
   },
   {
-    "expect": "(() => { const picker = els.modelPicker.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(), row = __row(__flux).offsetHeight; return picker.bottom <= innerHeight && els.modelSwitch.getBoundingClientRect().bottom <= picker.bottom && body.height >= 8 * row && els.modelShotsList.getBoundingClientRect().height === parseFloat(getComputedStyle(els.modelShotsList).height); })()"
+    "expect": "(() => { const picker = els.modelPicker.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(), row = __row(__flux).offsetHeight; return picker.bottom <= innerHeight && els.modelSwitch.getBoundingClientRect().bottom <= picker.bottom && body.height >= 8 * row; })()"
   },
   {
-    "log": "'Choosing another row shows that checkpoint s images and count; nothing below the strip moves'"
+    "log": "'Choosing a checkpoint with images expands the 150px side column and holds it fixed while walking rows'"
   },
   {
     "eval": "__pick(__turbo)"
   },
   {
-    "expect": "els.modelShots.classList.contains('model-shots-stale') && els.modelShotsList.inert && els.modelShotsLabel.textContent === `Made with ${modelLabel(__turbo)}` && __footer() === __footerAt"
+    "expect": "els.modelShots.classList.contains('model-shots-stale') && els.modelShotsList.inert && els.modelShotsLabel.textContent === `Made with ${modelLabel(__turbo)}`"
   },
   {
     "expect": "__until(() => __ready(__turbo, 2))"
   },
   {
-    "expect": "__shots().length === 2 && els.modelShotsLabel.textContent === `Made with ${modelLabel(__turbo)} (2)` && els.modelShotsEmpty.hidden && !els.modelShotsAll.hidden && els.modelShotsAll.textContent === 'See all ›' && __shots().every((b) => b.querySelector('img').alt === 'a lighthouse on another checkpoint' && b.title === 'a lighthouse on another checkpoint' && b.querySelector('img').src.includes('/outputs/thumbnails/')) && __shots().map((b) => b.tabIndex).join() === '0,-1' && __footer() === __footerAt && modelShots.records.every((r) => r.model_id === __turbo)"
+    "expect": "(() => { const picker = els.modelPicker.getBoundingClientRect(), shots = els.modelShots.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(), footer = document.querySelector('.model-picker-footer').getBoundingClientRect(), cols = getComputedStyle(els.modelShotsList).gridTemplateColumns; window.__footerAt = __footer(); return !els.modelPicker.classList.contains('model-picker-no-shots') && getComputedStyle(els.modelShots).position === 'absolute' && shots.left === picker.left + 1 && shots.top === picker.top + 1 && shots.bottom === picker.bottom - 1 && Math.abs(shots.right - body.left) < 0.5 && Math.abs(shots.right - footer.left) < 0.5 && body.right === picker.right - 1 && body.width === 898 && footer.width === 898 && cols === '150px 150px' && __shots().length === 2 && els.modelShotsLabel.textContent === `Made with ${modelLabel(__turbo)} (2)` && els.modelShotsEmpty.hidden && !els.modelShotsAll.hidden && els.modelShotsAll.textContent === 'See all ›' && __shots().every((b) => b.querySelector('img').alt === 'a lighthouse on another checkpoint' && b.title === 'a lighthouse on another checkpoint' && b.querySelector('img').src.includes('/outputs/thumbnails/')) && __shots().map((b) => b.tabIndex).join() === '0,-1' && modelShots.records.every((r) => r.model_id === __turbo); })()"
   },
   {
     "expect": "__until(() => __shots().every((b) => b.querySelector('img').complete && b.querySelector('img').naturalWidth > 0))"

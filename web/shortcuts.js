@@ -19,7 +19,7 @@ const SHORTCUT_GROUPS = [
     title: 'Generate and passes',
     scope: 'Ctrl/Cmd+Enter follows the focused action dialog or Grid field. Help, settings, menus, Bundles and the lightbox never generate underneath.',
     rows: [
-      [['Ctrl/Cmd+Enter'], 'Generate; in an open Grid field, run the grid. In Refine, Inpaint or Outpaint, run that pass; in Mass refine, Swap tags or More seeds, queue that action.'],
+      [['Ctrl/Cmd+Enter'], 'Generate; in an open Grid field, run the grid. In Refine, Inpaint, Outpaint or Edit by instruction, run that pass; in Detail faces/hands, Mass refine, Swap tags or More seeds, queue that action.'],
       [['Enter'], 'Run from a one-line Refine or Inpaint field. In Outpaint, padding and band fields commit their values, the shape field applies its preset, and other one-line fields run the pass.'],
       [['Up', 'Down', 'Shift+Up', 'Shift+Down'], 'In a pass\'s Strength field, step a single value by 0.05, or 0.01 with Shift.'],
       [['Escape'], 'Close the current dialog or menu first.'],
@@ -111,9 +111,11 @@ const SHORTCUT_GROUPS = [
     rows: [
       [['B', 'E', 'I'], 'Choose the brush; choose the eraser; invert the mask.'],
       [['[', ']'], 'Make the brush smaller or larger.'],
+      [['0', '1'], 'Fit the whole image in the frame; show one image pixel per screen pixel.'],
+      [['H'], 'Toggle Pan mode when zoomed in; drag or use arrow keys to move the image.'],
       [['Ctrl/Cmd+Z'], 'Undo a mask change.'],
       [['Ctrl/Cmd+Shift+Z', 'Ctrl/Cmd+Y'], 'Redo a mask change.'],
-      [['Left', 'Right', 'Up', 'Down'], 'Move the brush; hold Shift to move farther.'],
+      [['Left', 'Right', 'Up', 'Down'], 'Move the brush (or pan the image in Pan mode); hold Shift to move farther.'],
       [['Space'], 'Paint at the brush; hold Space while moving to draw a stroke.'],
     ],
   },
@@ -168,7 +170,8 @@ function shortcutContext(target) {
   const dialog = at?.closest('dialog[open]') || document.querySelector('dialog[open]:not(#shortcuts-dialog)');
   if (dialog === els.lightbox) return context('Lightbox', ['lightbox'], 'Image shortcuts leave text fields and selects alone. Ctrl/Cmd+Enter does not Generate here.');
   if ([els.refineDialog, els.inpaintDialog, els.outpaintDialog, els.editDialog, els.detailerDialog, els.refineBatchDialog, els.swapDialog, els.moreSeedsDialog].includes(dialog)) {
-    return context(dialog.querySelector('h2')?.textContent.trim() || 'Image action', ['generate'], 'Ctrl/Cmd+Enter runs this action. Help above it never submits underneath.');
+    const groups = dialog === els.inpaintDialog ? ['generate', 'inpaint'] : ['generate'];
+    return context(dialog.querySelector('h2')?.textContent.trim() || 'Image action', groups, 'Ctrl/Cmd+Enter runs this action. Help above it never submits underneath.');
   }
   if (dialog) return context(dialog.querySelector('h2')?.textContent.trim() || 'Settings', ['menus'], 'Use the focused controls. Ctrl/Cmd+Enter does not Generate underneath settings.');
   if (at?.closest('#reference-list')) return context('Reference images', ['references'], 'Reference keys act on the focused reference chip.');
@@ -180,8 +183,8 @@ function shortcutContext(target) {
     return context('Job queue and recovery', ['queue'], 'Tab reaches the visible job actions. No global key cancels or reorders jobs.');
   }
   if (at?.closest('#sheet')) return context('Contact sheet', ['sheet'], 'Navigation starts on a populated cell. Image actions are available after opening its lightbox.');
-  if (at?.closest('#viewer')) return context('Result image', ['menus', 'gallery'], 'Enter or Space opens a focused result image; M opens More seeds for its batch. Menu or Shift+F10 opens its image actions. Gallery navigation keys belong to gallery cards.');
-  if (at?.closest('#recent')) return context('Earlier session image', ['gallery'], 'Enter or Space opens this image; M opens More seeds for its batch. This strip has no app image-actions menu or gallery-card navigation; open its lightbox for more actions.');
+  if (at?.closest('#viewer')) return context('Result image', ['menus', 'gallery'], 'Enter or Space opens a focused result image; M opens More seeds for its batch; U reuses its settings. Menu or Shift+F10 opens its image actions. Gallery navigation keys belong to gallery cards.');
+  if (at?.closest('#recent')) return context('Earlier session image', ['gallery'], 'Enter or Space opens this image; M opens More seeds for its batch; U reuses its settings. This strip has no app image-actions menu or gallery-card navigation; open its lightbox for more actions.');
   if (at?.closest('#library, .gallery-head')) {
     if (sheetMode) return context('Contact sheet', ['sheet'], 'Navigation starts on a populated cell. Image actions are available after opening its lightbox.');
     return context(binMode ? 'Recycle bin' : 'Gallery', ['gallery'], binMode ? 'These are the bin\'s picks. Starring and the app\'s image-actions menu are unavailable here.' : 'Card keys act on the focused image; fields keep their normal editing.');

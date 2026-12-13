@@ -473,7 +473,7 @@ function syncJobNotifications(note = '') {
   els.notifyDone.checked = notifyDoneEnabled || notifyPermissionPending;
   els.notifyDone.setAttribute('aria-disabled', String(!!why));
   els.notifyDone.setAttribute('aria-busy', String(notifyPermissionPending));
-  const words = why || note || 'Hidden tabs only';
+  const words = why || note || 'When hidden';
   if (els.notifyDoneNote.textContent !== words) els.notifyDoneNote.textContent = words;
   els.notifyDoneNote.title = words;
   els.notifyDoneLabel.title = why || 'Notify when this tab is hidden and its watched job ends';

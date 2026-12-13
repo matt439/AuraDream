@@ -270,7 +270,7 @@ function applySavedSearch() {
   closeSavedSearches();
   const opened = applyGalleryFilter(fields);
   const picks = selectedIds().length;
-  showError(`Gallery filter applied.${picks ? ` ${plural(picks, 'image')} ${picks === 1 ? 'remains' : 'remain'} selected, including picks outside this view.` : ''}`,
+  showError(`Gallery filter applied.${picks ? ` ${plural(picks, 'image')} ${picks === 1 ? 'remains' : 'remain'} picked, including picks outside this view.` : ''}`,
     true, { slot: els.galleryError, mirror: false });
   return opened;
 }
@@ -288,7 +288,8 @@ function savedSearchesClosed() {
   savedSearchPending = null;
   const origin = savedSearchOrigin;
   savedSearchOrigin = null;
-  if (origin?.isConnected) origin.focus({ preventScroll: true });
+  if (origin?.isConnected && origin !== document.body && isShown(origin)) origin.focus({ preventScroll: true });
+  else if (isShown(els.savedSearches)) els.savedSearches.focus({ preventScroll: true });
 }
 
 function initSavedSearches() {
@@ -300,6 +301,20 @@ function initSavedSearches() {
     closeSavedSearches();
   });
   els.savedSearchList.onchange = () => selectSavedSearch(els.savedSearchList.value);
+  els.savedSearchList.ondblclick = () => {
+    const id = els.savedSearchList.value;
+    if (!id || savedSearchPending) return;
+    selectSavedSearch(id);
+    applySavedSearch();
+  };
+  els.savedSearchList.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || savedSearchPending) return;
+    const id = els.savedSearchList.value;
+    if (!id) return;
+    event.preventDefault();
+    selectSavedSearch(id);
+    applySavedSearch();
+  });
   els.savedSearchNew.onclick = () => newSavedSearch();
   els.savedSearchCurrent.onclick = useCurrentSavedSearch;
   els.savedSearchReload.onclick = () => { void reloadSavedSearches(); };

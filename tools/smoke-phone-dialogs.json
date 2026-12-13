@@ -466,7 +466,7 @@
   {"expect": "__until(() => !document.getElementById('confirm-dialog').open)"},
   {"eval": "void openSetups();"},
   {"expect": "__until(() => document.getElementById('setups-dialog').open)", "fatal": true},
-  {"expect": "isShown(els.setupsList) && !isShown(document.querySelector('#setups-dialog .phone-list')) && !isShown(document.querySelector('#swap-dialog .sheet-close')) && !isShown(document.getElementById('models-foot')) && document.querySelector('.model-actions').closest('.model-picker-footer') !== null && document.getElementById('swap-hint').parentElement.classList.contains('swap-dialog')"},
+  {"expect": "isShown(els.setupsList) && !isShown(document.querySelector('#setups-dialog .phone-list')) && getComputedStyle(document.querySelector('#swap-dialog .sheet-close')).display !== 'none' && !isShown(document.getElementById('models-foot')) && document.querySelector('.model-actions').closest('.model-picker-footer') !== null && document.getElementById('swap-hint').parentElement.classList.contains('swap-dialog')"},
   {"expect": "(() => { const r = __box(document.getElementById('setups-dialog')); return r.width < innerWidth - 16 && r.left > 0 && getComputedStyle(document.querySelector('#setups-dialog .dialog-actions')).position === 'static'; })()"},
   {"key": "Escape"},
   {"expect": "__until(() => !document.getElementById('setups-dialog').open)"},

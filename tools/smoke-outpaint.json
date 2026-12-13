@@ -28,7 +28,7 @@
   {"click": "#lb-outpaint"},
   {"expect": "__until(() => els.outpaintDialog.open && !els.lightbox.open)"},
   {"expect": "els.outpaintTitle.textContent === 'Outpaint #' + __src.id && document.activeElement === els.outpaintTop && els.outpaintStrength.value === '0.9999' && els.outpaintStrengthNote.textContent.startsWith(\"0.9999 is the installed diffusers' default\") && els.outpaintStrengthNote.textContent.includes('as the right strength to start at on Animagine XL 4.0')"},
-  {"expect": "els.outpaintBand.value === '32' && els.outpaintBandNote.textContent.includes('32 joined best of 0, 32, 64 and 128 on WAI v17, Animagine XL 4.0 and Z-Anime (by eye, 2026-10-17)') && getComputedStyle(els.outpaintDialog).overflowY !== 'visible'"},
+  {"expect": "els.outpaintBand.value === '32' && els.outpaintBandNote.textContent === 'px inward' && els.outpaintBandNote.scrollWidth <= els.outpaintBandNote.clientWidth && document.getElementById('outpaint-band-tip').textContent.includes('32 joined best of 0, 32, 64 and 128 on WAI v17, Animagine XL 4.0 and Z-Anime (by eye, 2026-10-17)') && getComputedStyle(els.outpaintDialog).overflowY !== 'visible'"},
 
   {"log": "'held until a side is extended, saying why; a press says it, and nothing scrolls'"},
   {"eval": "window.__top = els.outpaintDialog.scrollTop; window.__at = __rects(); window.__runAt = JSON.stringify(els.outpaintRun.getBoundingClientRect());"},

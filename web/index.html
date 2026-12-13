@@ -78,12 +78,18 @@
     <!-- tabindex -1: a press on the picker's empty space or its heading keeps
          the focus inside it, where the focusout check leaves the picker open. -->
     <div class="model-picker-body" id="model-picker-body" tabindex="-1">
-      <!-- The loading options come first: they decide which checkpoints the
-           table offers and which timings its Speed column shows. -->
-      <div class="model-loader-options">
-        <div><label for="model-quantization">Quantization</label><select id="model-quantization" autocomplete="off" aria-describedby="model-quantization-help"></select><p class="model-loader-help" id="model-quantization-help"></p></div>
-        <div><label for="model-offload">Offload</label><select id="model-offload" autocomplete="off" aria-describedby="model-offload-help"></select><p class="model-loader-help" id="model-offload-help"></p></div>
-      </div>
+      <!-- The loading options collapse to a single summary line when at their
+           defaults, opening automatically when non-default, held or on a load error. -->
+      <details class="model-performance model-loader" id="model-loader">
+        <summary id="model-loader-summary"><span class="model-performance-label">Loader:</span> <span id="model-loader-choices">fp8 · Model offload</span><span class="model-performance-note" id="model-loader-note"></span></summary>
+        <div class="model-loader-options">
+          <div><label for="model-quantization">Quantization</label><select id="model-quantization" autocomplete="off" aria-describedby="model-quantization-help"></select><p class="model-loader-help" id="model-quantization-help"></p></div>
+          <div><label for="model-offload">Offload</label><select id="model-offload" autocomplete="off" aria-describedby="model-offload-help"></select><p class="model-loader-help" id="model-offload-help"></p></div>
+        </div>
+        <!-- The help sits outside the label, so it describes the select without
+             also joining its name. -->
+        <div class="model-format" id="model-format-field" hidden><label for="model-format">Nunchaku format</label><select id="model-format" autocomplete="off" aria-describedby="model-format-help"></select><span class="model-format-help" id="model-format-help"></span></div>
+      </details>
       <!-- Compilation and Attention have no admitted choice but the default in
            this build, so they wait collapsed (execution.js,
            syncPerformanceDisclosure). The summary names the current choices on
@@ -98,18 +104,16 @@
           <div><label for="model-attention">Attention</label><select id="model-attention" autocomplete="off" aria-describedby="model-attention-help"><option value="">Native (default)</option><option value="cudnn-v1">cuDNN v1 (unavailable)</option></select><p class="model-loader-help" id="model-attention-help"></p></div>
         </div>
       </details>
-      <!-- The help sits outside the label, so it describes the select without
-           also joining its name. -->
-      <div class="model-format" id="model-format-field" hidden><label for="model-format">Nunchaku format</label><select id="model-format" autocomplete="off" aria-describedby="model-format-help"></select><span class="model-format-help" id="model-format-help"></span></div>
       <!-- The one-time offer to import the stars this browser kept before
            the server held them (model-favourites.js, syncModelFavouriteOffer):
            decided as the picker opens, never while it stays open. tabindex
            -1: a press's outcome takes the focus from the button it hides. -->
       <p class="model-favourites-offer" id="model-favourites-offer" tabindex="-1" hidden><span id="model-favourites-offer-text"></span><button class="ghost tiny" id="btn-model-favourites-import" type="button" title="Add this browser's earlier favourites to this gallery's">Import</button><button class="ghost tiny" id="btn-model-favourites-dismiss" type="button" title="Keep this gallery's favourites as they are; this browser won't ask again">Don't import</button></p>
-      <!-- The grouping choice sits on the heading's line, outside the label
+      <!-- The filter and grouping choice sit on the heading's line, outside the label
            that names the radio group. -->
       <div class="model-picker-heading-row">
         <div class="model-picker-heading" id="model-picker-label">Checkpoint</div>
+        <input type="search" id="model-filter" class="model-filter" placeholder="Filter checkpoints…" aria-label="Filter checkpoints" autocomplete="off">
         <label class="check model-grouping" title="After your favourites, list the models under their Style (Anime, General and so on), in this browser"><input type="checkbox" id="model-group-by-type"> Group by type</label>
       </div>
       <!-- Every model with its facts, so they compare without choosing each in
@@ -123,6 +127,7 @@
           <span></span><span>Model</span><span>Style</span><span title="Whether this app can run a second image-to-image pass on this checkpoint">Refine</span><span title="Largest size the authors document or show; 1 MP is about 1024x1024">Size</span><span title="Timed on an RTX 5080. Fast, Medium or Slow only for a timing with these loading options; otherwise Reference or Unmeasured, from another setup">Speed</span><span></span>
         </div>
       </div>
+      <p class="model-filter-empty" id="model-filter-empty" role="status" hidden></p>
       <!-- In the table's place while a gallery bundle operation refuses its
            read (model-switch.js, syncModelSwitch). -->
       <p class="model-table-held" id="model-table-held" role="status" hidden></p>
@@ -170,14 +175,17 @@
       <label class="check model-startup"><input type="checkbox" id="model-load-on-startup"> Load automatically on startup</label>
       <details id="model-capabilities">
         <summary>Selected checkpoint capabilities</summary>
-        <p id="model-capabilities-text" tabindex="0"></p>
+        <div id="model-capabilities-text" class="model-capabilities-body" role="region" aria-label="Selected checkpoint capabilities" tabindex="0"></div>
       </details>
       <div class="model-actions">
         <button class="ghost" id="btn-model-save" aria-disabled="true" title="The checkpoint list is still loading">Apply &amp; save</button>
         <button class="primary" id="btn-model-switch" aria-disabled="true" title="The checkpoint list is still loading">Switch &amp; load</button>
         <button class="ghost" id="btn-model-continue" type="button">Close Models</button>
       </div>
-      <p id="model-picker-note" role="status" tabindex="0"><button class="ghost tiny model-revert" id="btn-model-revert" type="button" title="Put back the server's checkpoint and loading options" hidden>Revert</button><button class="ghost tiny" id="model-continue-edit" type="button" hidden></button> <span id="model-edit-message"></span><span id="model-picker-note-text"></span></p>
+      <div class="model-picker-note" id="model-picker-note">
+        <div class="model-picker-note-actions"><button class="ghost tiny model-revert" id="btn-model-revert" type="button" title="Put back the server's checkpoint and loading options" hidden>Revert</button><button class="ghost tiny" id="model-continue-edit" type="button" hidden></button></div>
+        <p class="model-picker-note-body" role="status" tabindex="0" aria-label="Model status"><span id="model-edit-message"></span><span id="model-picker-note-text"></span></p>
+      </div>
       <!-- Shown only while the server asks for a passcode (the status's
            `passcode`; status.js, signOut): under the panel's status, where
            it takes no height from the settings panel. -->
@@ -231,7 +239,8 @@
       <span class="prompt-tools" role="group" aria-label="Prompt tools">
         <span class="examples" id="examples">
           <button type="button" class="ghost tiny" id="btn-examples" aria-haspopup="menu"
-                  aria-expanded="false" title="Example prompts from the authors, saved setups and your personal snippets">Examples</button>
+                  aria-expanded="false" aria-label="Examples, saved setups and personal snippets"
+                  title="Author examples, saved setups and personal snippets">Examples</button>
           <ul class="menu" id="examples-menu" role="menu" aria-labelledby="btn-examples" hidden></ul>
         </span>
         <span class="tag-helper" id="tag-helper" hidden>
@@ -429,7 +438,7 @@
     <div class="field translation" id="prompt-translation-field" hidden>
       <span><label for="prompt-translation">English translation</label> <em
         id="prompt-translation-hint">for reference; ERNIE uses the Chinese prompt</em></span>
-      <textarea id="prompt-translation" rows="4" readonly
+      <textarea id="prompt-translation" rows="2" readonly
                 aria-describedby="prompt-translation-hint"></textarea>
     </div>
 
@@ -695,20 +704,6 @@
       <ul class="queue-list" id="queue-list"></ul>
       <button class="ghost small danger" id="btn-cancel-queued" title="Cancel every job waiting behind this one">Cancel queued</button>
     </div>
-    <!-- Load settings from PNG (png-settings.js): the keyboard's way to what
-         a PNG dropped anywhere on the page does. The file's text is read in
-         the browser and only that is sent; the image is never stored or made
-         a reference. Directly over #error, where its note is written: a load
-         grows the panel under the button, never over it, so a second pick
-         finds it where the first was. Below Generate - a line above it would
-         push it below a 900 px window - and not in the prompt's caption,
-         which has no room beside Tags or Expand in a 330 px panel. -->
-    <div class="png-load">
-      <button type="button" class="ghost small" id="btn-png" aria-describedby="png-hint"
-              title="This app's own PNGs give back every setting; an A1111, Forge or Civitai PNG its prompt, negative prompt and size">Load settings from PNG…</button>
-      <span class="hint" id="png-hint">or drop a PNG on the page</span>
-      <input type="file" id="png-file" accept="image/png,.png" hidden>
-    </div>
     <!-- role=alert: a failure written here has to be announced, not just
          painted. state.js's showError unhides it *before* writing the text, since a node
          still display:none announces nothing. -->
@@ -731,17 +726,12 @@
       <button class="ghost small" id="last-run-dismiss" aria-label="Dismiss">✕</button>
     </div>
 
-    <!-- Keep recovery outside the width-constrained gallery header so
-         selection changes never reflow its controls or shift its cards. -->
-    <button type="button" class="ghost small" id="btn-review-runs" aria-haspopup="dialog"
-            aria-controls="review-runs">Review unfinished work</button>
-
     <!-- Below Generate and its progress, so the opt-in adds no row above
          the controls people leave running. Permission is asked only on a tick. -->
     <div class="notification-choice">
       <label class="check" id="notify-done-label"><input type="checkbox" id="notify-done"
         aria-describedby="notify-done-note"> Notify when done</label>
-      <span class="hint" id="notify-done-note" role="status">Hidden tabs only</span>
+      <span class="hint" id="notify-done-note" role="status">When hidden</span>
       <!-- Then refine (then-refine.js): a refine pass of every image a
            Generate or a grid makes, right after it. On this row, which had
            room at its end, since the panel has no height to spare at
@@ -781,7 +771,7 @@
               aria-controls="grid-tag-suggestions" aria-expanded="false"></textarea>
             <ul class="tag-suggestions" id="grid-tag-suggestions" role="listbox" aria-label="Grid value tag suggestions" hidden></ul>
           </div>
-          <label for="grid-prompt-mode">Variable mode</label>
+          <i><label for="grid-prompt-mode">Variable mode</label></i>
           <select id="grid-prompt-mode" aria-describedby="grid-prompt-mode-hint">
             <option value="cross">Cross all values</option>
             <option value="random">One choice per image</option>
@@ -931,8 +921,8 @@
     <details class="setup-disclosure" id="controlnet-section" hidden>
       <summary>ControlNet <span id="controlnet-summary">off</span></summary>
       <div class="setup-body">
-        <div class="field">
-          <label for="controlnet-mode">Guide type</label>
+        <div class="sub grow">
+          <i><label for="controlnet-mode">Guide type</label></i>
           <select id="controlnet-mode">
             <option value="">Off</option>
             <option value="pose">Pose map</option>
@@ -964,6 +954,19 @@
         <div id="regional-prompts-rows"></div>
       </div>
     </details>
+    <!-- Infrequent recovery and PNG settings import sit below Grid and
+         Conditioning so Prompt variables stays directly below Generate while
+         dropping a PNG anywhere on the page continues to work. -->
+    <div class="png-load">
+      <button type="button" class="ghost small" id="btn-png" aria-describedby="png-hint"
+              title="This app's own PNGs give back every setting; an A1111, Forge or Civitai PNG its prompt, negative prompt and size">Load settings from PNG…</button>
+      <span class="hint" id="png-hint">or drop a PNG on the page</span>
+      <input type="file" id="png-file" accept="image/png,.png" hidden>
+    </div>
+    <!-- Keep recovery outside the width-constrained gallery header so
+         selection changes never reflow its controls or shift its cards. -->
+    <button type="button" class="ghost small" id="btn-review-runs" aria-haspopup="dialog"
+            aria-controls="review-runs">Review unfinished work</button>
   </section>
 
   <section class="stage" id="stage">
@@ -1072,26 +1075,15 @@
         <input type="search" id="search" enterkeyhint="search" placeholder="Search prompts · / to focus" aria-label="Search gallery"
                aria-keyshortcuts="/" title="Search gallery (/ outside fields, menus and dialogs)" aria-describedby="search-tip">
         <span class="help" tabindex="0" role="note" aria-label="Search help" aria-describedby="search-tip">?<span class="tip" id="search-tip">
-          Bare words match the start of a prompt word (<b>drag</b> finds dragon);
-          <b>key:value</b> filters the settings:<br>
-          <b>seed:42</b> · <b>steps:8</b> · <b>cfg:0.5</b> · <b>tcfg:1.5</b> · <b>mu:none</b> ·
-          <b>model:flux</b> · <b>quant:fp8</b> · <b>lora:ink</b> · <b>run:ab12cd</b> · <b>job:ab12cd</b> ·
-          <b>date:today</b> · <b>size:1024x768</b> · <b>size:portrait</b> · <b>hash:3f9a</b> · <b>refine:12</b> · <b>strength:0.4</b><br>
-          <b>model:</b>, <b>quant:</b>, <b>lora:</b>, <b>run:</b>, <b>job:</b> and <b>hash:</b> match
-          part of the text; <b>lora:none</b> is the images made without a LoRA.<br>
-          <b>tcfg:</b> is the scale the negative prompt ran at; <b>hash:</b> finds every
-          image with the same pixels.<br>
-          <b>refine:</b> is the refine passes of that gallery image - <b>refine:none</b>
-          the direct renders - and <b>strength:</b> how far they were re-denoised.<br>
-          <b>id:12</b> is the image the page calls #12, and <b>id:10-20</b> a span of them.<br>
-          <b>run:</b> is a grid however many times it was resumed; <b>job:</b> is one
-          submission of it. <b>date:</b> takes <b>today</b>, <b>yesterday</b> or
-          <b>2026-09-07</b> — a day on your clock, not UTC.<br>
-          Numbers also take a comparison or a range: <b>cfg:&gt;=1</b> · <b>steps:8-12</b>.<br>
-          <b>-word</b> or <b>-key:value</b> leaves those images out.<br>
-          <b>model:=</b> takes one checkpoint&#39;s whole id.
-          <b>mu:none</b> (the pipeline&#39;s own shift, none of ours) is not <b>mu:0</b>.<br>
-          In the full view, ⌕ beside a setting adds it here.</span></span>
+          Bare words match prompt words (<b>drag</b> finds dragon); <b>key:value</b> filters settings:<br>
+          <b>seed:42</b> · <b>steps:8</b> · <b>cfg:0.5</b> · <b>tcfg:1.5</b> · <b>mu:none</b> · <b>model:flux</b> · <b>quant:fp8</b> · <b>lora:ink</b><br>
+          <b>run:ab12cd</b> · <b>job:ab12cd</b> · <b>hash:3f9a</b> · <b>refine:12</b> · <b>strength:0.4</b> · <b>inpaint:true</b> · <b>outpaint:true</b> · <b>mask:3f9a</b> · <b>edit:true</b><br>
+          <b>date:today</b> · <b>date:yesterday</b> · <b>date:2026-09-07</b> · <b>date:2026-09-01..2026-09-07</b> (local clock)<br>
+          <b>size:1024x768</b> · <b>size:portrait</b> · <b>size:landscape</b> · <b>size:square</b> · <b>size:&lt;2mp</b><br>
+          <b>id:12</b> is the image the page calls #12, and <b>id:10-20</b> a span of them. Numbers take comparisons or ranges: <b>cfg:&gt;=1</b> · <b>steps:8-12</b>.<br>
+          <b>model:</b>, <b>quant:</b>, <b>lora:</b>, <b>run:</b>, <b>job:</b> and <b>hash:</b> match substrings; <b>model:=</b> matches a whole id; <b>lora:none</b> is the images made without a LoRA; <b>refine:none</b> is direct renders.<br>
+          <b>tcfg:</b> is the negative prompt&#39;s scale; <b>mu:none</b> (the pipeline&#39;s own shift, none of ours) is not <b>mu:0</b>.<br>
+          <b>-word</b> or <b>-key:value</b> leaves those images out. In the full view, ⌕ beside a setting adds it here.</span></span>
         <!-- A phone's head is one row (phone-gallery.js, styles/phone-gallery.css):
              the search, Filters, Select and ⋯. Filters opens a sheet of
              Starred, All models, Runs, Sheet and the search's terms; ⋯ a sheet
@@ -1143,6 +1135,7 @@
         <!-- Which images Empty recycle bin takes: all of them, or only those
              binned more than 7 or 30 days ago - the server fixes the cutoff
              and counts them before the question. Not remembered. -->
+        <label for="bin-age" class="bin-age-label" id="bin-age-label" hidden>Empty:</label>
         <select id="bin-age" class="bin-age" hidden aria-label="Which images Empty recycle bin deletes"
           title="Empty every image in the recycle bin, or only those binned more than 7 or 30 days ago">
           <option value="">All</option>
@@ -1212,11 +1205,11 @@
                checkpoint's. Short, so the row never wraps. -->
           <button type="button" class="ghost small foot-btn" id="btn-bin" aria-pressed="false">Bin<span class="count"></span></button>
           <button type="button" class="ghost small foot-btn" id="btn-saved-searches" aria-haspopup="dialog"
-            aria-controls="saved-searches-dialog" aria-label="Saved searches…" title="Save, manage and apply named gallery filters"><span class="full">Saved searches…</span><span class="short" aria-hidden="true">⌕</span></button>
+            aria-controls="saved-searches-dialog" aria-label="Saved searches…" title="Save, manage and apply named gallery filters"><span class="full">Saved searches…</span><span class="short" aria-hidden="true">Saved…</span></button>
           <button type="button" class="ghost small" id="btn-bundles" aria-haspopup="dialog"
             title="Back up the gallery, the picked or the starred images, bundle the entire gallery and clear it, or merge images from a saved bundle">Bundles…</button>
           <button type="button" class="ghost small foot-btn" id="btn-gallery-import" aria-haspopup="dialog"
-            aria-controls="gallery-import-dialog" aria-label="Import image…" title="Import a photo or sketch into the gallery"><span class="full">Import image…</span><span class="short" aria-hidden="true">+</span></button>
+            aria-controls="gallery-import-dialog" aria-label="Import image…" title="Import a photo or sketch into the gallery"><span class="full">Import image…</span><span class="short" aria-hidden="true">Import…</span></button>
         </div>
         <!-- What F did to a card's or a sheet cell's star, for a screen reader:
              focus stays on the image, and nothing else says it (sayStar). -->
@@ -1364,6 +1357,7 @@
      says why where it was pressed. -->
 <dialog id="review-runs" class="review-runs" aria-labelledby="review-runs-title">
   <div class="dialog-head"><h2 id="review-runs-title">Review unfinished work</h2>
+    <button type="button" class="ghost small" id="review-runs-check-all">Check all</button>
     <button type="button" class="ghost" id="review-runs-close">Close</button></div>
   <p>Check a recent run for remaining work. Finish uses its saved settings, not your current draft.</p>
   <p id="review-runs-scope" role="status"></p>
@@ -1379,16 +1373,23 @@
     <button type="button" class="ghost" id="review-picked-close" autofocus>Close</button></div>
   <p id="review-picked-count" role="status"></p>
   <ol id="review-picked-list" aria-label="Images in pick order"></ol>
+  <div class="dialog-actions review-picked-actions" id="review-picked-actions">
+    <button type="button" class="ghost small" id="review-picked-clear">Clear all</button>
+    <button type="button" class="ghost small" id="review-picked-star">★ Star picked</button>
+    <button type="button" class="ghost small" id="review-picked-compare">Compare picked</button>
+    <button type="button" class="ghost small" id="review-picked-refine">Refine…</button>
+    <button type="button" class="ghost small" id="review-picked-more-seeds">More seeds…</button>
+  </div>
 </dialog>
 <dialog id="blind-compare" class="blind-compare" aria-labelledby="blind-compare-title">
-  <div class="blind-compare-row blind-compare-head">
+  <div class="blind-compare-row blind-compare-head dialog-head">
     <h2 id="blind-compare-title">Blind comparison</h2>
     <button type="button" class="ghost" id="blind-compare-close" autofocus>Close</button>
   </div>
   <div id="blind-compare-choose" class="blind-compare-row" hidden>
     <label>First variant <select id="blind-compare-first"></select></label>
     <label>Second variant <select id="blind-compare-second"></select></label>
-    <button type="button" id="blind-compare-start">Start blind review</button>
+    <button type="button" class="primary" id="blind-compare-start">Start blind review</button>
   </div>
   <p id="blind-compare-error" class="error" role="alert" hidden></p>
   <div id="blind-compare-review" hidden>
@@ -1408,7 +1409,7 @@
       <button type="button" class="ghost" data-blind-vote="a" aria-pressed="false">Prefer A</button>
       <button type="button" class="ghost" data-blind-vote="tie" aria-pressed="false">Tie</button>
       <button type="button" class="ghost" data-blind-vote="b" aria-pressed="false">Prefer B</button>
-      <button type="button" id="blind-compare-reveal">Reveal settings</button>
+      <button type="button" class="primary" id="blind-compare-reveal">Reveal settings</button>
     </div>
     <p class="hint" id="blind-compare-status" role="status"></p>
     <p class="hint" id="blind-compare-unmatched" hidden></p>
@@ -1502,8 +1503,8 @@
        is a strip as wide as the backdrop beside the picture, with its circle
        at the outer edge (lightbox.js sizes them). -->
   <div class="lb-main" id="lb-main">
-    <button class="lb-nav prev" id="lb-prev" title="Previous (←)" aria-label="Previous image"><span>‹</span></button>
-    <button class="lb-nav next" id="lb-next" title="Next (→)" aria-label="Next image"><span>›</span></button>
+    <button class="lb-nav prev" id="lb-prev" title="Previous (←)" aria-label="Previous image" aria-keyshortcuts="ArrowLeft"><span>‹</span></button>
+    <button class="lb-nav next" id="lb-next" title="Next (→)" aria-label="Next image" aria-keyshortcuts="ArrowRight"><span>›</span></button>
     <!-- The stage fills what the column leaves. The image is laid out inside
          it by lightbox.js at an explicit size and position - a real width,
          not a transform, so the browser rasterises at the displayed scale and
@@ -1579,19 +1580,22 @@
     </div>
     <p class="hint lb-keys" id="lb-keys">←&nbsp;→&nbsp;walk&nbsp;· F&nbsp;star&nbsp;· R&nbsp;refine&nbsp;· S&nbsp;compare&nbsp;· Del&nbsp;bin&nbsp;· 0&nbsp;fit&nbsp;· 1&nbsp;1:1&nbsp;· +/&#8288;−&nbsp;zoom&nbsp;· Esc&nbsp;close</p>
     <div class="lb-zoom-group">
-      <button class="ghost" id="lb-fit" title="Fit to the window (0)">Fit</button>
-      <button class="ghost" id="lb-one" title="One image pixel per screen pixel (1)">1:1</button>
+      <button class="ghost" id="lb-fit" title="Fit to the window (0)" aria-keyshortcuts="0">Fit</button>
+      <button class="ghost" id="lb-one" title="One image pixel per screen pixel (1)" aria-keyshortcuts="1">1:1</button>
       <!-- The readout on screen, and its hidden copy, which is what is said:
            written once a wheel's burst is over (lightbox.js, writeZoom). The
            readout's title is the stage's mouse help, kept off the picture. -->
       <span class="lb-zoom" id="lb-zoom" aria-hidden="true" title="Scroll to zoom, drag to pan, double-click for 1:1"></span>
       <span class="sr-only" id="lb-zoom-said" aria-live="polite"></span>
-      <button class="ghost small" id="lb-download" title="Download the full-size PNG with its saved settings">Download</button>
+      <button type="button" class="ghost tiny" id="lb-download" aria-label="Download full-size PNG" title="Download the full-size PNG with its saved settings">↓ PNG</button>
     </div>
     <div class="lb-actions">
       <!-- A toggle named Star in either state, as the card's star is: the
            state is aria-pressed, the glyph and the amber (renderLightbox). -->
-      <button class="ghost" id="lb-fav" title="Star (F)" aria-label="Star" aria-pressed="false" aria-keyshortcuts="F">☆ Star</button>
+      <div class="lb-pair lb-star-pair">
+        <button class="ghost" id="lb-fav" title="Star (F)" aria-label="Star" aria-pressed="false" aria-keyshortcuts="F">☆ Star</button>
+        <button type="button" class="ghost" id="lb-pick" title="Pick this image (X)" aria-pressed="false" aria-keyshortcuts="X">Pick</button>
+      </div>
       <!-- Reuse beside More seeds…, so the column is no taller for it: N
            more images of this image's batch (more-seeds.js), the dialog
            opening over the lightbox. On every image, held with the reason
@@ -1599,7 +1603,7 @@
            image. -->
       <div class="lb-pair lb-reuse-pair">
         <button class="ghost" id="lb-reuse" title="Load these settings into the panel (U)" aria-keyshortcuts="U">Reuse settings</button>
-        <button class="ghost" id="lb-more-seeds" aria-haspopup="dialog">More seeds…</button>
+        <button class="ghost" id="lb-more-seeds" aria-haspopup="dialog" aria-keyshortcuts="M">More seeds…</button>
       </div>
       <!-- Opens the Refine dialog on this image: scale it up and re-denoise
            it part of the way. -->
@@ -1617,7 +1621,7 @@
       <!-- On an image in the recycle bin (bin.js): Restore, and Delete reads
            Delete permanently, which asks first. -->
       <button class="ghost" id="lb-restore" title="Move this image back to the gallery" hidden>↶ Restore</button>
-      <button class="ghost" id="lb-delete" title="Move to the recycle bin (Del)">⌦ Delete</button>
+      <button class="ghost" id="lb-delete" title="Move to the recycle bin (Del)" aria-keyshortcuts="Delete">⌦ Delete</button>
     </div>
   </div>
   <div class="lbp-foot" id="lbp-foot">
@@ -1697,16 +1701,18 @@
         <label class="check rf-lock" title="Typing W or H keeps the source's shape"><input type="checkbox" id="refine-lock" checked> Keep shape</label>
       </div>
       <p class="hint" id="refine-size-hint"></p>
-      <label class="sub grow"><i>Crop anchor</i>
-        <select id="refine-crop-anchor" aria-describedby="refine-crop-hint">
-          <option value="center">Center</option>
-          <option value="top">Top</option><option value="bottom">Bottom</option>
-          <option value="left">Left</option><option value="right">Right</option>
-          <option value="top-left">Top left</option><option value="top-right">Top right</option>
-          <option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option>
-        </select>
-      </label>
-      <p class="hint" id="refine-crop-hint">When the shapes differ, choose which part of the source to keep.</p>
+      <div class="rf-crop" id="refine-crop-field" hidden>
+        <label class="sub grow"><i>Crop anchor</i>
+          <select id="refine-crop-anchor" aria-describedby="refine-crop-hint">
+            <option value="center">Center</option>
+            <option value="top">Top</option><option value="bottom">Bottom</option>
+            <option value="left">Left</option><option value="right">Right</option>
+            <option value="top-left">Top left</option><option value="top-right">Top right</option>
+            <option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option>
+          </select>
+        </label>
+        <p class="hint" id="refine-crop-hint">When the shapes differ, choose which part of the source to keep.</p>
+      </div>
     </div>
 
     <div class="field" id="refine-upscaler-field" hidden>
@@ -1753,6 +1759,7 @@
       </div>
       <p class="hint" id="refine-seed-hint"></p>
       <p class="hint" id="refine-sweep-hint"></p>
+      <p class="hint rf-recipe-fix" id="refine-recipe-fix" hidden><button type="button" class="ghost tiny" id="refine-fix-recipe">Reset to measured recipe</button></p>
       <p class="hint warn" id="refine-large" hidden></p>
     </div>
 
@@ -1769,7 +1776,7 @@
            the line under it (empty, it takes no room). On a tag checkpoint
            the box suggests tags as the panel's prompt does, from the list
            under it. -->
-      <div class="field" id="refine-prompt-field">
+      <div class="field rf-prompt-field" id="refine-prompt-field">
         <span><label for="refine-prompt">Prompt</label>
           <button type="button" class="ghost tiny rf-from-panel" id="refine-from-panel">From panel</button>
           <em class="rf-from-note" id="refine-from-note" role="status"></em></span>
@@ -1886,14 +1893,16 @@
         <label class="ip-slider" title="Soften the mask's edge, in the source's pixels: the result blends into the picture across it">
           <span>Feather</span><input type="range" id="inpaint-feather" min="0" max="64" step="1" value="0">
           <output id="inpaint-feather-out" for="inpaint-feather"></output></label>
+        <span class="help above ip-keys-help" tabindex="0" role="note" aria-label="Canvas shortcuts help" aria-describedby="inpaint-keys-tip">?<span
+          class="tip wide" id="inpaint-keys-tip">Canvas shortcuts: B brush · E eraser · [ / ] or Alt+wheel size · I invert · 0 fit · 1 actual pixels · H, middle-drag or Space-drag pan · Ctrl+Z undo · Ctrl+Y redo.</span></span>
       </div>
     </div>
     <!-- What the mask is now and where its upload is: one line, never more. -->
     <p class="ip-status" id="inpaint-status" role="status"></p>
     <p class="sr-only" id="inpaint-keys">With the picture focused: B brush, E eraser, [ and ] size, I invert,
       Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo. Press 0 to fit the whole image or 1 for actual pixels.
-      H selects Pan, where dragging or the arrow keys move the image. With Brush or Eraser selected,
-      the arrow keys move the brush and Space paints.</p>
+      H selects Pan (or hold Space or middle-drag at 1:1), where dragging or the arrow keys move the image.
+      With Brush or Eraser selected, the arrow keys move the brush and Space paints.</p>
   </div>
   <div class="ip-controls">
     <p class="rf-source-line" id="inpaint-source-line"></p>
@@ -1910,7 +1919,8 @@
         <div class="sub grow">
           <i><label for="inpaint-strength">Strength</label>
             <span class="help above" tabindex="0" role="note" aria-label="Inpaint strength help" aria-describedby="inpaint-strength-tip">?<span
-              class="tip wide" id="inpaint-strength-tip">How much of the masked part is redrawn - low keeps its picture, 1 keeps nothing of it. Outside the mask nothing changes. Several values, comma-separated, run side by side and open as a sheet.</span></span></i>
+              class="tip wide" id="inpaint-strength-tip">How much of the masked part is redrawn - low keeps its picture, 1 keeps nothing of it. Outside the mask nothing changes. Several values, comma-separated, run side by side and open as a sheet.<span id="inpaint-strength-tip-note"></span></span></span>
+            <button type="button" class="ghost tiny" id="inpaint-compare">Compare 3</button></i>
           <!-- Text, not a number: several strengths are a sweep. -->
           <input type="text" id="inpaint-strength" autocomplete="off" inputmode="decimal"
                  aria-describedby="inpaint-strength-note">
@@ -1936,10 +1946,17 @@
     <!-- The source's own prompt and sampling, folded, as the Refine dialog's. -->
     <details class="section rf-more" id="inpaint-more">
       <summary>Prompt and sampling <em id="inpaint-more-note"></em></summary>
-      <label class="field">
-        <span>Prompt</span>
-        <textarea id="inpaint-prompt" rows="3" spellcheck="false"></textarea>
-      </label>
+      <div class="field rf-prompt-field" id="inpaint-prompt-field">
+        <span><label for="inpaint-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="inpaint-from-panel">From panel</button>
+          <em class="rf-from-note" id="inpaint-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="inpaint-prompt" rows="3" spellcheck="false" aria-autocomplete="list"
+                    aria-controls="inpaint-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="inpaint-tag-suggestions" role="listbox" aria-label="Inpaint tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="inpaint-tags" hidden></p>
       <label class="field" id="inpaint-negative-field">
         <span>Negative prompt <em id="inpaint-neg-note"></em></span>
         <textarea id="inpaint-negative" rows="2" spellcheck="false"></textarea>
@@ -2024,7 +2041,9 @@
     <div class="op-band-row">
       <label class="op-side" for="outpaint-band"><span>Band</span></label>
       <input type="number" id="outpaint-band" min="0" max="256" step="8" inputmode="numeric"
-             aria-describedby="outpaint-band-note">
+             aria-describedby="outpaint-band-note outpaint-band-tip">
+      <span class="help above" tabindex="0" role="note" aria-label="Outpaint band help" aria-describedby="outpaint-band-tip">?<span
+        class="tip wide" id="outpaint-band-tip"></span></span>
       <p class="hint" id="outpaint-band-note"></p>
       <!-- Only the masked area (mask_crop), as the Inpaint dialog's: a box
            around the new area and its band, denoised at about 1 MP and
@@ -2054,7 +2073,8 @@
         <div class="sub grow">
           <i><label for="outpaint-strength">Strength</label>
             <span class="help above" tabindex="0" role="note" aria-label="Outpaint strength help" aria-describedby="outpaint-strength-tip">?<span
-              class="tip wide" id="outpaint-strength-tip">How much of the new area and the band is redrawn. The new area starts as the server's fill, so a high strength is what is expected there. The original inward of the band is kept pixel for pixel. Several values, comma-separated, run side by side and open as a sheet.</span></span></i>
+              class="tip wide" id="outpaint-strength-tip">How much of the new area and the band is redrawn. The new area starts as the server's fill, so a high strength is what is expected there. The original inward of the band is kept pixel for pixel. Several values, comma-separated, run side by side and open as a sheet.<span id="outpaint-strength-tip-note"></span></span></span>
+            <button type="button" class="ghost tiny" id="outpaint-compare">Compare 3</button></i>
           <input type="text" id="outpaint-strength" autocomplete="off" inputmode="decimal"
                  aria-describedby="outpaint-strength-note">
         </div>
@@ -2078,10 +2098,17 @@
     </div>
     <details class="section rf-more" id="outpaint-more">
       <summary>Prompt and sampling <em id="outpaint-more-note"></em></summary>
-      <label class="field">
-        <span>Prompt</span>
-        <textarea id="outpaint-prompt" rows="3" spellcheck="false"></textarea>
-      </label>
+      <div class="field rf-prompt-field" id="outpaint-prompt-field">
+        <span><label for="outpaint-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="outpaint-from-panel">From panel</button>
+          <em class="rf-from-note" id="outpaint-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="outpaint-prompt" rows="3" spellcheck="false" aria-autocomplete="list"
+                    aria-controls="outpaint-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="outpaint-tag-suggestions" role="listbox" aria-label="Outpaint tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="outpaint-tags" hidden></p>
       <label class="field" id="outpaint-negative-field">
         <span>Negative prompt <em id="outpaint-neg-note"></em></span>
         <textarea id="outpaint-negative" rows="2" spellcheck="false"></textarea>
@@ -2202,28 +2229,50 @@
   </div>
   <div class="ip-controls">
     <p class="rf-source-line" id="detailer-source-line"></p>
+    <p class="hint warn" id="detailer-unavailable" hidden></p>
     <label class="field"><span>Detector</span><select id="detailer-detectors"></select></label>
     <p class="hint" id="detailer-detector-note"></p>
     <div class="detailer-detector-actions">
+      <button type="button" class="ghost small" id="detailer-detect">Detect regions</button>
       <button type="button" class="ghost small" id="detailer-prepare">Download detector</button>
       <button type="button" class="ghost small" id="detailer-refresh">Refresh status</button>
-      <button type="button" class="ghost small" id="detailer-detect">Detect regions</button>
     </div>
     <p class="sr-only" id="detailer-busy" role="status"></p>
     <ol class="detailer-region-list" id="detailer-regions" aria-label="Regions in pass order"></ol>
     <p class="hint detailer-order-note" id="detailer-order-note">The marked areas are the masks. Passes run in list order; overlaps keep earlier edits. Each pass is saved.</p>
-    <details class="detailer-recipe" id="detailer-recipe">
-      <summary>Prompt and sampling for these passes</summary>
-      <label class="field"><span>Prompt</span><textarea id="detailer-prompt" rows="3" spellcheck="true"></textarea></label>
-      <label class="field"><span>Negative prompt</span><textarea id="detailer-negative" rows="2" spellcheck="true"></textarea></label>
+    <div class="field"><div class="row">
+      <div class="sub grow">
+        <i><label for="detailer-strength">Strength</label>
+          <span class="help above" tabindex="0" role="note" aria-label="Detailer strength help" aria-describedby="detailer-strength-tip">?<span
+            class="tip wide" id="detailer-strength-tip">How much of each marked region is redrawn - low keeps the original detail, 1 redraws the region from scratch. Outside each feathered mask nothing changes.</span></span></i>
+        <input id="detailer-strength" type="number" min="0.01" max="1" step="0.05" inputmode="decimal">
+      </div>
+      <div class="sub grow"><i><label for="detailer-seed">Base seed</label></i><input id="detailer-seed" type="number" min="0" step="1" placeholder="random" inputmode="numeric"></div>
+      <button type="button" class="ghost square" id="detailer-dice" title="Clear the base seed (random)"
+              aria-label="Clear the base seed, so the detail passes draw a random one">🎲</button>
+    </div></div>
+    <details class="section rf-more detailer-recipe" id="detailer-recipe">
+      <summary>Prompt and sampling <em id="detailer-recipe-note"></em></summary>
+      <div class="field rf-prompt-field" id="detailer-prompt-field">
+        <span><label for="detailer-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="detailer-from-panel">From panel</button>
+          <em class="rf-from-note" id="detailer-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="detailer-prompt" rows="3" spellcheck="true" aria-autocomplete="list"
+                    aria-controls="detailer-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="detailer-tag-suggestions" role="listbox" aria-label="Detailer tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="detailer-tags" hidden></p>
+      <label class="field" id="detailer-negative-field"><span>Negative prompt <em id="detailer-neg-note"></em></span><textarea id="detailer-negative" rows="2" spellcheck="true"></textarea></label>
+      <div class="row">
+        <label class="sub grow"><i>Steps</i><input id="detailer-steps" type="number" min="1" max="100" step="1" inputmode="numeric"></label>
+        <label class="sub grow"><i>CFG</i><input id="detailer-guidance" type="number" min="0" max="20" step="0.1" inputmode="decimal"></label>
+      </div>
       <p class="hint" id="detailer-carried"></p>
     </details>
-    <div class="field"><div class="row">
-      <div class="sub grow"><i><label for="detailer-strength">Strength</label></i><input id="detailer-strength" type="number" min="0.01" max="1" step="0.05" inputmode="decimal"></div>
-      <div class="sub grow"><i><label for="detailer-steps">Steps</label></i><input id="detailer-steps" type="number" min="1" max="100" step="1" inputmode="numeric"></div>
-      <div class="sub grow"><i><label for="detailer-guidance">CFG</label></i><input id="detailer-guidance" type="number" min="0" max="20" step="0.1" inputmode="decimal"></div>
-      <div class="sub grow"><i><label for="detailer-seed">Base seed</label></i><input id="detailer-seed" type="number" min="0" step="1" placeholder="random" inputmode="numeric"></div>
-    </div></div>
+    <div class="rf-check" id="detailer-check" hidden></div>
+    <p class="sr-only" id="detailer-check-said" aria-live="polite"></p>
     <div class="detailer-said">
       <p class="hint" id="detailer-summary" aria-live="polite"></p>
       <p class="error" id="detailer-error" role="alert" hidden></p>
@@ -2272,6 +2321,7 @@
   <ul class="tag-suggestions swap-tag-suggestions" id="swap-tag-suggestions" role="listbox" aria-label="Swap tags tag suggestions" hidden></ul>
   <div class="swap-options">
     <button type="button" class="ghost small" id="swap-add">+ Add row</button>
+    <button type="button" class="ghost tiny swap-help-toggle" id="swap-hint-toggle" aria-expanded="false" aria-controls="swap-hint">How matching works</button>
     <fieldset class="swap-field">
       <legend>Swap in</legend>
       <label><input type="radio" name="swap-field" value="prompt" checked> Prompt</label>
@@ -2279,7 +2329,7 @@
     </fieldset>
   </div>
   <p class="swap-tags hint warn" id="swap-tags" role="status"></p>
-  <p class="swap-hint" id="swap-hint">Whole comma items match, whatever their case, spacing or underscores; a weight round
+  <p class="swap-hint swap-hint-collapsed" id="swap-hint">Whole comma items match, whatever their case, spacing or underscores; a weight round
     the whole item is kept, and one typed in Find is ignored. Inside prose a single tag also matches as a phrase. Every row has to find all
     of its tags or the image is left out. An empty Find adds its tags at the start or the end, in the prompt's own
     style. Each image keeps its own seed, size and settings.</p>
@@ -2288,7 +2338,7 @@
   <p class="error one-line" id="swap-error" role="alert"></p>
   <div class="swap-actions dialog-actions">
     <button type="button" class="ghost" id="swap-cancel">Cancel</button>
-    <button type="button" class="primary" id="swap-queue" aria-disabled="true">Queue</button>
+    <button type="button" class="primary" id="swap-queue" aria-keyshortcuts="Control+Enter" aria-disabled="true">Queue</button>
   </div>
 </dialog>
 
@@ -2378,7 +2428,7 @@
   <p class="error one-line" id="refine-batch-error" role="alert"></p>
   <div class="rb-actions dialog-actions">
     <button type="button" class="ghost" id="refine-batch-cancel">Cancel</button>
-    <button type="button" class="primary" id="refine-batch-run" aria-disabled="true">Refine</button>
+    <button type="button" class="primary" id="refine-batch-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Refine</button>
   </div>
 </dialog>
 
@@ -2416,7 +2466,7 @@
   </div>
   <div class="ms-actions dialog-actions">
     <button type="button" class="ghost" id="more-seeds-cancel">Cancel</button>
-    <button type="button" class="primary" id="more-seeds-run" aria-disabled="true">Queue</button>
+    <button type="button" class="primary" id="more-seeds-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Queue</button>
   </div>
   <details class="ms-technical" id="more-seeds-details">
     <summary>How settings and seeds are kept</summary>
@@ -2433,6 +2483,7 @@
     <button type="button" class="ghost small" id="bundles-close">Close</button>
   </header>
   <p id="bundles-intro">Save images, thumbnails and their gallery records in one ZIP file, optionally protected by a password: as a backup that keeps the gallery, or as a bundle of the entire gallery that then clears it. Import a bundle to merge its images with the current gallery.</p>
+  <div class="bundle-columns">
   <section class="bundle-section" aria-labelledby="bundle-export-title">
     <div class="bundles-head">
       <h3 id="bundle-export-title">Create a bundle</h3>
@@ -2499,6 +2550,7 @@
       <ul id="bundle-list"><li>Reading saved bundles…</li></ul>
     </div>
   </section>
+  </div>
   <!-- Hidden unless this gallery has saved backup settings or the page was
        opened with ?automatic-backup (automatic-backup.js). -->
   <details class="bundle-automatic" id="automatic-backup-settings" hidden>
@@ -2780,12 +2832,12 @@
     <section id="assistant-history-wrap" aria-label="Conversation" hidden><div id="assistant-history"></div></section>
     <div id="assistant-result" tabindex="-1" hidden></div>
     <p id="assistant-pending" class="assistant-turn assistant-turn-user" hidden></p>
-    <p class="warn" id="assistant-stale" hidden>The prompt, negative prompt or checkpoint changed. Choose Continue to review the current text and keep working.</p>
+    <div class="warn" id="assistant-stale" hidden><span>The prompt, negative prompt or checkpoint changed. Choose Continue to review the current text and keep working.</span><button type="button" id="assistant-stale-continue" class="ghost small">Continue…</button></div>
   </div>
   <div class="assistant-compose">
     <button type="button" id="assistant-latest" class="ghost small" hidden>Jump to latest reply</button>
     <div id="assistant-focus" class="assistant-focus" hidden><span id="assistant-focus-text"></span><button type="button" class="ghost small" id="assistant-focus-clear">Use main prompt</button></div>
-    <p id="assistant-status" role="status" aria-live="polite" tabindex="0">Describe your idea to get started.</p>
+    <p id="assistant-status" role="status" aria-live="polite" aria-label="Assistant status" tabindex="0">Describe your idea to get started.</p>
     <div class="assistant-input">
       <label class="sr-only" for="assistant-instruction">Message</label>
       <textarea id="assistant-instruction" rows="3" maxlength="2000" placeholder="Describe your idea…" aria-describedby="assistant-context-note"></textarea>

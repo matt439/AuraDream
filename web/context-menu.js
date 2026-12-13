@@ -166,6 +166,7 @@ function imageItems({ kind, rec, host }) {
   const starred = !!rec.favorite;
   const at = referenceAt(rec.id);
   const shown = sheet && rec.run_id && sheetShownRun() === rec.run_id;
+  const reuseText = `↻ ${typeof globalThis.reuseLabel === 'function' ? globalThis.reuseLabel(rec) : (rec.edit != null ? 'Edit by instruction…' : 'Reuse settings')}`;
   return [
     !lightbox && {
       label: 'Open', title: `Open #${rec.id} in the lightbox`,
@@ -188,8 +189,8 @@ function imageItems({ kind, rec, host }) {
       label: `${selection.has(rec.id) ? 'Unpick' : 'Pick'} #${rec.id}`, hint: 'X',
       held: !!lightboxPickHeld(rec), title: lightboxPickTitle(rec), run: () => pickFromLightbox(rec),
     }] : []),
-    sheet ? syncedItem('↻ Reuse settings', (b) => syncReuseButton(b, rec, true), () => reuse(rec), 'U')
-      : buttonItem('↻ Reuse settings', lightbox ? els.lbReuse : find('.reuse-settings'), 'U'),
+    sheet ? syncedItem(reuseText, (b) => syncReuseButton(b, rec, true), () => reuse(rec), 'U')
+      : buttonItem(reuseText, lightbox ? els.lbReuse : find('.reuse-settings'), 'U'),
     ...(!rec.imported_name ? [{
       label: 'Use seed', title: `Put ${rec.seed} in the Seed box`,
       run: () => { useSeed(rec.seed); cardNote(host, lightbox ? `Seed ${rec.seed} is in the Seed box.` : 'Seed set'); },
@@ -208,10 +209,11 @@ function imageItems({ kind, rec, host }) {
     detailerMenuItem(rec),
     // Show this specialist pass when the editor is selected or the image
     // already belongs to its lineage; Reuse still opens any saved edit.
-    ...((rec.edit || modelRuntimeSettings?.model_id === 'black-forest-labs/FLUX.1-Kontext-dev')
+    ...((rec.edit || (modelRuntimeSettings?.model_id ?? loadedModel) === EDIT_MODEL_ID)
       ? [syncedItem('✎ Edit by instruction…', (b) => syncEditTool(b, rec), () => editFromCard(rec))] : []),
-    syncedItem(at >= 0 ? `❐ Remove reference ${at + 1}` : '❐ Use as reference',
-      (b) => syncReferenceTool(b, rec.id), () => toggleReference(host, rec)),
+    // Omit Reference when the active checkpoint takes none and the image is not referenced.
+    ...((referenceSupported || at >= 0) ? [syncedItem(at >= 0 ? `❐ Remove reference ${at + 1}` : '❐ Use as reference',
+      (b) => syncReferenceTool(b, rec.id), () => toggleReference(host, rec))] : []),
     rec.imported_name ? {
       label: '⊞ Show run as sheet', held: true, title: 'Imported images have no run', run: () => showRecordRun(rec),
     } : shown ? {
@@ -247,9 +249,9 @@ function imageItems({ kind, rec, host }) {
 // An item that destroys or stops, drawn so where the phone draws it.
 const dangerItem = (item) => item && { ...item, danger: true };
 
-// A picked card in select mode: what the footer does with the picks, as the
-// footer would - the Picked menu's items and the buttons after it.
-function pickedItems() {
+// A picked card: keep quick single-image actions for the clicked card in reach
+// above the bulk picked actions so right-clicking a picked card never traps it.
+function pickedItems(found) {
   const n = selection.size;
   const pick = (act) => {
     const li = els.pickedMenu.querySelector(`[data-picked="${act}"]`);
@@ -257,7 +259,25 @@ function pickedItems() {
     const held = parentHeld || li.getAttribute('aria-disabled') === 'true';
     return { label: li.textContent, held, title: parentHeld ? els.pickedBtn.title : li.title, run: () => pickedChoose(li) };
   };
+  const single = [];
+  if (found?.rec) {
+    const { rec, host } = found;
+    const find = (sel) => host.querySelector(sel);
+    const reuseText = `↻ ${typeof globalThis.reuseLabel === 'function' ? globalThis.reuseLabel(rec) : (rec.edit != null ? 'Edit by instruction…' : 'Reuse settings')}`;
+    single.push(
+      { heading: `This image (#${rec.id})` },
+      { label: 'Open', title: `Open #${rec.id} in the lightbox`, run: () => openLightbox(rec, galleryRecords) },
+      buttonItem(reuseText, find('.reuse-settings'), 'U'),
+      ...(!rec.imported_name ? [
+        copyItem('Copy prompt', 'Copy the prompt as text', () => navigator.clipboard.writeText(rec.prompt), host, 'Prompt copied', rec),
+        copyItem('Copy seed', `Copy ${rec.seed}`, () => navigator.clipboard.writeText(String(rec.seed)), host, 'Seed copied', rec),
+      ] : []),
+      { label: `Unpick #${rec.id}`, title: `Remove #${rec.id} from the picked images`, run: () => toggleSelected(rec) },
+      null,
+    );
+  }
   return [
+    ...single,
     { heading: n === 1 ? '1 picked' : `${n} picked` },
     pick('star'), pick('unstar'), pick('compare'), pick('review'), pick('blind'), pick('tier'), pick('seeds'), pick('bin'),
     null,
@@ -329,7 +349,7 @@ function renderContextMenu(items) {
 // inside the window, turned up or left where it would run off it.
 function openContextMenu(found, x, y, byKey) {
   const picked = found.kind === 'card' && selection.has(found.rec.id);
-  showContextMenu(picked ? pickedItems() : imageItems(found), picked ? 'Picked images' : `#${found.rec.id}`,
+  showContextMenu(picked ? pickedItems(found) : imageItems(found), picked ? 'Picked images' : `#${found.rec.id}`,
     found.host, x, y, byKey);
 }
 
@@ -371,8 +391,11 @@ function showContextMenu(items, label, host, x, y, byKey) {
   menu.hidden = false;
   if (!docked) {
     const { width, height } = menu.getBoundingClientRect();
+    const topFloor = home === document.body
+      ? Math.ceil((document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0) + 4)
+      : 4;
     const left = x + width + 4 > innerWidth ? Math.max(4, x - width) : x;
-    const top = y + height + 4 > innerHeight ? Math.max(4, y - height) : y;
+    const top = Math.max(topFloor, y + height + 4 > innerHeight ? y - height : y);
     menu.style.left = `${left}px`;
     menu.style.top = `${top}px`;
   }

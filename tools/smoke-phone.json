@@ -199,7 +199,7 @@
   {"log": "'The card shows no tools on the phone, and its menu holds every one of them: Reuse, Refine, the reference, Show run, Inpaint and the bin; a row presses the card tool still in the page'"},
   {"press": "#gallery .card[data-id] img"},
   {"expect": "__until(() => !els.contextMenu.hidden)", "fatal": true},
-  {"expect": "(() => { const rows = [...els.contextMenu.querySelectorAll('[role=\"menuitem\"]:not(.cancel)')].map((li) => li.textContent); return ['Reuse settings', 'Refine…', 'reference', 'Show run as sheet', 'Inpaint…', 'Move to recycle bin'].every((w) => rows.some((t) => t.includes(w))); })()"},
+  {"expect": "(() => { const rows = [...els.contextMenu.querySelectorAll('[role=\"menuitem\"]:not(.cancel)')].map((li) => li.textContent); return ['Reuse settings', 'Refine…', 'Show run as sheet', 'Inpaint…', 'Move to recycle bin'].every((w) => rows.some((t) => t.includes(w))) && !rows.some((t) => t.includes('reference')); })()"},
   {"eval": "[...els.contextMenu.querySelectorAll('[role=\"menuitem\"]:not(.cancel)')].find((li) => li.textContent.includes('Refine…')).id = 'smoke-ctx-refine';"},
   {"wait": 400},
   {"tap": "#smoke-ctx-refine"},

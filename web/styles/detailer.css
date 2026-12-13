@@ -1,5 +1,5 @@
 /* ------------------------------------------------------ face and hand review */
-.detailer-dialog { --ip-image-h: 18vh; scrollbar-gutter: stable; }
+.detailer-dialog { --ip-image-h: 30vh; scrollbar-gutter: stable; }
 .detailer-stage img { object-fit: contain; }
 .detailer-stage { overflow: visible; }
 .detailer-stage.is-drawing { touch-action: none; cursor: crosshair; }
@@ -21,12 +21,18 @@
 .detailer-box:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; }
 .detailer-detector-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .detailer-detector-actions button { min-width: 12ch; }
+.detailer-detector-actions button.detailer-action-ready:not([aria-disabled="true"]) {
+  color: var(--text); border-color: var(--accent); background: var(--accent-soft);
+}
 .detailer-draw-tools, .detailer-draw-edit {
   display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: end;
 }
+.detailer-draw-tools { justify-content: center; }
 .detailer-draw-edit[hidden] { display: none; }
 .detailer-draw-edit .field { flex: 1 1 28ch; min-width: 0; margin: 0; }
 #detailer-prepare { min-width: 24ch; }
+#detailer-unavailable { margin: 0; }
+#detailer-negative-field.disabled textarea { opacity: 0.45; }
 #detailer-detector-note, #detailer-summary { margin: 0; min-height: calc(2 * var(--lh) * var(--fs-body-sm)); }
 #detailer-detector-note { height: calc(2 * var(--lh) * var(--fs-body-sm)); overflow-y: auto; }
 .detailer-region-list {
@@ -43,6 +49,10 @@
 .detailer-said { height: calc(2 * var(--lh) * var(--fs-body-sm)); overflow-y: auto; }
 #detailer-error { margin: 0; font-size: var(--fs-body-sm); }
 .detailer-dialog .dialog-actions > button:last-child { min-width: 20ch; }
+@media (min-width: 1200px) {
+  .detailer-dialog { --ip-image-h: min(56vh, 620px); }
+  .detailer-region-list { height: 120px; }
+}
 @media (min-width: 1800px) {
   .detailer-dialog { --ip-image-h: min(68vh, 1000px); }
   .detailer-region-list { height: 150px; }

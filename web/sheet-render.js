@@ -257,7 +257,7 @@ function openSheetSwipe(kind, button) {
   // Held, the title is the reason; otherwise the cells changed since the
   // hold was worked out, and the reason is the hold's own.
   if (!rec) {
-    showError(button.getAttribute('aria-disabled') === 'true' ? button.title : SHEET_SWIPES[kind].none, true);
+    showError(button.getAttribute('aria-disabled') === 'true' ? button.title : SHEET_SWIPES[kind].none, true, { slot: els.galleryError });
     return;
   }
   openLightbox(rec, ladderOf(axis, rec, cells), 'sheet');
@@ -300,17 +300,27 @@ function drawSheet() {
     labelled('Rows', picker(axisOptions, sheetAxes.rows ?? '', (key) => setAxis('rows', key))),
   );
   if (sheetRecords.length) {
-    els.sheetControls.append(fillButton(), zoomControls(), exportButtonFor(
+    const exportMenu = document.createElement('details');
+    exportMenu.className = 'sheet-export-menu';
+    const exportSummary = document.createElement('summary');
+    exportSummary.className = 'ghost small';
+    exportSummary.textContent = 'Export ▾';
+    exportSummary.title = 'Download this contact sheet as PNG';
+    const exportPop = document.createElement('div');
+    exportPop.className = 'sheet-export-pop';
+    exportPop.append(exportButtonFor(
       'Export PNG', 'Download this sheet as one image, labels and caption included', exportSheet,
     ));
     // Every slice the pins hold, where something is pinned.
     if (Object.keys(sheetAxes.pins).length) {
-      els.sheetControls.append(exportButtonFor(
+      exportPop.append(exportButtonFor(
         'Export all', 'Download every pinned slice: stacked in one image, titled by its pins, '
           + `or one image per slice where stacked they would pass ${EXPORT_MAX_EDGE.toLocaleString('en')} px`,
         exportAllSheet,
       ));
     }
+    exportMenu.append(exportSummary, exportPop);
+    els.sheetControls.append(fillButton(), zoomControls(), exportMenu);
     // A swipe between neighbouring CFG values, or step counts, where that
     // axis is laid out.
     for (const kind of Object.keys(SHEET_SWIPES)) {
@@ -342,10 +352,17 @@ function drawSheet() {
   const blindCompare = blindSheetButton(sheetRecords);
   if (blindCompare) els.sheetControls.append(blindCompare);
   if (sheetRecords.length) {
-    const hint = document.createElement('span');
-    hint.className = 'sheet-hint';
-    hint.textContent = 'F stars the image in focus · Ctrl+wheel zooms, drag pans';
-    els.sheetControls.append(hint);
+    const help = document.createElement('span');
+    help.className = 'help sheet-help sheet-hint';
+    help.tabIndex = 0;
+    help.setAttribute('role', 'note');
+    help.setAttribute('aria-label', 'Contact sheet shortcuts');
+    help.textContent = '?';
+    const tip = document.createElement('span');
+    tip.className = 'tip';
+    tip.textContent = 'F stars the image in focus · Ctrl+wheel zooms, drag pans';
+    help.append(tip);
+    els.sheetControls.append(help);
   }
   // What the run is, after every button: its count changes while a job
   // writes to the run, and text before them would move them under the
@@ -844,6 +861,7 @@ function toggleSheet() {
 // (focusSheet). Every sheet opened is said (saySheet).
 function setSheet(on, { land = false, asker = null, reload = true } = {}) {
   sheetMode = on;
+  $('library')?.classList.toggle('sheet-mode', on);
   // Every sheet opens at its own size (sheet-zoom.js's zoom), said afresh.
   sheetZoom = 1;
   sheetZoomBase = 0;

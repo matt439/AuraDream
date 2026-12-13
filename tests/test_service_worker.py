@@ -45,6 +45,7 @@ def test_the_worker_answers_only_the_page_and_caches_only_the_offline_page():
 # changed page under the old name never reaches a browser that has it.
 OFFLINE_RELEASES = {
     "auradream-offline-v2": "10cc23d6caf791bfdad8940182be34bfc4547d2879f9bc00b36c9eddf96171db",
+    "auradream-offline-v3": "e1b45dd8e4b332c0894777cf78e646f92601c3ace12ed04e479d74bad0bb9743",
 }
 
 

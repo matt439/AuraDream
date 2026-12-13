@@ -48,7 +48,7 @@
    of view, and a heading under the topbar counted as in view. */
 .analysis-head h2 { scroll-margin-top: calc(var(--topbar-h) + 14px); }
 .analysis-head h2:focus-visible, .critic-result:focus-visible {
-  outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: var(--r-xs);
+  outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--r-xs);
 }
 .analysis-model { color: var(--muted); }
 .analysis-summary { color: var(--text-readout); }
@@ -128,16 +128,12 @@
    it stands for, outlined where it is shown. */
 .analysis-text.linked { border-color: var(--accent-2); }
 .analysis-quote.linked { outline: 1px solid var(--accent-2); outline-offset: 2px; border-radius: var(--r-xs); }
-/* For screen readers only: a finding's severity, which the mark shows by colour. */
-.analysis-sr {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
-}
+/* For screen readers only (.analysis-sr shares .sr-only in style.css). */
 .analysis-link {
   padding: 0; border: 0; background: none; color: var(--accent-2);
   font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 2px;
 }
-.analysis-link:hover, .analysis-link:focus-visible { color: var(--text); outline: none; }
+.analysis-link:hover, .analysis-link:focus-visible { color: var(--text); }
 /* A finding's words just selected: the box they are in is outlined for a
    moment (flashBox, 600 ms), over its own focus border - a box a column
    away from the finding, and a selection, are easy to miss. Not at all
@@ -211,7 +207,7 @@
   padding: 5px 6px; border: 1px solid transparent; border-radius: var(--r-sm);
 }
 .analysis-item.selectable { cursor: pointer; }
-.analysis-item.selectable:hover { background: rgba(255, 255, 255, 0.04); }
+.analysis-item.selectable:hover { background: var(--hover-subtle); }
 .analysis-show { margin-left: var(--sp-2); vertical-align: 1px; }
 /* Show is a word in the finding's sentence, an inline target: in the wide
    tier a tiny button is 30 px tall (26 at 2048x1040 at 125%), and inline it
@@ -243,7 +239,7 @@
   text-decoration: none; white-space: nowrap; cursor: help;
 }
 a.analysis-source { cursor: pointer; }
-a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--accent-2); color: var(--text); outline: none; }
+a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--accent-2); color: var(--text); }
 @media (forced-colors: active) {
   .analysis-link:focus-visible, a.analysis-source:focus-visible {
     outline: 2px solid Highlight; outline-offset: 2px;
@@ -277,7 +273,7 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
 .critic-parts dd { margin: 0; overflow-wrap: anywhere; }
 .analysis-item.critic-issue { grid-template-columns: max-content minmax(0, 1fr) auto; }
 .critic-kind {
-  padding: 0 6px; border: 1px solid #343244; border-radius: var(--r-xs); background: var(--accent-soft);
+  padding: 0 6px; border: 1px solid var(--line-subtle-accent); border-radius: var(--r-xs); background: var(--accent-soft);
   color: #c9bfff; font-size: var(--fs-sm);
 }
 .critic-fix { display: block; margin-top: 2px; color: var(--muted); }
@@ -293,8 +289,8 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
   margin-top: 5px; padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-sm);
   white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow-y: auto;
 }
-.critic-diff del, .critic-gist del { color: #fecaca; background: #4c242c; }
-.critic-diff ins, .critic-gist ins { color: #bbf7d0; background: #163b30; }
+.critic-diff del, .critic-gist del { color: var(--diff-del-text); background: var(--diff-del-bg); }
+.critic-diff ins, .critic-gist ins { color: var(--diff-ins-text); background: var(--diff-ins-bg); }
 .critic-gist { font-size: var(--fs-sm); }
 .critic-gist ins, .critic-gist del { text-decoration: none; padding: 0 2px; border-radius: 2px; }
 .critic-gist .critic-moved { color: var(--text-2); }
@@ -424,6 +420,12 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
      the critic, Compare - since side by side Order had 356 px and clamped.
      (One more rule after these, for ERNIE's translation.) */
   .stage:has(> #tag-validation-wide > #prompt-analysis:not([hidden])) .analysis-body { grid-template-columns: minmax(0, 1fr); }
+  /* Idle beside the docked check, .gallery-head shares the stage with --dock-w.
+     Cap the Runs picker so the search placeholder stays whole at 125% scaling
+     and Delete unstarred does not orphan onto a second row at 2560 QHD. */
+  .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) .gallery-head {
+    --runs-w: clamp(140px, 7.5vw, 175px);
+  }
   /* ERNIE's English translation (placeTranslation, at the head of the
      results from 1800 px) beside the docked check: the first row of the
      columns left of the check - the image's, and #recent's where it docks -

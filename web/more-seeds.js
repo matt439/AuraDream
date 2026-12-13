@@ -456,6 +456,14 @@ function moreSeedsRow(result) {
       className: 'ms-prompt', textContent: snippet(result.prompt, 140), title: result.prompt,
     }));
   }
+  if (result.width && result.height && result.status !== 'deleted') {
+    body.append(Object.assign(document.createElement('p'), {
+      className: 'ms-meta',
+    }));
+    body.lastElementChild.append(Object.assign(document.createElement('span'), {
+      className: 'ms-size', textContent: `${result.width}×${result.height}`,
+    }));
+  }
   if (result.detail && result.status !== 'queued') {
     body.append(Object.assign(document.createElement('p'), { className: 'ms-detail batch-detail', textContent: result.detail }));
   }

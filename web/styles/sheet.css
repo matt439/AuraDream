@@ -8,9 +8,9 @@
 
 /* One run laid out as the grid that produced it: an axis across, an axis down,
    anything else pinned. */
-.sheet { display: flex; flex-direction: column; gap: var(--sp-3); }
+.sheet { display: flex; flex-direction: column; gap: var(--sp-2); }
 .sheet-controls {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2);
   font-size: var(--fs-label); color: var(--muted);
 }
 .sheet-pick { display: flex; align-items: center; gap: 6px; }
@@ -18,8 +18,19 @@
   background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text);
   border-radius: var(--r-sm); padding: 4px 6px; font: inherit;
 }
-/* "F stars the image in focus", at the end of the row. */
-.sheet-hint { margin-left: auto; }
+.sheet-export-menu { position: relative; }
+.sheet-export-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
+.sheet-export-menu > summary::-webkit-details-marker { display: none; }
+.sheet-export-menu:not([open]) > .sheet-export-pop { display: none; }
+.sheet-export-pop {
+  position: absolute; top: calc(100% + var(--sp-1)); left: 0; z-index: 6;
+  display: flex; flex-direction: column; gap: var(--sp-1); min-width: max-content;
+  padding: var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  background: var(--panel); box-shadow: var(--shadow-pop);
+}
+.sheet-export-pop button { text-align: left; white-space: nowrap; }
+.sheet-help { margin-left: auto; }
+.sheet-help .tip { left: auto; right: 0; }
 /* The run bar's line (sheetRunStatus), a row of its own under the buttons,
    one line at most: its count changes while a job writes to the run, and
    nothing else moves for it. */
@@ -29,7 +40,7 @@
 }
 /* The settings every image shares, a readout rather than a hint: under the
    Favorites tick it is what the keepers have in common. */
-.sheet-fixed { margin: 0; font-size: var(--fs-label); color: var(--text-readout); }
+.sheet-fixed { margin: 0; font-size: var(--fs-label); line-height: 1.35; color: var(--text-readout); }
 /* The grid scrolls in a box of its own, both ways, so the heads can stick to
    its edges while the cells move under them; many columns scroll sideways
    rather than squeezing the thumbnails to nothing, and the page itself never
@@ -203,7 +214,7 @@
    last of which deletes the image. */
 .card:hover .tools, .card:focus-within .tools { opacity: 1; }
 @media (pointer: coarse) { .card .tools { opacity: 1; } }
-.card .tools button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.card .tools button:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 1px; }
 /* The tools share the row at any card width, shrinking rather than running
    off the card (Delete was clipped by its overflow at QHD), with Delete apart
    at the far end, away from the others. */
@@ -311,7 +322,7 @@
 .sheet-cell.fav .fav-badge, .sheet-cell:hover .fav-badge, .sheet-cell:focus-within .fav-badge { opacity: 1; }
 @media (pointer: coarse) { .card .fav-badge, .sheet-cell .fav-badge { opacity: 1; } }
 .card .fav-badge:hover, .sheet-cell .fav-badge:hover { background: rgba(0, 0, 0, 0.85); }
-.card .fav-badge:focus-visible, .sheet-cell .fav-badge:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.card .fav-badge:focus-visible, .sheet-cell .fav-badge:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 1px; }
 /* A reference image in the panel: ringed in the accent - the border and its
    shadow are the star's - and numbered as its chip is, top left, a pass's
    badge moving over for it. */
@@ -358,6 +369,8 @@
 .review-runs .dialog-head h2 { flex: 1; margin: 0; }
 .review-runs p { color: var(--text-readout); overflow-wrap: anywhere; }
 .review-run { border-top: 1px solid var(--line); padding-block: var(--sp-3); }
+.review-run.has-missing { border-left: 3px solid var(--accent); padding-left: var(--sp-3); }
+.review-run.complete h3, .review-run.complete .review-state { color: var(--muted); }
 .review-run h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
 .review-state { min-height: 3em; }
 .review-actions button { min-height: 44px; }

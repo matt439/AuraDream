@@ -85,12 +85,69 @@
   details.phone-why:not(:has(> :not(summary):not(:empty))) { display: none; }
   details.phone-why > :not(summary) { margin: 0 0 var(--sp-3); }
 
-  /* What happens to each image (Swap tags', Mass refine's, More seeds'):
-     a fixed box with a scroll of its own, which an empty list left as half
-     a screen of nothing and a long one cut in two scrollers. The sheet is
-     the one scroller here; the list is as tall as its rows. */
-  :is(.swap-results, .rb-results, .ms-results) { height: auto; max-height: none; overflow: visible; }
-  :is(.swap-results, .rb-results, .ms-results):empty { display: none; }
+  /* What happens to each image (Swap tags', Mass refine's, More seeds',
+     Detailer's): a fixed box with a scroll of its own left an empty list as
+     blank space and a long one in nested scrollers. The sheet is the one
+     scroller here; the list is as tall as its rows. */
+  :is(.swap-results, .rb-results, .ms-results, .detailer-region-list) { height: auto; min-height: 0; max-height: none; overflow: visible; }
+  :is(.swap-results, .rb-results, .ms-results, .detailer-region-list):empty { display: none; }
+
+  /* Detailer (MOB-2): give the image stage usable height, un-nest notes and
+     regions, and override the 20ch desktop action width so Cancel stays whole. */
+  .detailer-dialog { --ip-image-h: min(42dvh, 320px); }
+  .detailer-dialog #detailer-prepare { min-width: 0; }
+  .detailer-dialog #detailer-detector-note,
+  .detailer-dialog .detailer-said { height: auto; min-height: 0; overflow: visible; }
+  .detailer-dialog .detailer-region-list li,
+  .detailer-dialog .detailer-region-list label { min-height: var(--h-md); }
+  .detailer-dialog .dialog-actions > button:last-child { min-width: 0; }
+
+  /* Blind comparison (MOB-3): sticky safe-area head and 44 px touch controls. */
+  #blind-compare[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
+  #blind-compare > :is(.dialog-head, .blind-compare-head) {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+    margin: 0 calc(-1 * var(--sheet-r)) 0 calc(-1 * var(--sheet-l));
+    padding: calc(var(--safe-t) + 8px) var(--sheet-r) 8px var(--sheet-l);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  #blind-compare > :is(.dialog-head, .blind-compare-head) h2 { font-size: var(--fs-lg); font-weight: 600; }
+  #blind-compare button { min-height: var(--h-md); min-width: var(--h-md); }
+  #blind-compare-start, #blind-compare-reveal {
+    padding: 0 var(--sp-4); border: 0; border-radius: var(--r-md);
+    background: var(--accent-strong); color: #fff; font: inherit; font-weight: 600;
+  }
+  #blind-compare-start[aria-disabled="true"], #blind-compare-reveal[aria-disabled="true"] {
+    background-color: color-mix(in srgb, var(--accent-strong) 50%, var(--panel));
+    color: color-mix(in srgb, #fff 55%, var(--panel));
+  }
+  #blind-compare-choose { flex-direction: column; align-items: stretch; }
+  #blind-compare-choose label, #blind-compare-choose select { width: 100%; max-width: none; }
+  #blind-compare-votes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #blind-compare-votes > #blind-compare-reveal { grid-column: 1 / -1; }
+  #blind-compare .blind-compare-stage { height: clamp(160px, 42dvh, 360px); }
+
+  /* Refine header and scale pills on small phones (MOB-9). */
+  #refine-dialog .rf-head { gap: var(--sp-1); }
+  #refine-dialog .rf-head h2 { white-space: nowrap; }
+  #refine-dialog .rf-method { gap: var(--sp-1); }
+  #refine-dialog .rf-method button {
+    padding-inline: 6px; font-size: var(--fs-sm); white-space: nowrap;
+  }
+  @media (width < 350px) {
+    #refine-dialog .rf-head { flex-wrap: wrap; row-gap: var(--sp-1); }
+    #refine-dialog .rf-head .close { order: 2; }
+    #refine-dialog .rf-method {
+      order: 3; flex: 1 0 100%; margin-inline-start: 0;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2);
+    }
+  }
+  @media (width < 420px) {
+    #refine-scales {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #refine-scales button { padding-inline: var(--sp-2); }
+  }
 
   /* Swap tags (P49): its rows are the sheet's, not a three-row box of
      their own; each row a card - Find over Replace across it, the start
@@ -158,26 +215,34 @@
   body:not([data-view="gallery"], [data-typing]):has(#model-picker:not([hidden])) {
     --phone-bottom-chrome: calc(var(--tabbar-h) + var(--safe-b));
   }
-  /* The selected phone card already prints its full notes below the facts. */
-  #model-capabilities { display: none; }
+  /* Selected checkpoint capabilities stays collapsed in its own phone fold
+     instead of printing raw screen-reader notes inline on every open. */
+  #model-capabilities > :is(p, .model-capabilities-body) { height: auto; max-height: none; overflow: visible; padding: 0 0 var(--sp-2); }
+  .phone-loader-fold > .model-loader-options { margin-top: var(--sp-2); }
+  .model-filter { order: 3; flex: 1 0 100%; max-width: none; height: var(--h-md); }
   .model-picker > * { flex-shrink: 0; }
   .model-picker-body { overflow: visible; min-height: auto; }
   .model-picker-footer { border-radius: 0; padding-bottom: var(--sp-3); }
   .models-foot {
     display: grid; gap: var(--sp-2); position: sticky; bottom: 0; z-index: 3;
-    padding: var(--sp-2) var(--panel-pad) var(--sp-3); margin-top: auto;
+    padding: var(--sp-2) var(--panel-pad); margin-top: auto;
     background: var(--panel); border-top: 1px solid var(--line);
   }
+  /* Two primary choices share one crisp row; the topbar chip, Back and Escape
+     already close Models without hijacking Gallery->Create. */
+  .models-foot .model-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .models-foot #btn-model-continue { display: none; }
   /* Its note as tall as its words (three lines kept for it on a PC, where
      nothing under it may move), and the options' help likewise: the sheet
      scrolls, and the foot is its words' height over the buttons. */
-  .models-foot > #model-picker-note { margin: 0; height: auto; max-height: 6lh; }
+  .models-foot > #model-picker-note { margin: 0; height: auto; max-height: 4lh; font-size: var(--fs-sm); }
+  .models-foot > #model-picker-note .model-picker-note-body { height: auto; max-height: 4lh; }
   .model-picker .model-loader-help, .model-picker :is(#model-compilation-help, #model-attention-help) { height: auto; }
-  .models-foot > #model-picker-note:not(:has(> :not([hidden]):not(:empty))) { display: none; }
+  .models-foot > #model-picker-note:not(:has(.model-picker-note-actions > :not([hidden]), .model-picker-note-body > :not(:empty))) { display: none; }
   .models-foot > :is(#btn-load, #btn-unload):not([hidden]) { width: 100%; }
   /* Each checkpoint a card, the whole of it its choice (the label round
-     its words); its star and its page's ↗ 44 px; its facts' notes, which a
-     finger never sees as a tooltip, under the chosen card in words. */
+     its words); its star and its page's ↗ 44 px; Refine labeled inline where
+     the desktop column header is hidden. */
   .model-table { border: 0; gap: var(--sp-2); }
   .model-row-head { display: none; }
   .model-row:not(.model-row-head) {
@@ -192,17 +257,18 @@
   .model-row:first-child { border-top: 1px solid var(--line); }
   .model-row:has(input:checked) { border-color: var(--accent); }
   .model-row .model-link { display: inline-grid; place-items: center; min-width: var(--h-md); min-height: var(--h-md); }
-  .model-row :is(.model-fact, .model-access, .model-fit, .model-state, .model-download)[title] { text-decoration: none; }
-  .model-row:has(input:checked) > .sr-only[id^="model-notes-"] {
-    position: static; width: auto; height: auto; margin: 0; clip: auto; clip-path: none; overflow: visible; white-space: normal;
-    grid-column: 2 / -1; color: var(--text-3); font-size: var(--fs-sm);
+  #model-picker .model-row :is(.model-fact[title], .model-fact[title] > small, .model-access[title], .model-fit[title], .model-state[title], .model-download[title]) {
+    text-decoration: none;
   }
+  #model-picker .model-fact[data-refine="yes"]::before { content: "Refine · ✓" / ""; width: auto; margin-right: var(--sp-1); }
+  #model-picker .model-fact[data-refine="no"]::before { content: "Refine · ✕" / ""; width: auto; margin-right: var(--sp-1); }
 }
 
 /* On a short phone the note and actions can fill the entire sheet. Keep
    them at its end in normal flow so every checkpoint remains reachable. */
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
   .models-foot { position: static; }
+  .detailer-dialog { --ip-image-h: min(56dvh, 240px); }
 }
 
 /* A wide phone's landscape keyboard can leave only 48 px. The focused
@@ -223,4 +289,7 @@
   }
   :root[data-short-sheet] :is(.refine-dialog, .inpaint-dialog) .dialog-actions > .ghost { flex: 1; min-width: 0; }
   :root[data-short-sheet] :is(.refine-dialog, .inpaint-dialog) .dialog-actions > .primary { flex: 0 0 120px; }
+  :root[data-short-sheet] .detailer-dialog .dialog-actions > button:last-child {
+    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 }
