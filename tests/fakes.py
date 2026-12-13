@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from backend import assistant_models, critic, critic_runtime, prompt_assistant, prompt_encoding
+from backend import assistant_models, critic, critic_runtime, launch, prompt_assistant, prompt_encoding
 from backend.backends import flux3_loading, flux3_upsampler
 from backend.backends.base import Cancelled, GenerationBackend
 from backend.config import settings
@@ -839,12 +839,17 @@ class WordTokenizer:
 
     def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
         # Qwen3's template for one user turn, with the empty thinking block
-        # that klein's `enable_thinking=False` renders.
-        # Qwen3-VL's (FLUX 3's processor) has no thinking block at all.
+        # that klein's `enable_thinking=False` renders. Qwen3.5's opens
+        # `<think>\n` when `enable_thinking=True`. Qwen3-VL's (FLUX 3's
+        # processor) has no thinking block at all.
         (message,) = messages
         text = f"<|im_start|>user\n{message['content']}<|im_end|>\n<|im_start|>assistant\n"
         thinks = "<think>" in (self.chat_template or "")
-        return text + ("<think>\n\n</think>\n\n" if thinks and enable_thinking is False else "")
+        if thinks and enable_thinking is False:
+            return text + "<think>\n\n</think>\n\n"
+        if self.chat_template and "<think>\n" in self.chat_template and enable_thinking is True:
+            return text + "<think>\n"
+        return text
 
 
 _QWEN_ADDED = (
@@ -873,6 +878,8 @@ def _word_tokenizer(spec: prompt_encoding.EncoderSpec) -> WordTokenizer:
         template = "<|im_start|> <think> </think>" if spec.chat_thinking is not None else None
         if template and spec.name.startswith("Qwen3-VL"):
             template = "<|im_start|>"  # FLUX 3's Qwen3-VL template renders none
+        elif template and spec.name.startswith("Qwen3.5"):
+            template = "<|im_start|> <think>\n </think>"
         return WordTokenizer(
             max_length=131072, special=0, added=_QWEN_ADDED, template=template, newlines=True
         )
@@ -895,7 +902,7 @@ def fake_tokenizer(source: prompt_encoding.TokenizerSource) -> WordTokenizer:
     Diffusers repo, Z-Anime's nested tree) or its converted tree (a pinned
     release); that checkpoint's table entry says which encoder it feeds.
     """
-    for model_id in (source.tree, source.repo):
+    for model_id in (source.tree, source.repo, *(entry.repo for entry in launch.CHECKPOINTS)):
         for spec in prompt_encoding.encoders_for(model_id or "") or []:
             if spec.source == source:
                 return _word_tokenizer(spec)

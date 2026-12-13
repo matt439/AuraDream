@@ -6,7 +6,7 @@ import re
 import pytest
 
 from backend import guides, launch, prompt_rules
-from backend.model_defaults import _FALLBACK, _profile_for, defaults_for, guide_for
+from backend.model_defaults import Z_ANIME_DISTILL_MODEL_ID, _FALLBACK, _profile_for, defaults_for, guide_for
 
 from tests.prompt_rules_helpers import (
     ANIMA,
@@ -178,7 +178,7 @@ def test_the_authors_examples_raise_no_warning(repo, example):
     warnings = [finding for finding in findings if finding.severity == "warn"]
     slots = guide_for(repo)["slots"]
     if any(re.search(pattern, example, re.IGNORECASE) for pattern in slots):
-        assert repo == Z_ANIME
+        assert repo in (Z_ANIME, Z_ANIME_DISTILL_MODEL_ID)
         assert warnings and all(finding.rule == "author.placeholder" for finding in warnings)
         assert all(finding.source == "author" for finding in warnings)
     else:

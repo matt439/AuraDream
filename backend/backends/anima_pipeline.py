@@ -178,3 +178,11 @@ class AnimaAestheticPipeline(AnimaTurboPipeline):
 
 class AnimaPreviewPipeline(AnimaAestheticPipeline):
     """The 40-layer 2.9B preview uses the same non-distilled inference blocks."""
+
+
+class AnimaNovaPipeline(AnimaAestheticPipeline):
+    """Nova's 40-layer checkpoint uses the same callback-capable blocks."""
+
+
+class AnimaTurboV12Pipeline(AnimaTurboPipeline):
+    """Distinct class for Turbo v1.2 so unmeasured Refine stays held."""

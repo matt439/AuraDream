@@ -449,9 +449,9 @@ paragraphs, never rewording.
   `<tree>-` plus tempfile's 8 characters, a real directory holding only
   `tree`), and each converter's work directory ignores its own cleanup
   errors so a failed conversion reports its own error
-- `backend/backends/anima_loading.py` — pinned CPU conversion of full Anima
-  Turbo, Aesthetic v1.1 and 2.9B Preview v1 and their conditioners, with official shared components
-  and separate cached trees
+- `backend/backends/anima_loading.py` — pinned CPU conversion of Anima Turbo,
+  Aesthetic v1.1, 2.9B Preview v1 and Nova Anime AL v8.0 (2.9B) and their
+  conditioners, with official shared components and separate cached trees
 - `backend/backends/anima_pipeline.py` — upstream Anima modular blocks behind
   the standard pipeline interface, with per-step progress and cancellation
 - `backend/backends/anima_refine.py` — Anima
@@ -482,6 +482,19 @@ paragraphs, never rewording.
 - `backend/backends/newbie_loading.py` — pinned CPU conversion of NewBie Exp0.1;
   `newbie_pipeline.py`, `newbie_transformer.py` and `newbie_text_encoder.py`
   provide its callback-capable pipeline, pooled-CLIP denoiser and native Jina tower
+- `backend/backends/z_anime_loading.py` — pinned CPU conversion of Z-Anime
+  Distill-8-Step's split denoiser with SHA-256 verification and the pinned
+  Z-Image parent's encoder, tokenizer, VAE and shift-6 FlowMatch Euler scheduler
+- `backend/backends/krea2_anime_loading.py` — pinned two-pass loader for Krea 2
+  Anime-tuned Turbo: preflight-checks ricecake's `transformer/config.json`, then
+  overrides `Krea2Pipeline`'s transformer while sharing `krea/Krea-2-Turbo`'s
+  non-transformer components
+- `backend/backends/moss_loading.py` — pinned CPU conversion of MossYume v0.2's
+  split denoiser (`*.proj.qkv.weight` split into `q`/`k`/`v` with SHA-256 check)
+  paired with OpenMOSS-Team/MOSS-Image-SFT's Qwen3.5-9B encoder, tokenizer,
+  FLUX.2 VAE and scheduler; `moss_transformer.py` and `moss_pipeline.py` provide
+  the app-owned Apache-2.0 MOSS-Image transformer, scheduler and callback-capable
+  pipeline without `trust_remote_code`
 - `backend/backends/schedule.py` — how a requested mu becomes the whole
   shift: `forced_mu`, `shifted_sigmas`, the static-shift fallback, and
   `requested_shift`, which says which of the two a pipeline takes, for
@@ -1407,13 +1420,14 @@ paragraphs, never rewording.
   repositories with the POST and the page, files inside shared
   repositories; Matt's acceptance on the real cache left) takes one
   catalogue entry, named
-  by its exact official id, and its group (its Nunchaku lite ids and any
+  by its exact id, and its group (its Nunchaku lite ids and any
   cached lite-infer alias). `GET /api/models/storage/plan?model_id=` runs
   `model_cache_delete.plan` on a daemon thread (`model-cache-plan`) under
   the scan reservation (busy: a coded `model_delete_busy` 409) and answers
-  the parts (`hub`/`lite`: a repository only the group's recipes name
-  whole, every revision, unselected file, `refs/` and `.no_exist/`; one
-  other entries' recipes also name file by file, its parts
+  the parts (`hub`/`lite`: a repository exclusively owned by the group
+  goes whole, including every revision, unselected file, `refs/` and `.no_exist/`.
+  A repository named by other entries' recipes or by an app selector before
+  `@` goes file by file at the recorded revision, its parts
   `shared_repository: true`, one per revision, a revision every file of
   which goes `emptied` with its refs as removals; `converted`: the entry's tree and its
   `single_file._is_work` work directories, never the `.lock`;
@@ -1688,6 +1702,18 @@ measured on the card and when.
   inheriting Turbo distillation or Aesthetic score prohibitions. Do not infer
   measured speed, memory or quality from the other Anima selections.
 
+- `Crody0901/TCAnimaMixesCrody@nova-anime-al-v8.0-2.9b` selects Crody's pinned
+  `NovaAnimeAMV8029B.safetensors`. Keep the full selector in settings and
+  saved metadata and use its repository for Hub access. Verify the source
+  SHA-256 before conversion, then strictly load the checkpoint's own
+  denoiser and conditioner into a separate cached tree with the 40-layer
+  transformer and the `model.diffusion_model.` source prefix. Reuse only
+  the pinned official Anima shared configs, Qwen3 encoder, Qwen-Image VAE
+  and tokenizers. `AnimaNovaPipeline` uses the callback-capable Anima blocks
+  with fixed FlowMatch Euler shift 3. Its exact-id profile starts at 30 steps
+  and CFG 5. The author's separate recipe specifies Euler a / Normal.
+  Mu, references, Refine, inpaint, user LoRAs and Nunchaku are unavailable.
+
 - `black-forest-labs/flux-3-image-klein` (distilled, flow-map, 16 steps, no
   guidance) and `black-forest-labs/flux-3-image-klein-base` (undistilled, 50
   steps, CFG 3.5) have no `model_index.json`: `loading.resolve_model` hands
@@ -1741,6 +1767,43 @@ measured on the card and when.
   starts at the card's 28 steps and the author's sample CFG 4. XML is text,
   never comma chips; 1024x1024 is an example, not a published size ceiling.
   References, user LoRAs and Nunchaku are unavailable for this integration.
+
+- `circlestone-labs/Anima@turbo-v1.2` selects `split_files/diffusion_models/anima-turbo-v1.2.safetensors`
+  at commit `1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101` (SHA-256 verified) with
+  `anima_loading.SHARED`. It runs through its own distinct subclass
+  `AnimaTurboV12Pipeline(AnimaTurboPipeline)` so `refine.sibling` returns `None`
+  and unmeasured Refine stays held; 8 steps, CFG 1, no Mu, references, Refine,
+  inpaint, LoRA or Nunchaku. Bare `circlestone-labs/Anima` keeps its Turbo v1.1 meaning.
+
+- `SeeSee21/Z-Anime@distill-8step` converts `diffusion_models/z-anime-distill-8step-bf16.safetensors`
+  at commit `5ae02cc517391bc391363803f828f6069940cdcb` (SHA-256 verified) into a
+  standard `ZImagePipeline` tree with `Tongyi-MAI/Z-Image@04cc4abb7c5069926f75c9bfde9ef43d49423021`
+  and `FlowMatchEulerDiscreteScheduler(shift=6.0)`. Exact-id profile starts at
+  8 steps, CFG 0 (`guidance_scale=0.0` maps to ComfyUI CFG 1.0 in `ZImagePipeline`),
+  `mu_static` ln 6, Refine (strength 0.25, unmeasured) and Inpaint; no Nunchaku.
+
+- `ricecake/Krea-2-Anime-tuned-Turbo` loads via `krea2_anime_loading` at commit
+  `13b49e348c27d01d0b558f8dc9d2a87b7d377529`: pass 1 validates `transformer/config.json`
+  (`Krea2Transformer2DModel`, unquantized) before any weight download; pass 2
+  downloads only ricecake's `transformer/*` and `krea/Krea-2-Turbo@98e0fe118d17c9e3547fbb2e25acdbae2cadf7c7`'s
+  non-transformer components (never Krea 2 Turbo's 26 GB transformer). The
+  transformer override runs inside `loading.checkpoint_files_released` + `own_tensors`.
+  Exact-id profile starts at 8 steps, CFG 0, fixed `mu` 1.15; LoRA stays enabled,
+  Refine/Inpaint/Nunchaku unavailable. Its `model-downloads.json` entry records
+  all five `transformer/*` files (with shard index) on the ricecake source and
+  the shared non-transformer components plus `transformer/config.json` on
+  `krea/Krea-2-Turbo`.
+
+- `duongve/MossYume@v0.2` converts `diffusion_models/MossYume_v02.safetensors`
+  at commit `f9dfd829d24028cbe4586388c8a8fbb8e5dab284` (SHA-256 verified, splitting
+  `*.proj.qkv.weight` into `q`/`k`/`v`) into `MossYumePipeline` with
+  `OpenMOSS-Team/MOSS-Image-SFT@f972bd4b4b9e3852133cc5da954d87bc32cd8fb9`'s
+  Qwen3.5-9B encoder, tokenizer, FLUX.2 VAE and `MOSSImageScheduler` (shift 5).
+  `loading.COMPONENT_LIBRARY_OWNERS` maps `backend.backends.moss_transformer` to
+  `diffusers`. Uses AuraDream's `guidance_scale > 1.0` CFG gate with ordinary CFG
+  (no layer skipping, matching MossYume's ComfyUI recipe), 30 steps, CFG 4,
+  4096-token Qwen3.5 chat template (`enable_thinking=True`); Mu, references,
+  Refine, inpaint, LoRA, live preview and Nunchaku are unavailable.
 
 
 #### Shared loading, quantization and switching
@@ -11443,6 +11506,12 @@ Check's no-order note without "its guide states none"), CLIP budget, saved ident
 uv run python tools/fake_server.py --port 7891 --model Laxhar/noobai-XL-Vpred-1.0
 node tools/browser.mjs tools/smoke-noobai.json
 ```
+
+`smoke-anima-turbo-v12.json`, `smoke-z-anime-distill.json`, `smoke-krea2-anime.json`
+and `smoke-mossyume.json` share port 7911 (each with its own fresh scratch `--data`
+and `a11y_audit.js`) to verify profile defaults, capability flags, encoder counts,
+held/refused controls and retained public selector ids for Anima Turbo v1.2,
+Z-Anime Distill-8-Step, Krea 2 Anime-tuned Turbo and MossYume v0.2.
 
 ### Composer smokes
 

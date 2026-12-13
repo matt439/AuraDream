@@ -49,7 +49,7 @@ sys.path.insert(0, str(ROOT))
 
 # config before anything that could import diffusers (AGENTS.md).
 from backend import config as _config  # noqa: E402,F401
-from backend.backends import flux3_loading  # noqa: E402
+from backend.backends import flux3_loading, krea2_anime_loading  # noqa: E402
 from backend.launch import CHECKPOINTS, FORMATS  # noqa: E402
 
 DATA = ROOT / "backend" / "model-downloads.json"
@@ -83,6 +83,18 @@ def is_descriptor(name: str) -> bool:
 def flux3_selection(filenames: list[str]) -> list[str]:
     """The files `flux3_loading.resolve_model`'s two snapshot passes fetch."""
     patterns = [*flux3_loading.CONFIG_PATTERNS, *flux3_loading.WEIGHT_PATTERNS]
+    return sorted(name for name in filenames if any(fnmatch.fnmatch(name, p) for p in patterns))
+
+
+def krea2_anime_selection(filenames: list[str]) -> list[str]:
+    """The files `krea2_anime_loading` fetches from ricecake's repository."""
+    patterns = [*krea2_anime_loading.TRANSFORMER_CONFIG_PATTERNS, *krea2_anime_loading.TRANSFORMER_WEIGHT_PATTERNS]
+    return sorted(name for name in filenames if any(fnmatch.fnmatch(name, p) for p in patterns))
+
+
+def krea2_anime_base_selection(filenames: list[str]) -> list[str]:
+    """The files `krea2_anime_loading` fetches from `krea/Krea-2-Turbo`."""
+    patterns = [*krea2_anime_loading.BASE_CONFIG_PATTERNS, *krea2_anime_loading.BASE_WEIGHT_PATTERNS]
     return sorted(name for name in filenames if any(fnmatch.fnmatch(name, p) for p in patterns))
 
 
@@ -285,6 +297,10 @@ def _select(model_id: str, key: str, source: dict, read: Callable[[str], Any]) -
     files = list(source["files"])
     if flux3_loading.matches(model_id):
         return flux3_selection(files)
+    if krea2_anime_loading.matches(model_id) and source["repo_id"] == krea2_anime_loading.MODEL_ID:
+        return krea2_anime_selection(files)
+    if krea2_anime_loading.matches(model_id) and source["repo_id"] == krea2_anime_loading.BASE_MODEL_ID:
+        return krea2_anime_base_selection(files)
     if "model_index.json" not in source["files"]:
         raise ValueError(f"{key} has no model_index.json to derive a selection from")
     return diffusers_selection(source["repo_id"], files, read("model_index.json"))
@@ -355,15 +371,25 @@ def refresh(data: dict, hub: Any, *, only: list[str] | None = None,
             if key in unreadable:
                 continue
             source = data["sources"][key]
-            if item["files"] is None and recipe["kind"] == "pipeline":
-                item["files"] = _select(model_id, key, source, reader(key))
-                filled = True
-                report.append(f"{model_id}: {len(item['files'])} files selected from {key}")
-            for name in item["files"] or []:
-                if name not in source["files"]:
-                    raise SystemExit(f"{model_id}: {key} no longer has selected {name}; resolve by hand")
-                if recipe["kind"] == "pipeline" and is_descriptor(name):
-                    reader(key)(name)
+            was_none = item["files"] is None
+            try:
+                if was_none and recipe["kind"] == "pipeline":
+                    item["files"] = _select(model_id, key, source, reader(key))
+                    filled = True
+                    report.append(f"{model_id}: {len(item['files'])} files selected from {key}")
+                for name in item["files"] or []:
+                    if name not in source["files"]:
+                        raise SystemExit(f"{model_id}: {key} no longer has selected {name}; resolve by hand")
+                    if recipe["kind"] == "pipeline" and is_descriptor(name):
+                        reader(key)(name)
+            except HfHubHTTPError as exc:
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                unreadable[key] = f"{type(exc).__name__}{f' {status}' if status else ''}"
+                if was_none:
+                    item["files"] = None
+                    filled = False
+                report.append(f"{key}: not readable with this sign-in ({unreadable[key]}); left as recorded")
+                continue
             if (key in changed and not filled and recipe["kind"] == "pipeline" and len(recipe["sources"]) == 1
                     and "model_index.json" in source["indexes"]):
                 # A kept selection is a person's; say where diffusers would now differ.

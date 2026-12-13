@@ -40,6 +40,7 @@ QUANTIZABLE_PREFIXES = ("transformer", "unet", "text_encoder")
 # Local subclasses still belong to their base library for quantization. Their
 # serialized module paths let Diffusers import them without remote code.
 COMPONENT_LIBRARY_OWNERS = {
+    "backend.backends.moss_transformer": "diffusers",
     "backend.backends.newbie_transformer": "diffusers",
     "backend.backends.newbie_text_encoder": "transformers",
 }
@@ -203,11 +204,13 @@ def resolve_model(model_id: str, *, weights: bool = False, quantization: str | N
     # pinned editor tree (`require_model_available` refused it already).
     if model_id == KONTEXT_V1.model_id:
         return _resolve_kontext(weights=weights)
-    from . import flux3_loading
+    from . import flux3_loading, krea2_anime_loading
 
     if flux3_loading.matches(model_id):
         # No model_index.json: its own pinned folders, checked before weights.
         return flux3_loading.resolve_model(model_id, weights=weights, quantization=quantization)
+    if krea2_anime_loading.matches(model_id):
+        return krea2_anime_loading.resolve_model(model_id, weights=weights, quantization=quantization)
     if model_id.lower() == NOOB_MODEL_ID.lower():
         if quantization == NUNCHAKU:
             raise RuntimeError(
@@ -299,6 +302,10 @@ def require_kontext_pin(snapshot: str) -> str:
 
 def component_overrides(model_id: str, quant: Any, *, resolved_model_id: str | None = None) -> dict[str, Any]:
     """Pinned replacements for incorrectly packaged upstream components."""
+    from . import krea2_anime_loading
+
+    if krea2_anime_loading.matches(model_id):
+        return krea2_anime_loading.load_transformer_override(quant)
     if model_id.lower() == NOOB_MODEL_ID.lower():
         from diffusers.schedulers.scheduling_euler_discrete import EulerDiscreteScheduler
 
@@ -345,17 +352,23 @@ def lora_refusal(model_id: str) -> str | None:
     fake refuses an adapter exactly where the real server does. The ids are
     the loaders' own constants, so the two cannot drift apart.
     """
-    from . import anima_loading, flux3_loading, newbie_loading
+    from . import anima_loading, flux3_loading, moss_loading, newbie_loading
 
     key = model_id.lower()
     if key == anima_loading.MODEL_ID.lower():
         return "User LoRAs are not supported by this Anima Turbo integration"
+    if key == anima_loading.TURBO_V12_MODEL_ID.lower():
+        return "User LoRAs are not supported by this Anima Turbo v1.2 integration"
     if key == anima_loading.AESTHETIC_MODEL_ID.lower():
         return "User LoRAs are not supported by this Anima Aesthetic integration"
     if key == anima_loading.PREVIEW_MODEL_ID.lower():
         return "User LoRAs are not supported by this Anima 2.9B Preview integration"
+    if key == anima_loading.NOVA_MODEL_ID.lower():
+        return "User LoRAs are not supported by this Nova Anime AL integration"
     if key == newbie_loading.MODEL_ID.lower():
         return "User LoRAs are not supported by this NewBie integration"
+    if key == moss_loading.MODEL_ID.lower():
+        return "User LoRAs are not supported by this MossYume integration"
     if key == flux3_loading.MODEL_ID.lower():
         return "User LoRAs are not supported by this FLUX 3 [Klein] integration"
     if key == flux3_loading.BASE_MODEL_ID.lower():

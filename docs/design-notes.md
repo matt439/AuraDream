@@ -1745,6 +1745,29 @@ Sources: [author's model card](https://huggingface.co/Gazingstars123/Anima-2.9B)
 [pinned release](https://huggingface.co/Gazingstars123/Anima-2.9B/tree/9f9cb502dbae7a616c3cc5a530633427fe735665),
 and the shared Anima/Diffusers sources above.
 
+## Nova Anime AL v8.0 (2.9B)
+
+Added 2026-12-03 as `Crody0901/TCAnimaMixesCrody@nova-anime-al-v8.0-2.9b`.
+Crody publishes multiple Nova checkpoints in the same repository. The
+selector preserves this version's identity in setups and saved images. It
+resolves to `NovaAnimeAMV8029B.safetensors` (5,843,219,920 bytes) at
+`7c6bbd4a6423c298d124d49a2072f9ddc30f28fd`. The CPU converter checks SHA-256
+`cc10cba2072f9d14104dba715bcf273456cae31e0930cb84bd4e1a9fac045051` before
+reading the weights. [Pinned upload](https://huggingface.co/Crody0901/TCAnimaMixesCrody/commit/7c6bbd4a6423c298d124d49a2072f9ddc30f28fd) ·
+[File metadata](https://huggingface.co/Crody0901/TCAnimaMixesCrody/blob/7c6bbd4a6423c298d124d49a2072f9ddc30f28fd/NovaAnimeAMV8029B.safetensors)
+
+Nova uses the 40-layer Anima transformer with the `model.diffusion_model.`
+prefix and supplies its own learned conditioner. The conversion reuses the
+pinned official Anima Base configs, Qwen3 encoder, Qwen-Image VAE and
+tokenizers. The separate cached tree keeps the weights and reproduction
+identity tied to the selected file. [Shared component tree](https://huggingface.co/circlestone-labs/Anima-Base-v1.0-Diffusers/tree/073c3a9db359c31ad0e8aa268d15775473c2176c)
+
+The author's recipe recommends Euler a / Normal, 20–30 steps and CFG 4–6.
+AuraDream's `AnimaNovaPipeline` uses FlowMatch Euler shift 3 through its
+existing callback-capable Anima blocks and opens at 30 steps and CFG 5.
+Refine, inpaint, references, user LoRAs and Nunchaku remain unavailable for
+this recipe. [Author's release](https://civitai.com/models/3070047/nova-anime-al)
+
 ## Profiles key off the checkpoint id
 
 `model_defaults.py` keys recommended steps/CFG/mu off the checkpoint id, not the
@@ -15904,3 +15927,34 @@ pagination and does not imply a run beyond the latest 200 is accessible here.
 
 Finish feedback belongs to its run row, so filtering to a different unfinished
 run cannot carry over another run's "nothing missing" message.
+
+
+## Four anime checkpoint integrations (2026-12-13)
+
+- **Anima Turbo v1.2 (`circlestone-labs/Anima@turbo-v1.2`)** reuses `anima_loading`'s
+  pinned Cosmos conversion with SHA-256 verification against `anima-turbo-v1.2.safetensors`
+  while keeping bare `circlestone-labs/Anima` on Turbo v1.1. A distinct empty subclass
+  `AnimaTurboV12Pipeline(AnimaTurboPipeline)` guarantees `refine.sibling` returns `None`,
+  holding Refine until Turbo v1.2 is measured on the card.
+- **Z-Anime Distill-8-Step (`SeeSee21/Z-Anime@distill-8step`)** converts the pinned split
+  BF16 denoiser via `convert_z_image_transformer_checkpoint_to_diffusers` into a standard
+  `ZImagePipeline` tree sharing `Tongyi-MAI/Z-Image@04cc4abb...` (Qwen3-4B, tokenizer, VAE)
+  and `FlowMatchEulerDiscreteScheduler(shift=6.0)`. Because `ZImagePipeline` gates CFG at
+  `guidance_scale > 0`, the author's ComfyUI CFG 1.0 recommendation maps to `guidance_scale=0.0`.
+- **Krea 2 Anime-tuned Turbo (`ricecake/Krea-2-Anime-tuned-Turbo`)** publishes a drop-in
+  `transformer/` folder without duplicating Krea 2's encoder or VAE. `krea2_anime_loading`
+  validates ricecake's `transformer/config.json` in pass 1, downloads only ricecake's
+  `transformer/*` and `krea/Krea-2-Turbo`'s non-transformer components in pass 2, and loads
+  the transformer override inside `loading.checkpoint_files_released` + `own_tensors` so
+  BF16 shards are released immediately during quantization. Its `model-downloads.json` selection
+  and transformer shard map are recorded via `tools/model_downloads.py` (`krea2_anime_selection`).
+- **MossYume v0.2 (`duongve/MossYume@v0.2`)** runs on the MOSS-Image architecture, which
+  Diffusers 0.42.1 does not ship. `moss_transformer.py` and `moss_pipeline.py` adapt
+  OpenMOSS-Team's Apache-2.0 inference code into app-owned classes without `trust_remote_code`,
+  registering `backend.backends.moss_transformer` as Diffusers-owned for torchao quantization.
+  `moss_loading.py` splits MossYume's fused `*.proj.qkv.weight` tensors into `q`/`k`/`v`
+  under strict meta-tensor loading and pairs them with `OpenMOSS-Team/MOSS-Image-SFT`'s
+  Qwen3.5-9B encoder, tokenizer, FLUX.2 VAE and `MOSSImageScheduler` (shift 5). Unlike
+  OpenMOSS-Image-SFT's default `uncond_skip_layers=(22,)`, `MossYumePipeline` uses ordinary
+  CFG (`uncond_skip_layers=()` and `guidance_scale > 1.0`) to match MossYume's ComfyUI recipe
+  and negative-prompt semantics.

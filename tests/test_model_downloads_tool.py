@@ -207,6 +207,20 @@ def test_an_unreadable_repository_stays_unknown_with_its_reason():
     assert any("not readable" in line for line in report)
 
 
+def test_a_gated_descriptor_after_a_public_listing_stays_unknown():
+    class DescriptorRefused(StandIn):
+        def descriptor(self, repo_id, commit, name):
+            response = httpx.Response(403, request=httpx.Request("GET", f"https://huggingface.co/{repo_id}/resolve/{commit}/{name}"))
+            raise GatedRepoError("403 Client Error.", response=response)
+
+    hub = DescriptorRefused({"example/model": tool.Listing("example/model", "a" * 40, dict(LISTED))})
+    fresh, report = tool.refresh(_small(), hub, today="2026-12-13")
+    recipe = fresh["models"]["example/model"]
+    assert recipe["sources"][0]["files"] is None
+    assert "2026-12-13" in recipe["unknown"] and "GatedRepoError 403" in recipe["unknown"]
+    assert any("not readable" in line for line in report)
+
+
 def test_a_pinned_revision_must_still_be_its_commit():
     pin = "c" * 40
     hub = StandIn({"example/model": tool.Listing("example/model", "d" * 40, dict(LISTED))})

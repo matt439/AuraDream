@@ -389,6 +389,46 @@ KREA2_RAW_GUIDE = {
     "examples": _KREA2_EXAMPLES,
     "analysis": _KREA2_ANALYSIS,
 }
+KREA2_ANIME_TURBO_GUIDE = {
+    "prompt": (
+        "Long descriptive natural-language captions in a consistent descriptive style "
+        "perform best, starting with phrases like 'anime illustration of a girl, upper "
+        "body portrait, ...'. Short tag lists or generic prompts work, but captions "
+        "matching the training style perform best.\n"
+        "The training set consists almost entirely of single-girl anime illustrations "
+        "rated general or sensitive on Danbooru, so male characters, "
+        "multi-character scenes and non-anime styles are weak. Standalone Turbo-tuned "
+        "runs in 8 steps without CFG (CFG 0 here) at a fixed shift of 1.15 across all "
+        "resolutions; any CFG above 0 brings in the negative prompt. AuraDream runs "
+        "the standalone Turbo-tuned checkpoint rather than the card's two-model hybrid "
+        "workflow or capgen node."
+    ),
+    "size": (
+        "The author documents 1K to 2K resolutions for the standalone Turbo-tuned "
+        "checkpoint (1024 to 2048 sides, up to 4.19 MP at 2048x2048), matching Krea 2 "
+        "Turbo. It has not been measured locally yet."
+    ),
+    "pixels": (1.0, 4.2),
+    "pixels_word": "documented",
+    "examples": [
+        "anime illustration of a girl, cowboy shot, pink eyes, wavy auburn brown hair "
+        "with ahoge and side bun, gentle smiling expression, wearing a frilled black "
+        "bonnet with ribbons, frilled white blouse, layered blue bowtie with blue "
+        "gemstone and blue rose corsage, black underbust corset with ornate clasps, "
+        "beach background with blue sea, clouds, and bright sky, vibrant lighting, "
+        "bright pastel color palette, soft gradient shading",
+        "anime illustration of a girl, upper body framing, purple painted fingernails, "
+        "olive green hair tied back in a low bun with asymmetrical sidelocks, blunt "
+        "bangs, red flower-shaped pupils, gentle smile, looking at viewer, neutral "
+        "lighting, off-shoulder oversized peach cardigan, ribbed sleeveless grey knit "
+        "sweater, gold chain necklace, black pleated skirt, soft outdoor cherry blossom "
+        "background, warm dappled sunlight, cel-shaded with crisp digital line art",
+    ],
+    "analysis": {
+        "url": "https://huggingface.co/ricecake/Krea-2-Anime-tuned-Turbo",
+        "style": {"expects": "prose", "cite": "Long descriptive natural-language captions"},
+    },
+}
 QWEN_IMAGE_GUIDE = {
     "prompt": (
         "A dense, caption-like description. The encoder is asked to 'describe "
@@ -570,6 +610,30 @@ Z_ANIME_GUIDE = {
                 "source": "author",
             },
         ],
+    },
+}
+Z_ANIME_DISTILL_GUIDE = {
+    "prompt": (
+        "Describe the character, clothing, pose, setting and lighting in natural "
+        "language. The author favours descriptive sentences over tag lists. "
+        "Distill-8-Step is distilled from Z-Anime Base for 8 steps at CFG 0 here "
+        "(ComfyUI CFG 1.0), where the negative prompt is unused; small CFG increases "
+        "are possible, though negative prompts have limited effect and pushing CFG "
+        "too high can cause artifacts. "
+        "This app runs Diffusers' fixed FlowMatch Euler schedule with shift 6; the "
+        "card's ComfyUI euler_ancestral and beta setup is a different sampler."
+    ),
+    "size": Z_ANIME_GUIDE["size"],
+    "pixels": Z_ANIME_GUIDE["pixels"],
+    "pixels_word": "documented",
+    "examples": list(Z_ANIME_GUIDE["examples"]),
+    "analysis": {
+        "url": "https://huggingface.co/SeeSee21/Z-Anime",
+        "style": {
+            "expects": "prose",
+            "cite": "The author favours descriptive sentences over tag lists.",
+        },
+        "placeholders": list(Z_ANIME_GUIDE["analysis"]["placeholders"]),
     },
 }
 _ERNIE_PROMPT = (
@@ -1567,6 +1631,89 @@ ANIMA_PREVIEW_GUIDE = {
     },
 }
 
+_NOVA_CARD = "https://pixai.art/model/2084271948609266873"
+_NOVA_COVER = "https://images-ng.pixai.art/images/orig/fcd18de5-4f90-4500-94f5-162129f76b23"
+_NOVA_PREFIX = "masterpiece, best quality, score_9, score_8, score_7, year 2025, newest, highres, absurdres, very aesthetic"
+_NOVA_EXAMPLE = (
+    f"{_NOVA_PREFIX}, safe, 1girl, solo, neon hydroelectric turbine engineer, very long "
+    "gradient pink-white hair with red streaks, night, giant purple machinery behind her, "
+    "wet metal, pressure mist"
+)
+NOVA_ANIME_GUIDE = {
+    "prompt": (
+        f"The author suggests this positive prefix: {_NOVA_PREFIX}. "
+        "The cover image prompt continues with subject tags and descriptive phrases. "
+        "The author recommends 20–30 steps at CFG 4–6 with Euler a Normal. "
+        "AuraDream uses a fixed FlowMatch Euler schedule with shift 3. "
+        "A negative prompt applies at CFG above 1."
+    ),
+    "size": (
+        "Start at 1024x1024 (1.05 MP), tested in AuraDream on the RTX 5080 with FP8 "
+        "and model offload. The author's cover example uses 960x1680 (1.61 MP), with "
+        "no published maximum."
+    ),
+    "pixels": (1024**2 / 1e6, 960 * 1680 / 1e6),
+    "pixels_word": "example",
+    "pixels_source": "the author's cover example and AuraDream's 1 MP test",
+    "examples": [_NOVA_EXAMPLE],
+    "example_notes": {_NOVA_EXAMPLE: "Shortened from the author's cover image prompt."},
+    "tag_helper": {
+        "groups": [
+            {"label": "Quality", "tags": ["masterpiece", "best quality", "very aesthetic"]},
+            {"label": "Score", "tags": ["score_9", "score_8", "score_7", "score_3", "score_2", "score_1"]},
+            {"label": "Period", "tags": ["newest", "early", "old"]},
+            {"label": "Meta", "tags": ["highres", "absurdres"]},
+        ],
+        "recommended_prefix": _NOVA_PREFIX.split(", "),
+        "year_tag": True,
+        "vocabulary": "danbooru",
+        "hybrid_prompt": True,
+    },
+    "analysis": {"url": _NOVA_CARD},
+}
+
+_MOSS_PARENT_EXAMPLE = (
+    "A wide view of a refrigerator beside a kitchen counter with a fruit bowl. "
+    "A small sticky note on the refrigerator door is handwritten in Chinese:\n"
+    '"记得买牛奶和鸡蛋！\n牛奶两盒，鸡蛋一打。\n顺便带一袋面包。"'
+)
+MOSSYUME_GUIDE = {
+    "prompt": (
+        "MossYume v0.2 is a fine-tune of MOSS-Image-Base trained equally on anime "
+        "and realistic human-created imagery, with Danbooru tags through 2026-09-04 "
+        "alongside e621, Gelbooru, Pixiv and Konachan. Version 0.2 adds layout and "
+        "JSON prompting in addition to natural language and Danbooru tags.\n"
+        "The author recommends 30 steps and CFG 3 to 5. AuraDream runs OpenMOSS's "
+        "FlowMatch Euler schedule with shift 5 and ordinary CFG without layer "
+        "skipping; the card's ComfyUI er_sde and simple setup is a different sampler. "
+        "A negative prompt applies at CFG above 1. Autocomplete checks Danbooru's "
+        "live tag index through 2026-09-04; the card names no fixed tag order or "
+        "quality recipe."
+    ),
+    "size": (
+        "Trained across dynamic resolutions from 1024px to 2048px, with native "
+        "support up to 2048x2048 (1 to 4.19 MP). MossYume v0.2 has not been measured "
+        "locally yet."
+    ),
+    "pixels": (1.0, 4.2),
+    "pixels_word": "trained",
+    "examples": [_MOSS_PARENT_EXAMPLE],
+    "example_notes": {
+        _MOSS_PARENT_EXAMPLE: (
+            "Parent MOSS-Image-Base quickstart prompt; the MossYume card publishes no text prompt."
+        ),
+    },
+    "tag_helper": {
+        "order": [],
+        "groups": [],
+        "vocabulary": "danbooru",
+        "vocabulary_cutoff": "2026-09-04",
+        "hybrid_prompt": True,
+    },
+    "analysis": {
+        "url": "https://huggingface.co/duongve/MossYume",
+    },
+}
 NETAYUME_GUIDE = {
     "prompt": (
         "NetaYume Lumina v4 is an anime finetune of Neta Lumina. Its author's "

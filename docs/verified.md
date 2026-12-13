@@ -797,6 +797,25 @@ Other checkpoints and int8 are not measured by this; each keeps its own row.
 Evidence: `samples.jsonl`, `events.jsonl` and the PNG in
 `%TEMP%/auradream-gen22-20261027/`.
 
+### Nova Anime AL v8.0 (2026-12-03)
+
+The pinned 5,843,219,920-byte source matched its SHA-256 before strict
+offline CPU conversion. The published conversion contained 16 files and
+7,302,999,479 bytes. A fresh loopback AuraDream server with a scratch
+gallery and Hub offline reported Nova as on disk and loaded the cached
+`AnimaNovaPipeline` in about 6.5 s on Windows, Diffusers 0.42.1, FP8 with
+model offload, and Eager/Native.
+
+One `POST /api/generate` rendered a 1024x1024 anime botanist in a greenhouse
+at seed 12345, 30 steps, CFG 5 and FlowMatch Euler shift 3, with a nonempty
+negative prompt. The render took 45.53 s, or 57.68 s from submission through
+the saved result including first load. The job and PNG retained the exact
+Nova selector, and the inspected image showed the blue coat, red flower and
+greenhouse requested. Whole-card VRAM peaked at 5,615 MiB over 2,020 MiB at
+admission, with 9.25 GiB peak process-tree RAM and minima of 36.63 GiB free
+RAM and 33.01 GiB free commit. The guard sampled 133 times and passed.
+This covers one ordinary text-to-image recipe and a clean server shutdown.
+
 ## Behaviour
 
 | What | Result | Date |

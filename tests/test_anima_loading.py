@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -87,8 +88,10 @@ def test_converted_conditioner_is_strict_and_has_no_meta_parameters(tmp_path):
 
 @pytest.mark.parametrize("model_id,source,pipeline_name", [
     (module.MODEL_ID, module.SOURCE, "AnimaTurboPipeline"),
+    (module.TURBO_V12_MODEL_ID, module.TURBO_V12_SOURCE, "AnimaTurboV12Pipeline"),
     (module.AESTHETIC_MODEL_ID, module.AESTHETIC_SOURCE, "AnimaAestheticPipeline"),
     (module.PREVIEW_MODEL_ID, module.PREVIEW_SOURCE, "AnimaPreviewPipeline"),
+    (module.NOVA_MODEL_ID, module.NOVA_SOURCE, "AnimaNovaPipeline"),
 ])
 def test_conversion_downloads_only_pinned_variant_and_shared_components(
     monkeypatch, tmp_path, model_id, source, pipeline_name,
@@ -102,7 +105,20 @@ def test_conversion_downloads_only_pinned_variant_and_shared_components(
         return str(tmp_path)
 
     monkeypatch.setattr(huggingface_hub, "snapshot_download", download)
-    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    source_file = tmp_path / "source.safetensors"
+    source_file.write_bytes(b"checkpoint fixture")
+
+    def download_file(**kwargs):
+        download(**kwargs)
+        return str(source_file)
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download_file)
+    if model_id in (module.TURBO_V12_MODEL_ID, module.NOVA_MODEL_ID):
+        with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+            module._convert(tmp_path, model_id)
+        downloads.clear()
+        recipe = module.TURBO_V12_RECIPE if model_id == module.TURBO_V12_MODEL_ID else module.NOVA_RECIPE
+        monkeypatch.setitem(recipe, "source_sha256", hashlib.sha256(b"checkpoint fixture").hexdigest())
     prefix = "net." if model_id == module.PREVIEW_MODEL_ID else "model.diffusion_model."
     monkeypatch.setattr(safetensors.torch, "load_file", lambda path, device: {
         prefix + "blocks.0.self_attn.q_proj.weight": torch.ones(1),
@@ -115,7 +131,8 @@ def test_conversion_downloads_only_pinned_variant_and_shared_components(
             return self
 
     def converted(cls, config, state, **overrides):
-        expected = {"num_layers": 40} if model_id == module.PREVIEW_MODEL_ID and cls is diffusers.CosmosTransformer3DModel else {}
+        expanded = model_id in (module.PREVIEW_MODEL_ID, module.NOVA_MODEL_ID)
+        expected = {"num_layers": 40} if expanded and cls is diffusers.CosmosTransformer3DModel else {}
         assert overrides == expected
         components[Path(config).name] = (cls, state)
         return Component()
@@ -161,8 +178,10 @@ def test_conversion_downloads_only_pinned_variant_and_shared_components(
 @pytest.mark.parametrize("quant", ["fp8", "int8", "none"])
 @pytest.mark.parametrize("model_id,pipeline_name", [
     (module.MODEL_ID, "AnimaTurboPipeline"),
+    (module.TURBO_V12_MODEL_ID, "AnimaTurboV12Pipeline"),
     (module.AESTHETIC_MODEL_ID, "AnimaAestheticPipeline"),
     (module.PREVIEW_MODEL_ID, "AnimaPreviewPipeline"),
+    (module.NOVA_MODEL_ID, "AnimaNovaPipeline"),
 ])
 def test_backend_quantizes_converted_tree_with_concrete_pipeline_and_keeps_public_id(
     monkeypatch, tmp_path, quant, model_id, pipeline_name,
@@ -233,13 +252,23 @@ def test_variants_have_separate_pinned_caches_without_changing_turbo(conversion)
     assert turbo != aesthetic
     assert Path(turbo).name.startswith("anima-turbo-v1.1-")
     assert Path(aesthetic).name.startswith("anima-aesthetic-v1.1-")
+    turbo_v12 = module.resolve_model(module.TURBO_V12_MODEL_ID.upper(), "fp8")
+    assert turbo_v12 not in (turbo, aesthetic)
+    assert Path(turbo_v12).name.startswith("anima-turbo-v1.2-")
     assert json.loads(Path(turbo, "local-diffusion-conversion.json").read_text()) == module.RECIPE
     assert json.loads(Path(aesthetic, "local-diffusion-conversion.json").read_text()) == module.AESTHETIC_RECIPE
+    assert json.loads(Path(turbo_v12, "local-diffusion-conversion.json").read_text()) == module.TURBO_V12_RECIPE
     assert module.AESTHETIC_SOURCE["repo_id"] == module.MODEL_ID
     assert module.AESTHETIC_SOURCE["revision"] == "594c27fea35648b87c86a9b4d5436a6024c820b5"
+    assert module.TURBO_V12_SOURCE["repo_id"] == module.MODEL_ID
+    assert module.TURBO_V12_SOURCE["revision"] == "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101"
     for quant in ("fp8", "int8", "none"):
         assert module.resolve_model(module.AESTHETIC_MODEL_ID, quant) == aesthetic
-    assert len(conversion) == 2
+        assert module.resolve_model(module.TURBO_V12_MODEL_ID, quant) == turbo_v12
+    assert len(conversion) == 3
+    from backend.backends import anima_pipeline
+
+    assert module.pipeline_class(module.TURBO_V12_MODEL_ID) is anima_pipeline.AnimaTurboV12Pipeline
 
 
 def test_aesthetic_nunchaku_refuses_and_unknown_variants_pass_through(conversion):

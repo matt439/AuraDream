@@ -14,7 +14,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
-from .backends import anima_loading, flux3_loading, loading, netayume_loading, newbie_loading, single_file
+from .backends import (
+    anima_loading, flux3_loading, krea2_anime_loading, loading, moss_loading, netayume_loading,
+    newbie_loading, single_file, z_anime_loading,
+)
 from .instruction_edit import KONTEXT_V1
 
 Field = Literal["prompt", "negative_prompt"]
@@ -57,6 +60,8 @@ ANIMA_SEQUENCE = 512
 # right-pads the window to a multiple of 80 (padding, not lost text).
 FLUX3_SEQUENCE = 8192
 FLUX3_PAD_MULTIPLE = 80
+# backend/backends/moss_pipeline.py truncates the rendered Qwen3.5 chat template to this.
+MOSS_SEQUENCE = 4096
 
 _Z_ANIME_ID = "SeeSee21/Z-Anime"
 _PIPELINES = "diffusers/pipelines/"
@@ -225,12 +230,12 @@ def _kontext(model_id: str) -> list[EncoderSpec]:
     ]
 
 
-def _krea2(model_id: str) -> list[EncoderSpec]:
+def _krea2_with(source: TokenizerSource) -> list[EncoderSpec]:
     length = KREA2_SEQUENCE + KREA2_PREFIX_TOKENS - KREA2_SUFFIX_TOKENS
     return [
         EncoderSpec(
             "Qwen3-VL-4B",
-            _own(model_id, "tokenizer"),
+            source,
             length,
             f"Krea2Pipeline truncates its system prefix and the prompt to {length} tokens, "
             "then appends the assistant suffix",
@@ -238,6 +243,10 @@ def _krea2(model_id: str) -> list[EncoderSpec]:
             prefix=QWEN_SYSTEM_PREFIX,
         ),
     ]
+
+
+def _krea2(model_id: str) -> list[EncoderSpec]:
+    return _krea2_with(_own(model_id, "tokenizer"))
 
 
 def _qwen_image(model_id: str) -> list[EncoderSpec]:
@@ -393,6 +402,20 @@ def _flux3(model_id: str) -> list[EncoderSpec]:
     ]
 
 
+def _mossyume(model_id: str) -> list[EncoderSpec]:
+    return [
+        EncoderSpec(
+            "Qwen3.5-9B",
+            _pinned(moss_loading.SHARED, "tokenizer", moss_loading.MODEL_ID),
+            MOSS_SEQUENCE,
+            f"MossYumePipeline renders Qwen3.5's chat template (enable_thinking=True) and "
+            f"truncates the whole string to {MOSS_SEQUENCE} tokens",
+            "backend/backends/moss_pipeline.py",
+            chat_thinking=True,
+        ),
+    ]
+
+
 def _key(model_id: str) -> str:
     # model_defaults' normalisation, so an id matches here where it matches there.
     return model_id.lower().replace("_", "-")
@@ -406,11 +429,24 @@ _EXACT: dict[str, Callable[[str], list[EncoderSpec]]] = {
     _key(single_file.ROUWEI_ID): _sdxl_single_file,
     _key(single_file.ILLUSTRIOUS_ID): _sdxl_single_file,
     _key(single_file.WAI_ID): _sdxl_single_file,
+    _key(krea2_anime_loading.MODEL_ID): lambda _id: _krea2_with(
+        TokenizerSource(
+            krea2_anime_loading.BASE_MODEL_ID,
+            "tokenizer",
+            krea2_anime_loading.BASE_REVISION,
+        )
+    ),
     _key(_Z_ANIME_ID): _z_anime,
+    _key(z_anime_loading.MODEL_ID): lambda _id: [
+        _z_image_encoder(_pinned(z_anime_loading.SHARED, "tokenizer", z_anime_loading.MODEL_ID))
+    ],
     _key(anima_loading.MODEL_ID): _anima,
+    _key(anima_loading.TURBO_V12_MODEL_ID): _anima,
     _key(anima_loading.AESTHETIC_MODEL_ID): _anima,
     _key(anima_loading.PREVIEW_MODEL_ID): _anima,
+    _key(anima_loading.NOVA_MODEL_ID): _anima,
     _key(netayume_loading.MODEL_ID): _netayume,
+    _key(moss_loading.MODEL_ID): _mossyume,
     _key(newbie_loading.MODEL_ID): _newbie,
     # Ahead of the "flux.1" family, whose FluxPipeline it is not.
     _key(KONTEXT_V1.model_id): _kontext,

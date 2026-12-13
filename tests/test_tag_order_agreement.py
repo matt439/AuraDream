@@ -47,7 +47,10 @@ def test_the_tags_menu_serves_the_order_check_shows():
         assert [item.model_dump() for item in helper.author_orders] == author_orders(repo), repo
         # A menu with no order to show still says what the authors give: an
         # empty "Recommended order:" was the menu's line on NoobAI and RouWei.
-        assert order or helper.author_orders, repo
+        # A vocabulary-only tag_helper (`groups == []`, such as MossYume) hides
+        # the Tags menu (`web/tag-helper.js`) and shows no order line.
+        if helper.groups:
+            assert order or helper.author_orders, repo
 
 
 def test_the_guides_own_menu_order_is_the_analysis_order():

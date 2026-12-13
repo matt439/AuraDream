@@ -278,6 +278,9 @@ def test_the_inpaint_classes_build_the_prompt_their_pipelines_do(pipeline, modul
 
 
 def test_the_repos_own_pipelines_lengths_match():
+    moss = _repo("backend/backends/moss_pipeline.py")
+    assert _call_default(moss, "MossYumePipeline") == pe.MOSS_SEQUENCE
+    assert [kw["enable_thinking"] for kw in _keywords(moss, "apply_chat_template")] == ["True"]
     anima = _repo("backend/backends/anima_pipeline.py")
     lengths = [
         ast.literal_eval(value)
@@ -311,6 +314,7 @@ def _cached(source: pe.TokenizerSource) -> Path | None:
 
 FLUX3 = "black-forest-labs/flux-3-image-klein"
 FLUX3_BASE = "black-forest-labs/flux-3-image-klein-base"
+MOSSYUME = "duongve/MossYume@v0.2"
 
 # Measured budgets for a one-line prompt. NetaYume's instruction costs 18
 # tokens and the space after "<Prompt Start>" joins the first word.
@@ -329,6 +333,9 @@ REAL = [
     # both licences (tools/fetch_tokenizers.py fails a run that cannot fetch).
     (FLUX3, {"Qwen3-VL-4B": pe.FLUX3_SEQUENCE - 3}),
     (FLUX3_BASE, {"Qwen3-VL-4B": pe.FLUX3_SEQUENCE - 3}),
+    # MossYume v0.2: Qwen3.5-9B chat template (enable_thinking=True) from the
+    # open OpenMOSS-Team/MOSS-Image-SFT repo; 3 prefix tokens, 7 closing tokens.
+    (MOSSYUME, {"Qwen3.5-9B": pe.MOSS_SEQUENCE - 3}),
 ]
 # Where the chat template's closing turn starts being lost, measured the same
 # way: klein's empty thinking block costs it four tokens more than Z-Anime's.
@@ -337,6 +344,7 @@ REAL_CLEAN = {
     "SeeSee21/Z-Anime": 504,
     FLUX3: 8184,
     FLUX3_BASE: 8184,
+    MOSSYUME: 4086,
 }
 FOX = "Cinematic photo of a red fox in fresh snow, golden hour"
 
