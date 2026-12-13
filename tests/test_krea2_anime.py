@@ -173,7 +173,7 @@ def test_profile_guide_encoder_and_hub_access_sources():
 
     sources = hub_access.sources(MODEL)
     assert sources == [
-        hub_access.Source(module.MODEL_ID, module.REVISION, None),
+        hub_access.Source(module.MODEL_ID, module.REVISION, "transformer/config.json"),
         hub_access.Source(module.BASE_MODEL_ID, module.BASE_REVISION, "model_index.json"),
     ]
 

@@ -36,26 +36,16 @@ def _data() -> dict:
     return json.loads(tool.DATA.read_text(encoding="utf-8"))
 
 
-# Gated on Hugging Face; its shard index returns 403 until the click-through
-# licence is accepted and `tools/model_downloads.py --write <id>` is run.
-GATED_UNKNOWN = {"ricecake/Krea-2-Anime-tuned-Turbo"}
-
-
 def test_the_retained_file_passes_its_check_with_every_size_known(capsys):
     data = _data()
     assert tool.check(data) == []
-    unknown = tool.unknown_sizes(data)
-    assert set(unknown) <= GATED_UNKNOWN
+    assert tool.unknown_sizes(data) == []
     assert tool.main(["--check"]) == 0
-    assert f"0 problem(s), {len(unknown)} unknown size(s)" in capsys.readouterr().out
-    # What Models shows: a size for every id the catalogue writes (except any
-    # gated repo whose shard map is not yet readable).
+    assert "0 problem(s), 0 unknown size(s)" in capsys.readouterr().out
+    # What Models shows: a size for every id the catalogue writes.
     for entry in CHECKPOINTS:
         for model_id in [entry.repo, *(entry.lite_repo(fmt) for fmt, _ in FORMATS if entry.lite)]:
-            if model_id in unknown:
-                assert model_info.download_reference_bytes(model_id) is None, model_id
-            else:
-                assert model_info.download_reference_bytes(model_id), model_id
+            assert model_info.download_reference_bytes(model_id), model_id
 
 
 def test_the_file_keeps_its_own_layout():

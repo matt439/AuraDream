@@ -15946,9 +15946,8 @@ run cannot carry over another run's "nothing missing" message.
   validates ricecake's `transformer/config.json` in pass 1, downloads only ricecake's
   `transformer/*` and `krea/Krea-2-Turbo`'s non-transformer components in pass 2, and loads
   the transformer override inside `loading.checkpoint_files_released` + `own_tensors` so
-  BF16 shards are released immediately during quantization. Because the ricecake repo is
-  click-through gated, its `model-downloads.json` source keeps `files: null` until licence
-  acceptance and `tools/model_downloads.py --write`.
+  BF16 shards are released immediately during quantization. Its `model-downloads.json` selection
+  and transformer shard map are recorded via `tools/model_downloads.py` (`krea2_anime_selection`).
 - **MossYume v0.2 (`duongve/MossYume@v0.2`)** runs on the MOSS-Image architecture, which
   Diffusers 0.42.1 does not ship. `moss_transformer.py` and `moss_pipeline.py` adapt
   OpenMOSS-Team's Apache-2.0 inference code into app-owned classes without `trust_remote_code`,
