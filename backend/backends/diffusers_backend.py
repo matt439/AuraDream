@@ -1611,12 +1611,17 @@ class DiffusersBackend(GenerationBackend):
         # checkpoint is read from its cached conversion or not at all.
         model_id = current_model_id(settings)
         try:
-            source_id = (
-                anima_loading.converted_tree(model_id)
-                or netayume_loading.converted_tree(model_id)
-                or single_file.converted_tree(model_id)
-                or model_id
-            )
+            if z_anime_loading.matches(model_id):
+                source_id = z_anime_loading.converted_tree(model_id)
+                if source_id is None:
+                    return None
+            else:
+                source_id = (
+                    anima_loading.converted_tree(model_id)
+                    or netayume_loading.converted_tree(model_id)
+                    or single_file.converted_tree(model_id)
+                    or model_id
+                )
             return loading.denoiser(loading.resolve_model(source_id))
         except Exception as exc:  # noqa: BLE001 - unanswered, not refused
             log.info("adapter fit unchecked until the load: %s", exc)

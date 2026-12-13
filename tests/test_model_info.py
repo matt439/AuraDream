@@ -76,6 +76,10 @@ def test_every_catalogue_entry_reports_its_hugging_face_access():
         assert detail["access_note"]
     assert model_info.details_for("krea/Krea-2-Turbo")["access"] == "Needs approval"
     assert "can take days" in model_info.details_for("krea/Krea-2-Raw")["access_note"]
+    krea2_anime = model_info.details_for("ricecake/Krea-2-Anime-tuned-Turbo")
+    assert krea2_anime["access"] == "Needs approval"
+    assert "krea/Krea-2-Turbo" in krea2_anime["access_note"]
+    assert "click-through" in krea2_anime["access_note"]
     assert model_info.details_for("black-forest-labs/FLUX.1-Krea-dev")["access"] == "Accept licence"
     assert model_info.details_for("cagliostrolab/animagine-xl-4.0")["access"] == "Open"
     custom = model_info.details_for("local/custom-checkpoint")

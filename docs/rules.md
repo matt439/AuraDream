@@ -1789,8 +1789,10 @@ measured on the card and when.
   non-transformer components (never Krea 2 Turbo's 26 GB transformer). The
   transformer override runs inside `loading.checkpoint_files_released` + `own_tensors`.
   Exact-id profile starts at 8 steps, CFG 0, fixed `mu` 1.15; LoRA stays enabled,
-  Refine/Inpaint/Nunchaku unavailable. Its `model-downloads.json` entry keeps
-  `files: null` on the gated ricecake source until licence acceptance.
+  Refine/Inpaint/Nunchaku unavailable. Its `model-downloads.json` entry records
+  all five `transformer/*` files (with shard index) on the ricecake source and
+  the shared non-transformer components plus `transformer/config.json` on
+  `krea/Krea-2-Turbo`.
 
 - `duongve/MossYume@v0.2` converts `diffusion_models/MossYume_v02.safetensors`
   at commit `f9dfd829d24028cbe4586388c8a8fbb8e5dab284` (SHA-256 verified, splitting

@@ -113,7 +113,13 @@ def test_a_subclass_cannot_borrow_a_registered_anima_identity(class_name):
 
     borrowed = type(class_name, (getattr(anima_pipeline, class_name),), {})
     assert refine.sibling(borrowed) is None
+
+
+def test_unmeasured_anima_variants_have_no_refine_sibling():
+    from backend.backends import anima_pipeline
+
     assert refine.sibling(anima_pipeline.AnimaTurboV12Pipeline) is None
+    assert refine.sibling(anima_pipeline.AnimaNovaPipeline) is None
 
 
 @pytest.mark.parametrize("missing", [

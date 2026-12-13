@@ -76,7 +76,8 @@ def resolve_model(model_id: str, *, weights: bool = False, quantization: str | N
                 f"{MODEL_ID} transformer/config.json did not declare Krea2Transformer2DModel"
             )
         if quantization in ("fp8", "int8"):
-            method = (cfg.get("quantization_config") or {}).get("quant_method")
+            qcfg = cfg.get("quantization_config")
+            method = qcfg.get("quant_method") if isinstance(qcfg, dict) else None
             if method:
                 raise RuntimeError(
                     f"{MODEL_ID} is already quantized (transformer: quant_method={method!r}); "

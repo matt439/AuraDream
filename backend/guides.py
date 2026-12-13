@@ -396,7 +396,7 @@ KREA2_ANIME_TURBO_GUIDE = {
         "body portrait, ...'. Short tag lists or generic prompts work, but captions "
         "matching the training style perform best.\n"
         "The training set consists almost entirely of single-girl anime illustrations "
-        "rated general or sensitive on Danbooru and Gelbooru, so male characters, "
+        "rated general or sensitive on Danbooru, so male characters, "
         "multi-character scenes and non-anime styles are weak. Standalone Turbo-tuned "
         "runs in 8 steps without CFG (CFG 0 here) at a fixed shift of 1.15 across all "
         "resolutions; any CFG above 0 brings in the negative prompt. AuraDream runs "

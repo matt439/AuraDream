@@ -181,5 +181,6 @@ def test_profile_guide_encoder_and_hub_access_sources():
     assert guide["pixels_word"] == "documented" and len(guide["examples"]) == 2
     assert prompt_sources.sources_for(MODEL).guide_name == "KREA2_ANIME_TURBO_GUIDE"
     detail = model_info.details_for(MODEL)
-    assert detail["access"] == "Accept licence"
+    assert detail["access"] == "Needs approval"
+    assert "krea/Krea-2-Turbo" in detail["access_note"]
     assert detail["megapixels"] == "4 MP" and detail["megapixels_label"] == "Documented max"

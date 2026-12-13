@@ -177,11 +177,12 @@ def test_krea2_turbo_keeps_shared_components_while_krea2_anime_is_present(caches
         part.repo == krea2 and part.shared_repository and not part.emptied for part in planned.parts
     )
     assert delete.delete(krea2, planned.pin).remaining == []
-    # Shared non-transformer files stay; Krea 2 Turbo's own transformer files went.
+    # Shared non-transformer files and transformer/config.json stay; Krea 2 Turbo's own transformer shards went.
     krea2_commit = commit_of(caches, krea2, krea2)
     snap = caches.folder(krea2) / "snapshots" / krea2_commit
     assert (snap / "text_encoder" / "model.safetensors").exists()
-    assert not (snap / "transformer" / "config.json").exists()
+    assert (snap / "transformer" / "config.json").exists()
+    assert not (snap / "transformer" / "diffusion_pytorch_model-00001-of-00003.safetensors").exists()
     readable(caches)
     # Deleting Krea 2 Anime-tuned Turbo now takes the remaining shared files as last holder.
     assert run(KREA2_ANIME_TURBO_MODEL_ID).remaining == []

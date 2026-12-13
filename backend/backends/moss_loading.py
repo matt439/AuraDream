@@ -113,8 +113,9 @@ def _convert(destination: Path) -> None:
     transformer = _load_transformer(shared / "transformer", checkpoint)
     del checkpoint
 
-    loaded_scheduler = MOSSImageScheduler.from_pretrained(shared / "scheduler", local_files_only=True)
+    loaded_scheduler = MOSSImageScheduler.from_pretrained(shared / "scheduler", local_files_only=True, shift=SHIFT)
     assert not isinstance(loaded_scheduler, tuple)
+    assert float(loaded_scheduler.config["shift"]) == SHIFT
     pipe = MossYumePipeline(
         transformer=transformer.to(dtype=torch.bfloat16),
         scheduler=loaded_scheduler,

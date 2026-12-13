@@ -92,6 +92,12 @@ def krea2_anime_selection(filenames: list[str]) -> list[str]:
     return sorted(name for name in filenames if any(fnmatch.fnmatch(name, p) for p in patterns))
 
 
+def krea2_anime_base_selection(filenames: list[str]) -> list[str]:
+    """The files `krea2_anime_loading` fetches from `krea/Krea-2-Turbo`."""
+    patterns = [*krea2_anime_loading.BASE_CONFIG_PATTERNS, *krea2_anime_loading.BASE_WEIGHT_PATTERNS]
+    return sorted(name for name in filenames if any(fnmatch.fnmatch(name, p) for p in patterns))
+
+
 def diffusers_selection(repo_id: str, filenames: list[str], index: dict) -> list[str]:
     """The files `DiffusionPipeline.download` fetches for a plain load (no
     variant, safetensors, no components passed), from the installed diffusers'
@@ -293,6 +299,8 @@ def _select(model_id: str, key: str, source: dict, read: Callable[[str], Any]) -
         return flux3_selection(files)
     if krea2_anime_loading.matches(model_id) and source["repo_id"] == krea2_anime_loading.MODEL_ID:
         return krea2_anime_selection(files)
+    if krea2_anime_loading.matches(model_id) and source["repo_id"] == krea2_anime_loading.BASE_MODEL_ID:
+        return krea2_anime_base_selection(files)
     if "model_index.json" not in source["files"]:
         raise ValueError(f"{key} has no model_index.json to derive a selection from")
     return diffusers_selection(source["repo_id"], files, read("model_index.json"))

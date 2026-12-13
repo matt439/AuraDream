@@ -103,3 +103,63 @@ def test_component_libraries_and_lora_refusal(tmp_path, monkeypatch):
         "text_encoder": "transformers",
     }
     assert "MossYume" in (loading.lora_refusal(MODEL) or "")
+
+
+@pytest.mark.parametrize("quant", ["fp8", "int8", "none"])
+def test_backend_loads_converted_tree_with_moss_pipeline_and_keeps_public_id(monkeypatch, tmp_path, quant):
+    import dataclasses
+    import diffusers
+
+    from backend.backends import diffusers_backend, moss_pipeline
+    from backend.backends.moss_transformer import MOSSImageScheduler
+
+    tree = str(tmp_path / "converted")
+    configured = dataclasses.replace(
+        diffusers_backend.settings, model_id=MODEL, quantization=quant, device="cpu", offload="none",
+    )
+    monkeypatch.setattr(diffusers_backend, "settings", configured)
+    monkeypatch.setattr(module, "resolve_model", lambda model_id, quantization: tree)
+    quant_config = object() if quant != "none" else None
+
+    def quantize(settings):
+        assert settings.model_id == tree and settings.quantization == quant
+        return quant_config
+
+    def unused(model_id):
+        assert model_id == tree
+        return "MossYumePipeline", {}
+
+    class Pipe:
+        scheduler = MOSSImageScheduler(shift=5.0)
+
+        def to(self, device):
+            assert device == torch.device("cpu")
+            return self
+
+        def __call__(self, generator=None, callback_on_step_end=None, negative_prompt=""):
+            pass
+
+    concrete_loads = []
+
+    def fake_from_pretrained(model_id, **kwargs):
+        assert model_id == tree
+        assert kwargs.get("quantization_config") is quant_config
+        concrete_loads.append(model_id)
+        return Pipe()
+
+    def wrong_loader(*args, **kwargs):
+        pytest.fail("MossYume must load through MossYumePipeline")
+
+    monkeypatch.setattr(loading, "quantization_config", quantize)
+    monkeypatch.setattr(loading, "unused_components", unused)
+    monkeypatch.setattr(diffusers.DiffusionPipeline, "from_pretrained", wrong_loader)
+    monkeypatch.setattr(moss_pipeline.MossYumePipeline, "from_pretrained", fake_from_pretrained)
+
+    backend = diffusers_backend.DiffusersBackend()
+    assert not backend.lora_supported()
+    backend.load()
+    assert backend.is_ready()
+    assert concrete_loads == [tree]
+    assert diffusers_backend.settings.model_id == MODEL
+    assert backend.describe()["model_id"] == MODEL
+    assert not backend.lora_supported()

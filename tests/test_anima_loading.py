@@ -88,6 +88,7 @@ def test_converted_conditioner_is_strict_and_has_no_meta_parameters(tmp_path):
 
 @pytest.mark.parametrize("model_id,source,pipeline_name", [
     (module.MODEL_ID, module.SOURCE, "AnimaTurboPipeline"),
+    (module.TURBO_V12_MODEL_ID, module.TURBO_V12_SOURCE, "AnimaTurboV12Pipeline"),
     (module.AESTHETIC_MODEL_ID, module.AESTHETIC_SOURCE, "AnimaAestheticPipeline"),
     (module.PREVIEW_MODEL_ID, module.PREVIEW_SOURCE, "AnimaPreviewPipeline"),
     (module.NOVA_MODEL_ID, module.NOVA_SOURCE, "AnimaNovaPipeline"),
@@ -112,11 +113,12 @@ def test_conversion_downloads_only_pinned_variant_and_shared_components(
         return str(source_file)
 
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", download_file)
-    if model_id == module.NOVA_MODEL_ID:
+    if model_id in (module.TURBO_V12_MODEL_ID, module.NOVA_MODEL_ID):
         with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
             module._convert(tmp_path, model_id)
         downloads.clear()
-        monkeypatch.setitem(module.NOVA_RECIPE, "source_sha256", hashlib.sha256(b"checkpoint fixture").hexdigest())
+        recipe = module.TURBO_V12_RECIPE if model_id == module.TURBO_V12_MODEL_ID else module.NOVA_RECIPE
+        monkeypatch.setitem(recipe, "source_sha256", hashlib.sha256(b"checkpoint fixture").hexdigest())
     prefix = "net." if model_id == module.PREVIEW_MODEL_ID else "model.diffusion_model."
     monkeypatch.setattr(safetensors.torch, "load_file", lambda path, device: {
         prefix + "blocks.0.self_attn.q_proj.weight": torch.ones(1),
@@ -176,6 +178,7 @@ def test_conversion_downloads_only_pinned_variant_and_shared_components(
 @pytest.mark.parametrize("quant", ["fp8", "int8", "none"])
 @pytest.mark.parametrize("model_id,pipeline_name", [
     (module.MODEL_ID, "AnimaTurboPipeline"),
+    (module.TURBO_V12_MODEL_ID, "AnimaTurboV12Pipeline"),
     (module.AESTHETIC_MODEL_ID, "AnimaAestheticPipeline"),
     (module.PREVIEW_MODEL_ID, "AnimaPreviewPipeline"),
     (module.NOVA_MODEL_ID, "AnimaNovaPipeline"),

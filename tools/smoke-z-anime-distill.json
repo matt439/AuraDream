@@ -15,7 +15,7 @@
   {"eval": "els.cfg.value = '0.5'; syncCfg();"},
   {"expect": "!els.negative.disabled"},
   {"eval": "els.cfg.value = '0'; syncCfg(); writeBox(els.prompt, 'A young anime girl with long silver hair standing in a sunlit bamboo forest.'); els.analyze.click();"},
-  {"expect": "__until(() => analysisResult?.source === els.prompt.value.trim() && !els.promptAnalysis.hidden)"},
+  {"expect": "__until(() => analysisResult?.source === els.prompt.value.trim() && !els.promptAnalysis.hidden)", "fatal": true},
   {"expect": "analysisResult.body.model_id === loadedModel && analysisResult.body.encoders.length === 1 && analysisResult.body.encoders[0].name === 'Qwen3-4B'"},
   {"eval": "els.analysisClose.click(); choose('1:1', 1); els.seed.value = '7913'; void startJob('/api/generate', collect());"},
   {"expect": "__until(() => viewerRecords.length === 1 && !busy)", "fatal": true},

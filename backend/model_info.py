@@ -372,6 +372,14 @@ _ACCESS = {
         f"each request by hand, which can take days; once approved, {_LOGIN}."
     )),
 }
+_ACCESS_OVERRIDES = {
+    KREA2_ANIME_TURBO_MODEL_ID: (
+        "Needs approval",
+        "Gated on Hugging Face: accept the licence on this model page (a click-through) "
+        "and request manual approval on krea/Krea-2-Turbo for its shared text encoder and "
+        f"VAE (manual approval can take days); once approved, {_LOGIN}.",
+    ),
+}
 _OPEN = ("Open", "Not gated on Hugging Face: downloads without a sign-in or licence step.")
 _LITE_OPEN = ("Open", (
     "This lite-infer 4-bit build is not gated on Hugging Face: downloads without a "
@@ -758,9 +766,12 @@ def details_for(
         }
     style, (megapixels, note) = _FACTS[checkpoint.repo]
     lite = model_id != checkpoint.repo
-    access, access_note = _LITE_OPEN if lite else next((
-        value for prefix, value in _ACCESS.items() if checkpoint.gate.startswith(prefix)
-    ), _OPEN)
+    access, access_note = (
+        _LITE_OPEN if lite else _ACCESS_OVERRIDES.get(
+            checkpoint.repo,
+            next((value for prefix, value in _ACCESS.items() if checkpoint.gate.startswith(prefix)), _OPEN),
+        )
+    )
     profile = defaults_for(model_id)
     measured_refine = envelope_for(model_id)
     fit, fit_note = ("", "") if lite else _FIT.get(checkpoint.repo, ("", ""))

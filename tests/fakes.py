@@ -839,12 +839,17 @@ class WordTokenizer:
 
     def apply_chat_template(self, messages, *, tokenize, add_generation_prompt, enable_thinking):
         # Qwen3's template for one user turn, with the empty thinking block
-        # that klein's `enable_thinking=False` renders.
-        # Qwen3-VL's (FLUX 3's processor) has no thinking block at all.
+        # that klein's `enable_thinking=False` renders. Qwen3.5's opens
+        # `<think>\n` when `enable_thinking=True`. Qwen3-VL's (FLUX 3's
+        # processor) has no thinking block at all.
         (message,) = messages
         text = f"<|im_start|>user\n{message['content']}<|im_end|>\n<|im_start|>assistant\n"
         thinks = "<think>" in (self.chat_template or "")
-        return text + ("<think>\n\n</think>\n\n" if thinks and enable_thinking is False else "")
+        if thinks and enable_thinking is False:
+            return text + "<think>\n\n</think>\n\n"
+        if self.chat_template and "<think>\n" in self.chat_template and enable_thinking is True:
+            return text + "<think>\n"
+        return text
 
 
 _QWEN_ADDED = (
@@ -873,6 +878,8 @@ def _word_tokenizer(spec: prompt_encoding.EncoderSpec) -> WordTokenizer:
         template = "<|im_start|> <think> </think>" if spec.chat_thinking is not None else None
         if template and spec.name.startswith("Qwen3-VL"):
             template = "<|im_start|>"  # FLUX 3's Qwen3-VL template renders none
+        elif template and spec.name.startswith("Qwen3.5"):
+            template = "<|im_start|> <think>\n </think>"
         return WordTokenizer(
             max_length=131072, special=0, added=_QWEN_ADDED, template=template, newlines=True
         )

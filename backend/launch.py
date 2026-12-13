@@ -252,7 +252,7 @@ CHECKPOINTS: tuple[Checkpoint, ...] = (
     Checkpoint(
         "Krea 2 Anime-tuned Turbo",
         KREA2_ANIME_TURBO_MODEL_ID,
-        "click-through gate; also needs Krea 2 Turbo approval",
+        "manual approval on krea/Krea-2-Turbo + click-through gate",
     ),
     Checkpoint(
         "MossYume v0.2",
