@@ -46,6 +46,13 @@
      --warn         amber: stale, pooled-only, a warning, the loading dot, a mismatch
      --star         the favourite's amber, the same hue with a meaning of its own
      --pill         a pill's fill: tag options, prompt chips, order steps
+     --focus-ring   the keyboard focus ring (--accent-2, 11.4:1 on --panel)
+     --backdrop     a modal dialog's backdrop scrim (rgba(0, 0, 0, 0.6))
+     --scrim-pill   translucent scrim for pills and counters over images
+     --scrim-dark   dark scrim for overlay tooltips and captions over images
+     --line-subtle-accent  soft purple hairline on accent-tinted boxes and tags
+     --hover-subtle / --hover-strong  quiet interactive surface hover fills
+     --diff-del-* / --diff-ins-*      critic diff deletion and insertion fills/text
      --shadow-pop   anything that floats over the page: tips, menus, suggestions
    Space and controls
      --sp-1..--sp-6 4, 8, 12, 16, 24, 32px: the spacing ladder (24 and 32
@@ -141,12 +148,23 @@
      --accent was 4.26 (WCAG 1.4.3 asks 4.5 of bold 15-16 px). */
   --accent-text: #8a6dff;
   --accent-2: #4ad6c8;
+  --focus-ring: var(--accent-2);
   --danger: #ff5c72;
   --danger-strong: #b4233a;
   --ok: #4ade80;
   --warn: #fbbf24;
   --star: #fbbf24;
   --pill: #15151b;
+  --line-subtle-accent: #343244;
+  --hover-subtle: rgba(255, 255, 255, 0.04);
+  --hover-strong: rgba(255, 255, 255, 0.12);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --scrim-pill: rgba(0, 0, 0, 0.62);
+  --scrim-dark: rgba(0, 0, 0, 0.85);
+  --diff-del-bg: #4c242c;
+  --diff-del-text: #fecaca;
+  --diff-ins-bg: #163b30;
+  --diff-ins-text: #bbf7d0;
   --shadow-pop: 0 10px 26px rgba(0, 0, 0, 0.5);
 
   --fs-xs: 10px;
@@ -285,9 +303,26 @@
    docked stage, below), which reads what is out of its flow after all its
    items: the results viewer's "Results" heading was read after the gallery
    there, and the viewer is a named region instead (index.html). */
-.sr-only {
+.sr-only, .tag-summary, .analysis-sr {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Shared modal chrome for dialogs outside the full-screen lightbox. Zero
+   specificity lets individual dialogs and touch sheets override freely. */
+:where(dialog:not(.lightbox)) {
+  max-width: calc(100vw - 2 * var(--gutter));
+  max-height: calc(100dvh - 2 * var(--gutter));
+  padding: var(--panel-pad);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+  overscroll-behavior: contain;
+}
+:where(dialog:not(.lightbox))::backdrop {
+  background: var(--backdrop);
 }
 
 body {
@@ -444,4 +479,36 @@ main {
 @media (max-width: 900px), ((pointer: coarse) and (max-height: 500px)) {
   main { grid-template-columns: minmax(0, 1fr); }
   .panel { position: static; }
+}
+
+/* ----------------------------------------------------- forced-colors & motion */
+
+/* Forced colours strip custom fills and borders on pressed toggle buttons.
+   Give every pressed toggle a system-palette selected state while keeping
+   image-overlay region boxes transparent inside their border. */
+@media (forced-colors: active) {
+  [aria-pressed="true"]:not(.detailer-box) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  [aria-pressed="true"]:not(.detailer-box):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .detailer-box[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto !important; }
+  /* The load pulses for minutes; a steady dot says the same thing. */
+  .dot.loading { animation: none; opacity: 0.8; }
 }

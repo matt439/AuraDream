@@ -1502,8 +1502,8 @@
        is a strip as wide as the backdrop beside the picture, with its circle
        at the outer edge (lightbox.js sizes them). -->
   <div class="lb-main" id="lb-main">
-    <button class="lb-nav prev" id="lb-prev" title="Previous (←)" aria-label="Previous image"><span>‹</span></button>
-    <button class="lb-nav next" id="lb-next" title="Next (→)" aria-label="Next image"><span>›</span></button>
+    <button class="lb-nav prev" id="lb-prev" title="Previous (←)" aria-label="Previous image" aria-keyshortcuts="ArrowLeft"><span>‹</span></button>
+    <button class="lb-nav next" id="lb-next" title="Next (→)" aria-label="Next image" aria-keyshortcuts="ArrowRight"><span>›</span></button>
     <!-- The stage fills what the column leaves. The image is laid out inside
          it by lightbox.js at an explicit size and position - a real width,
          not a transform, so the browser rasterises at the displayed scale and
@@ -1579,8 +1579,8 @@
     </div>
     <p class="hint lb-keys" id="lb-keys">←&nbsp;→&nbsp;walk&nbsp;· F&nbsp;star&nbsp;· R&nbsp;refine&nbsp;· S&nbsp;compare&nbsp;· Del&nbsp;bin&nbsp;· 0&nbsp;fit&nbsp;· 1&nbsp;1:1&nbsp;· +/&#8288;−&nbsp;zoom&nbsp;· Esc&nbsp;close</p>
     <div class="lb-zoom-group">
-      <button class="ghost" id="lb-fit" title="Fit to the window (0)">Fit</button>
-      <button class="ghost" id="lb-one" title="One image pixel per screen pixel (1)">1:1</button>
+      <button class="ghost" id="lb-fit" title="Fit to the window (0)" aria-keyshortcuts="0">Fit</button>
+      <button class="ghost" id="lb-one" title="One image pixel per screen pixel (1)" aria-keyshortcuts="1">1:1</button>
       <!-- The readout on screen, and its hidden copy, which is what is said:
            written once a wheel's burst is over (lightbox.js, writeZoom). The
            readout's title is the stage's mouse help, kept off the picture. -->
@@ -1599,7 +1599,7 @@
            image. -->
       <div class="lb-pair lb-reuse-pair">
         <button class="ghost" id="lb-reuse" title="Load these settings into the panel (U)" aria-keyshortcuts="U">Reuse settings</button>
-        <button class="ghost" id="lb-more-seeds" aria-haspopup="dialog">More seeds…</button>
+        <button class="ghost" id="lb-more-seeds" aria-haspopup="dialog" aria-keyshortcuts="M">More seeds…</button>
       </div>
       <!-- Opens the Refine dialog on this image: scale it up and re-denoise
            it part of the way. -->
@@ -1617,7 +1617,7 @@
       <!-- On an image in the recycle bin (bin.js): Restore, and Delete reads
            Delete permanently, which asks first. -->
       <button class="ghost" id="lb-restore" title="Move this image back to the gallery" hidden>↶ Restore</button>
-      <button class="ghost" id="lb-delete" title="Move to the recycle bin (Del)">⌦ Delete</button>
+      <button class="ghost" id="lb-delete" title="Move to the recycle bin (Del)" aria-keyshortcuts="Delete">⌦ Delete</button>
     </div>
   </div>
   <div class="lbp-foot" id="lbp-foot">
@@ -2288,7 +2288,7 @@
   <p class="error one-line" id="swap-error" role="alert"></p>
   <div class="swap-actions dialog-actions">
     <button type="button" class="ghost" id="swap-cancel">Cancel</button>
-    <button type="button" class="primary" id="swap-queue" aria-disabled="true">Queue</button>
+    <button type="button" class="primary" id="swap-queue" aria-keyshortcuts="Control+Enter" aria-disabled="true">Queue</button>
   </div>
 </dialog>
 
@@ -2378,7 +2378,7 @@
   <p class="error one-line" id="refine-batch-error" role="alert"></p>
   <div class="rb-actions dialog-actions">
     <button type="button" class="ghost" id="refine-batch-cancel">Cancel</button>
-    <button type="button" class="primary" id="refine-batch-run" aria-disabled="true">Refine</button>
+    <button type="button" class="primary" id="refine-batch-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Refine</button>
   </div>
 </dialog>
 
@@ -2416,7 +2416,7 @@
   </div>
   <div class="ms-actions dialog-actions">
     <button type="button" class="ghost" id="more-seeds-cancel">Cancel</button>
-    <button type="button" class="primary" id="more-seeds-run" aria-disabled="true">Queue</button>
+    <button type="button" class="primary" id="more-seeds-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Queue</button>
   </div>
   <details class="ms-technical" id="more-seeds-details">
     <summary>How settings and seeds are kept</summary>

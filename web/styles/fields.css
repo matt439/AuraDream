@@ -54,11 +54,15 @@ textarea, input[type="number"], input[type="search"], input[type="text"], input[
 }
 
 /* A text box's focus is its border, two pixels of the accent: one pixel of it
-   beside the controls' --line-strong was a 1.3:1 change. Not a checkbox's,
-   whose border does not render: it takes the ring below. Nor the chip
-   editor's borderless box, inside a pill that is its own focus. */
-textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { outline: none; border-color: var(--accent); }
-:where(textarea, input[type="number"], input[type="search"], input[type="text"], input[type="password"]):not(.tag-editor input):focus {
+   beside the controls' --line-strong was a 1.3:1 change. Checkboxes, radios,
+   range sliders and file pickers keep the global :focus-visible ring below
+   instead of losing their outline. Nor the chip editor's borderless box,
+   inside a pill that is its own focus. */
+textarea:focus,
+input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type="password"]):focus {
+  outline: none; border-color: var(--accent);
+}
+:where(textarea, input:not([type]), input[type="number"], input[type="search"], input[type="text"], input[type="password"]):not(.tag-editor input):focus {
   box-shadow: 0 0 0 1px var(--accent);
 }
 /* What a blank box will do - Seed "random", True CFG "off", Mu "auto" - is
@@ -70,12 +74,12 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
    `color-scheme: dark` the UA's ring is near black here, and checkboxes had
    none at all (`outline: none` above used to catch them): a Space pressed on
    an invisible Favorites re-filtered the gallery. A rule of a control's own
-   (a text box's border, a chip's inset ring, a menu item's fill) outranks it. */
-:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+   (a text box's border, a chip's inset ring) outranks it. */
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .translation textarea {
   color: var(--text-soft);
-  border-color: #343244;
+  border-color: var(--line-subtle-accent);
   font-size: var(--fs-label);
 }
 .translation textarea:focus { border-color: var(--accent-2); box-shadow: 0 0 0 1px var(--accent-2); }
@@ -92,11 +96,27 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
   .stage > .translation textarea:not([style*="height"]) { field-sizing: content; min-height: calc(2lh + var(--h-field)); max-height: 40vh; }
 }
 
-/* The adapter list, drawn as the text boxes beside it are: the UA's select
-   was the one white control on the page, 19 px tall beside 41 px boxes, so
-   its label sat lower than Weight's. Only this one: the gallery's, the
-   comparison's and the sheet's selects are styled where they live, and a
-   rule for every select would restyle them too. */
+/* Shared dark-theme baseline for every <select>. Zero specificity keeps each
+   component's own select rule (.runs, .lb-against select, .model-picker select,
+   etc.) intact while unstyled selects match the panel's fields. Keyboard focus
+   keeps the global :focus-visible ring. */
+:where(select) {
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  border-radius: var(--r-md);
+  padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px;
+  font: inherit;
+  max-width: 100%;
+}
+:where(select[size]:not([size="1"])) {
+  height: auto;
+  padding: var(--sp-1);
+}
+:where(select):focus { border-color: var(--accent); }
+:where(select):focus:not(:focus-visible) { outline: none; box-shadow: 0 0 0 1px var(--accent); }
+
+/* The adapter list fills its column and matches the text box beside it. */
 #lora {
   width: 100%;
   padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px;
@@ -110,7 +130,7 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
    a full ring in the user's palette, without changing any box dimensions. */
 @media (forced-colors: active) {
   textarea:focus-visible,
-  input:where(:not([type="checkbox"], [type="radio"])):focus-visible,
+  input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type="password"]):focus-visible,
   #lora:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
 
@@ -212,7 +232,7 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
 @media (900px < width < 1800px), (min-width: 1800px) and (max-height: 1150px) {
   #output-caption {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
   }
 }
 .sub i { font-style: normal; font-size: var(--fs-sm); color: var(--muted); display: flex; align-items: center; gap: 5px; }
@@ -235,7 +255,7 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
   cursor: help; user-select: none;
 }
 .help:hover, .help:focus { color: var(--text); border-color: var(--accent); outline: none; }
-.help:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.help:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 /* The badge grows with the type on a wide window, glyph and all. */
 @media (min-width: 1800px) {
   .help { width: calc(var(--fs-sm) + 3px); height: calc(var(--fs-sm) + 3px); font-size: var(--fs-xs); }
@@ -345,7 +365,9 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
    item showed the top of its fourth line through its bottom padding, right
    under the ellipsis, and the list read as prompts running into each other. */
 .menu li .text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.menu li:hover, .menu li:focus { background: var(--accent-soft); outline: none; }
+.menu li:hover, .menu li:focus { background: var(--accent-soft); }
+.menu li:focus:not(:focus-visible) { outline: none; }
+.menu li:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 @media (forced-colors: active) {
   .menu li:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
 }
@@ -436,7 +458,7 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
 .tag-group > strong { display: block; margin-bottom: var(--sp-1); color: var(--muted); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; }
 .tag-options { display: flex; flex-wrap: wrap; gap: 5px; }
 .tag-option {
-  padding: 3px 7px; border: 1px solid var(--line); border-radius: 999px;
+  padding: 3px 7px; border: 1px solid var(--line-strong); border-radius: 999px;
   background: var(--pill); color: var(--text-2); font: inherit; cursor: pointer;
 }
 .tag-option:hover { border-color: var(--accent); color: var(--text); }
@@ -545,11 +567,7 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
   margin-top: 6px;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
 }
-/* The chips' outcome for a screen reader (the tray is no live region). */
-.tag-summary {
-  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
+/* The chips' outcome for a screen reader (.tag-summary shares .sr-only in style.css). */
 /* One tip for every unknown chip, placed under it as it is hovered or
    focused: why the index did not take it, and that nothing is blocked. */
 .tag-tip {
@@ -620,7 +638,7 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
 .tag-check.drop-after { box-shadow: 4px 0 0 var(--accent-2); }
 /* The chip the arrows are on, after every state above: whole, past the cut
    too, where the dimming took the ring down with it. */
-.tag-check:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; opacity: 1; }
+.tag-check:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; opacity: 1; }
 /* + tag: the editor at the end of the prompt, for a pointer that does not
    right-click and for the keyboard. */
 .tag-add {
@@ -642,7 +660,15 @@ textarea:focus, input:where(:not([type="checkbox"], [type="radio"])):focus { out
 }
 .tag-remove:hover, .tag-remove:focus-visible,
 .tag-editor button:hover, .tag-editor button:focus-visible {
-  background: rgba(255, 255, 255, 0.12); outline: none;
+  background: var(--hover-strong);
+}
+.tag-remove:focus-visible, .tag-editor button:focus-visible {
+  outline: 2px solid var(--focus-ring); outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .tag-remove:focus-visible, .tag-editor button:focus-visible {
+    outline: 2px solid Highlight; outline-offset: 1px;
+  }
 }
 .tag-editor {
   display: inline-flex; align-items: center; gap: 3px; position: relative;
