@@ -542,6 +542,37 @@ function syncLightboxBinWriteHold(rec = lbList[lbIndex]) {
   syncBinWriteButton(els.lbDelete, [rec.id], rec.binned_at ? 'Delete permanently (Del)' : 'Move to the recycle bin (Del)');
 }
 
+function syncLightboxPick(rec = lbList[lbIndex]) {
+  const btn = $('lb-pick');
+  if (!btn || !rec) return;
+  if (!btn.onclick) btn.onclick = () => { const cur = lbList[lbIndex]; if (cur) pickFromLightbox(cur); };
+  const picked = selection.has(rec.id);
+  const held = lightboxPickHeld(rec);
+  btn.textContent = picked ? '✓ Picked' : 'Pick';
+  btn.setAttribute('aria-pressed', String(picked));
+  btn.setAttribute('aria-disabled', String(!!held));
+  btn.classList.toggle('active', picked);
+  btn.title = held || lightboxPickTitle(rec);
+}
+
+function lightboxQuickCopy(rec) {
+  const row = document.createElement('div');
+  row.className = 'lb-quick-copy';
+  const copyText = async (value, label) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      showError(`${label} copied.`, true, { slot: els.lbError, mirror: false });
+    } catch {
+      showError(`Could not copy ${label.toLowerCase()}.`, false, { slot: els.lbError, mirror: false });
+    }
+  };
+  row.append(
+    factButton('Copy prompt', 'Copy the prompt as text', () => { void copyText(rec.prompt, 'Prompt'); }),
+    factButton('Copy seed', `Copy seed ${rec.seed}`, () => { void copyText(String(rec.seed), `Seed ${rec.seed}`); }),
+  );
+  return row;
+}
+
 function renderLightbox() {
   const rec = lbList[lbIndex];
   if (!rec) { closeLightbox(); return; }
@@ -582,7 +613,12 @@ function renderLightbox() {
   if (lbDrawn !== rec || !els.lbSettings.firstChild) {
     lbDrawn = rec;
     els.lbSettings.replaceChildren();
-    if (!rec.imported_name) els.lbSettings.append(promptSearchLine(rec));
+    if (!rec.imported_name) {
+      const bar = document.createElement('div');
+      bar.className = 'lb-prompt-bar';
+      bar.append(promptSearchLine(rec), lightboxQuickCopy(rec));
+      els.lbSettings.append(bar);
+    }
     els.lbSettings.append(factsList(rec, { useSeed: true, search: true, megapixels: true }), passesLine(rec));
   }
   // A live region, written only when its words change: a star, a status or
@@ -599,6 +635,7 @@ function renderLightbox() {
   els.lbFav.title = starTitle(!!rec.favorite, els.lbFav);
   els.lbFav.setAttribute('aria-pressed', String(!!rec.favorite));
   els.lbFav.classList.toggle('active', !!rec.favorite);
+  syncLightboxPick(rec);
   // An image in the recycle bin (bin.js): Restore, Delete permanently, and
   // Star and Refine held until it is restored - their presses say why.
   const binned = !!rec.binned_at;

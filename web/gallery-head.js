@@ -81,8 +81,7 @@ function releaseHead() {
 // While cards are picked it may give its place to Re-render of them
 // (`unstarredGivesWay`, syncHeadForPicks).
 function syncDeleteUnstarred(now = false) {
-  const givesWay = unstarredGivesWay && (selectedIds().length > 0 || unstarredHeld === viewFilter());
-  showInHead(els.deleteUnstarred, !(binMode || els.favOnly.checked || total <= 0 || givesWay), now);
+  showInHead(els.deleteUnstarred, !(binMode || els.favOnly.checked || total <= 0), now);
   syncDeleteUnstarredHold();
 }
 
@@ -95,66 +94,14 @@ function syncDeleteUnstarredHold() {
   els.deleteUnstarred.title = held || els.deleteUnstarred.dataset.binBroadTitle;
 }
 
-// A change of the picks (onSelectionChange), with the pointer most often on
-// the card just picked: Re-render takes the picks, shown whatever the filter
-// and its label longer ("Re-render 8 selected at…"), and the head's controls
-// keep the rows they had (docs/design-notes.md, Re-render, "A pick keeps the
-// head's rows"): Re-render and Delete unstarred side by side can take two
-// rows where either alone takes one. So Delete unstarred stays where the
-// head keeps its height with it, and gives Re-render its place where it does
-// not - measured within the one task, so nothing is painted between: what
-// fits is the widths' (the labels, the search, the window, Gallery beside),
-// as `.held`'s one row is (pointHead). Where neither keeps it, Delete unstarred stays as
-// it was. Only for a change of the picks: a filter typed, a tick or a job
-// landing lays the head out as it always has, and the sweep is back the
-// moment nothing is picked - where that keeps the rows. A filter typed while
-// cards were picked keeps Delete unstarred given way, so emptying the
-// picks is measured too, and where bringing Delete unstarred back would
-// change the head's height it stays given way (`unstarredHeld`, the filter it
-// was held on) until the pointer leaves the gallery - head, footer and grid,
-// `libraryPointer` from #library's enter and leave in app.js, not `:hover` -
-// or the filter changes. With the pointer elsewhere it comes back at once.
-let unstarredGivesWay = false;
-let unstarredHeld = null;
+// Keep Delete unstarred visible on pick rather than silently hiding it;
+// gallery.css gives the header enough room for both controls at desktop widths.
 let libraryPointer = false;
-let headPicked = false;
 function syncHeadForPicks() {
-  const picked = selectedIds().length > 0;
-  const first = picked && !headPicked;
-  const wasGiven = unstarredGivesWay;
-  headPicked = picked;
-  if (!picked || first) unstarredGivesWay = false;
-  unstarredHeld = null;
-  const head = els.search.closest('.gallery-head');
-  const before = head.getBoundingClientRect().height;
   syncRerender();
-  syncDeleteUnstarred();
-  if (head.getBoundingClientRect().height === before) return;
-  if (!picked) {
-    if (!wasGiven || !libraryPointer) return;
-    unstarredGivesWay = true;
-    unstarredHeld = viewFilter();
-    syncDeleteUnstarred();
-    if (head.getBoundingClientRect().height === before) return;
-    unstarredGivesWay = false;
-    unstarredHeld = null;
-    syncDeleteUnstarred();
-    return;
-  }
-  unstarredGivesWay = !unstarredGivesWay;
-  syncDeleteUnstarred();
-  if (head.getBoundingClientRect().height === before) return;
-  unstarredGivesWay = !unstarredGivesWay;
   syncDeleteUnstarred();
 }
 
-// The pointer has left the gallery: Delete unstarred, held given way after
-// the picks were emptied, comes back - unless cards were picked again
-// meanwhile, which measured the head afresh.
 function libraryPointerLeft() {
   libraryPointer = false;
-  if (unstarredHeld === null) return;
-  unstarredHeld = null;
-  unstarredGivesWay = false;
-  syncDeleteUnstarred();
 }

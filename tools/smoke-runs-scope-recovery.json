@@ -241,19 +241,11 @@
     "click": "#btn-bin"
   },
   {
-    "expect": "__runsScope.until(() => binMode && !galleryPending && els.runList.getAttribute('aria-disabled') === 'true').then(ok => { __runsScope.assert(ok, 'bin hold did not settle'); __runsScope.focusRuns(); return true; })",
+    "expect": "__runsScope.until(() => binMode && !galleryPending && els.runList.hidden && els.runList.getAttribute('aria-disabled') === 'true').then(ok => { __runsScope.assert(ok, 'bin hold did not settle'); return true; })",
     "fatal": true
   },
   {
-    "key": "ArrowDown",
-    "native": true
-  },
-  {
-    "key": "Enter",
-    "native": true
-  },
-  {
-    "expect": "(() => {\n  const q = __runsScope;\n  q.assert(binMode && q.runRequests.length === q.beforeBinRequests && q.calls.length === 0,\n    'native bin-held Runs interaction issued a read/action');\n  const retry = q.retry(); q.assert(retry, 'retry action was lost while bin held');\n  // Explicit direct-handler supplement, not a native click claim.\n  retry.selected = true; runListChange(); commitRunList();\n  q.assert(binMode && q.runRequests.length === q.beforeBinRequests && q.calls.length === 0,\n    'direct Runs handler bypassed the bin hold');\n  q.reveal(els.bin); return true;\n})()",
+    "expect": "(() => {\n  const q = __runsScope;\n  q.assert(binMode && q.runRequests.length === q.beforeBinRequests && q.calls.length === 0,\n    'bin entry issued a Runs read/action');\n  const retry = q.retry(); q.assert(retry, 'retry action was lost while bin held');\n  // Explicit direct-handler supplement, not a native click claim.\n  retry.selected = true; runListChange(); commitRunList();\n  q.assert(binMode && q.runRequests.length === q.beforeBinRequests && q.calls.length === 0,\n    'direct Runs handler bypassed the bin hold');\n  q.reveal(els.bin); return true;\n})()",
     "fatal": true
   },
   {

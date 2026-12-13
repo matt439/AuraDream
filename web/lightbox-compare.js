@@ -236,12 +236,18 @@ function syncCompare(rec) {
 // once a comparison along it is on (`onKind`; S works without it).
 let lbCfgShown = { id: null, cfg: false, steps: false };
 function ladderShown(rec, onKind) {
+  const hasCfg = ladderOf(LADDER_AXES.cfg, rec).length > 1;
+  const hasSteps = ladderOf(LADDER_AXES.steps, rec).length > 1;
   if (lbCfgShown.id !== rec.id) {
-    lbCfgShown = {
-      id: rec.id, cfg: ladderOf(LADDER_AXES.cfg, rec).length > 1, steps: ladderOf(LADDER_AXES.steps, rec).length > 1,
-    };
+    lbCfgShown = { id: rec.id, cfg: hasCfg, steps: hasSteps };
   }
   if (onKind) lbCfgShown[onKind] = true;
+  if (hasSourcePass(rec)) {
+    // On a refine/inpaint/outpaint/edit pass, hide inapplicable CFG/Steps rows
+    // unless that axis actually has neighbours (and always during active Source compare).
+    if (lbCompare.id === rec.id && lbCompare.kind === 'source') return { cfg: false, steps: false };
+    return { cfg: hasCfg || onKind === 'cfg', steps: hasSteps || onKind === 'steps' };
+  }
   const wide = !lbNarrow();
   return { cfg: wide || lbCfgShown.cfg, steps: wide || lbCfgShown.steps };
 }
@@ -367,7 +373,7 @@ async function compareSource(rec) {
         return null;
       }
     } catch (err) {
-      if (lbList[lbIndex] === rec && els.lightbox.open) showError(err.message);
+      if (lbList[lbIndex] === rec && els.lightbox.open) showError(err.message, false, { slot: els.lbError, mirror: false });
       return null;
     }
   }
@@ -381,7 +387,7 @@ async function compareSource(rec) {
         return null;
       }
     } catch (err) {
-      if (lbList[lbIndex] === rec && els.lightbox.open) showError(err.message);
+      if (lbList[lbIndex] === rec && els.lightbox.open) showError(err.message, false, { slot: els.lbError, mirror: false });
       return null;
     }
   }
@@ -393,7 +399,7 @@ async function compareSource(rec) {
     try {
       source = await api(`/api/images/${id}`);
     } catch (err) {
-      if (!imageGone(err)) { showError(err.message); return null; }
+      if (!imageGone(err)) { showError(err.message, false, { slot: els.lbError, mirror: false }); return null; }
       source = null;
     }
   }

@@ -225,8 +225,11 @@
     font-size: var(--fs-body-sm);
   }
   .viewer:not(.multi) > .result:has(> .result-side) .tools > * { display: none; }
-  /* The column names the source already. */
+  /* The column names the source already, and already carries More seeds…. */
   .stage:is(.beside, :not(:has(> #tag-validation-wide > #prompt-analysis:not([hidden])))) > #viewer:has(.result-side) + #viewer-note .lineage {
+    display: none;
+  }
+  .stage > #viewer:not(.multi):has(> figure) + #viewer-note #viewer-seeds {
     display: none;
   }
   .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) > .viewer:not(.multi) > .result:has(> .result-side) {
@@ -399,16 +402,20 @@
    state, including Bundles whose zero vertical padding lives in bundles.css. */
 .gallery-footer :is(.foot-btn, #btn-bundles) { min-height: var(--h-sm); }
 #btn-gallery-import .short { display: none; }
-@container gallery-footer (max-width: 799px) {
-  #btn-gallery-import .full { display: none; }
-  #btn-gallery-import .short { display: inline; }
-  #btn-gallery-import { min-width: 24px; padding-inline: 3px; }
-}
 @media not (pointer: coarse) {
+  /* In contact-sheet mode, gallery selection/batch footer controls do not apply;
+     hide them to reclaim vertical space and eliminate duplicate More seeds buttons,
+     keeping #gallery-error alive whenever a sheet message is shown. */
+  .library.sheet-mode .gallery-footer > :not(#gallery-error) { display: none; }
+  .library.sheet-mode .gallery-footer:has(> #gallery-error[hidden]) {
+    min-height: 0; height: 0; overflow: hidden; margin-top: 0;
+  }
   @container gallery-footer (max-width: 799px) {
+    #btn-gallery-import .full { display: none; }
+    #btn-gallery-import .short { display: inline; }
     /* Fit the actions and pick count in either a narrow window or a narrow
        gallery column, keeping the same target height and readable labels. */
-    .gallery-footer :is(#btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bundles) {
+    .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
       padding-inline: var(--sp-1);
     }
   }
@@ -486,7 +493,7 @@
 #picked-menu [aria-disabled="true"] { color: var(--muted); }
 #picked-menu.up { top: auto; bottom: calc(100% + 6px); }
 #btn-select-clear .glyph { display: none; }
-@container gallery-footer (max-width: 799px) {
+@container gallery-footer (max-width: 639px) {
   .picked .word, #btn-select-clear .word {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
   }
@@ -494,7 +501,7 @@
   /* Their collapsed glyphs otherwise leave only an 18 px-wide target. */
   .gallery-footer #btn-picked, .gallery-footer #btn-select-clear { padding-inline: 3px; min-width: 24px; }
   .gallery-footer .picked, .gallery-footer #btn-select-clear:not([hidden]) {
-    margin-right: calc(var(--sp-1) - var(--sp-3));
+    margin-right: calc(var(--sp-1) - var(--sp-2));
   }
 }
 
@@ -515,11 +522,11 @@
 /* Every image that opens the lightbox is in the tab order; the ring says which
    one Enter would open. Inset, since the card and the cell clip their overflow. */
 .viewer img:focus-visible, .recent img:focus-visible, .card img:focus-visible, .sheet-cell img:focus-visible {
-  outline: 2px solid var(--accent-2);
+  outline: 2px solid var(--focus-ring, var(--accent-2));
   outline-offset: -2px;
 }
 
-.gallery-head { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.gallery-head { display: flex; align-items: center; row-gap: var(--sp-3); column-gap: 6px; flex-wrap: wrap; }
 /* Only the gallery's available column determines when its footer wraps.
    Reserve the pick count and let secondary actions continue on a new row.
    The alert starts with zero basis so a message cannot add a row. A
@@ -530,6 +537,12 @@
     .gallery-footer { flex-wrap: wrap; row-gap: var(--sp-1); }
     .gallery-footer .select-count { min-width: min-content; max-width: 100%; }
     .gallery-footer #gallery-error { flex-basis: 0; }
+  }
+  @container gallery-head (max-width: 580px) {
+    .gallery-footer, .stage.beside .gallery-head .gallery-footer { gap: 2px; }
+    .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
+      font-size: 11px; padding-inline: 3px;
+    }
   }
 }
 /* In a narrow two-column workspace, reserve the secondary row even before
@@ -549,7 +562,14 @@
    the bar had 1,000 px to spare and the placeholder was cut mid-number)
    wherever the row has the room. */
 .gallery-head input[type="search"] {
-  flex: 1 1 140px; min-width: 140px; max-width: var(--search-w); margin-left: auto;
+  flex: 2 1 80px; min-width: 80px; max-width: var(--search-w); margin-left: auto;
+}
+@media not (pointer: coarse) {
+  #search-tip {
+    width: min(460px, calc(100vw - 2 * var(--gutter)));
+    max-width: none;
+    line-height: 1.4;
+  }
 }
 /* The Runs picker, closed, at a width of its own (--runs-w): a select is as
    wide as its longest option, and the labels - time, counts, stars, prompt -
@@ -559,7 +579,7 @@
 .gallery-head .runs {
   background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--muted);
   border-radius: var(--r-sm); padding: 5px 6px; font: inherit; font-size: var(--fs-label);
-  flex: 0 1 var(--runs-w); width: var(--runs-w); min-width: 0;
+  flex: 1 1 120px; width: auto; min-width: 100px; max-width: var(--runs-w);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .gallery-head .runs:disabled { opacity: 0.45; }
@@ -590,6 +610,18 @@
   min-height: calc(var(--fs-label) * var(--lh));
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* When the gallery line carries an interactive action (Restore, Show all),
+   keep the button unclipped at its full width while the message text shrinks
+   and ellipsizes beside it. */
+#gallery-error:has(> button) {
+  display: flex; align-items: center; gap: 4px;
+  min-width: min-content; flex-shrink: 1; text-overflow: clip;
+}
+#gallery-error .error-text {
+  min-width: 0; flex: 0 1 auto;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#gallery-error > button { flex: none; }
 #gallery-error[hidden] { display: block !important; visibility: hidden; }
 /* A note's button in the line - Show all, the recycle bin's Restore - no
    taller than the line: a tiny button 19 px high grew it by two and moved
@@ -617,11 +649,26 @@
 .review-picked .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
 .review-picked h2, .review-picked p { margin: 0; }
 #review-picked-list {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 118px), 1fr)); gap: var(--sp-3);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 144px), 1fr)); gap: var(--sp-3);
   margin: 0; padding: var(--sp-1); list-style: none; overflow-y: auto; overscroll-behavior: contain;
 }
-#review-picked-list img { display: block; width: 100%; height: 96px; object-fit: contain; margin-bottom: var(--sp-1); }
-#review-picked-list button { width: 100%; min-height: 44px; }
+#review-picked-list li {
+  display: flex; flex-direction: column; gap: var(--sp-1);
+}
+#review-picked-list img { display: block; width: 100%; height: 96px; object-fit: contain; cursor: pointer; border-radius: var(--r-xs); }
+#review-picked-list img:hover { outline: 1px solid var(--accent-2); }
+.review-picked-meta {
+  font-size: var(--fs-sm); color: var(--text-3); display: flex; flex-direction: column; gap: 2px;
+}
+.review-picked-caption {
+  color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#review-picked-list button { width: 100%; min-height: 44px; margin-top: auto; }
+.review-picked-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2);
+  border-top: 1px solid var(--line); padding-top: var(--sp-2);
+}
+#review-picked-clear { margin-right: auto; }
 
 .grid {
   display: grid;
@@ -654,18 +701,11 @@
   #gallery[data-fit="cover"] .card img { object-fit: cover; }
 }
 @media (width < 1800px) and (not (pointer: coarse)) {
-  /* Share the Runs picker's space so selecting the first card doesn't
-     change the row breaks of Re-render and Delete unstarred. */
-  .gallery-head { --card-view-w: 4rem; }
-  .card-view-control { width: var(--card-view-w); }
-  .card-view-control:has(> .card-view:not([hidden])) ~ .runs {
-    flex-basis: calc(var(--runs-w) - var(--card-view-w) - var(--sp-3));
-    width: calc(var(--runs-w) - var(--card-view-w) - var(--sp-3));
-  }
   .card-view-control > summary {
     cursor: pointer; min-height: var(--h-sm);
+    display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--sp-2);
     border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-    background: var(--panel-2); color: var(--text);
+    background: var(--panel-2); color: var(--text); font-size: var(--fs-label);
   }
   .card-view-control > .card-view {
     position: absolute; z-index: 5; top: calc(100% + var(--sp-1)); left: 0;
@@ -682,11 +722,12 @@
   #gallery[data-density="s"] .card .tools button { min-width: 24px; padding-inline: var(--sp-1); }
   /* Six tools of 32 px (24 at S) do not fit every card with Delete apart -
      a 7-column gallery at 2048 px and 125% is about 200 px - so where the
-     row is narrower than six squares and their gaps, Inpaint is the
-     lightbox's and the result's alone (inpaint.js), and the five tools keep
-     their sizes. The row is absolutely placed, so its width is the card's. */
+     row is narrower than its visible tools and gaps, Inpaint is the
+     lightbox's and the result's alone (inpaint.js), and the remaining tools keep
+     their sizes. When ❐ Reference is hidden (5 tools), Inpaint fits down to 189 px. */
   .card .tools { container: card-tools / inline-size; }
-  @container card-tools (max-width: 224px) { .inpaint-tool { display: none; } }
+  @container card-tools (max-width: 224px) { .ref-tool:not([hidden]) ~ .inpaint-tool { display: none; } }
+  @container card-tools (max-width: 188px) { .inpaint-tool { display: none; } }
   #gallery[data-density="s"] .card .tools .inpaint-tool { display: none; }
 }
 
