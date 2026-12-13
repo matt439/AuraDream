@@ -78,12 +78,18 @@
     <!-- tabindex -1: a press on the picker's empty space or its heading keeps
          the focus inside it, where the focusout check leaves the picker open. -->
     <div class="model-picker-body" id="model-picker-body" tabindex="-1">
-      <!-- The loading options come first: they decide which checkpoints the
-           table offers and which timings its Speed column shows. -->
-      <div class="model-loader-options">
-        <div><label for="model-quantization">Quantization</label><select id="model-quantization" autocomplete="off" aria-describedby="model-quantization-help"></select><p class="model-loader-help" id="model-quantization-help"></p></div>
-        <div><label for="model-offload">Offload</label><select id="model-offload" autocomplete="off" aria-describedby="model-offload-help"></select><p class="model-loader-help" id="model-offload-help"></p></div>
-      </div>
+      <!-- The loading options collapse to a single summary line when at their
+           defaults, opening automatically when non-default, held or on a load error. -->
+      <details class="model-performance model-loader" id="model-loader">
+        <summary id="model-loader-summary"><span class="model-performance-label">Loader:</span> <span id="model-loader-choices">fp8 · Model offload</span><span class="model-performance-note" id="model-loader-note"></span></summary>
+        <div class="model-loader-options">
+          <div><label for="model-quantization">Quantization</label><select id="model-quantization" autocomplete="off" aria-describedby="model-quantization-help"></select><p class="model-loader-help" id="model-quantization-help"></p></div>
+          <div><label for="model-offload">Offload</label><select id="model-offload" autocomplete="off" aria-describedby="model-offload-help"></select><p class="model-loader-help" id="model-offload-help"></p></div>
+        </div>
+        <!-- The help sits outside the label, so it describes the select without
+             also joining its name. -->
+        <div class="model-format" id="model-format-field" hidden><label for="model-format">Nunchaku format</label><select id="model-format" autocomplete="off" aria-describedby="model-format-help"></select><span class="model-format-help" id="model-format-help"></span></div>
+      </details>
       <!-- Compilation and Attention have no admitted choice but the default in
            this build, so they wait collapsed (execution.js,
            syncPerformanceDisclosure). The summary names the current choices on
@@ -98,18 +104,16 @@
           <div><label for="model-attention">Attention</label><select id="model-attention" autocomplete="off" aria-describedby="model-attention-help"><option value="">Native (default)</option><option value="cudnn-v1">cuDNN v1 (unavailable)</option></select><p class="model-loader-help" id="model-attention-help"></p></div>
         </div>
       </details>
-      <!-- The help sits outside the label, so it describes the select without
-           also joining its name. -->
-      <div class="model-format" id="model-format-field" hidden><label for="model-format">Nunchaku format</label><select id="model-format" autocomplete="off" aria-describedby="model-format-help"></select><span class="model-format-help" id="model-format-help"></span></div>
       <!-- The one-time offer to import the stars this browser kept before
            the server held them (model-favourites.js, syncModelFavouriteOffer):
            decided as the picker opens, never while it stays open. tabindex
            -1: a press's outcome takes the focus from the button it hides. -->
       <p class="model-favourites-offer" id="model-favourites-offer" tabindex="-1" hidden><span id="model-favourites-offer-text"></span><button class="ghost tiny" id="btn-model-favourites-import" type="button" title="Add this browser's earlier favourites to this gallery's">Import</button><button class="ghost tiny" id="btn-model-favourites-dismiss" type="button" title="Keep this gallery's favourites as they are; this browser won't ask again">Don't import</button></p>
-      <!-- The grouping choice sits on the heading's line, outside the label
+      <!-- The filter and grouping choice sit on the heading's line, outside the label
            that names the radio group. -->
       <div class="model-picker-heading-row">
         <div class="model-picker-heading" id="model-picker-label">Checkpoint</div>
+        <input type="search" id="model-filter" class="model-filter" placeholder="Filter checkpoints…" aria-label="Filter checkpoints" autocomplete="off">
         <label class="check model-grouping" title="After your favourites, list the models under their Style (Anime, General and so on), in this browser"><input type="checkbox" id="model-group-by-type"> Group by type</label>
       </div>
       <!-- Every model with its facts, so they compare without choosing each in
@@ -123,6 +127,7 @@
           <span></span><span>Model</span><span>Style</span><span title="Whether this app can run a second image-to-image pass on this checkpoint">Refine</span><span title="Largest size the authors document or show; 1 MP is about 1024x1024">Size</span><span title="Timed on an RTX 5080. Fast, Medium or Slow only for a timing with these loading options; otherwise Reference or Unmeasured, from another setup">Speed</span><span></span>
         </div>
       </div>
+      <p class="model-filter-empty" id="model-filter-empty" role="status" hidden></p>
       <!-- In the table's place while a gallery bundle operation refuses its
            read (model-switch.js, syncModelSwitch). -->
       <p class="model-table-held" id="model-table-held" role="status" hidden></p>
@@ -170,14 +175,17 @@
       <label class="check model-startup"><input type="checkbox" id="model-load-on-startup"> Load automatically on startup</label>
       <details id="model-capabilities">
         <summary>Selected checkpoint capabilities</summary>
-        <p id="model-capabilities-text" tabindex="0"></p>
+        <div id="model-capabilities-text" class="model-capabilities-body" role="region" aria-label="Selected checkpoint capabilities" tabindex="0"></div>
       </details>
       <div class="model-actions">
         <button class="ghost" id="btn-model-save" aria-disabled="true" title="The checkpoint list is still loading">Apply &amp; save</button>
         <button class="primary" id="btn-model-switch" aria-disabled="true" title="The checkpoint list is still loading">Switch &amp; load</button>
         <button class="ghost" id="btn-model-continue" type="button">Close Models</button>
       </div>
-      <p id="model-picker-note" role="status" tabindex="0"><button class="ghost tiny model-revert" id="btn-model-revert" type="button" title="Put back the server's checkpoint and loading options" hidden>Revert</button><button class="ghost tiny" id="model-continue-edit" type="button" hidden></button> <span id="model-edit-message"></span><span id="model-picker-note-text"></span></p>
+      <div class="model-picker-note" id="model-picker-note">
+        <div class="model-picker-note-actions"><button class="ghost tiny model-revert" id="btn-model-revert" type="button" title="Put back the server's checkpoint and loading options" hidden>Revert</button><button class="ghost tiny" id="model-continue-edit" type="button" hidden></button></div>
+        <p class="model-picker-note-body" role="status" tabindex="0" aria-label="Model status"><span id="model-edit-message"></span><span id="model-picker-note-text"></span></p>
+      </div>
       <!-- Shown only while the server asks for a passcode (the status's
            `passcode`; status.js, signOut): under the panel's status, where
            it takes no height from the settings panel. -->
@@ -231,7 +239,8 @@
       <span class="prompt-tools" role="group" aria-label="Prompt tools">
         <span class="examples" id="examples">
           <button type="button" class="ghost tiny" id="btn-examples" aria-haspopup="menu"
-                  aria-expanded="false" title="Example prompts from the authors, saved setups and your personal snippets">Examples</button>
+                  aria-expanded="false" aria-label="Examples, saved setups and personal snippets"
+                  title="Author examples, saved setups and personal snippets">Examples</button>
           <ul class="menu" id="examples-menu" role="menu" aria-labelledby="btn-examples" hidden></ul>
         </span>
         <span class="tag-helper" id="tag-helper" hidden>
@@ -429,7 +438,7 @@
     <div class="field translation" id="prompt-translation-field" hidden>
       <span><label for="prompt-translation">English translation</label> <em
         id="prompt-translation-hint">for reference; ERNIE uses the Chinese prompt</em></span>
-      <textarea id="prompt-translation" rows="4" readonly
+      <textarea id="prompt-translation" rows="2" readonly
                 aria-describedby="prompt-translation-hint"></textarea>
     </div>
 
@@ -695,20 +704,6 @@
       <ul class="queue-list" id="queue-list"></ul>
       <button class="ghost small danger" id="btn-cancel-queued" title="Cancel every job waiting behind this one">Cancel queued</button>
     </div>
-    <!-- Load settings from PNG (png-settings.js): the keyboard's way to what
-         a PNG dropped anywhere on the page does. The file's text is read in
-         the browser and only that is sent; the image is never stored or made
-         a reference. Directly over #error, where its note is written: a load
-         grows the panel under the button, never over it, so a second pick
-         finds it where the first was. Below Generate - a line above it would
-         push it below a 900 px window - and not in the prompt's caption,
-         which has no room beside Tags or Expand in a 330 px panel. -->
-    <div class="png-load">
-      <button type="button" class="ghost small" id="btn-png" aria-describedby="png-hint"
-              title="This app's own PNGs give back every setting; an A1111, Forge or Civitai PNG its prompt, negative prompt and size">Load settings from PNG…</button>
-      <span class="hint" id="png-hint">or drop a PNG on the page</span>
-      <input type="file" id="png-file" accept="image/png,.png" hidden>
-    </div>
     <!-- role=alert: a failure written here has to be announced, not just
          painted. state.js's showError unhides it *before* writing the text, since a node
          still display:none announces nothing. -->
@@ -731,17 +726,12 @@
       <button class="ghost small" id="last-run-dismiss" aria-label="Dismiss">✕</button>
     </div>
 
-    <!-- Keep recovery outside the width-constrained gallery header so
-         selection changes never reflow its controls or shift its cards. -->
-    <button type="button" class="ghost small" id="btn-review-runs" aria-haspopup="dialog"
-            aria-controls="review-runs">Review unfinished work</button>
-
     <!-- Below Generate and its progress, so the opt-in adds no row above
          the controls people leave running. Permission is asked only on a tick. -->
     <div class="notification-choice">
       <label class="check" id="notify-done-label"><input type="checkbox" id="notify-done"
         aria-describedby="notify-done-note"> Notify when done</label>
-      <span class="hint" id="notify-done-note" role="status">Hidden tabs only</span>
+      <span class="hint" id="notify-done-note" role="status">When hidden</span>
       <!-- Then refine (then-refine.js): a refine pass of every image a
            Generate or a grid makes, right after it. On this row, which had
            room at its end, since the panel has no height to spare at
@@ -781,7 +771,7 @@
               aria-controls="grid-tag-suggestions" aria-expanded="false"></textarea>
             <ul class="tag-suggestions" id="grid-tag-suggestions" role="listbox" aria-label="Grid value tag suggestions" hidden></ul>
           </div>
-          <label for="grid-prompt-mode">Variable mode</label>
+          <i><label for="grid-prompt-mode">Variable mode</label></i>
           <select id="grid-prompt-mode" aria-describedby="grid-prompt-mode-hint">
             <option value="cross">Cross all values</option>
             <option value="random">One choice per image</option>
@@ -931,8 +921,8 @@
     <details class="setup-disclosure" id="controlnet-section" hidden>
       <summary>ControlNet <span id="controlnet-summary">off</span></summary>
       <div class="setup-body">
-        <div class="field">
-          <label for="controlnet-mode">Guide type</label>
+        <div class="sub grow">
+          <i><label for="controlnet-mode">Guide type</label></i>
           <select id="controlnet-mode">
             <option value="">Off</option>
             <option value="pose">Pose map</option>
@@ -964,6 +954,19 @@
         <div id="regional-prompts-rows"></div>
       </div>
     </details>
+    <!-- Infrequent recovery and PNG settings import sit below Grid and
+         Conditioning so Prompt variables stays directly below Generate while
+         dropping a PNG anywhere on the page continues to work. -->
+    <div class="png-load">
+      <button type="button" class="ghost small" id="btn-png" aria-describedby="png-hint"
+              title="This app's own PNGs give back every setting; an A1111, Forge or Civitai PNG its prompt, negative prompt and size">Load settings from PNG…</button>
+      <span class="hint" id="png-hint">or drop a PNG on the page</span>
+      <input type="file" id="png-file" accept="image/png,.png" hidden>
+    </div>
+    <!-- Keep recovery outside the width-constrained gallery header so
+         selection changes never reflow its controls or shift its cards. -->
+    <button type="button" class="ghost small" id="btn-review-runs" aria-haspopup="dialog"
+            aria-controls="review-runs">Review unfinished work</button>
   </section>
 
   <section class="stage" id="stage">
@@ -2780,12 +2783,12 @@
     <section id="assistant-history-wrap" aria-label="Conversation" hidden><div id="assistant-history"></div></section>
     <div id="assistant-result" tabindex="-1" hidden></div>
     <p id="assistant-pending" class="assistant-turn assistant-turn-user" hidden></p>
-    <p class="warn" id="assistant-stale" hidden>The prompt, negative prompt or checkpoint changed. Choose Continue to review the current text and keep working.</p>
+    <div class="warn" id="assistant-stale" hidden><span>The prompt, negative prompt or checkpoint changed. Choose Continue to review the current text and keep working.</span><button type="button" id="assistant-stale-continue" class="ghost small">Continue…</button></div>
   </div>
   <div class="assistant-compose">
     <button type="button" id="assistant-latest" class="ghost small" hidden>Jump to latest reply</button>
     <div id="assistant-focus" class="assistant-focus" hidden><span id="assistant-focus-text"></span><button type="button" class="ghost small" id="assistant-focus-clear">Use main prompt</button></div>
-    <p id="assistant-status" role="status" aria-live="polite" tabindex="0">Describe your idea to get started.</p>
+    <p id="assistant-status" role="status" aria-live="polite" aria-label="Assistant status" tabindex="0">Describe your idea to get started.</p>
     <div class="assistant-input">
       <label class="sr-only" for="assistant-instruction">Message</label>
       <textarea id="assistant-instruction" rows="3" maxlength="2000" placeholder="Describe your idea…" aria-describedby="assistant-context-note"></textarea>

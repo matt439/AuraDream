@@ -71,7 +71,23 @@ function collect() {
   };
 }
 
+let queueFrontObserver = null;
+function watchQueueFrontState() {
+  if (queueFrontObserver || !els.front) return;
+  const mark = () => {
+    if (!busy) return;
+    const queued = els.front.getAttribute('aria-disabled') === 'false'
+      || els.front.title.includes('already first')
+      || els.front.title.includes('Checking the queue');
+    if (queued) els.progress.dataset.queuedWatched = 'true';
+  };
+  queueFrontObserver = new MutationObserver(mark);
+  queueFrontObserver.observe(els.front, { attributes: true, attributeFilter: ['aria-disabled', 'title'] });
+}
+
 function setBusy(on) {
+  watchQueueFrontState();
+  delete els.progress.dataset.queuedWatched;
   // A job ending with focus on Pause, Cancel or a queued row's × - a keyboard
   // user who pressed Cancel and let the queue run out - lost it to <body> as
   // #progress and the queue hid. Generate holds it until the finish line is

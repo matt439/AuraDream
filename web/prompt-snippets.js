@@ -293,7 +293,17 @@ function insertSnippet() {
   const box = snippetBox(target);
   const before = box.value;
   const prepend = els.snippetsPlacement.value === 'prepend';
-  const after = before ? (prepend ? `${text}\n${before}` : `${before}\n${text}`) : text;
+  const tagJoin = tagVocabularyEnabled && (target === 'prompt' || target === 'negative');
+  let after = text;
+  if (before) {
+    if (tagJoin) {
+      const first = (prepend ? text : before).replace(/[\s,]+$/, '');
+      const second = (prepend ? before : text).replace(/^[\s,]+/, '');
+      after = first && second ? `${first}, ${second}` : (first || second);
+    } else {
+      after = prepend ? `${text}\n${before}` : `${before}\n${text}`;
+    }
+  }
   // Native modal dialogs make the page inert. Close before rewriting, then
   // focus without scrolling before the undo-aware write focuses the box.
   snippetsOrigin = null;
@@ -323,7 +333,7 @@ function insertSnippet() {
   schedulePreview();
   persistPanel();
   box.focus({ preventScroll: true });
-  const end = prepend ? text.length : after.length;
+  const end = prepend ? Math.min((tagJoin ? text.replace(/[\s,]+$/, '') : text).length, after.length) : after.length;
   box.setSelectionRange(end, end);
 }
 

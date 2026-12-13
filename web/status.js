@@ -9,10 +9,9 @@ function modelDownloadAmount() {
   const bytes = modelDownload.downloaded_bytes;
   const total = modelDownload.total_bytes;
   if (!Number.isFinite(bytes) || bytes < 0) return '';
-  const have = (bytes / 1e9).toFixed(1);
   return Number.isFinite(total) && total > 0
-    ? `~${have} of ${(total / 1e9).toFixed(1)} GB`
-    : `~${have} GB cached; total unknown`;
+    ? `~${humanBytes(bytes)} of ${humanBytes(total)}`
+    : `~${humanBytes(bytes)} cached; total unknown`;
 }
 
 function modelLoadingLabel() {
@@ -918,7 +917,7 @@ function receiveStatus(s, asked = Date.now()) {
     // Free space beside the VRAM: the disk is the other thing a night can
     // run out of, and the grid preview compares its size estimate against it.
     diskFreeMb = typeof s.disk_free_mb === 'number' ? s.disk_free_mb : null;
-    const disk = diskFreeMb !== null ? `${(diskFreeMb / 1024).toFixed(1)} GiB free` : '';
+    const disk = diskFreeMb !== null ? `${(diskFreeMb / 1024).toFixed(1)} GiB disk free` : '';
     els.vram.textContent = [
       s.vram_total_mb
         ? `${s.device_name ?? ''} · ${(s.vram_used_mb / 1024).toFixed(1)}/${(s.vram_total_mb / 1024).toFixed(1)} GiB · ${s.quantization}`

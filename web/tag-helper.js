@@ -105,7 +105,8 @@ function buildTagSnapshotControls() {
 function fitTagHelper() {
   if (els.tagsMenu.hidden) return;
   const top = els.tagsMenu.getBoundingClientRect().top;
-  els.tagsMenu.style.setProperty('--tag-menu-room', `${Math.max(0, window.innerHeight - top - 6)}px`);
+  const bottom = typeof viewBand === 'function' ? viewBand().bottom : window.innerHeight;
+  els.tagsMenu.style.setProperty('--tag-menu-room', `${Math.max(0, bottom - top - 6)}px`);
 }
 
 // Buttons are toggles. Exclusive groups replace an existing person-count or
@@ -378,9 +379,18 @@ function buildTagHelper() {
     add.type = 'button';
     add.className = 'ghost tiny';
     add.textContent = 'Insert year';
-    add.disabled = true;
-    input.oninput = () => { add.disabled = !/^\d{4}$/.test(input.value); };
-    add.onclick = () => setYearTag(input.value);
+    const yearReason = 'Enter a four-digit year first';
+    const syncYear = () => {
+      const ok = /^\d{4}$/.test(input.value);
+      add.setAttribute('aria-disabled', String(!ok));
+      add.title = ok ? `Insert year ${input.value}` : yearReason;
+    };
+    syncYear();
+    input.oninput = syncYear;
+    add.onclick = () => {
+      if (add.getAttribute('aria-disabled') === 'true') { showError(`${yearReason}.`, true); return; }
+      setYearTag(input.value);
+    };
     row.append(input, add);
     section.append(heading, row);
     els.tagsMenu.appendChild(section);
