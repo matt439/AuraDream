@@ -1,7 +1,7 @@
 /* Saved filters have no startup read and keep the gallery's header intact. */
 #btn-saved-searches .short { display: none; }
 @media not (pointer: coarse) {
-  @container gallery-footer (max-width: 799px) {
+  @container gallery-footer (max-width: 940px) {
     #btn-saved-searches .full { display: none; }
     #btn-saved-searches .short { display: inline; }
   }

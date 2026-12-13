@@ -409,11 +409,16 @@
      shift the sheet under a resting pointer. */
   .library.sheet-mode .gallery-footer { min-height: calc(var(--fs-label) * var(--lh)); }
   .library.sheet-mode .gallery-footer > :not(#gallery-error) { display: none; }
-  @container gallery-footer (max-width: 799px) {
+  @container gallery-footer (max-width: 1080px) {
+    .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
+      padding-inline: 6px;
+    }
+  }
+  @container gallery-footer (max-width: 940px) {
     #btn-gallery-import .full { display: none; }
     #btn-gallery-import .short { display: inline; }
-    /* Fit the actions and pick count in either a narrow window or a narrow
-       gallery column, keeping the same target height and readable labels. */
+    /* Fit the actions, pick count and inline Restore/Show all notice in compact
+       desktop widths and beside columns while keeping readable labels and target height. */
     .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
       padding-inline: var(--sp-1);
     }
@@ -492,16 +497,13 @@
 #picked-menu [aria-disabled="true"] { color: var(--muted); }
 #picked-menu.up { top: auto; bottom: calc(100% + 6px); }
 #btn-select-clear .glyph { display: none; }
-@container gallery-footer (max-width: 639px) {
+@container gallery-footer (max-width: 700px) {
   .picked .word, #btn-select-clear .word {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
   }
   #btn-select-clear .glyph { display: inline; }
   /* Their collapsed glyphs otherwise leave only an 18 px-wide target. */
   .gallery-footer #btn-picked, .gallery-footer #btn-select-clear { padding-inline: 3px; min-width: 24px; }
-  .gallery-footer .picked, .gallery-footer #btn-select-clear:not([hidden]) {
-    margin-right: calc(var(--sp-1) - var(--sp-2));
-  }
 }
 
 /* Back in a strip whose last image was deleted, held at the strip's height
@@ -532,6 +534,27 @@
    keyboard-only desktop follows the same layout as one with a mouse. */
 @media not (pointer: coarse) {
   .gallery-head { container: gallery-head / inline-size; }
+  @container gallery-head (max-width: 1080px) {
+    .gallery-footer { gap: var(--sp-2); }
+    .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])) {
+      margin-right: calc(var(--sp-1) - var(--sp-2));
+    }
+  }
+  @container gallery-head (max-width: 940px) {
+    .gallery-footer { gap: 5px; }
+    .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])) {
+      margin-right: calc(var(--sp-1) - 5px);
+    }
+  }
+  @container gallery-head (max-width: 700px) {
+    .gallery-footer { gap: 3px; }
+    .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])) {
+      margin-right: 0;
+    }
+    .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
+      padding-inline: 3px;
+    }
+  }
   @container gallery-head (max-width: 590px) {
     .gallery-footer { flex-wrap: wrap; row-gap: var(--sp-1); }
     .gallery-footer .select-count { min-width: min-content; max-width: 100%; }
@@ -614,7 +637,7 @@
    and ellipsizes beside it. */
 #gallery-error:has(> button) {
   display: flex; align-items: center; gap: 4px;
-  min-width: min-content; flex-shrink: 1; text-overflow: clip;
+  min-width: min(4.25rem, 100%); text-overflow: clip;
 }
 #gallery-error .error-text {
   min-width: 0; flex: 0 1 auto;
