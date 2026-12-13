@@ -182,11 +182,7 @@
   }
   .bundle-columns .bundle-section { gap: var(--sp-1); padding-top: var(--sp-2); }
   .bundle-columns .bundle-clear { gap: var(--sp-1); padding: var(--sp-2); }
-  .bundle-columns .bundle-password { grid-template-columns: max-content minmax(0, 1fr); }
-  .bundle-columns .caps-lock-note {
-    position: static; grid-column: 1 / -1; left: auto; right: auto; white-space: normal;
-  }
-  .bundle-columns .caps-lock-note:empty { display: none; }
+  .bundle-columns .bundle-password { grid-template-columns: max-content minmax(0, 190px); }
 }
 @media (min-width: 1800px) {
   .bundles-dialog { width: min(1120px, calc(100vw - 2 * var(--sp-4))); }
