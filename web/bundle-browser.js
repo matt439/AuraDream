@@ -162,6 +162,16 @@ function bundleBrowserImageLabel(record) {
     + (record.settings.binned_at ? ' · In recycle bin' : '');
 }
 
+function bundleBrowserFactsRecord(record) {
+  return {
+    ...record.settings,
+    id: record.id,
+    prompt: record.prompt,
+    run_id: record.run_id,
+    favorite: record.favorite,
+  };
+}
+
 function showBundleBrowserDetails(view, record, card, thumbnail) {
   const detail = bundleBrowserEl('details');
   const back = document.createElement('button');
@@ -171,23 +181,72 @@ function showBundleBrowserDetails(view, record, card, thumbnail) {
   if (thumbnail.hasAttribute('src')) image.src = thumbnail.src;
   const title = document.createElement('h3');
   title.textContent = 'Image ' + bundleBrowserImageLabel(record);
-  const settings = document.createElement('dl');
-  const fields = {Prompt: record.prompt, 'Run ID': record.run_id, ...record.settings};
-  for (const [key, value] of Object.entries(fields)) {
-    if (value == null || value === '' || key === 'prompt' || key === 'run_id') continue;
+  const prompt = document.createElement('p');
+  prompt.className = 'lb-prompt bundle-browser-prompt';
+  prompt.textContent = record.settings.imported_name
+    ? `Imported image: ${record.settings.imported_name}`
+    : (record.prompt || '');
+  const facts = factsList(bundleBrowserFactsRecord(record), { megapixels: true, archive: true });
+  const shownKeys = new Set([
+    'prompt', 'run_id', 'model_id', 'quantization', 'width', 'height', 'steps',
+    'guidance_scale', 'true_cfg', 'mu', 'negative_prompt', 'lora', 'lora_scale',
+    'reference', 'upscaler', 'crop_anchor', 'refine', 'strength', 'outpaint',
+    'mask', 'mask_crop', 'edit', 'tiled_refine', 'spatial_conditioning',
+    'variables', 'seed', 'created_at', 'duration_ms', 'vram_peak_allocated',
+    'vram_peak_reserved', 'imported_name',
+  ]);
+  const tech = document.createElement('details');
+  tech.className = 'bundle-tech-details';
+  const techSummary = document.createElement('summary');
+  techSummary.textContent = 'Technical details';
+  const techList = document.createElement('dl');
+  const techFields = {
+    'Run ID': record.run_id,
+    ...Object.fromEntries(Object.entries(record.settings).filter(([key]) => !shownKeys.has(key))),
+  };
+  let techCount = 0;
+  for (const [key, value] of Object.entries(techFields)) {
+    if (value == null || value === '') continue;
     const term = document.createElement('dt');
     const words = key.replaceAll('_', ' ');
     term.textContent = words[0].toUpperCase() + words.slice(1);
     const description = document.createElement('dd');
     description.textContent = typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value);
-    settings.append(term, description);
+    techList.append(term, description);
+    techCount += 1;
   }
+  tech.append(techSummary, techList);
   const restore = bundleRestoreControl(view, record);
   const actions = document.createElement('div');
   actions.className = 'bundle-browser-actions';
   actions.append(back, restore.button);
+  const cards = view.cards ?? [];
+  const at = cards.findIndex((entry) => entry.record.id === record.id);
+  if (cards.length > 1 && at >= 0) {
+    const nav = document.createElement('div');
+    nav.className = 'bundle-browser-nav';
+    const stepButton = (label, target) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ghost small';
+      btn.textContent = label;
+      if (!target) {
+        btn.setAttribute('aria-disabled', 'true');
+        btn.title = label.includes('Prev') ? 'First image on this page' : 'Last image on this page';
+      } else {
+        btn.title = `View archived image #${target.record.id}`;
+        btn.onclick = () => {
+          restore.read?.abort();
+          showBundleBrowserDetails(view, target.record, target.button, target.image);
+        };
+      }
+      return btn;
+    };
+    nav.append(stepButton('← Previous', cards[at - 1] ?? null), stepButton('Next →', cards[at + 1] ?? null));
+    actions.append(nav);
+  }
   view.detail = {id: record.id, image, restore};
-  detail.replaceChildren(title, actions, restore.panel, image, settings);
+  detail.replaceChildren(title, actions, restore.panel, image, ...(prompt.textContent ? [prompt] : []), facts, ...(techCount ? [tech] : []));
   detail.hidden = false;
   for (const part of ['filters', 'list', 'pages']) bundleBrowserEl(part).hidden = true;
   bundleBrowserEl('status').textContent = '';
@@ -249,6 +308,7 @@ async function readBundleBrowserPage(view, offset) {
       button.onclick = () => showBundleBrowserDetails(view, record, button, image);
       return {button, image, record};
     });
+    view.cards = cards;
     bundleBrowserEl('list').replaceChildren(...cards.map((c) => c.button));
     await loadBundleThumbs(view, read, cards);
   } catch (err) {

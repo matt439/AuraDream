@@ -772,6 +772,12 @@ function filterReviewRuns() {
     ? `${shown} of ${plural(rows.length, 'loaded run')} match. This searches loaded runs only.` : '';
 }
 
+let reviewRunsCheckingAll = false;
+
+function reviewRunHasMissing(state) {
+  return !!state?.preview?.available && ((state.preview.images ?? 0) + (state.preview.passes ?? 0)) > 0;
+}
+
 function syncReviewRuns() {
   const dialog = $('review-runs');
   if (!dialog?.open) return;
@@ -781,6 +787,16 @@ function syncReviewRuns() {
   older.hidden = !reviewRunsMore;
   older.setAttribute('aria-disabled', String(!current || reviewRunsLoading));
   older.title = !current ? 'Context changed. Refresh recent runs.' : reviewRunsLoading ? 'Loading recent runs' : 'Read up to 200 recent run summaries; no replay checks are started';
+  const checkAll = $('review-runs-check-all');
+  if (checkAll) {
+    const rows = [...$('review-runs-list').children].filter((r) => !r.hidden);
+    const checkAllWhy = !current ? 'Context changed. Refresh recent runs.'
+      : reviewRunsLoading ? 'Loading recent runs'
+        : reviewRunsCheckingAll ? 'Checking remaining work…'
+          : !rows.length ? 'No loaded runs to check' : '';
+    checkAll.setAttribute('aria-disabled', String(!!checkAllWhy));
+    checkAll.title = checkAllWhy || 'Check remaining work for all visible runs and lift unfinished runs to the top';
+  }
   if (!current) $('review-runs-scope').textContent = 'The checkpoint or gallery scope changed. Refresh recent runs before continuing.';
   for (const row of $('review-runs-list').children) {
     const state = finishRuns.get(row.dataset.run);
@@ -793,7 +809,16 @@ function syncReviewRuns() {
     view.setAttribute('aria-disabled', String(!current));
     view.title = current ? 'Inspect saved outputs without changing your draft' : 'Context changed. Refresh recent runs.';
     const finish = row.querySelector('.finish-run-tool');
-    if (finish) syncFinishRunButton(finish);
+    const hasMissing = checked && reviewRunHasMissing(state);
+    const isComplete = checked && !!state?.preview && !hasMissing && !state?.pending;
+    row.classList.toggle('has-missing', hasMissing);
+    row.classList.toggle('complete', isComplete);
+    if (finish) {
+      syncFinishRunButton(finish);
+      const actionable = hasMissing && finish.getAttribute('aria-disabled') !== 'true';
+      finish.classList.toggle('primary', actionable);
+      finish.classList.toggle('ghost', !actionable);
+    }
     const text = row.querySelector('.review-state');
     if (!current) text.textContent = 'Not checked for the current scope.';
     else if (checked) {
@@ -803,6 +828,53 @@ function syncReviewRuns() {
       const outputs = state?.preview?.available && missingImages ? `${plural(missingImages, 'image')} to generate; ` : '';
       text.textContent = saved + outputs + (finishRunCounts(state) ?? 'Checking remaining work...');
     }
+  }
+}
+
+async function checkAllReviewRuns() {
+  const dialog = $('review-runs');
+  const checkAll = $('review-runs-check-all');
+  if (!dialog?.open || reviewRunsCheckingAll) return;
+  if (checkAll?.getAttribute('aria-disabled') === 'true') {
+    showError(checkAll.title, true, { slot: $('review-runs-error'), mirror: false });
+    return;
+  }
+  const epoch = reviewRunsEpoch;
+  const current = () => dialog.open && epoch === reviewRunsEpoch && reviewRunsCurrent();
+  const list = $('review-runs-list');
+  const rows = [...list.children].filter((r) => !r.hidden);
+  reviewRunsCheckingAll = true;
+  syncReviewRuns();
+  try {
+    for (const row of rows) {
+      if (!current() || !row.isConnected) return;
+      row.dataset.checked = 'true';
+      const state = await readFinishRun(row.dataset.run, { force: true });
+      if (!current() || !row.isConnected) return;
+      const actions = row.querySelector('.review-actions');
+      const feedback = row.querySelector('.review-feedback');
+      if (state && actions && !actions.querySelector('.finish-run-tool')) {
+        const cls = reviewRunHasMissing(state) ? 'primary' : 'ghost';
+        actions.append(finishRunButton(row.dataset.run, { className: cls, slot: feedback }));
+      }
+      syncReviewRuns();
+    }
+    if (!current()) return;
+    // Lift checked runs with remaining work above completed runs.
+    const allRows = [...list.children];
+    allRows.sort((a, b) => {
+      const rank = (r) => (r.classList.contains('has-missing') ? 0 : r.classList.contains('complete') ? 2 : 1);
+      return rank(a) - rank(b);
+    });
+    list.append(...allRows);
+    const unfinished = allRows.filter((r) => r.classList.contains('has-missing')).length;
+    const complete = allRows.filter((r) => r.classList.contains('complete')).length;
+    $('review-runs-scope').textContent = unfinished
+      ? `${plural(unfinished, 'unfinished run')} shown first · ${plural(complete, 'complete run')} checked.`
+      : `All ${plural(complete, 'checked run')} are complete — nothing is missing.`;
+  } finally {
+    reviewRunsCheckingAll = false;
+    syncReviewRuns();
   }
 }
 
@@ -852,7 +924,7 @@ async function loadReviewRuns({ older = false } = {}) {
         const state = await readFinishRun(run.run_id, {force: true});
         if (!current() || !row.isConnected || !state) return;
         if (!actions.querySelector('.finish-run-tool')) {
-          const finish = finishRunButton(run.run_id, {className: 'primary', slot: feedback});
+          const finish = finishRunButton(run.run_id, { className: reviewRunHasMissing(state) ? 'primary' : 'ghost', slot: feedback });
           actions.append(finish);
         }
         syncReviewRuns();
@@ -899,5 +971,6 @@ function initReviewRuns() {
   $('review-runs-older').onclick = () => { void loadReviewRuns({older: true}); };
   $('review-runs-close').onclick = () => dialog.close();
   $('review-runs-refresh').onclick = () => { void loadReviewRuns(); };
-  dialog.addEventListener('close', () => { reviewRunsEpoch++; reviewRunsScope = null; $('review-runs-list').replaceChildren(); });
+  $('review-runs-check-all').onclick = () => { void checkAllReviewRuns(); };
+  dialog.addEventListener('close', () => { reviewRunsEpoch++; reviewRunsCheckingAll = false; reviewRunsScope = null; $('review-runs-list').replaceChildren(); });
 }

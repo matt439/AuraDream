@@ -103,6 +103,16 @@ function markFavorite(id, value) {
   if (els.lightbox.open && lbList[lbIndex]?.id === id) renderLightbox();
 }
 
+// Wrap an error/note slot's plain message in `.error-text` before appending an
+// inline action button (Restore, Show all) so CSS can ellipsize the text
+// without ever clipping the button off-screen while preserving slot.textContent.
+function appendSlotAction(slot, separator, button) {
+  const span = document.createElement('span');
+  span.className = 'error-text';
+  span.textContent = slot.textContent;
+  slot.replaceChildren(span, separator, button);
+}
+
 // Ids as a note names them: up to six by number, more by count, as the
 // recycle bin's notes do (noteBinned, restoreImages).
 const namesOrCount = (ids) => (ids.length > 6 ? plural(ids.length, 'image') : imageNames(ids));
@@ -957,4 +967,79 @@ function freshLine(head, n) {
   const some = n > 1 && galleryMore && galleryRecords.at(-1)?.id > head;
   return [`${n} of them ${n === 1 ? 'was' : 'were'} made since this page last loaded; `
     + `${some ? 'the newest are' : n === 1 ? 'it is' : 'they are'} at the top of the grid now.`];
+}
+
+// Re-render at the panel's exact W×H (overrides generation.js's direct submit
+// so every Re-render previews skipped cells, deleted picks and aspect-ratio
+// mismatches via /api/rerender/preview before queueing).
+let rerenderSelectionAsking = false;
+async function rerenderSelection() {
+  const target = rerenderTarget();
+  const slot = { slot: els.galleryError };
+  if (!target.scope) { showError(target.why, true, slot); return; }
+  if (rerenderSelectionAsking) return;
+  const width = +els.width.value;
+  const height = +els.height.value;
+  const body = { ...target.scope, width, height };
+  rerenderSelectionAsking = true;
+  let plan;
+  try {
+    plan = await api('/api/rerender/preview', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+  } catch (err) {
+    showError(err.message, false, slot);
+    return;
+  } finally {
+    rerenderSelectionAsking = false;
+  }
+  const held = [
+    plan.pruned ? `${plan.pruned} already rendered at ${width}x${height}` : '',
+    plan.planned ? `${plan.planned} already queued at ${width}x${height}` : '',
+  ].filter(Boolean).join(', ');
+  if (!plan.queued) {
+    showError(`Nothing to re-render at ${width}×${height}${held ? `: ${held}` : ''}.`, true, slot);
+    return;
+  }
+  const idSet = new Set(plan.ids);
+  const pool = target.scope.ids ? selectedRecords() : galleryRecords;
+  const matched = pool.filter((rec) => idSet.has(rec.id));
+  const aspectMismatch = matched.filter((rec) => rec.width * height !== rec.height * width).length;
+  const tierHint = target.scope.ids && sizePresetMatch()
+    ? ` To keep each image's own aspect ratio, use Picked ▾ → Re-render picked at ${pickedTier} MP… instead.` : '';
+  const lines = [
+    `Re-render ${plural(plan.queued, target.scope.ids ? 'picked image' : 'image')} at ${width}×${height}?`,
+    aspectMismatch ? `Warning: ${plural(aspectMismatch, 'image')} ${aspectMismatch === 1 ? 'has' : 'have'} a different aspect ratio than ${width}×${height} and will be reframed.${tierHint}` : '',
+    held ? `Skipped: ${held}.` : '',
+    plan.deleted.length ? `Left out: ${plan.deleted.map((item) => `#${item.id} is ${item.detail}`).join('; ')}.` : '',
+    'Each keeps its prompt, settings and seed; the same seed at another size is a new sample.',
+  ].filter(Boolean);
+  if (!await askConfirm(lines.join('\n'), { okLabel: 'Re-render', destroy: false })) return;
+  return startJob('/api/rerender', { ...body, expected: plan.ids }, {
+    slot: els.galleryError, onAccepted: (_, answer) => sayRerenderAnswer(answer),
+  });
+}
+
+function syncRerender(now = false) {
+  const target = rerenderTarget();
+  const show = !!target.scope;
+  const size = `${els.width.value}×${els.height.value}`;
+  const label = !show ? els.rerender.textContent
+    : target.scope.ids ? `Re-render ${target.n} picked at ${size}…` : `Re-render ${target.n} at ${size}…`;
+  const held = headPointer && !now;
+  if (!held) els.rerender.style.width = '';
+  else if (label !== els.rerender.textContent && !els.rerender.style.width
+      && (!els.rerender.hidden || els.rerender.classList.contains('kept'))) {
+    els.rerender.style.width = `${els.rerender.getBoundingClientRect().width}px`;
+  }
+  showInHead(els.rerender, show, now);
+  if (show) {
+    els.rerender.textContent = label;
+    els.rerender.title = target.scope.ids
+      ? `Preview and render ${target.words} again at exact ${size} — same prompt, settings and seed (use Picked ▾ for aspect-preserving MP tiers)`
+      : `${RERENDER_FILTER_TITLE} (previews first)`;
+  }
+  syncSwapButton();
+  syncRefineBatchButton();
+  syncMoreSeedsButton();
 }

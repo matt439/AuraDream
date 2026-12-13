@@ -74,7 +74,10 @@
   background: rgba(0, 0, 0, 0.62); border: 2px solid #fff; color: #fff; font-size: var(--fs-md); line-height: 1;
 }
 .lb-split:focus-visible { outline: none; }
-.lb-split:focus-visible::after { border-color: var(--accent-2); color: var(--accent-2); }
+.lb-split:focus-visible::after {
+  border-color: var(--focus-ring, var(--accent-2)); color: var(--focus-ring, var(--accent-2));
+  outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px;
+}
 @media (forced-colors: active) {
   .lb-split::before { border-left: 2px solid CanvasText; outline: 1px solid Canvas; }
   .lb-split:focus-visible::after { outline: 2px solid Highlight; outline-offset: 2px; }
@@ -170,7 +173,15 @@
   font: inherit; cursor: pointer;
 }
 .lb-search:hover, .lb-search:focus-visible { color: var(--accent-2); }
-.lb-prompt-search { margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); font-size: var(--fs-body-sm); }
+.lb-prompt-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-3);
+  margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); font-size: var(--fs-body-sm);
+}
+.lb-quick-copy {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);
+}
+.lb-quick-copy .lb-link { min-height: 24px; display: inline-flex; align-items: center; }
+.lb-prompt-search { margin: 0; font-size: var(--fs-body-sm); }
 /* Failures raised from inside the lightbox - a delete that 404s, a star
    that fails - used to land in the panel's slot under a 0.92-opaque overlay. */
 .lightbox .error { min-height: 1.2em; }
@@ -224,6 +235,8 @@
 .lightbox:has(.lb-prompt.instruction) .lb-reuse-pair .ghost { flex-basis: max-content; }
 #lb-refine::after { content: 'R' / ''; margin-left: var(--sp-1); font-size: var(--fs-sm); font-weight: 400; }
 #lb-more-seeds::after { content: 'M' / ''; margin-left: var(--sp-1); font-size: var(--fs-sm); font-weight: 400; }
+#lb-pick::after { content: 'X' / ''; margin-left: var(--sp-1); font-size: var(--fs-sm); font-weight: 400; }
+#lb-pick.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
 #lb-fav.active { color: var(--star); border-color: var(--star); }
 #lb-reuse.model-mismatch { color: var(--warn); border-color: var(--warn); }
 #lb-delete:hover { color: var(--danger); border-color: var(--danger); }
@@ -292,7 +305,7 @@
    focus rings the circle rather than the strip. */
 .lb-nav:hover:not(:disabled) span { background: var(--accent); border-color: var(--accent); }
 .lb-nav:focus-visible { outline: none; }
-.lb-nav:focus-visible span { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.lb-nav:focus-visible span { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; }
 .lb-nav:disabled { cursor: default; }
 .lb-nav:disabled span { opacity: 0.2; }
 
@@ -328,8 +341,8 @@
      its way in here, beside the result's ⬚ and Reuse of an outpaint. */
   #lb-inpaint { display: none; }
   /* So is More seeds…: the right-click menu on the picture has it, as
-     More seeds of this batch…. */
-  #lb-more-seeds { display: none; }
+     More seeds of this batch…. Pick keeps its X key and right-click item. */
+  #lb-more-seeds, #lb-pick { display: none; }
   /* The pair's two left at their own widths, so Outpaint… is never cut. */
   .lb-pair .ghost { flex: 0 0 auto; }
 }

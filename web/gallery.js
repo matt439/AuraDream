@@ -582,6 +582,7 @@ function card(rec) {
   const reference = tool('❐', '', () => toggleReference(div, rec));
   reference.classList.add('ref-tool');
   syncReferenceTool(reference, rec.id);
+  reference.hidden = !referenceSupported;
   const del = tool('⌦', `Move #${rec.id} to the recycle bin`, () => deleteImage(rec), 'Move to recycle bin');
   del.classList.add('del');
   syncBinWriteButton(del, [rec.id]);
@@ -721,7 +722,9 @@ function syncCardTools() {
   // Not on the recycle bin's cards, which have neither (binCard).
   els.gallery.querySelectorAll('.card[data-id]:not(.binned)').forEach((div) => {
     syncRefineTool(div.querySelector('.refine-tool'));
-    syncReferenceTool(div.querySelector('.ref-tool'), +div.dataset.id);
+    const ref = div.querySelector('.ref-tool');
+    syncReferenceTool(ref, +div.dataset.id);
+    ref.hidden = !referenceSupported;
   });
   // Inpaint's, on the cards and the viewer's results alike.
   syncInpaintTools();

@@ -162,6 +162,17 @@ function syncBinControls() {
   els.galleryTitle.textContent = binMode ? 'Recycle bin' : 'Gallery';
   $('btn-gallery-import').hidden = binMode;
   els.emptyBin.hidden = els.binAge.hidden = els.restorePicked.hidden = els.purgePicked.hidden = !binMode;
+  const binAgeLabel = $('bin-age-label');
+  if (binAgeLabel) binAgeLabel.hidden = !binMode;
+  // Hide structurally inapplicable gallery controls while viewing the recycle bin,
+  // while keeping aria-disabled + reason intact for programmatic guards.
+  for (const el of [
+    els.sheetBtn, els.favOnly.closest('label'), els.allModels.closest('label'),
+    els.runList, els.besideTick.closest('label'),
+    els.picked, els.swap, els.refineBatch, els.moreSeeds,
+  ]) {
+    if (el) el.hidden = binMode;
+  }
   for (const el of [els.sheetBtn, els.favOnly]) {
     const titled = el.type === 'checkbox' ? el.closest('label') : el;
     if (binMode) {
@@ -302,7 +313,7 @@ function noteBinned(recs, { also = '', fromLightbox = false } = {}) {
     button.dataset.binRestore = '';
     syncBinWriteButton(button, ids);
     button.onclick = () => { void restoreImages(ids); };
-    slot.append(' ', button);
+    appendSlotAction(slot, ' ', button);
   };
   if (fromLightbox) noteLightboxDelete(text, decorate);
   else {

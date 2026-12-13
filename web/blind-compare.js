@@ -54,8 +54,34 @@ function blindSheetButton(records) {
   return button;
 }
 
-function blindVariantLabel(record) {
+function blindVariantLabel(record, variants = []) {
+  const examples = variants.map((v) => v.example).filter(Boolean);
+  const differs = (fn) => examples.length > 1 && new Set(examples.map(fn)).size > 1;
   const version = record.variables?.variant;
+  const lead = [];
+  if (version && (!examples.length || differs((r) => r.variables?.variant))) {
+    lead.push(VERSION_NAMES.get(version) ?? version);
+  }
+  if (record.refine != null) {
+    if (differs((r) => r.strength) && !differs((r) => r.refine)) {
+      lead.push(`Strength ${record.strength} · #${record.id}`);
+    } else {
+      lead.push(`Refine #${record.refine} at ${record.strength}`);
+    }
+  }
+  if (differs((r) => r.steps)) lead.push(`${record.steps} steps`);
+  if (differs((r) => r.guidance_scale)) lead.push(`CFG ${record.guidance_scale}`);
+  if (differs((r) => `${r.width}×${r.height}`)) lead.push(`${record.width}×${record.height}`);
+  if (differs((r) => r.model_id)) lead.push(checkpointName(record.model_id));
+  if (differs((r) => r.prompt)) lead.push(clip(record.prompt));
+  if (lead.length) {
+    const rest = [
+      !differs((r) => r.model_id) && checkpointName(record.model_id),
+      !differs((r) => `${r.width}×${r.height}`) && `${record.width}×${record.height}`,
+      !differs((r) => r.prompt) && clip(record.prompt),
+    ].filter(Boolean);
+    return [...lead, ...rest].join(' · ');
+  }
   return [
     version && (VERSION_NAMES.get(version) ?? version),
     record.refine != null && `Refine #${record.refine} at ${record.strength}`,
@@ -93,7 +119,7 @@ function openBlindComparison({ records, variants }) {
     for (const [name, selected] of [['first', 0], ['second', 1]]) {
       const select = blindEl(name);
       select.replaceChildren(...variants.map(({ example }, index) =>
-        new Option(`${index + 1}. ${blindVariantLabel(example)}`, index, false, index === selected)));
+        new Option(`${index + 1}. ${blindVariantLabel(example, variants)}`, index, false, index === selected)));
     }
     blindEl('choose').hidden = false;
   }
@@ -291,6 +317,45 @@ function drawBlindResults(session) {
       }
       card.append(regions);
     }
+    const actions = document.createElement('div');
+    actions.className = 'blind-compare-result-actions';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'ghost small';
+    open.textContent = 'Open';
+    open.title = `Open #${record.id} in the lightbox`;
+    open.onclick = () => {
+      blindEl('').close();
+      const list = galleryRecords.some((r) => r.id === record.id) ? galleryRecords : [record];
+      openLightbox(record, list);
+    };
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'ghost small';
+    const paintStar = () => {
+      const live = recordsWithId(record.id)[0] ?? record;
+      star.textContent = live.favorite ? '★ Starred' : '☆ Star';
+      star.setAttribute('aria-pressed', String(!!live.favorite));
+      star.title = live.favorite ? `Unstar #${record.id}` : `Star #${record.id}`;
+    };
+    paintStar();
+    star.onclick = async () => {
+      const live = recordsWithId(record.id)[0] ?? record;
+      await setFavorite(live, !live.favorite);
+      paintStar();
+    };
+    const reuseBtn = document.createElement('button');
+    reuseBtn.type = 'button';
+    reuseBtn.className = 'ghost small';
+    reuseBtn.textContent = typeof globalThis.reuseLabel === 'function' ? globalThis.reuseLabel(record)
+      : (record.edit != null ? 'Reuse instruction edit…' : record.refine != null ? 'Reuse pass…' : 'Reuse settings');
+    reuseBtn.title = `Reuse settings from #${record.id}`;
+    reuseBtn.onclick = () => {
+      blindEl('').close();
+      reuse(record);
+    };
+    actions.append(open, star, reuseBtn);
+    card.append(actions);
     return card;
   });
   const results = blindEl('results');
@@ -311,31 +376,45 @@ function initBlindComparison() {
     dialog.querySelectorAll('img').forEach((image) => image.removeAttribute('src'));
     if (opener?.isConnected && document.activeElement === document.body) opener.focus({ preventScroll: true });
   });
-  blindEl('start').onclick = () => beginBlindVariants(blindReview, +blindEl('first').value, +blindEl('second').value);
-  blindEl('pair').onchange = (event) => drawBlindPair(blindReview, +event.target.value);
+  blindEl('start').onclick = () => { if (blindReview) beginBlindVariants(blindReview, +blindEl('first').value, +blindEl('second').value); };
+  blindEl('pair').onchange = (event) => { if (blindReview) drawBlindPair(blindReview, +event.target.value); };
   for (const [name, move] of [['prev', -1], ['next', 1]]) {
     blindEl(name).onclick = () => {
-      const index = blindReview.index + move;
-      if (index >= 0 && index < blindReview.pairs.length) drawBlindPair(blindReview, index);
+      const session = blindReview;
+      if (!session?.pairs) return;
+      const index = session.index + move;
+      if (index >= 0 && index < session.pairs.length) drawBlindPair(session, index);
       else blindComparisonError(blindEl(name).title);
     };
   }
   for (const button of dialog.querySelectorAll('[data-blind-zoom]')) {
-    button.onclick = () => { blindReview.zoom = button.dataset.blindZoom; paintBlindPair(blindReview); };
+    button.onclick = () => { if (!blindReview) return; blindReview.zoom = button.dataset.blindZoom; paintBlindPair(blindReview); };
   }
   for (const button of dialog.querySelectorAll('[data-blind-vote]')) {
     button.onclick = () => {
       const session = blindReview;
-      if (!session.ready || session.revealed) { blindComparisonError(button.title); return; }
+      if (!session?.ready || session.revealed) {
+        if (session) blindComparisonError(button.title);
+        return;
+      }
       session.pairs[session.index].vote = button.dataset.blindVote;
       syncBlindReview(session);
     };
   }
-  blindEl('reveal').onclick = () => {
+  blindEl('reveal').onclick = async () => {
     const session = blindReview;
+    if (!session?.pairs) return;
     if (blindEl('reveal').getAttribute('aria-disabled') === 'true') {
       blindComparisonError(blindEl('reveal').title);
       return;
+    }
+    const unreviewed = session.pairs.filter((pair) => pair.vote == null).length;
+    if (unreviewed > 0) {
+      const ok = await askConfirm(
+        `${plural(unreviewed, 'pair')} still unreviewed. Reveal settings now and end voting?`,
+        { okLabel: 'Reveal settings', destroy: false },
+      );
+      if (!ok || blindReview !== session || !dialog.open) return;
     }
     session.revealed = true;
     blindComparisonError('');
