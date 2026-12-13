@@ -246,8 +246,9 @@ const VIEWER_BAR_ITEMS = new Set(['☆ Star', '★ Unstar', '↻ Reuse settings'
 function openViewerMore(event) {
   const rec = lbList[lbIndex];
   if (!rec) return;
+  const reuseItemLabel = `↻ ${typeof globalThis.reuseLabel === 'function' ? globalThis.reuseLabel(rec) : 'Reuse settings'}`;
   const items = imageItems({ kind: 'lightbox', rec, host: els.lbStage })
-    .filter((item) => !item || !VIEWER_BAR_ITEMS.has(item.label));
+    .filter((item) => !item || (!VIEWER_BAR_ITEMS.has(item.label) && item.label !== reuseItemLabel));
   const png = items.findIndex((item) => item?.label === 'Open PNG in new tab');
   const downloadLabel = phoneCanShare() ? 'Download' : 'Download original PNG';
   items.splice(png < 0 ? items.length : png, 0,

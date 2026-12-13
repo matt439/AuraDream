@@ -142,10 +142,10 @@
   {"expect": "__until(() => galleryRecords.some((r) => r.id === __large.id))"},
   {"click": "#btn-select"},
   {"eval": "for (const id of [__large.id, __made[2].id]) document.querySelector(`#gallery .card[data-id=\"${id}\"] > img`).click()"},
-  {"expect": "selectedIds().length === 2 && els.refineBatch.title === 'Refine the 2 selected images at one strength and scale - each keeps its own prompt, seed, CFG and mu'"},
+  {"expect": "selectedIds().length === 2 && els.refineBatch.title === 'Refine the 2 picked images at one strength and scale - each keeps its own prompt, seed, CFG and mu'"},
   {"click": "#btn-refine-batch"},
   {"expect": "__until(() => els.refineBatchDialog.open)"},
-  {"expect": "els.refineBatchScope.textContent === 'Refining the 2 selected images.' && els.refineBatchScales.children[2].getAttribute('aria-pressed') === 'true' && els.refineBatchScales.children[3].title.endsWith('(last run at 2×)') && els.refineBatchScales.children[3].title.includes('becomes 2048×2048 - may run tight on 16GB VRAM')"},
+  {"expect": "els.refineBatchScope.textContent === 'Refining the 2 picked images.' && els.refineBatchScales.children[2].getAttribute('aria-pressed') === 'true' && els.refineBatchScales.children[3].title.endsWith('(last run at 2×)') && els.refineBatchScales.children[3].title.includes('becomes 2048×2048 - may run tight on 16GB VRAM')"},
   {"expect": "els.refineBatchCount.textContent.startsWith('2 will be refined · strength 0.1 · ')"},
 
   {"log": "'an image deleted while the dialog is open: forgetImages has it checked again and listed as deleted'"},

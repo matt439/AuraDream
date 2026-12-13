@@ -650,13 +650,54 @@ function rerenderTarget() {
 // The button's title on the filter (index.html's); on picks it names them.
 const RERENDER_FILTER_TITLE = 'Render every image the filter matches again, at the size set in the panel - same prompt, settings and seed';
 
-function rerenderSelection() {
+// Re-render at the panel's exact W×H (previews skipped cells, deleted picks
+// and aspect-ratio mismatches via /api/rerender/preview before queueing).
+let rerenderSelectionAsking = false;
+async function rerenderSelection() {
   const target = rerenderTarget();
   const slot = { slot: els.galleryError };
   if (!target.scope) { showError(target.why, true, slot); return; }
-  return startJob('/api/rerender', {
-    ...target.scope, width: +els.width.value, height: +els.height.value,
-  }, { slot: els.galleryError, onAccepted: (_, answer) => sayRerenderAnswer(answer) });
+  if (rerenderSelectionAsking) return;
+  const width = +els.width.value;
+  const height = +els.height.value;
+  const body = { ...target.scope, width, height };
+  rerenderSelectionAsking = true;
+  let plan;
+  try {
+    plan = await api('/api/rerender/preview', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+  } catch (err) {
+    showError(err.message, false, slot);
+    return;
+  } finally {
+    rerenderSelectionAsking = false;
+  }
+  const held = [
+    plan.pruned ? `${plan.pruned} already rendered at ${width}x${height}` : '',
+    plan.planned ? `${plan.planned} already queued at ${width}x${height}` : '',
+  ].filter(Boolean).join(', ');
+  if (!plan.queued) {
+    showError(`Nothing to re-render at ${width}×${height}${held ? `: ${held}` : ''}.`, true, slot);
+    return;
+  }
+  const idSet = new Set(plan.ids);
+  const pool = target.scope.ids ? selectedRecords() : galleryRecords;
+  const matched = pool.filter((rec) => idSet.has(rec.id));
+  const aspectMismatch = matched.filter((rec) => rec.width * height !== rec.height * width).length;
+  const tierHint = target.scope.ids && sizePresetMatch()
+    ? ` To keep each image's own aspect ratio, use Picked ▾ → Re-render picked at ${pickedTier} MP… instead.` : '';
+  const lines = [
+    `Re-render ${plural(plan.queued, target.scope.ids ? 'picked image' : 'image')} at ${width}×${height}?`,
+    aspectMismatch ? `Warning: ${plural(aspectMismatch, 'image')} ${aspectMismatch === 1 ? 'has' : 'have'} a different aspect ratio than ${width}×${height} and will be reframed.${tierHint}` : '',
+    held ? `Skipped: ${held}.` : '',
+    plan.deleted.length ? `Left out: ${plan.deleted.map((item) => `#${item.id} is ${item.detail}`).join('; ')}.` : '',
+    'Each keeps its prompt, settings and seed; the same seed at another size is a new sample.',
+  ].filter(Boolean);
+  if (!await askConfirm(lines.join('\n'), { okLabel: 'Re-render', destroy: false })) return;
+  return startJob('/api/rerender', { ...body, expected: plan.ids }, {
+    slot: els.galleryError, onAccepted: (_, answer) => sayRerenderAnswer(answer),
+  });
 }
 
 // What a Re-render's answer left out, in the gallery's line: the picks
@@ -757,7 +798,7 @@ function syncRerender(now = false) {
   const show = !!target.scope;
   const size = `${els.width.value}×${els.height.value}`;
   const label = !show ? els.rerender.textContent
-    : target.scope.ids ? `Re-render ${target.n} selected at ${size}` : `Re-render ${target.n} at ${size}`;
+    : target.scope.ids ? `Re-render ${target.n} picked at ${size}…` : `Re-render ${target.n} at ${size}…`;
   // Its label is the confirmation, so it is never held back: under a
   // resting pointer the box keeps its width instead and the label ends in
   // an ellipsis there (gallery.css). "Re-render 3" to "Re-render 24" wrapped
@@ -772,8 +813,8 @@ function syncRerender(now = false) {
   if (show) {
     els.rerender.textContent = label;
     els.rerender.title = target.scope.ids
-      ? `Render ${target.words} again, at the size set in the panel - same prompt, settings and seed`
-      : RERENDER_FILTER_TITLE;
+      ? `Preview and render ${target.words} again at exact ${size} — same prompt, settings and seed (use Picked ▾ for aspect-preserving MP tiers)`
+      : `${RERENDER_FILTER_TITLE} (previews first)`;
   }
   // Swap tags, Mass refine and More seeds take the same filter where nothing
   // is picked (tag-swap.js, refine-batch.js, more-seeds.js).

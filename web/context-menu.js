@@ -209,7 +209,7 @@ function imageItems({ kind, rec, host }) {
     detailerMenuItem(rec),
     // Show this specialist pass when the editor is selected or the image
     // already belongs to its lineage; Reuse still opens any saved edit.
-    ...((rec.edit || modelRuntimeSettings?.model_id === 'black-forest-labs/FLUX.1-Kontext-dev')
+    ...((rec.edit || (modelRuntimeSettings?.model_id ?? loadedModel) === EDIT_MODEL_ID)
       ? [syncedItem('✎ Edit by instruction…', (b) => syncEditTool(b, rec), () => editFromCard(rec))] : []),
     // Omit Reference when the active checkpoint takes none and the image is not referenced.
     ...((referenceSupported || at >= 0) ? [syncedItem(at >= 0 ? `❐ Remove reference ${at + 1}` : '❐ Use as reference',

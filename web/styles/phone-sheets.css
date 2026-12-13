@@ -217,8 +217,9 @@
   }
   /* Selected checkpoint capabilities stays collapsed in its own phone fold
      instead of printing raw screen-reader notes inline on every open. */
-  #model-capabilities > p { height: auto; max-height: none; overflow: visible; padding: 0 0 var(--sp-2); }
+  #model-capabilities > :is(p, .model-capabilities-body) { height: auto; max-height: none; overflow: visible; padding: 0 0 var(--sp-2); }
   .phone-loader-fold > .model-loader-options { margin-top: var(--sp-2); }
+  .model-filter { order: 3; flex: 1 0 100%; max-width: none; height: var(--h-md); }
   .model-picker > * { flex-shrink: 0; }
   .model-picker-body { overflow: visible; min-height: auto; }
   .model-picker-footer { border-radius: 0; padding-bottom: var(--sp-3); }
@@ -235,8 +236,9 @@
      nothing under it may move), and the options' help likewise: the sheet
      scrolls, and the foot is its words' height over the buttons. */
   .models-foot > #model-picker-note { margin: 0; height: auto; max-height: 4lh; font-size: var(--fs-sm); }
+  .models-foot > #model-picker-note .model-picker-note-body { height: auto; max-height: 4lh; }
   .model-picker .model-loader-help, .model-picker :is(#model-compilation-help, #model-attention-help) { height: auto; }
-  .models-foot > #model-picker-note:not(:has(> :not([hidden]):not(:empty))) { display: none; }
+  .models-foot > #model-picker-note:not(:has(.model-picker-note-actions > :not([hidden]), .model-picker-note-body > :not(:empty))) { display: none; }
   .models-foot > :is(#btn-load, #btn-unload):not([hidden]) { width: 100%; }
   /* Each checkpoint a card, the whole of it its choice (the label round
      its words); its star and its page's ↗ 44 px; Refine labeled inline where

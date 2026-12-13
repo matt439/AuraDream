@@ -144,6 +144,7 @@
      this under 520 px). */
   .gallery-footer { flex-wrap: wrap; row-gap: var(--sp-2); margin-top: 0; }
   select { min-height: var(--h-field); }
+  .model-filter { min-height: var(--h-field); }
 
   /* The ? badges stay their size and take a finger's press around them: the
      tip opens on the focus a tap gives them, and a tap elsewhere closes it.

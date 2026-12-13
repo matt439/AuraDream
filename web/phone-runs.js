@@ -341,7 +341,7 @@ function sheetFootItems() {
     // Fill width ticked while it is on, as a phone's menus tick the choice
     // in force.
     fillItem && { ...fillItem, checked: fill.getAttribute('aria-pressed') === 'true' },
-    ...[...els.sheetControls.querySelectorAll(':scope > .sheet-export')].map((b) => press(b.textContent, b)),
+    ...[...els.sheetControls.querySelectorAll('.sheet-export')].map((b) => press(b.textContent, b)),
   ].filter(Boolean);
 }
 

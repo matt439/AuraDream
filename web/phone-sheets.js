@@ -194,7 +194,8 @@ function initPhoneWhy() {
 // draw (its ⋯ presses them).
 const modelsFootNodes = () => [els.modelPickerNote, document.querySelector('.model-actions'), els.load, els.unload];
 const phoneLoaderNodes = () => [
-  document.querySelector('#model-picker-body > .model-loader-options'),
+  document.querySelector('#model-loader > .model-loader-options')
+    || document.querySelector('#model-picker-body > .model-loader-options'),
   $('model-performance'),
   $('model-format-field'),
 ].filter(Boolean);
@@ -230,7 +231,7 @@ function initPhoneModelLoader() {
   values.id = 'phone-loader-summary';
   summary.append(name, values);
   fold.append(summary);
-  phoneHomes.get(nodes[0]).after(fold);
+  ($('model-loader') ?? phoneHomes.get(nodes[0])).before(fold);
   phoneLoaderFold = fold;
   const watch = new MutationObserver(syncPhoneLoaderSummary);
   for (const id of ['model-quantization', 'model-offload', 'model-format']) {
@@ -245,10 +246,12 @@ function initPhoneModelLoader() {
 
 function syncPhoneModels() {
   const foot = $('models-foot');
+  const desktopLoader = $('model-loader');
   if (isPhone()) {
     for (const node of modelsFootNodes()) if (node.parentNode !== foot) phoneMove(node, foot);
     if (phoneLoaderFold) {
       for (const node of phoneLoaderNodes()) if (node.parentNode !== phoneLoaderFold) phoneMove(node, phoneLoaderFold);
+      if (desktopLoader) desktopLoader.hidden = true;
       phoneLoaderFold.hidden = false;
       syncPhoneLoaderSummary();
     }
@@ -256,6 +259,7 @@ function syncPhoneModels() {
     for (const node of modelsFootNodes()) phoneHome(node);
     if (phoneLoaderFold) {
       for (const node of phoneLoaderNodes()) phoneHome(node);
+      if (desktopLoader) desktopLoader.hidden = false;
       phoneLoaderFold.hidden = true;
       phoneLoaderFold.open = false;
     }
