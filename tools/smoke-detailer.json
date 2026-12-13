@@ -149,24 +149,31 @@
     "touch": true
   },
   {
+    "eval": "els.detailerDrawFace.scrollIntoView({block: 'nearest'})"
+  },
+  {
     "tap": "#detailer-draw-face"
   },
   {
-    "expect": "!els.detailerDrawEdit.hidden && matchMedia('(pointer: coarse)').matches",
+    "expect": "__until(() => !els.detailerDrawEdit.hidden && matchMedia('(pointer: coarse)').matches)",
     "fatal": true
   },
   {
     "swipe": [645, 150, 725, 204]
   },
   {
-    "expect": "!!detailerPixelBox() && !els.detailerDraftBox.hidden && detailerPreview.regions.length === 1",
+    "expect": "__until(() => !!detailerPixelBox() && !els.detailerDraftBox.hidden && detailerPreview.regions.length === 1)",
     "fatal": true
+  },
+  {
+    "eval": "els.detailerDrawCancel.scrollIntoView({block: 'nearest'})"
   },
   {
     "tap": "#detailer-draw-cancel"
   },
   {
-    "expect": "!detailerEdit && detailerPreview.regions.length === 1 && detailerPreview.regions[0].box.join(',') === __drawnBounds"
+    "expect": "__until(() => !detailerEdit && detailerPreview.regions.length === 1 && detailerPreview.regions[0].box.join(',') === __drawnBounds)",
+    "fatal": true
   },
   {
     "touch": false
