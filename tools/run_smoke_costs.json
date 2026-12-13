@@ -12,7 +12,8 @@
     "Not CI's: smoke-assistant-draft-tags is one Windows --jobs 1 run (2026-11-17), rounded up and unscaled, until the next refresh.",
     "Not CI's: smoke-anima-refine is the final Windows --jobs 1 run (2026-11-17), rounded up and unscaled, until the next refresh.",
     "Not CI's: expanded smoke-anima-aesthetic is its Windows --jobs 2 family run and smoke-anima-preview its corrected Windows --jobs 1 run (2026-11-17), rounded up and unscaled, until the next refresh.",
-    "Not CI's: smoke-batch-strip-scrollbar (2026-11-20) and smoke-bundle-browse (2026-11-21) are Windows runs, rounded up and unscaled, until the next refresh."
+    "Not CI's: smoke-batch-strip-scrollbar (2026-11-20) and smoke-bundle-browse (2026-11-21) are Windows runs, rounded up and unscaled, until the next refresh.",
+    "Not CI's: smoke-anima-turbo-v12, smoke-z-anime-distill, smoke-krea2-anime and smoke-mossyume (2026-12-13) are local Windows estimates/runs, unscaled, until the next refresh."
   ],
   "seconds": {
     "smoke": 42,
@@ -25,6 +26,7 @@
     "smoke-anima-refine": 10,
     "smoke-anima-aesthetic": 13,
     "smoke-anima-preview": 6,
+    "smoke-anima-turbo-v12": 6,
     "smoke-animagine": 23,
     "smoke-automatic-backup": 7,
     "smoke-batch-mates": 3,
@@ -66,6 +68,7 @@
     "smoke-instruction-edit": 18,
     "smoke-jobs": 222,
     "smoke-kohaku": 4,
+    "smoke-krea2-anime": 6,
     "smoke-library-write-recovery": 21,
     "smoke-lightbox": 43,
     "smoke-mixed-prompts": 4,
@@ -75,6 +78,7 @@
     "smoke-model-switch": 38,
     "smoke-more-seeds": 21,
     "smoke-more-seeds-tabs": 13,
+    "smoke-mossyume": 6,
     "smoke-narrow": 89,
     "smoke-netayume": 2,
     "smoke-newbie": 29,
@@ -136,6 +140,7 @@
     "smoke-watched-action-replies": 14,
     "smoke-wide": 54,
     "smoke-z-anime": 4,
+    "smoke-z-anime-distill": 6,
     "smoke-idle-activity": 41,
     "smoke-model-storage": 12,
     "smoke-model-delete": 14,

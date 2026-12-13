@@ -15927,3 +15927,35 @@ pagination and does not imply a run beyond the latest 200 is accessible here.
 
 Finish feedback belongs to its run row, so filtering to a different unfinished
 run cannot carry over another run's "nothing missing" message.
+
+
+## Four anime checkpoint integrations (2026-12-13)
+
+- **Anima Turbo v1.2 (`circlestone-labs/Anima@turbo-v1.2`)** reuses `anima_loading`'s
+  pinned Cosmos conversion with SHA-256 verification against `anima-turbo-v1.2.safetensors`
+  while keeping bare `circlestone-labs/Anima` on Turbo v1.1. A distinct empty subclass
+  `AnimaTurboV12Pipeline(AnimaTurboPipeline)` guarantees `refine.sibling` returns `None`,
+  holding Refine until Turbo v1.2 is measured on the card.
+- **Z-Anime Distill-8-Step (`SeeSee21/Z-Anime@distill-8step`)** converts the pinned split
+  BF16 denoiser via `convert_z_image_transformer_checkpoint_to_diffusers` into a standard
+  `ZImagePipeline` tree sharing `Tongyi-MAI/Z-Image@04cc4abb...` (Qwen3-4B, tokenizer, VAE)
+  and `FlowMatchEulerDiscreteScheduler(shift=6.0)`. Because `ZImagePipeline` gates CFG at
+  `guidance_scale > 0`, the author's ComfyUI CFG 1.0 recommendation maps to `guidance_scale=0.0`.
+- **Krea 2 Anime-tuned Turbo (`ricecake/Krea-2-Anime-tuned-Turbo`)** publishes a drop-in
+  `transformer/` folder without duplicating Krea 2's encoder or VAE. `krea2_anime_loading`
+  validates ricecake's `transformer/config.json` in pass 1, downloads only ricecake's
+  `transformer/*` and `krea/Krea-2-Turbo`'s non-transformer components in pass 2, and loads
+  the transformer override inside `loading.checkpoint_files_released` + `own_tensors` so
+  BF16 shards are released immediately during quantization. Because the ricecake repo is
+  click-through gated, its `model-downloads.json` source keeps `files: null` until licence
+  acceptance and `tools/model_downloads.py --write`.
+- **MossYume v0.2 (`duongve/MossYume@v0.2`)** runs on the MOSS-Image architecture, which
+  Diffusers 0.42.1 does not ship. `moss_transformer.py` and `moss_pipeline.py` adapt
+  OpenMOSS-Team's Apache-2.0 inference code into app-owned classes without `trust_remote_code`,
+  registering `backend.backends.moss_transformer` as Diffusers-owned for torchao quantization.
+  `moss_loading.py` splits MossYume's fused `*.proj.qkv.weight` tensors into `q`/`k`/`v`
+  under strict meta-tensor loading and pairs them with `OpenMOSS-Team/MOSS-Image-SFT`'s
+  Qwen3.5-9B encoder, tokenizer, FLUX.2 VAE and `MOSSImageScheduler` (shift 5). Unlike
+  OpenMOSS-Image-SFT's default `uncond_skip_layers=(22,)`, `MossYumePipeline` uses ordinary
+  CFG (`uncond_skip_layers=()` and `guidance_scale > 1.0`) to match MossYume's ComfyUI recipe
+  and negative-prompt semantics.

@@ -249,13 +249,23 @@ def test_variants_have_separate_pinned_caches_without_changing_turbo(conversion)
     assert turbo != aesthetic
     assert Path(turbo).name.startswith("anima-turbo-v1.1-")
     assert Path(aesthetic).name.startswith("anima-aesthetic-v1.1-")
+    turbo_v12 = module.resolve_model(module.TURBO_V12_MODEL_ID.upper(), "fp8")
+    assert turbo_v12 not in (turbo, aesthetic)
+    assert Path(turbo_v12).name.startswith("anima-turbo-v1.2-")
     assert json.loads(Path(turbo, "local-diffusion-conversion.json").read_text()) == module.RECIPE
     assert json.loads(Path(aesthetic, "local-diffusion-conversion.json").read_text()) == module.AESTHETIC_RECIPE
+    assert json.loads(Path(turbo_v12, "local-diffusion-conversion.json").read_text()) == module.TURBO_V12_RECIPE
     assert module.AESTHETIC_SOURCE["repo_id"] == module.MODEL_ID
     assert module.AESTHETIC_SOURCE["revision"] == "594c27fea35648b87c86a9b4d5436a6024c820b5"
+    assert module.TURBO_V12_SOURCE["repo_id"] == module.MODEL_ID
+    assert module.TURBO_V12_SOURCE["revision"] == "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101"
     for quant in ("fp8", "int8", "none"):
         assert module.resolve_model(module.AESTHETIC_MODEL_ID, quant) == aesthetic
-    assert len(conversion) == 2
+        assert module.resolve_model(module.TURBO_V12_MODEL_ID, quant) == turbo_v12
+    assert len(conversion) == 3
+    from backend.backends import anima_pipeline
+
+    assert module.pipeline_class(module.TURBO_V12_MODEL_ID) is anima_pipeline.AnimaTurboV12Pipeline
 
 
 def test_aesthetic_nunchaku_refuses_and_unknown_variants_pass_through(conversion):

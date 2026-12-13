@@ -278,6 +278,9 @@ def test_the_inpaint_classes_build_the_prompt_their_pipelines_do(pipeline, modul
 
 
 def test_the_repos_own_pipelines_lengths_match():
+    moss = _repo("backend/backends/moss_pipeline.py")
+    assert _call_default(moss, "MossYumePipeline") == pe.MOSS_SEQUENCE
+    assert [kw["enable_thinking"] for kw in _keywords(moss, "apply_chat_template")] == ["True"]
     anima = _repo("backend/backends/anima_pipeline.py")
     lengths = [
         ast.literal_eval(value)

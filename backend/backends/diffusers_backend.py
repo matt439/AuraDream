@@ -43,8 +43,8 @@ from ..instruction_edit import KONTEXT_V1
 from ..model_defaults import INPAINT_DEFERRED, defaults_for, inpaint_family, inpaint_start
 from ..seeds import wrap_seed
 from . import (
-    anima_loading, attention_selection, fbc_cache, flux3_loading, flux3_upsampler, loading, netayume_loading,
-    newbie_loading, regional_compile, schedule, single_file,
+    anima_loading, attention_selection, fbc_cache, flux3_loading, flux3_upsampler, loading, moss_loading,
+    netayume_loading, newbie_loading, regional_compile, schedule, single_file, z_anime_loading,
 )
 from .base import CancelFn, Cancelled, ExecutionDiagnosticsReader, GenerationBackend, PreviewFn, ProgressFn
 
@@ -685,6 +685,8 @@ class DiffusersBackend(GenerationBackend):
             source_id = netayume_loading.resolve_model(source_id, selected.quantization)
             source_id = newbie_loading.resolve_model(source_id, selected.quantization)
             source_id = single_file.resolve_model(source_id, selected.quantization)
+            source_id = z_anime_loading.resolve_model(source_id, selected.quantization)
+            source_id = moss_loading.resolve_model(source_id, selected.quantization)
             model_id = tiled_refine_snapshot or loading.resolve_model(source_id, quantization=selected.quantization)
             load_settings = replace(selected, model_id=model_id)
             kwargs: dict[str, Any] = {"dtype": torch.bfloat16}
@@ -709,6 +711,10 @@ class DiffusersBackend(GenerationBackend):
                 from .newbie_pipeline import NewbiePipeline
 
                 loader = NewbiePipeline
+            elif moss_loading.matches(checkpoint_id):
+                from .moss_pipeline import MossYumePipeline
+
+                loader = MossYumePipeline
             elif flux3_loading.matches(checkpoint_id):
                 # No model_index.json: the app's pipeline loads each folder.
                 loader = flux3_loading.pipeline_class(checkpoint_id)

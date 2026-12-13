@@ -26,7 +26,7 @@ import pytest
 
 from backend import model_cache_delete as delete, model_cache_storage
 from backend.backends import single_file
-from backend.model_defaults import NOVA_MODEL_ID
+from backend.model_defaults import ANIMA_TURBO_V12_MODEL_ID, KREA2_ANIME_TURBO_MODEL_ID, NOVA_MODEL_ID
 from backend.refusal_codes import MODEL_CACHE_CHANGED, MODEL_DELETE_HELD, MODEL_DOWNLOADING, MODEL_FILES_IN_USE
 from tests.model_cache_fixtures import LAYOUTS, scratch_caches, touch_later
 
@@ -148,21 +148,45 @@ def test_a_blob_turbos_revision_still_names_stays(caches):
 
 
 def test_the_anima_checkpoints_keep_the_base_until_the_last_holder(caches):
-    for model in (TURBO, AESTHETIC, NOVA_MODEL_ID, PREVIEW):
+    for model in (TURBO, ANIMA_TURBO_V12_MODEL_ID, AESTHETIC, NOVA_MODEL_ID, PREVIEW):
         caches.plant(model)
     caches.ref(ANIMA_BASE, commit_of(caches, TURBO, ANIMA_BASE))
     base = under(caches.state(), f"home/hub/{stem(ANIMA_BASE)}")
-    for model in (TURBO, AESTHETIC, NOVA_MODEL_ID):
+    for model in (TURBO, ANIMA_TURBO_V12_MODEL_ID, AESTHETIC, NOVA_MODEL_ID):
         assert run(model).remaining == []
         assert under(caches.state(), f"home/hub/{stem(ANIMA_BASE)}") == base
         readable(caches)
-    # Both commits gone: the repository's folder goes with its last file.
+    # All commits gone: the repository's folder goes with its last file.
     assert not os.path.lexists(caches.folder(TURBO))
     planned = delete.plan(PREVIEW)
     assert planned.kept_shared == [] and planned.also_taken_shared[0]["with"] == [
-        "Anima Aesthetic v1.1", "Anima Turbo v1.1", "Nova Anime AL v8.0 (2.9B)"]
+        "Anima Aesthetic v1.1", "Anima Turbo v1.1", "Anima Turbo v1.2", "Nova Anime AL v8.0 (2.9B)"]
     assert run(PREVIEW).remaining == []
     assert not os.path.lexists(caches.folder(ANIMA_BASE)) and not os.path.lexists(caches.folder(PREVIEW))
+    readable(caches)
+
+
+def test_krea2_turbo_keeps_shared_components_while_krea2_anime_is_present(caches):
+    krea2 = "krea/Krea-2-Turbo"
+    caches.plant(krea2)
+    anime_commit = commit_of(caches, KREA2_ANIME_TURBO_MODEL_ID, KREA2_ANIME_TURBO_MODEL_ID)
+    caches.put(KREA2_ANIME_TURBO_MODEL_ID, anime_commit, "transformer/config.json")
+    planned = delete.plan(krea2)
+    assert planned.kept_shared and planned.kept_shared[0]["with"] == ["Krea 2 Anime-tuned Turbo"]
+    assert all(
+        part.repo == krea2 and part.shared_repository and not part.emptied for part in planned.parts
+    )
+    assert delete.delete(krea2, planned.pin).remaining == []
+    # Shared non-transformer files stay; Krea 2 Turbo's own transformer files went.
+    krea2_commit = commit_of(caches, krea2, krea2)
+    snap = caches.folder(krea2) / "snapshots" / krea2_commit
+    assert (snap / "text_encoder" / "model.safetensors").exists()
+    assert not (snap / "transformer" / "config.json").exists()
+    readable(caches)
+    # Deleting Krea 2 Anime-tuned Turbo now takes the remaining shared files as last holder.
+    assert run(KREA2_ANIME_TURBO_MODEL_ID).remaining == []
+    assert not os.path.lexists(caches.folder(krea2))
+    assert not os.path.lexists(caches.folder(KREA2_ANIME_TURBO_MODEL_ID))
     readable(caches)
 
 

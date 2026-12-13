@@ -156,6 +156,10 @@ DEFAULT_OFFLOAD = "model"
 OPEN_DEFAULT_MODEL_ID = "cagliostrolab/animagine-xl-4.0"
 NOVA_REPO_ID = "Crody0901/TCAnimaMixesCrody"
 NOVA_MODEL_ID = NOVA_REPO_ID + "@nova-anime-al-v8.0-2.9b"
+ANIMA_TURBO_V12_MODEL_ID = "circlestone-labs/Anima@turbo-v1.2"
+Z_ANIME_DISTILL_MODEL_ID = "SeeSee21/Z-Anime@distill-8step"
+KREA2_ANIME_TURBO_MODEL_ID = "ricecake/Krea-2-Anime-tuned-Turbo"
+MOSSYUME_MODEL_ID = "duongve/MossYume@v0.2"
 
 # The vocabularies config.py validates AURADREAM_QUANT and AURADREAM_OFFLOAD against, and
 # launch.py builds its menus from. An unknown value used to select the heaviest
@@ -954,6 +958,34 @@ _EXACT_PROFILES: dict[str, dict[str, Any]] = {
             ),
         },
     },
+    MOSSYUME_MODEL_ID.lower(): {
+        "steps": 30,
+        "guidance_scale": 4.0,
+        "mu": None,
+        "mu_supported": False,
+        "cfg_threshold": 1.0,
+        "negative_prompt_supported": True,
+        "reference_supported": False,
+        "refine_supported": False,
+        "inpaint_supported": False,
+        "refine_strength": None,
+        "true_cfg_supported": False,
+        "guide": guides.MOSSYUME_GUIDE,
+        "hints": {
+            "steps": (
+                "Denoising steps. The MossYume card recommends {steps}."
+            ),
+            "guidance_scale": (
+                "Classifier-free guidance. The MossYume card recommends CFG 3–5; "
+                "AuraDream starts at {guidance_scale:g}. Above {cfg_threshold:g} "
+                "the negative prompt applies and adds a second pass per step."
+            ),
+            "mu": (
+                "Unavailable: MossYume uses OpenMOSS's nearest-grid Euler schedule "
+                "with shift 5 and does not expose a Mu override."
+            ),
+        },
+    },
     "duongve/netayume-lumina-image-2.0": {
         "steps": 40,
         "guidance_scale": 5.0,
@@ -989,6 +1021,66 @@ _EXACT_PROFILES: dict[str, dict[str, Any]] = {
             ),
         },
     },
+    KREA2_ANIME_TURBO_MODEL_ID.lower(): {
+        "steps": 8,
+        "guidance_scale": 0.0,
+        "mu": 1.15,
+        "mu_supported": True,
+        "cfg_threshold": 0.0,
+        "negative_prompt_supported": True,
+        "reference_supported": False,
+        "refine_supported": False,
+        "inpaint_supported": False,
+        "refine_strength": None,
+        "true_cfg_supported": False,
+        "guide": guides.KREA2_ANIME_TURBO_GUIDE,
+        "hints": {
+            "steps": (
+                "Denoising steps. Standalone Krea 2 Anime-tuned Turbo is distilled "
+                "for {steps}."
+            ),
+            "guidance_scale": (
+                "Classifier-free guidance. 0 runs guidance-free (the author's ComfyUI "
+                "CFG 1.0 recommendation). Raising CFG above 0 brings in the negative "
+                "prompt."
+            ),
+            "mu": (
+                "Flow-matching timestep shift. {mu:g} is the author's fixed shift for "
+                "standalone Turbo-tuned across 1K–2K resolutions."
+            ),
+        },
+    },
+    Z_ANIME_DISTILL_MODEL_ID.lower(): {
+        "steps": 8,
+        "guidance_scale": 0.0,
+        "mu": None,
+        "mu_supported": True,
+        "mu_static": math.log(6),
+        "cfg_threshold": 0.0,
+        "negative_prompt_supported": True,
+        "reference_supported": False,
+        "refine_supported": True,
+        "inpaint_supported": True,
+        "inpaint_family": "ZImagePipeline",
+        "refine_strength": 0.25,
+        "true_cfg_supported": False,
+        "guide": guides.Z_ANIME_DISTILL_GUIDE,
+        "hints": {
+            "steps": (
+                "Denoising steps. Z-Anime Distill-8-Step is distilled to resolve in "
+                "{steps}; more steps add time, not quality."
+            ),
+            "guidance_scale": (
+                "Classifier-free guidance. 0 runs guidance-free (the author's ComfyUI "
+                "CFG 1.0 recommendation). Small increases up to 0.5 (ComfyUI CFG 1.5) "
+                "are possible; higher values can introduce artifacts."
+            ),
+            "mu": (
+                "Flow-matching timestep shift. Leave blank for the pinned shift of 6 "
+                "(mu {mu_static:.2f}); a value here replaces it."
+            ),
+        },
+    },
     "circlestone-labs/anima": {
         "steps": 8,
         "guidance_scale": 1.0,
@@ -1017,6 +1109,36 @@ _EXACT_PROFILES: dict[str, dict[str, Any]] = {
             ),
             "mu": (
                 "Unavailable: Anima Turbo's pipeline uses its fixed flow "
+                "schedule and does not expose a Mu override."
+            ),
+        },
+    },
+    ANIMA_TURBO_V12_MODEL_ID.lower(): {
+        "steps": 8,
+        "guidance_scale": 1.0,
+        "mu": None,
+        "mu_supported": False,
+        "cfg_threshold": 1.0,
+        "negative_prompt_supported": True,
+        "reference_supported": False,
+        "refine_supported": False,
+        "inpaint_supported": False,
+        "refine_strength": None,
+        "true_cfg_supported": False,
+        "guide": guides.ANIMA_TURBO_GUIDE,
+        "hints": {
+            "steps": (
+                "Denoising steps. Anima Turbo is distilled for 8-12; "
+                "{steps} is this app's starting point."
+            ),
+            "guidance_scale": (
+                "Classifier-free guidance. The authors recommend "
+                "{guidance_scale:g} for Turbo, where no uncond pass runs. "
+                "Above {cfg_threshold:g} the negative prompt applies and "
+                "adds a second pass per step."
+            ),
+            "mu": (
+                "Unavailable: Anima Turbo v1.2's pipeline uses its fixed flow "
                 "schedule and does not expose a Mu override."
             ),
         },
@@ -1095,6 +1217,7 @@ _EXACT_PROFILES: dict[str, dict[str, Any]] = {
         "reference_supported": False,
         "refine_supported": False,
         "inpaint_supported": False,
+        "refine_strength": None,
         "true_cfg_supported": False,
         "guide": guides.NOVA_ANIME_GUIDE,
         "hints": {
@@ -1302,8 +1425,10 @@ def _inpaint_strength_runs(family: str | None) -> list[str]:
 # would give, not a guess: `refine_settled` says so, and the Refine dialog
 # stops telling the user that a load will decide.
 _OWN_PIPELINES = frozenset({
-    "circlestone-labs/anima", "circlestone-labs/anima@aesthetic-v1.1",
+    "circlestone-labs/anima", ANIMA_TURBO_V12_MODEL_ID.lower(),
+    "circlestone-labs/anima@aesthetic-v1.1",
     "gazingstars123/anima-2.9b", NOVA_MODEL_ID.lower(),
+    MOSSYUME_MODEL_ID.lower(),
     "newbie-ai/newbie-image-exp0.1",
     "black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base",
 })

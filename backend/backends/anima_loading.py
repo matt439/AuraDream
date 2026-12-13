@@ -15,7 +15,11 @@ from typing import Any, NotRequired, TypedDict
 
 # Resolve the app's remote-kernel policy even for direct converter imports.
 from .. import config as _config  # noqa: F401
-from ..model_defaults import NOVA_MODEL_ID as NOVA_MODEL_ID, NOVA_REPO_ID as NOVA_REPO_ID
+from ..model_defaults import (
+    ANIMA_TURBO_V12_MODEL_ID as TURBO_V12_MODEL_ID,
+    NOVA_MODEL_ID as NOVA_MODEL_ID,
+    NOVA_REPO_ID as NOVA_REPO_ID,
+)
 from .single_file import CONVERSION_MARKER, HubFile, HubRepo, cache_root, sweep_work
 
 log = logging.getLogger(__name__)
@@ -43,6 +47,12 @@ SOURCE: HubFile = {
     "filename": "split_files/diffusion_models/anima-turbo-v1.1.safetensors",
     "revision": "f973fc41ec7545364ac9776c2440285f43ff2a30",
 }
+TURBO_V12_SOURCE: HubFile = {
+    "repo_id": MODEL_ID,
+    "filename": "split_files/diffusion_models/anima-turbo-v1.2.safetensors",
+    "revision": "1bb9a04f43992ebb2ad28bcdb79bf14fc6ddf101",
+}
+TURBO_V12_SHA256 = "61399914175858db09b03f329a93193277a8e682077695b5ee006c12fb22be21"
 AESTHETIC_SOURCE: HubFile = {
     "repo_id": MODEL_ID,
     "filename": "split_files/diffusion_models/anima-aesthetic-v1.1.safetensors",
@@ -76,6 +86,11 @@ RECIPE: _ConversionRecipe = {
     "shift": 3.0,
 }
 AESTHETIC_RECIPE: _ConversionRecipe = {**RECIPE, "source": AESTHETIC_SOURCE}
+TURBO_V12_RECIPE: _ConversionRecipe = {
+    **RECIPE,
+    "source": TURBO_V12_SOURCE,
+    "source_sha256": TURBO_V12_SHA256,
+}
 PREVIEW_RECIPE: _ConversionRecipe = {
     **RECIPE,
     "source": PREVIEW_SOURCE,
@@ -90,6 +105,7 @@ NOVA_RECIPE: _ConversionRecipe = {
 }
 _RECIPES: dict[str, _ConversionRecipe] = {
     MODEL_ID.lower(): RECIPE,
+    TURBO_V12_MODEL_ID.lower(): TURBO_V12_RECIPE,
     AESTHETIC_MODEL_ID.lower(): AESTHETIC_RECIPE,
     PREVIEW_MODEL_ID.lower(): PREVIEW_RECIPE,
     NOVA_MODEL_ID.lower(): NOVA_RECIPE,
@@ -103,6 +119,7 @@ def matches(model_id: str) -> bool:
 def pipeline_class(model_id: str) -> Any:
     from .anima_pipeline import (
         AnimaAestheticPipeline, AnimaNovaPipeline, AnimaPreviewPipeline, AnimaTurboPipeline,
+        AnimaTurboV12Pipeline,
     )
 
     if model_id.lower() == NOVA_MODEL_ID.lower():
@@ -111,6 +128,8 @@ def pipeline_class(model_id: str) -> Any:
         return AnimaPreviewPipeline
     if model_id.lower() == AESTHETIC_MODEL_ID.lower():
         return AnimaAestheticPipeline
+    if model_id.lower() == TURBO_V12_MODEL_ID.lower():
+        return AnimaTurboV12Pipeline
     if model_id.lower() == MODEL_ID.lower():
         return AnimaTurboPipeline
     raise ValueError(f"Unknown Anima selection: {model_id}")

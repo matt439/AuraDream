@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = [
     ("black-forest-labs/FLUX.1-Krea-dev", "FluxPipeline"),
     ("krea/Krea-2-Turbo", "Krea2Pipeline"),
+    ("ricecake/Krea-2-Anime-tuned-Turbo", "Krea2Pipeline"),
     ("krea/Krea-2-Raw", "Krea2Pipeline"),
     ("black-forest-labs/FLUX.2-klein-4B", "Flux2KleinPipeline"),
     ("black-forest-labs/FLUX.2-klein-base-4B", "Flux2KleinPipeline"),
@@ -47,6 +48,7 @@ CASES = [
     ("black-forest-labs/FLUX.1-schnell", "FluxPipeline"),
     ("Tongyi-MAI/Z-Image-Turbo", "ZImagePipeline"),
     ("SeeSee21/Z-Anime", "ZImagePipeline"),
+    ("SeeSee21/Z-Anime@distill-8step", "ZImagePipeline"),
     ("Qwen/Qwen-Image", "QwenImagePipeline"),
     ("baidu/ERNIE-Image-Turbo", "ErnieImagePipeline"),
     ("cagliostrolab/animagine-xl-4.0", "StableDiffusionXLPipeline"),
@@ -610,19 +612,20 @@ def test_a_fixed_shift_is_the_profiles_mu_static():
     # 3 (design notes). Everywhere else the shift is derived, or Mu is off.
     import math
 
-    from backend.backends import flux3_loading, netayume_loading, newbie_loading
+    from backend.backends import flux3_loading, netayume_loading, newbie_loading, z_anime_loading
 
     fixed = {repo: defaults_for(repo)["mu_static"] for repo in catalogue_repos()}
     # FLUX 3's scheduler is the loader's own, at the blocks' fixed shift.
     assert fixed[flux3_loading.MODEL_ID] == fixed[flux3_loading.BASE_MODEL_ID] == math.log(flux3_loading.SHIFT)
     assert fixed["duongve/NetaYume-Lumina-Image-2.0"] == math.log(netayume_loading.RECIPE["shift"])
     assert fixed["NewBie-AI/NewBie-image-Exp0.1"] == math.log(newbie_loading.RECIPE["shift"])
-    assert fixed["SeeSee21/Z-Anime"] == math.log(6)
+    assert fixed["SeeSee21/Z-Anime"] == fixed[z_anime_loading.MODEL_ID] == math.log(6)
     assert fixed["Tongyi-MAI/Z-Image-Turbo"] == defaults_for("Tongyi-MAI/Z-Image")["mu_static"] == math.log(3)
     named = {repo for repo, value in fixed.items() if value is not None}
     assert {repo for repo in named if not repo.startswith("lite-infer/")} == {
         "duongve/NetaYume-Lumina-Image-2.0", "NewBie-AI/NewBie-image-Exp0.1", "SeeSee21/Z-Anime",
-        "Tongyi-MAI/Z-Image-Turbo", flux3_loading.MODEL_ID, flux3_loading.BASE_MODEL_ID,
+        z_anime_loading.MODEL_ID, "Tongyi-MAI/Z-Image-Turbo",
+        flux3_loading.MODEL_ID, flux3_loading.BASE_MODEL_ID,
     }
     for repo in named:
         profile = defaults_for(repo)

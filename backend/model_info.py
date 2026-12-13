@@ -17,7 +17,14 @@ import time
 from .launch import CHECKPOINTS, FORMATS, catalogue_entry, written_id  # noqa: F401 - model_cache_storage reads FORMATS here
 from .model_benchmarks import speed_for
 from .instruction_edit import INSTRUCTION_EDIT_UNAVAILABLE
-from .model_defaults import NOVA_MODEL_ID, defaults_for
+from .model_defaults import (
+    ANIMA_TURBO_V12_MODEL_ID,
+    KREA2_ANIME_TURBO_MODEL_ID,
+    MOSSYUME_MODEL_ID,
+    NOVA_MODEL_ID,
+    Z_ANIME_DISTILL_MODEL_ID,
+    defaults_for,
+)
 from .refine_qualification import envelope_for
 from .tiled_refine_contract import MODEL_ID as TILED_REFINE_MODEL, QUANTIZATION as TILED_REFINE_QUANT
 
@@ -58,6 +65,12 @@ _FACTS: dict[str, tuple[str, tuple[str, str]]] = {
         "4 MP",
         "Krea documents 1024–2048 sides, with a 2048-square example (4.19 MP). "
         "Pretraining topped out at 1024 pixels; 1 MP is the most familiar size.",
+    )),
+    KREA2_ANIME_TURBO_MODEL_ID: ("Anime", (
+        "4 MP",
+        "The author documents 1K to 2K resolutions for the standalone Turbo-tuned "
+        "checkpoint (up to 4.19 MP at 2048-square), matching Krea 2 Turbo. It has not "
+        "been measured locally yet.",
     )),
     "krea/Krea-2-Raw": ("General", (
         "1 MP",
@@ -104,7 +117,18 @@ _FACTS: dict[str, tuple[str, tuple[str, str]]] = {
         "documents 0.26–4.2 MP at any aspect ratio, a broader supported range. "
         "The coherent 4.19 MP sample took 8 minutes 39 seconds and nearly filled the card.",
     )),
+    Z_ANIME_DISTILL_MODEL_ID: ("Anime", (
+        "4.2 MP",
+        "The author documents approximately 512×512 through 2048×2048 (0.26–4.2 MP) "
+        "at any aspect ratio. Distill-8-Step has not been measured locally yet.",
+    )),
     "circlestone-labs/Anima": ("Stylised anime", _ANIMA_SIZE),
+    ANIMA_TURBO_V12_MODEL_ID: ("Stylised anime", (
+        "2.36 MP",
+        "Anima's documented area span is 512-square to 1536-square, about 0.26–2.36 MP. "
+        "Turbo v1.2 has not been measured locally yet; equal area does not "
+        "establish equal quality at every aspect ratio.",
+    )),
     "circlestone-labs/Anima@aesthetic-v1.1": ("Stylised anime", _ANIMA_SIZE),
     "Gazingstars123/Anima-2.9B": ("Stylised anime", (
         "1.77 MP",
@@ -124,6 +148,12 @@ _FACTS: dict[str, tuple[str, tuple[str, str]]] = {
         "Inherited/v2 examples cover 1.05–1.57 MP, "
         "including square and portrait; they establish no v4 operating range "
         "or maximum. Larger areas are locally unmeasured.",
+    )),
+    MOSSYUME_MODEL_ID: ("Anime", (
+        "4.19 MP",
+        "Trained across dynamic resolutions from 1024px to 2048px, with native "
+        "support up to 2048-square (4.19 MP). MossYume v0.2 has not been measured "
+        "locally yet.",
     )),
     "NewBie-AI/NewBie-image-Exp0.1": ("Anime", (
         "1.05 MP",
@@ -176,9 +206,13 @@ _FACTS: dict[str, tuple[str, tuple[str, str]]] = {
 # when its tooltip is closed. Never turn an author's example into a maximum.
 _SIZE_LABELS = {
     "krea/Krea-2-Turbo": "Documented max",
+    KREA2_ANIME_TURBO_MODEL_ID: "Documented max",
     "krea/Krea-2-Raw": "Trained max",
+    MOSSYUME_MODEL_ID: "Trained max",
     "OnomaAIResearch/Illustrious-XL-v2.0": "Native max",
     "circlestone-labs/Anima": "Documented max",
+    ANIMA_TURBO_V12_MODEL_ID: "Documented max",
+    Z_ANIME_DISTILL_MODEL_ID: "Documented max",
     "circlestone-labs/Anima@aesthetic-v1.1": "Documented max",
     NOVA_MODEL_ID: "Reference size",
     "LyliaEngine/waiIllustriousSDXL_v170": "Reference size",
@@ -237,6 +271,10 @@ _CARD_NEEDS: dict[str, tuple[float, str]] = {
         f"and [schnell], which peaked at about 12.0 GiB allocated at 1024×1024 with FP8 and "
         f"model offload on {_5080}")),
     "krea/Krea-2-Turbo": (13e9 / _GIB, f"FP8 with model offload took about 13 GB of {_5080} at 1 MP (2026-09)"),
+    KREA2_ANIME_TURBO_MODEL_ID: (13e9 / _GIB, (
+        "FP8 is unmeasured here; Krea 2 Turbo, which it is tuned from, took about 13 GB of "
+        f"{_5080} at 1 MP with FP8 and model offload (2026-09)"
+    )),
     "krea/Krea-2-Raw": (13e9 / _GIB, (
         "FP8 is unmeasured here; Krea 2 Turbo, distilled from it, took about 13 GB of "
         f"{_5080} at 1 MP with FP8 and model offload (2026-09)")),
@@ -248,6 +286,11 @@ _CARD_NEEDS: dict[str, tuple[float, str]] = {
         "and model offload keeps it whole on the card")),
     "baidu/ERNIE-Image-Turbo": (8.53, _FP8_ON_5080.format(
         "8.53 GiB allocated (8.93 reserved) at 1 MP", "2026-10-25")),
+    MOSSYUME_MODEL_ID: (8.4, (
+        "FP8 is unmeasured here; the Qwen3.5-9B text encoder alone is about 8.4 GB "
+        "at one byte a weight (16.8 GB in BF16), and model offload keeps each component "
+        "whole on the card"
+    )),
     "black-forest-labs/FLUX.1-Kontext-dev": (12.00, _FP8_ON_5080.format(
         "12.00 GiB allocated (12.55 reserved) at 512×512", "2026-10-27")),
 }
@@ -420,7 +463,7 @@ def _hub_source_state(source: dict, names: list[str] | None, cache_dir: str) -> 
 
 
 def _conversion_target(model_id: str):
-    from .backends import anima_loading, netayume_loading, newbie_loading, single_file
+    from .backends import anima_loading, moss_loading, netayume_loading, newbie_loading, single_file, z_anime_loading
 
     if model_id.lower() in single_file._CHECKPOINTS:
         return single_file._target(model_id)
@@ -430,6 +473,10 @@ def _conversion_target(model_id: str):
         return netayume_loading._target()
     if model_id.lower() == newbie_loading.MODEL_ID.lower():
         return newbie_loading._target()
+    if z_anime_loading.matches(model_id):
+        return z_anime_loading._target()
+    if moss_loading.matches(model_id):
+        return moss_loading._target()
     return None
 
 
@@ -552,6 +599,7 @@ _FLUX2_LATENTS = "AutoencoderKLFlux2/32"
 _LATENTS: dict[str, str] = {
     "black-forest-labs/FLUX.1-Krea-dev": _FLUX_LATENTS,
     "krea/Krea-2-Turbo": _QWEN_LATENTS,
+    KREA2_ANIME_TURBO_MODEL_ID: _QWEN_LATENTS,
     "krea/Krea-2-Raw": _QWEN_LATENTS,
     "cagliostrolab/animagine-xl-4.0": _SDXL_LATENTS,
     "KBlueLeaf/Kohaku-XL-Zeta": _SDXL_LATENTS,
@@ -560,11 +608,14 @@ _LATENTS: dict[str, str] = {
     "Minthy/RouWei-0.8": _SDXL_LATENTS,
     "Laxhar/noobai-XL-Vpred-1.0": _SDXL_LATENTS,
     "SeeSee21/Z-Anime": _FLUX_LATENTS,
+    Z_ANIME_DISTILL_MODEL_ID: _FLUX_LATENTS,
     "circlestone-labs/Anima": _QWEN_LATENTS,
+    ANIMA_TURBO_V12_MODEL_ID: _QWEN_LATENTS,
     "circlestone-labs/Anima@aesthetic-v1.1": _QWEN_LATENTS,
     "Gazingstars123/Anima-2.9B": _QWEN_LATENTS,
     NOVA_MODEL_ID: _QWEN_LATENTS,
     "duongve/NetaYume-Lumina-Image-2.0": _FLUX_LATENTS,
+    MOSSYUME_MODEL_ID: _FLUX2_LATENTS,
     "NewBie-AI/NewBie-image-Exp0.1": _FLUX_LATENTS,
     "black-forest-labs/FLUX.1-dev": _FLUX_LATENTS,
     "black-forest-labs/FLUX.1-schnell": _FLUX_LATENTS,

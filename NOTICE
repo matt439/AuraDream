@@ -11,6 +11,9 @@ licences and attribution are kept in the files they cover or in LICENSES/.
   header keeps the original copyright notice; the flow loop in
   backend/backends/newbie_pipeline.py follows the same diffusers NewBie
   proposal (PR #12803).
+- OpenMOSS-Team's MOSS-Image inference code (`OpenMOSS-Team/MOSS-Image-SFT`,
+  `pipeline_moss_image.py`), Apache-2.0: adapted in
+  backend/backends/moss_transformer.py and backend/backends/moss_pipeline.py.
 - diffusers pipeline prompt templates, Apache-2.0: the strings in
   backend/encoder_table.py, copied from the installed pipelines.
 - BasicSR (BasicSR Authors), Apache-2.0: the RRDBNet in backend/refine.py.

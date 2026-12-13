@@ -602,7 +602,10 @@ def test_the_catalogue_lists_both_before_the_editor_with_their_cold_facts():
     from backend import hub_access, launch, model_info
 
     repos = [entry.repo for entry in launch.CHECKPOINTS]
-    assert repos[-3:-1] == [flux3_loading.MODEL_ID, flux3_loading.BASE_MODEL_ID]
+    assert repos[-1] == "black-forest-labs/FLUX.1-Kontext-dev"
+    klein = repos.index(flux3_loading.MODEL_ID)
+    assert repos[klein : klein + 2] == [flux3_loading.MODEL_ID, flux3_loading.BASE_MODEL_ID]
+    assert klein + 1 < len(repos) - 1
     for model_id in (flux3_loading.MODEL_ID, flux3_loading.BASE_MODEL_ID):
         entry = next(entry for entry in launch.CHECKPOINTS if entry.repo == model_id)
         assert entry.gate == "click-through gate" and entry.lite is None

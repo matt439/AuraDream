@@ -32,7 +32,17 @@ from backend import card_facts  # cold: torch only when a card is asked for
 from backend.loader_choices import FORMATS, OFFLOADS, QUANTIZATIONS, default_format
 # What config.py falls back to, from the one module both may import - importing
 # config itself is the one thing this module must not do.
-from backend.model_defaults import DEFAULT_MODEL_ID, DEFAULT_OFFLOAD, DEFAULT_QUANT, NOVA_MODEL_ID, defaults_for
+from backend.model_defaults import (
+    ANIMA_TURBO_V12_MODEL_ID,
+    DEFAULT_MODEL_ID,
+    DEFAULT_OFFLOAD,
+    DEFAULT_QUANT,
+    KREA2_ANIME_TURBO_MODEL_ID,
+    MOSSYUME_MODEL_ID,
+    NOVA_MODEL_ID,
+    Z_ANIME_DISTILL_MODEL_ID,
+    defaults_for,
+)
 from backend.startup_preferences import (
     OVERRIDES_VARIABLE,
     LOADER_EXECUTION_ERROR_VARIABLE,
@@ -233,6 +243,22 @@ CHECKPOINTS: tuple[Checkpoint, ...] = (
     Checkpoint("FLUX 3 [Klein]", "black-forest-labs/flux-3-image-klein", "click-through gate"),
     Checkpoint("FLUX 3 [Klein] Base", "black-forest-labs/flux-3-image-klein-base", "click-through gate"),
     Checkpoint("Nova Anime AL v8.0 (2.9B)", NOVA_MODEL_ID, "open; single file, converted locally on first load"),
+    Checkpoint("Anima Turbo v1.2", ANIMA_TURBO_V12_MODEL_ID, "open; official split files"),
+    Checkpoint(
+        "Z-Anime Distill-8-Step",
+        Z_ANIME_DISTILL_MODEL_ID,
+        "open; official split denoiser, converted locally on first load",
+    ),
+    Checkpoint(
+        "Krea 2 Anime-tuned Turbo",
+        KREA2_ANIME_TURBO_MODEL_ID,
+        "click-through gate; also needs Krea 2 Turbo approval",
+    ),
+    Checkpoint(
+        "MossYume v0.2",
+        MOSSYUME_MODEL_ID,
+        "open; single file, converted locally on first load",
+    ),
     # 12B instruction editor: it edits a gallery image and never generates
     # from text. Last, so the menu's numbers do not move. Listed is not
     # loadable: its loads are held by the backend's gate and the measured

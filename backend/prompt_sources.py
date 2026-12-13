@@ -1273,6 +1273,41 @@ GROUNDING: dict[str, Grounding] = {
             ),
         ),
     ),
+    "KREA2_ANIME_TURBO_GUIDE": Grounding(
+        (
+            Excerpt(
+                "krea2_anime.captions",
+                "The model was trained on long natural-language captions written in a "
+                "consistent descriptive style. Short tag lists or generic prompts work, "
+                "but captions matching the training style perform best.",
+                "https://huggingface.co/ricecake/Krea-2-Anime-tuned-Turbo",
+            ),
+            Excerpt(
+                "krea2_anime.turbo",
+                "8 steps, euler / simple, cfg 1.0 (no CFG), and fixed shift 1.15 at all "
+                "resolutions. Supports 1K to 2K resolutions.",
+                "https://huggingface.co/ricecake/Krea-2-Anime-tuned-Turbo",
+                "ComfyUI cfg 1.0 is CFG 0 in Diffusers' Krea2Pipeline",
+            ),
+            Excerpt(
+                "krea2_anime.limitations",
+                "The training set consists almost entirely of single-girl anime "
+                "illustrations. Male characters, multi-character scenes, and non-anime "
+                "styles are weak; photorealism was not a goal. Trained strictly on "
+                "Danbooru general and sensitive images.",
+                "https://huggingface.co/ricecake/Krea-2-Anime-tuned-Turbo",
+            ),
+        ),
+        caveat=(
+            "This is ricecake's single-girl anime fine-tune of Krea 2 Turbo, run "
+            "standalone in 8 steps without CFG (CFG 0 here). Do not cite Krea's "
+            "general photorealism guide or recommend the two-model hybrid workflow."
+        ),
+        unsourced=(
+            "AuraDream runs the standalone Turbo-tuned checkpoint rather than the "
+            "card's two-model hybrid workflow or capgen node.",
+        ),
+    ),
     "QWEN_IMAGE_GUIDE": Grounding(_QWEN),
     "Z_IMAGE_TURBO_GUIDE": Grounding(_z_image(_Z_IMAGE_TURBO_NOTE)),
     "Z_IMAGE_GUIDE": Grounding(
@@ -1290,6 +1325,34 @@ GROUNDING: dict[str, Grounding] = {
         caveat=(
             "The card's advice to put important details early is written for its "
             "4-step variant, not this Base model, and is not a source here."
+        ),
+    ),
+    "Z_ANIME_DISTILL_GUIDE": Grounding(
+        (
+            *_Z_ANIME,
+            Excerpt(
+                "zanime.distill8_settings",
+                "Distilled from Z-Anime Base, this version delivers strong anime results "
+                "in just 8 steps while keeping most of the quality.",
+                _Z_ANIME_CARD,
+            ),
+            Excerpt(
+                "zanime.distill8_cfg",
+                "Best at CFG 1.0. Small increases to 1.3–1.5 are possible. Do not go "
+                "above 1.5 — artifacts may appear. Negative prompts have only limited "
+                "effect at this distillation level.",
+                _Z_ANIME_CARD,
+                "ComfyUI CFG 1.0 is CFG 0 in Diffusers' ZImagePipeline",
+            ),
+        ),
+        caveat=(
+            "This is the 8-step distilled variant, not Z-Anime Base or the 4-step "
+            "variant: Base's 28-50 step / full negative prompt advice and 4-step's "
+            "early-detail advice do not apply here."
+        ),
+        unsourced=(
+            "This app runs Diffusers' fixed FlowMatch Euler schedule with shift 6; the "
+            "card's ComfyUI euler_ancestral and beta setup is a different sampler.",
         ),
     ),
     "ERNIE_TURBO_GUIDE": Grounding(
@@ -1389,7 +1452,7 @@ GROUNDING: dict[str, Grounding] = {
     "ANIMA_TURBO_GUIDE": Grounding(
         _ANIMA,
         caveat=(
-            "The Anima card covers the whole family; this app runs Anima Turbo v1.1, "
+            "The Anima card covers the whole family; this app runs Anima Turbo, "
             "where the recommended CFG 1 runs no negative prompt."
         ),
         unsourced=("The Tags menu offers it as Start with.", *_ANIMA_APP),
@@ -1444,6 +1507,40 @@ GROUNDING: dict[str, Grounding] = {
             "The cover image prompt continues with subject tags and descriptive phrases.",
             guides._NOVA_COVER,
         ),),
+    ),
+    "MOSSYUME_GUIDE": Grounding(
+        (
+            Excerpt(
+                "mossyume.tags",
+                "Deeply understands Danbooru tags and character concepts, delivering "
+                "accurate and coherent character representations.",
+                "https://huggingface.co/duongve/MossYume",
+            ),
+            Excerpt(
+                "mossyume.v02_layout",
+                "In this version, i use the the same dataset as v0.1 but I added "
+                "layout/json prompting in the dataset to have you easy to control them.",
+                "https://huggingface.co/duongve/MossYume",
+            ),
+            Excerpt(
+                "mossyume.settings",
+                "CFG Scale: 3 – 5, Sampling Steps: 30.",
+                "https://huggingface.co/duongve/MossYume",
+            ),
+        ),
+        caveat=(
+            "MossYume v0.2 accepts Danbooru tags, natural language and JSON layout "
+            "prompts; the author publishes no fixed tag order, quality suffix or "
+            "negative prompt recipe, so do not invent one."
+        ),
+        unsourced=(
+            "AuraDream runs OpenMOSS's FlowMatch Euler schedule with shift 5 and "
+            "ordinary CFG without layer skipping; the card's ComfyUI er_sde and "
+            "simple setup is a different sampler.",
+            "A negative prompt applies at CFG above 1.",
+            "Autocomplete checks Danbooru's live tag index through 2026-09-04; the "
+            "card names no fixed tag order or quality recipe.",
+        ),
     ),
     "NETAYUME_GUIDE": Grounding(
         _NETAYUME,

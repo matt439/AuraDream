@@ -269,6 +269,10 @@ Expand for the selected checkpoint. The table below covers the catalogue.
 | FLUX 3 [Klein] | No | No | No | Yes | No | No | No | Yes | No |
 | FLUX 3 [Klein] Base | No | No | No | Yes | No | Yes | No | Yes | No |
 | Nova Anime AL v8.0 (2.9B) | No | No | No | No | No | Yes | Yes | No | No |
+| Anima Turbo v1.2 | No | No | No | No | No | Yes | Yes | No | No |
+| Z-Anime Distill-8-Step | Yes | Yes | Yes | No | Yes | Yes | Yes | No | No |
+| Krea 2 Anime-tuned Turbo | No | No | No | No | Yes | Yes | Yes | No | No |
+| MossYume v0.2 | No | No | No | No | No | Yes | No | No | No |
 | FLUX.1 Kontext [dev] | No | No | No | No | No | No | Yes | No | No |
 <!-- /capability-table -->
 

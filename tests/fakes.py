@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from backend import assistant_models, critic, critic_runtime, prompt_assistant, prompt_encoding
+from backend import assistant_models, critic, critic_runtime, launch, prompt_assistant, prompt_encoding
 from backend.backends import flux3_loading, flux3_upsampler
 from backend.backends.base import Cancelled, GenerationBackend
 from backend.config import settings
@@ -895,7 +895,7 @@ def fake_tokenizer(source: prompt_encoding.TokenizerSource) -> WordTokenizer:
     Diffusers repo, Z-Anime's nested tree) or its converted tree (a pinned
     release); that checkpoint's table entry says which encoder it feeds.
     """
-    for model_id in (source.tree, source.repo):
+    for model_id in (source.tree, source.repo, *(entry.repo for entry in launch.CHECKPOINTS)):
         for spec in prompt_encoding.encoders_for(model_id or "") or []:
             if spec.source == source:
                 return _word_tokenizer(spec)

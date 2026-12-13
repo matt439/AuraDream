@@ -12,7 +12,10 @@ import pytest
 from huggingface_hub import constants
 
 from backend import main, model_info
-from backend.backends import anima_loading, loading, netayume_loading, newbie_loading, single_file
+from backend.backends import (
+    anima_loading, krea2_anime_loading, loading, moss_loading, netayume_loading, newbie_loading,
+    single_file, z_anime_loading,
+)
 from backend.launch import CHECKPOINTS, FORMATS
 
 
@@ -312,6 +315,7 @@ def test_retained_custom_loader_inputs_follow_the_actual_pins():
         single_file.WAI_ID: [single_file.WAI_SOURCE, single_file.SDXL_CONFIG],
         single_file.ROUWEI_ID: [single_file.ROUWEI_SOURCE, single_file.SDXL_CONFIG],
         anima_loading.MODEL_ID: [anima_loading.SOURCE, anima_loading.SHARED],
+        anima_loading.TURBO_V12_MODEL_ID: [anima_loading.TURBO_V12_SOURCE, anima_loading.SHARED],
         anima_loading.AESTHETIC_MODEL_ID: [anima_loading.AESTHETIC_SOURCE, anima_loading.SHARED],
         anima_loading.PREVIEW_MODEL_ID: [anima_loading.PREVIEW_SOURCE, anima_loading.SHARED],
         anima_loading.NOVA_MODEL_ID: [anima_loading.NOVA_SOURCE, anima_loading.SHARED],
@@ -321,6 +325,12 @@ def test_retained_custom_loader_inputs_follow_the_actual_pins():
         "SeeSee21/Z-Anime": [{"repo_id": "SeeSee21/Z-Anime", "revision": loading.NESTED_MODELS["SeeSee21/Z-Anime"][0]},
                              {"repo_id": loading.Z_ANIME_TEXT_ENCODER["pretrained_model_name_or_path"],
                               "revision": loading.Z_ANIME_TEXT_ENCODER["revision"]}],
+        z_anime_loading.MODEL_ID: [z_anime_loading.SOURCE, z_anime_loading.SHARED],
+        moss_loading.MODEL_ID: [moss_loading.SOURCE, moss_loading.SHARED],
+        krea2_anime_loading.MODEL_ID: [
+            {"repo_id": krea2_anime_loading.MODEL_ID, "revision": krea2_anime_loading.REVISION},
+            {"repo_id": krea2_anime_loading.BASE_MODEL_ID, "revision": krea2_anime_loading.BASE_REVISION},
+        ],
     }
     for model_id, inputs in expected.items():
         selected = data["models"][model_id]["sources"]

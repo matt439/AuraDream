@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from . import prompt_weighting
-from .backends import anima_loading, netayume_loading, newbie_loading, single_file
+from .backends import anima_loading, moss_loading, netayume_loading, newbie_loading, single_file, z_anime_loading
 from .encoder_table import (  # noqa: F401 - re-exported for callers and tests
     ANIMA_SEQUENCE,
     FLUX3_PAD_MULTIPLE,
@@ -56,6 +56,7 @@ from .encoder_table import (  # noqa: F401 - re-exported for callers and tests
     KREA2_SUFFIX_TOKENS,
     LUMINA_SEPARATOR,
     LUMINA_SEQUENCE,
+    MOSS_SEQUENCE,
     QWEN_ASSISTANT_SUFFIX,
     QWEN_IMAGE_PREFIX_TOKENS,
     QWEN_IMAGE_SEQUENCE,
@@ -124,7 +125,7 @@ _PIPE_SHAPE = re.compile(r"<\|[^<>|]+\|>")
 
 
 def _converted_tree(model_id: str) -> str | None:
-    for module in (single_file, netayume_loading, newbie_loading, anima_loading):
+    for module in (single_file, netayume_loading, newbie_loading, anima_loading, z_anime_loading, moss_loading):
         tree = module.converted_tree(model_id)
         if tree:
             return tree

@@ -29,6 +29,7 @@ ILLUSTRIOUS, WAI, ROUWEI = single_file.ILLUSTRIOUS_ID, single_file.WAI_ID, singl
 SDXL = "stabilityai/stable-diffusion-xl-base-1.0"
 ERNIE = "baidu/ERNIE-Image-Turbo"
 KREA2 = "krea/Krea-2-Turbo"
+Z_IMAGE_TURBO = "Tongyi-MAI/Z-Image-Turbo"
 ZANIME, ZIMAGE = "SeeSee21/Z-Anime", "Tongyi-MAI/Z-Image"
 NETAYUME, LUMINA = "duongve/NetaYume-Lumina-Image-2.0", "Alpha-VLLM/Lumina-Image-2.0"
 OLD = "8" * 40
@@ -208,10 +209,10 @@ def test_an_owned_repository_goes_whole_every_revision_and_leftover(caches):
 
 
 def test_a_checkpoint_cached_only_at_an_unrecorded_commit_is_its_own(caches):
-    caches.put(KREA2, OLD, "model_index.json")  # GEN#71's other revision
-    result = plan(KREA2)
-    assert [(part.kind, part.repo, part.whole) for part in result.parts] == [("hub", KREA2, True)]
-    assert result.held is None and result.frees_bytes == written(KREA2, ["model_index.json"])
+    caches.put(Z_IMAGE_TURBO, OLD, "model_index.json")  # GEN#71's other revision
+    result = plan(Z_IMAGE_TURBO)
+    assert [(part.kind, part.repo, part.whole) for part in result.parts] == [("hub", Z_IMAGE_TURBO, True)]
+    assert result.held is None and result.frees_bytes == written(Z_IMAGE_TURBO, ["model_index.json"])
 
 
 def test_an_unrecorded_revision_several_entries_could_own_is_held(caches):
@@ -224,18 +225,18 @@ def test_an_unrecorded_revision_several_entries_could_own_is_held(caches):
 
 
 def test_lite_repositories_and_an_alias_go_with_their_entry(caches):
-    entry = model_info.catalogue_entry(KREA2)
+    entry = model_info.catalogue_entry(Z_IMAGE_TURBO)
     assert entry is not None
     nvfp4, int4, alias = entry.lite_repo("nvfp4"), entry.lite_repo("int4"), entry.lite_alias("int4")
     assert nvfp4 and int4 and alias and alias != int4
-    caches.plant(KREA2)
+    caches.plant(Z_IMAGE_TURBO)
     caches.plant(nvfp4)
     caches.put(alias, "6" * 40, "tokenizer/tokenizer_config.json")
-    result = plan(KREA2)
+    result = plan(Z_IMAGE_TURBO)
     assert {(part.kind, part.repo, part.whole) for part in result.parts} == {
-        ("hub", KREA2, True), ("lite", nvfp4, True), ("lite", alias, True)}
-    assert result.model_ids == tuple(sorted({KREA2, nvfp4, int4}))
-    assert {KREA2, nvfp4, int4, alias} <= result.repositories
+        ("hub", Z_IMAGE_TURBO, True), ("lite", nvfp4, True), ("lite", alias, True)}
+    assert result.model_ids == tuple(sorted({Z_IMAGE_TURBO, nvfp4, int4}))
+    assert {Z_IMAGE_TURBO, nvfp4, int4, alias} <= result.repositories
     assert result.held is None
     # A lite id is its entry's sub-line, never a unit of its own.
     with pytest.raises(delete.NotOnDisk):
@@ -351,13 +352,14 @@ def test_an_unknown_id_and_an_absent_entry_are_one_answer(caches):
 # ------------------------------------- the selected checkpoint outside it
 
 
-@pytest.mark.parametrize("entry, other", [(ZANIME, ZIMAGE), (NETAYUME, LUMINA)])
-def test_an_id_outside_the_catalogue_is_the_repository_it_names(caches, entry, other):
-    # Any text-to-image checkpoint runs by id; Z-Image and Lumina are each
-    # one entry's recipe repository, so the plan takes them whole.
+@pytest.mark.parametrize("entry, other, whole", [(ZANIME, ZIMAGE, False), (NETAYUME, LUMINA, True)])
+def test_an_id_outside_the_catalogue_is_the_repository_it_names(caches, entry, other, whole):
+    # Any text-to-image checkpoint runs by id; Lumina is one entry's recipe
+    # repository (taken whole) while Z-Image is shared by Z-Anime Base and
+    # Distill-8-Step (taken file by file as last holder).
     caches.plant(entry)
     result = plan(entry)
-    assert (("hub", other, True) in {(part.kind, part.repo, part.whole) for part in result.parts})
+    assert (("hub", other, whole) in {(part.kind, part.repo, part.whole) for part in result.parts})
     for state, key in (("selected", "selected"), ("loaded", "loaded"), ("saved", "load_on_startup")):
         assert plan(entry, **{state: other}).answer()[key] is True, state
     # The Hub's ids, and NTFS's folders, ignore case.

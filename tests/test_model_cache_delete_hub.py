@@ -28,6 +28,7 @@ from tests.model_cache_fixtures import LAYOUTS, link_folder, scratch_caches
 
 ERNIE = "baidu/ERNIE-Image-Turbo"
 KREA2 = "krea/Krea-2-Turbo"
+Z_IMAGE_TURBO = "Tongyi-MAI/Z-Image-Turbo"
 WAI, ILLUSTRIOUS = single_file.WAI_ID, single_file.ILLUSTRIOUS_ID
 SDXL = "stabilityai/stable-diffusion-xl-base-1.0"
 SHARING_VIOLATION = 32
@@ -58,12 +59,12 @@ def trash(caches) -> Path:
     return model_cache_storage.trash_dir(caches.hub.resolve())
 
 
-def krea2_group(caches) -> tuple[str, str]:
-    entry = model_info.catalogue_entry(KREA2)
+def lite_group(caches) -> tuple[str, str]:
+    entry = model_info.catalogue_entry(Z_IMAGE_TURBO)
     assert entry is not None
     nvfp4, alias = entry.lite_repo("nvfp4"), entry.lite_alias("int4")
     assert nvfp4 and alias
-    caches.plant(KREA2)
+    caches.plant(Z_IMAGE_TURBO)
     caches.plant(nvfp4)
     caches.put(alias, "6" * 40, "tokenizer/tokenizer_config.json")
     return nvfp4, alias
@@ -129,8 +130,8 @@ def test_an_owned_repository_goes_whole_through_the_trash(caches, monkeypatch):
 
 
 def test_the_lite_repositories_and_alias_all_move_before_any_is_removed(caches, monkeypatch):
-    nvfp4, alias = krea2_group(caches)
-    planned = delete.plan(KREA2)
+    nvfp4, alias = lite_group(caches)
+    planned = delete.plan(Z_IMAGE_TURBO)
     events = []
     rename, rmtree = os.rename, shutil.rmtree
 
@@ -144,11 +145,11 @@ def test_the_lite_repositories_and_alias_all_move_before_any_is_removed(caches, 
 
     monkeypatch.setattr(os, "rename", watch_rename)
     monkeypatch.setattr(shutil, "rmtree", watch_rmtree)
-    outcome = delete.delete(KREA2, planned.pin)
+    outcome = delete.delete(Z_IMAGE_TURBO, planned.pin)
     assert outcome.remaining == []
     assert [kind for kind, _ in events] == ["rename"] * 3 + ["rmtree"] * 3
-    assert {name for kind, name in events if kind == "rename"} == {stem(KREA2), stem(nvfp4), stem(alias)}
-    for repo in (KREA2, nvfp4, alias):
+    assert {name for kind, name in events if kind == "rename"} == {stem(Z_IMAGE_TURBO), stem(nvfp4), stem(alias)}
+    for repo in (Z_IMAGE_TURBO, nvfp4, alias):
         assert not os.path.lexists(caches.folder(repo))
     assert not os.path.lexists(trash(caches))
 
@@ -236,8 +237,8 @@ def test_a_later_refused_rename_puts_back_what_moved(copy_caches, monkeypatch):
     # The group's last repository is refused after the others moved: they
     # come back, and the delete refuses with nothing changed.
     caches = copy_caches
-    krea2_group(caches)
-    planned = delete.plan(KREA2)
+    lite_group(caches)
+    planned = delete.plan(Z_IMAGE_TURBO)
     last = [part for part in planned.parts if part.kind in ("hub", "lite")][-1]
     assert last.repo is not None
     before = caches.state()
@@ -251,14 +252,14 @@ def test_a_later_refused_rename_puts_back_what_moved(copy_caches, monkeypatch):
 
     monkeypatch.setattr(os, "rename", refuse_last)
     with pytest.raises(delete.DeleteRefused) as refused:
-        delete.delete(KREA2, planned.pin)
+        delete.delete(Z_IMAGE_TURBO, planned.pin)
     assert refused.value.code == MODEL_FILES_IN_USE and "nothing was deleted" in refused.value.detail
     assert len(moved) == 4  # two moved out, and back
     assert caches.state() == before
     assert not os.path.lexists(trash(caches))
     assert not model_cache_storage._scan_lock.locked()
     monkeypatch.setattr(os, "rename", rename)
-    assert delete.delete(KREA2, planned.pin).remaining == []
+    assert delete.delete(Z_IMAGE_TURBO, planned.pin).remaining == []
 
 
 def without_locks(state: dict) -> dict:

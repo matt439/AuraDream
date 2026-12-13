@@ -474,6 +474,10 @@ Register each new smoke in the table below. Add its cost to
 | 7909 | animagine-xl-4.0 | `smoke-tag-finder` |
 | 7910 | FLUX.1-Krea-dev, fresh scratch `--data` | `smoke-sheet-zoom` |
 | 7911 | Gazingstars123/Anima-2.9B, fresh scratch `--data` | `smoke-anima-preview` |
+| 7911 | circlestone-labs/Anima@turbo-v1.2, its own fresh scratch `--data` | `smoke-anima-turbo-v12` |
+| 7911 | SeeSee21/Z-Anime@distill-8step, its own fresh scratch `--data` | `smoke-z-anime-distill` |
+| 7911 | ricecake/Krea-2-Anime-tuned-Turbo, its own fresh scratch `--data` | `smoke-krea2-anime` |
+| 7911 | duongve/MossYume@v0.2, its own fresh scratch `--data` | `smoke-mossyume` |
 | 7911 | black-forest-labs/flux-3-image-klein, its own fresh scratch `--data` | `smoke-flux3` |
 | 7912 | FLUX.1-Krea-dev, fresh scratch `--data`, `--step 0.3` | `smoke-then-refine` |
 | 7913 | FLUX.1-Krea-dev, fresh scratch `--data` | `smoke-shortcuts` |

@@ -24,7 +24,9 @@ KREA_DEV = "black-forest-labs/FLUX.1-Krea-dev"
 KONTEXT = "black-forest-labs/FLUX.1-Kontext-dev"
 FLUX_SIZE = {
     KREA_DEV, "black-forest-labs/FLUX.1-dev", "black-forest-labs/FLUX.1-schnell",
-    "krea/Krea-2-Turbo", "krea/Krea-2-Raw", "black-forest-labs/FLUX.2-klein-9B",
+    "krea/Krea-2-Turbo", "krea/Krea-2-Raw", "ricecake/Krea-2-Anime-tuned-Turbo",
+    "duongve/MossYume@v0.2",
+    "black-forest-labs/FLUX.2-klein-9B",
     "black-forest-labs/FLUX.2-klein-base-9B", "baidu/ERNIE-Image-Turbo", KONTEXT,
 }
 
@@ -78,7 +80,8 @@ def test_the_default_quotes_its_measured_peak():
 
 
 def test_unmeasured_rows_say_so():
-    for repo in ("black-forest-labs/FLUX.1-dev", "krea/Krea-2-Raw", "black-forest-labs/FLUX.2-klein-9B",
+    for repo in ("black-forest-labs/FLUX.1-dev", "krea/Krea-2-Raw", "ricecake/Krea-2-Anime-tuned-Turbo",
+                 "duongve/MossYume@v0.2", "black-forest-labs/FLUX.2-klein-9B",
                  "black-forest-labs/FLUX.2-klein-base-9B"):
         note = model_info.details_for(repo, card_memory=_bytes(RTX_3070))["fit_note"]
         assert note.startswith("FP8 is unmeasured here; "), repo
