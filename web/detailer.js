@@ -19,12 +19,56 @@ let detailerProblem = '';
 let detailerStatusError = '';
 let detailerDetectorSelection = '';
 let detailerNeedsReopen = false;
+let detailerCachedStatus = null;
+let detailerCheckTimer;
+let detailerCheckEpoch = 0;
+let detailerChecked = null;
+let detailerPromptTools = null;
+let detailerExtrasWired = false;
+
+function ensureDetailerExtras() {
+  if (!detailerPromptTools) {
+    detailerPromptTools = createPassPromptTools({
+      dialog: els.detailerDialog,
+      fold: els.detailerRecipe,
+      prompt: els.detailerPrompt,
+      negative: els.detailerNegative,
+      fromButton: document.getElementById?.('detailer-from-panel'),
+      fromNote: document.getElementById?.('detailer-from-note'),
+      suggestions: document.getElementById?.('detailer-tag-suggestions'),
+      tags: document.getElementById?.('detailer-tags'),
+      hasTrueCfg: false,
+      isOpen: () => !!detailerSource && els.detailerDialog.open,
+      onChanged: detailerChanged,
+      onCheck: scheduleDetailerCheck,
+    });
+    detailerPromptTools.bind();
+  }
+  if (!detailerExtrasWired) {
+    detailerExtrasWired = true;
+    const dice = document.getElementById?.('detailer-dice');
+    if (dice) dice.onclick = () => { els.detailerSeed.value = ''; detailerChanged(); };
+    for (const el of [els.detailerPrompt, els.detailerNegative, els.detailerGuidance]) {
+      el.addEventListener('input', () => { syncDetailerCheck(); scheduleDetailerCheck(); });
+    }
+  }
+}
+
+function detailerToolUnavailable() {
+  if (lastDefaults && !inpaintSupported) return `Detail faces/hands - ${inpaintNone()}`;
+  if (detailerCachedStatus && detailerCachedStatus.revision === modelRevision
+      && detailerCachedStatus.startedAt === serverStartedAt && !detailerCachedStatus.supported) {
+    return detailerCachedStatus.reason || 'Detail passes are unavailable on this checkpoint.';
+  }
+  return '';
+}
 
 function syncDetailerTool(button, rec) {
   const binned = !!rec?.binned_at;
-  button.setAttribute('aria-disabled', String(binned));
+  const unavailable = binned ? '' : detailerToolUnavailable();
+  button.setAttribute('aria-disabled', String(binned || !!unavailable));
   button.title = binned ? 'In the recycle bin: restore it to detail it'
-    : 'Detect or draw face and hand regions, then queue an inpaint of each selected region';
+    : unavailable || 'Detect or draw face and hand regions, then queue an inpaint of each selected region';
 }
 
 function detailerFromCard(rec) {
@@ -33,6 +77,7 @@ function detailerFromCard(rec) {
 }
 
 async function openDetailer(rec) {
+  ensureDetailerExtras();
   if (!rec || refuseBinned(rec, 'detail')) return false;
   detailerOpener = document.activeElement;
   detailerReturn = lightboxPlace();
@@ -64,17 +109,29 @@ async function openDetailer(rec) {
   els.detailerGuidance.value = String(foreign ? (lastDefaults?.guidance_scale ?? 5) : rec.guidance_scale);
   els.detailerStrength.value = String(inpaintStartStrength());
   els.detailerSeed.value = String(rec.seed);
-  els.detailerRecipe.open = false;
+  const recipeNote = document.getElementById?.('detailer-recipe-note');
+  if (recipeNote) {
+    recipeNote.textContent = foreign
+      ? `made on ${checkpointName(rec.model_id)}: steps and CFG are ${checkpointName(loadedModel)}'s`
+      : `as #${rec.id} was made`;
+  }
+  els.detailerRecipe.open = foreign;
   els.detailerCarried.textContent = detailerLora
     ? `LoRA ${detailerLora.name} at ${detailerLora.scale}, as the source was made.`
     : rec.lora ? `The source's LoRA ${rec.lora} is not applied: it is not available on this checkpoint.` : '';
   els.detailerDetectors.replaceChildren();
   renderDetailerRegions();
+  detailerChecked = null;
+  renderDetailerCheck();
+  detailerPromptTools?.reset();
   detailerFailed('');
   syncDetailerDialog();
   els.detailerDialog.showModal();
   els.detailerDialog.scrollTop = 0;
+  detailerPromptTools?.size();
   els.detailerDetect.focus({ preventScroll: true });
+  scheduleDetailerCheck(0);
+  detailerPromptTools?.scheduleTags(0);
   await refreshDetailerStatus();
   return true;
 }
@@ -90,6 +147,10 @@ async function refreshDetailerStatus() {
     const status = await api('/api/detailer/status');
     if (!current()) return;
     detailerStatus = status;
+    detailerCachedStatus = {
+      revision: modelRevision, startedAt: serverStartedAt,
+      supported: !!status.supported, reason: status.reason || '',
+    };
     const selected = els.detailerDetectors.value;
     const options = (status.detectors ?? []).map((detector) => {
       const option = document.createElement('option');
@@ -261,11 +322,27 @@ function syncDetailerDialog() {
     ? `Verify cached detector assets; changed assets may be redownloaded (up to ${(detector.asset_bytes / 1e6).toFixed(1)} MB)`
     : `Download the pinned detector assets (${((detector?.download_bytes ?? 0) / 1e6).toFixed(1)} MB)`;
   els.detailerPrepare.textContent = preparingReady ? 'Verify/repair detector' : 'Download detector';
+  els.detailerDetect.classList.toggle('detailer-action-ready', !detectReason && preparingReady);
+  els.detailerPrepare.classList.toggle('detailer-action-ready', !prepareReason && !preparingReady && !!detailerStatus?.supported);
   for (const [button, reason] of [[els.detailerDetect, detectReason], [els.detailerPrepare, prepareReason]]) {
     button.setAttribute('aria-disabled', String(!!reason));
     button.title = reason || (button === els.detailerDetect ? 'Detect regions on the CPU; no image is generated'
       : prepareTitle);
   }
+  const unavail = document.getElementById?.('detailer-unavailable');
+  if (unavail) {
+    const showUnavail = !!detailerStatus && !detailerStatus.supported;
+    unavail.hidden = !showUnavail;
+    unavail.textContent = showUnavail ? (detailerStatus.reason || 'Detail passes are unavailable on this checkpoint.') : '';
+  }
+  syncPassSampling({
+    negative: els.detailerNegative,
+    negField: document.getElementById?.('detailer-negative-field'),
+    negNote: document.getElementById?.('detailer-neg-note'),
+    cfg: els.detailerGuidance,
+  });
+  detailerPromptTools?.syncFromPanel();
+  syncDetailerCheck();
   els.detailerDetectors.setAttribute('aria-disabled', String(detailerWorking || detailerSending || !!detailerEdit));
   els.detailerDetectors.title = detailerEdit ? 'Apply or cancel the current box first.'
     : detailerWorking || detailerSending ? 'Wait for the current request to finish.' : 'Choose what to detect';
@@ -384,6 +461,7 @@ function chooseDetailerRegion(event) {
 function detailerChanged() {
   for (const el of [els.detailerSeed, els.detailerSteps, els.detailerGuidance, els.detailerStrength]) el.removeAttribute('aria-invalid');
   detailerFailed('');
+  detailerPromptTools?.sayFromPanel('');
   syncDetailerDialog();
 }
 
@@ -430,7 +508,7 @@ async function runDetailer() {
   const sameDialog = () => detailerSource === source && els.detailerDialog.open;
   const current = () => epoch === detailerEpoch && sameDialog();
   const recipe = {
-    prompt: els.detailerPrompt.value.trim(), negative_prompt: els.detailerNegative.value,
+    prompt: els.detailerPrompt.value.trim(), negative_prompt: negativeSent(els.detailerNegative),
     steps: +els.detailerSteps.value, guidance_scale: +els.detailerGuidance.value,
     strength: +els.detailerStrength.value, seed: els.detailerSeed.value.trim() === '' ? null : +els.detailerSeed.value,
     ...(detailerLora ? { lora: detailerLora.name, lora_scale: detailerLora.scale } : {}),
@@ -496,6 +574,9 @@ function detailerClosed() {
   const ran = detailerRan || detailerSending;
   const source = detailerSource;
   detailerEpoch++;
+  detailerCheckEpoch++;
+  clearTimeout(detailerCheckTimer);
+  detailerPromptTools?.reset();
   detailerSource = null;
   detailerStatus = null;
   detailerPreview = null;
@@ -522,6 +603,7 @@ function detailerSourcesMoved(ids) {
 }
 
 function detailerCheckpointChanged() {
+  detailerCachedStatus = null;
   if (!detailerSource) return;
   detailerEpoch++;
   detailerWorking = false;
@@ -532,4 +614,77 @@ function detailerCheckpointChanged() {
   renderDetailerRegions();
   detailerFailed('The checkpoint changed. Close this dialog and reopen it to use the current checkpoint.');
   syncDetailerDialog();
+}
+
+// ------------------------------------------------------------- prompt check
+
+function scheduleDetailerCheck(delay = 400) {
+  clearTimeout(detailerCheckTimer);
+  detailerCheckTimer = setTimeout(checkDetailerPrompt, delay);
+}
+
+async function checkDetailerPrompt() {
+  if (!detailerSource || !els.detailerDialog.open) return;
+  const epoch = ++detailerCheckEpoch;
+  const prompt = els.detailerPrompt.value.trim();
+  if (!prompt) { detailerChecked = null; renderDetailerCheck(); return; }
+  const negative = negativeSent(els.detailerNegative) ?? '';
+  const asked = { prompt, negative, negativeOff: els.detailerNegative.disabled };
+  let result = null;
+  try {
+    result = await api('/api/prompt/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        negative_prompt: negativeSent(els.detailerNegative),
+        width: detailerSource.width,
+        height: detailerSource.height,
+        steps: +els.detailerSteps.value || lastDefaults?.steps || 28,
+        guidance_scale: +els.detailerGuidance.value || lastDefaults?.guidance_scale || 5,
+      }),
+    });
+  } catch { /* advice only */ }
+  if (epoch !== detailerCheckEpoch) return;
+  detailerChecked = result ? { ...asked, body: result } : null;
+  renderDetailerCheck();
+}
+
+function renderDetailerCheck() {
+  const box = document.getElementById?.('detailer-check');
+  const said = document.getElementById?.('detailer-check-said');
+  if (!box || !said) return;
+  renderPassCheck({
+    box, said, checked: detailerChecked,
+    select: selectDetailerFrom, apply: applyDetailerFinding,
+  });
+  syncDetailerCheck();
+}
+
+function syncDetailerCheck() {
+  const box = document.getElementById?.('detailer-check');
+  if (!box || !detailerSource) return;
+  const asked = {
+    prompt: els.detailerPrompt.value.trim(),
+    negative: negativeSent(els.detailerNegative) ?? '',
+    negativeOff: els.detailerNegative.disabled,
+  };
+  syncPassCheck(box, detailerChecked, asked, els.detailerNegative.disabled);
+}
+
+function selectDetailerFrom(field, text, cut) {
+  selectPassFrom(els.detailerPrompt, els.detailerNegative, els.detailerRecipe, field, text, cut);
+  detailerPromptTools?.size();
+}
+
+function applyDetailerFinding(finding) {
+  const el = finding.field === 'negative_prompt' ? els.detailerNegative : els.detailerPrompt;
+  if (el.disabled) return;
+  els.detailerRecipe.open = true;
+  replaceBoxText(el, finding.suggestion);
+  detailerPromptTools?.hideSuggestions();
+  detailerPromptTools?.size();
+  detailerChanged();
+  scheduleDetailerCheck(0);
+  detailerPromptTools?.scheduleTags(0);
 }

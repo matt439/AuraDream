@@ -15,11 +15,16 @@
 .ms-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-2); }
 .ms-dialog[open] > * { flex-shrink: 0; }
 .ms-dialog p { margin: 0; }
-.ms-head { display: flex; flex-direction: column; gap: var(--sp-1); }
-.ms-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ms-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
+  column-gap: var(--sp-2); row-gap: var(--sp-1);
+}
+.ms-head h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ms-head > .close { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; }
 #more-seeds-scope {
+  grid-column: 1 / -1;
   color: var(--text-readout); font-size: var(--fs-body-sm); overflow-wrap: anywhere;
-  height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow: hidden;
+  height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow-y: auto;
 }
 
 /* The count: a label over its box, as Mass refine's Strength. */
@@ -34,9 +39,9 @@
 .ms-then-refine[aria-disabled="true"] { color: var(--text-3); }
 
 .ms-hint { color: var(--text-readout); font-size: var(--fs-body-sm); }
-/* Two lines, always; what does not fit is in its title. */
+/* Two lines, fixed height so counts never shift buttons; scrollable when longer. */
 .ms-count-line {
-  height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow: hidden;
+  height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow-y: auto;
   color: var(--text-readout); font-size: var(--fs-body-sm); font-variant-numeric: tabular-nums;
 }
 .ms-count-line.failed { color: var(--danger); }
@@ -51,6 +56,11 @@
 .ms-line { color: var(--text-3); font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
 /* The prompt on one line: the row is a batch, and its title has it whole. */
 .ms-prompt { order: -1; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-size {
+  display: inline-block; margin-right: var(--sp-1); padding: 0 var(--sp-1);
+  border: 1px solid var(--line); border-radius: var(--r-xs);
+  color: var(--text-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums;
+}
 
 .ms-feedback { display: grid; height: calc(3 * var(--fs-label) * var(--lh)); }
 .ms-feedback > p { grid-area: 1 / 1; }
@@ -61,8 +71,24 @@
 }
 /* showError hides an empty slot; this one keeps its line, as #swap-error does. */
 #more-seeds-error[hidden] { display: block !important; visibility: hidden; }
-.ms-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--sp-3); }
+.ms-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-2); }
 .ms-actions button { min-width: 0; }
+@media not (pointer: coarse) {
+  .ms-dialog .ms-actions {
+    position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
+    background: var(--panel);
+    padding-block: var(--sp-2) var(--gutter);
+    margin-bottom: calc(-1 * var(--gutter));
+    border-top: 1px solid var(--line);
+  }
+  #more-seeds-run { min-width: 34ch; }
+  #more-seeds-run::after {
+    content: 'Ctrl+Enter' / '';
+    margin-left: var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+}
 .ms-hold {
   height: 100%; overflow-y: auto;
   font-size: var(--fs-label); color: var(--text-readout);
@@ -82,4 +108,4 @@
 .result-seeds[hidden] { display: none; }
 .result-seeds button { flex: none; min-width: 8em; border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
 .result-seeds > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-readout); }
-#btn-more-seeds { color: var(--text); border-color: var(--line-strong); }
+#btn-more-seeds:not([aria-disabled="true"]) { color: var(--text); border-color: var(--line-strong); }

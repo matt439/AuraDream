@@ -563,6 +563,27 @@ function modelsDiffer(modelId) {
 // rendered while the server was still answering. `rec` is the record, or as
 // much of it as the button keeps: its checkpoint, the source of a pass, its
 // references and adapter.
+// Pass-aware Reuse label shared by buttons (syncReuseButton) and image menus
+// (context-menu.js): signals with an ellipsis when Reuse opens an editing
+// dialog instead of populating the composer panel.
+function reuseLabel(rec) {
+  if (!rec) return 'Reuse settings';
+  const executionReason = executionReuseReason(rec);
+  const tiled = rec.tiled_refine;
+  if (executionReason) {
+    return rec.edit != null ? 'Reuse instruction edit'
+      : tiled ? 'Reuse Tiled Refine' : 'Reuse settings';
+  }
+  if (rec.edit != null) return 'Reuse instruction edit\u2026';
+  if (tiled) return 'Reuse Tiled Refine\u2026';
+  const pass = rec.refine;
+  const gone = pass != null && !!rec.refine_missing;
+  if (pass != null && !gone && rec.outpaint) return 'Reuse outpaint\u2026';
+  if (pass != null && !gone && rec.mask) return 'Reuse inpaint\u2026';
+  if (pass != null && !gone) return 'Reuse pass\u2026';
+  return 'Reuse settings';
+}
+
 function syncReuseButton(button, rec, compact = false) {
   const modelId = rec.model_id;
   const pass = rec.refine ?? null;
@@ -595,9 +616,9 @@ function syncReuseButton(button, rec, compact = false) {
   button.classList.add('reuse-settings');
   button.setAttribute('aria-keyshortcuts', 'U');
   const executionReason = executionReuseReason(rec);
+  const label = reuseLabel(rec);
   if (executionReason) {
-    button.textContent = compact ? '\u21b6' : rec.edit != null ? 'Reuse instruction edit'
-      : tiled ? 'Reuse Tiled Refine' : 'Reuse settings';
+    button.textContent = compact ? '\u21b6' : label;
     button.setAttribute('aria-disabled', 'true');
     button.setAttribute('aria-label', rec.imported_name ? 'Reuse settings (imported image)'
       : rec.edit != null ? 'Reuse instruction edit (unavailable)'
@@ -612,7 +633,7 @@ function syncReuseButton(button, rec, compact = false) {
   // checkpoint warning: the dialog says what runs it.
   if (rec.edit != null) {
     button.classList.remove('model-mismatch');
-    button.textContent = compact ? '\u21bb' : 'Reuse instruction edit\u2026';
+    button.textContent = compact ? '\u21bb' : label;
     button.title = `Open Edit by instruction\u2026 on #${rec.edit.source} with this edit's instruction, seed, steps and guidance`;
     button.setAttribute('aria-label', 'Reuse instruction edit');
     button.dataset.tip = 'Reuse edit\u2026';
@@ -620,7 +641,7 @@ function syncReuseButton(button, rec, compact = false) {
   }
   if (tiled) {
     button.classList.remove('model-mismatch');
-    button.textContent = compact ? '\u21bb' : 'Reuse Tiled Refine…';
+    button.textContent = compact ? '\u21bb' : label;
     button.title = `Open Tiled Refine on #${tiled.source} with this pass's recipe, prompt and seed`;
     button.setAttribute('aria-label', 'Reuse Tiled Refine');
     button.dataset.tip = 'Reuse Tiled Refine…';
@@ -645,7 +666,7 @@ function syncReuseButton(button, rec, compact = false) {
   // An outpaint's opens the Outpaint dialog on its source with its sides,
   // band and fill (`reuseOutpaint`) - first, since it has a mask as well.
   if (pass != null && !gone && rec.outpaint) {
-    button.textContent = compact ? (mismatch ? '⚠' : '↻') : `${mismatch ? '⚠ ' : ''}Reuse outpaint…`;
+    button.textContent = compact ? (mismatch ? '⚠' : '↻') : `${mismatch ? '⚠ ' : ''}${label}`;
     button.title = mismatch ? `Warning: ${warning}`
       : `Open the Outpaint dialog on #${pass} with this outpaint's sides, band, strength and seed`
         + (rec.mask_crop ? `, only the masked area at padding ${rec.mask_crop.pad} px` : '');
@@ -656,7 +677,7 @@ function syncReuseButton(button, rec, compact = false) {
   // An inpaint's opens the Inpaint dialog on its source with its mask
   // (`reuseInpaint`).
   if (pass != null && !gone && rec.mask) {
-    button.textContent = compact ? (mismatch ? '⚠' : '↻') : `${mismatch ? '⚠ ' : ''}Reuse inpaint…`;
+    button.textContent = compact ? (mismatch ? '⚠' : '↻') : `${mismatch ? '⚠ ' : ''}${label}`;
     button.title = mismatch ? `Warning: ${warning}`
       : `Open the Inpaint dialog on #${pass} with this inpaint's mask, strength and seed`
         + (rec.mask_crop ? `, only the masked area at padding ${rec.mask_crop.pad} px` : '');
@@ -665,7 +686,7 @@ function syncReuseButton(button, rec, compact = false) {
     return;
   }
   if (pass != null && !gone) {
-    button.textContent = compact ? (mismatch ? '⚠' : '↻') : `${mismatch ? '⚠ ' : ''}Reuse pass…`;
+    button.textContent = compact ? (mismatch ? '⚠' : '↻') : `${mismatch ? '⚠ ' : ''}${label}`;
     button.title = mismatch ? `Warning: ${warning}`
       : `Open the Refine dialog on #${pass} with this pass's size, strength and seed`;
     // Led by the words shown ("Reuse pass…"), so a voice command that says
@@ -678,7 +699,7 @@ function syncReuseButton(button, rec, compact = false) {
   const why = !gone ? '' : rec.refine_binned
     ? `; #${pass}, its source, is in the recycle bin - restore it to make the pass again`
     : `; #${pass}, its source, has been deleted, so the pass cannot be made again`;
-  button.textContent = compact ? (mismatch ? '⚠' : '↻') : `${mismatch ? '⚠ ' : ''}Reuse settings`;
+  button.textContent = compact ? (mismatch ? '⚠' : '↻') : `${mismatch ? '⚠ ' : ''}${label}`;
   button.title = mismatch ? `Warning: ${warning}${lost}${why}` : `Load these settings into the panel${why}`;
   button.setAttribute('aria-label', mismatch ? `Reuse settings (warning: ${warning}${lost}${why})` : 'Reuse settings');
   button.dataset.tip = mismatch ? 'Reuse - other model' : 'Reuse';

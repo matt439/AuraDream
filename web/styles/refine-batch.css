@@ -15,9 +15,13 @@
 .rb-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
 .rb-dialog[open] > * { flex-shrink: 0; }
 .rb-dialog p { margin: 0; }
-.rb-head { display: flex; flex-direction: column; gap: var(--sp-1); }
-.rb-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
-#refine-batch-scope { color: var(--text-readout); font-size: var(--fs-body-sm); overflow-wrap: anywhere; }
+.rb-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
+  column-gap: var(--sp-2); row-gap: var(--sp-1);
+}
+.rb-head h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: var(--fs-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rb-head > .close { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; }
+#refine-batch-scope { grid-column: 1 / -1; color: var(--text-readout); font-size: var(--fs-body-sm); overflow-wrap: anywhere; }
 
 /* Strength, Scale, Steps and Versions on one row; each a label over its control. */
 .rb-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3) var(--sp-4); }
@@ -32,19 +36,21 @@
   background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .rb-versions select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.rb-versions select:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; }
 @media (forced-colors: active) {
   .rb-versions select:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
-/* The factors centred on the boxes' line, as tall as they are. */
-.rb-scale .presets { min-height: var(--h-field); align-items: center; }
+/* The factors centred on the boxes' line, as tall as they are (Mass refine
+   and Then refine share the same control rhythm). */
+.rb-scale .presets, .tr-controls .presets { min-height: var(--h-field); align-items: center; }
 
 /* The foreign tick appears beside Skip, at the row's end: nothing moves. */
 .rb-ticks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-body-sm); }
 .rb-ticks label[hidden] { display: none; }
 .rb-hint { color: var(--text-3); font-size: var(--fs-label); }
-/* Two lines, always; what does not fit is in its title. */
+/* Two lines, fixed height so counts never shift buttons; scrollable when longer. */
 .rb-count {
-  height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow: hidden;
+  height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow-y: auto;
   color: var(--text-readout); font-size: var(--fs-body-sm); font-variant-numeric: tabular-nums;
 }
 .rb-count.failed { color: var(--danger); }
@@ -56,9 +62,27 @@
 }
 
 #refine-batch-error {
-  min-height: calc(var(--fs-body-sm) * var(--lh)); margin: 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  height: calc(2 * var(--fs-body-sm) * var(--lh)); margin: 0;
+  white-space: normal; overflow-y: auto; overflow-wrap: anywhere;
 }
 /* showError hides an empty slot; this one keeps its line, as #swap-error does. */
 #refine-batch-error[hidden] { display: block !important; visibility: hidden; }
-.rb-actions { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.rb-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-2); }
+.tr-dialog .rb-actions { justify-content: flex-end; }
+@media not (pointer: coarse) {
+  .rb-dialog .rb-actions {
+    position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
+    background: var(--panel);
+    padding-block: var(--sp-2) var(--gutter);
+    margin-bottom: calc(-1 * var(--gutter));
+    border-top: 1px solid var(--line);
+  }
+  #refine-batch-run { min-width: 34ch; }
+  .tr-dialog .rb-actions .primary { min-width: 12ch; }
+  #refine-batch-run::after {
+    content: 'Ctrl+Enter' / '';
+    margin-left: var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+}

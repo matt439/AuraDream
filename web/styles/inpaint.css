@@ -101,6 +101,28 @@
   background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .inpaint-dialog .help.above .tip { top: auto; bottom: calc(100% + 7px); }
+.inpaint-dialog .sub i .ghost.tiny { margin-left: auto; }
+.inpaint-dialog .rf-strength > #inpaint-strength-note,
+.inpaint-dialog .rf-strength > #outpaint-strength-note { display: none; }
+.ip-keys-help { flex: none; margin-left: var(--sp-1); }
+@media (pointer: coarse) {
+  .ip-keys-help { display: none; }
+}
+@media not (pointer: coarse) {
+  .inpaint-dialog .rf-actions {
+    position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
+    background: var(--panel);
+    padding-block: var(--sp-2) var(--gutter);
+    margin-bottom: calc(-1 * var(--gutter));
+    border-top: 1px solid var(--line);
+  }
+  :is(#inpaint-run, #outpaint-run, #edit-run, #detailer-run)::after {
+    content: 'Ctrl+Enter' / '';
+    margin-left: var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+}
 #inpaint-negative-field.disabled textarea { opacity: 0.45; }
 #inpaint-preview { font-size: var(--fs-body-sm); color: var(--text); }
 #inpaint-preview.warn { color: var(--warn); }
@@ -135,15 +157,15 @@
    badge's place and look, sheet.css). */
 .card.refined.inpainted::before { content: "✎ " attr(data-strength); }
 
-/* The wide tier: the picture a pane of its own on the left, as tall as the
-   window leaves, the tools under it; the controls at the one-column
-   dialog's controls' width on the right. Nothing changes under 1800 px. */
-@media (min-width: 1800px) {
+/* Two panes from 1200 px: the picture and tools on the left, the pass controls
+   on the right so standard desktop and laptop screens avoid stacked overflow.
+   At 1800 px+ the panes expand to the full wide-tier proportions. */
+@media (min-width: 1200px) {
   .inpaint-dialog {
-    --ip-side: min(540px, calc(460px + 80 * var(--ramp)));
-    --ip-image-h: calc(100vh - var(--ip-top) - var(--sp-4) - 2 * var(--gutter) - 2 * var(--h-sm)
-      - var(--lh) * var(--fs-label) - 3 * var(--sp-2) - var(--sp-1) - 2px);
-    width: min(1800px, calc(100vw - 4 * var(--sp-4)));
+    --ip-side: min(460px, 38vw);
+    --ip-image-h: min(60vh, calc(100vh - var(--ip-top) - var(--sp-4) - 2 * var(--gutter) - 2 * var(--h-sm)
+      - var(--lh) * var(--fs-label) - 3 * var(--sp-2) - var(--sp-1) - 2px));
+    width: min(1440px, calc(100vw - 4 * var(--sp-4)));
   }
   .inpaint-dialog[open] {
     display: grid;
@@ -160,5 +182,13 @@
   .ip-controls {
     grid-column: 2; grid-row: 2; align-self: start;
     display: flex; flex-direction: column; gap: var(--panel-gap);
+  }
+}
+@media (min-width: 1800px) {
+  .inpaint-dialog {
+    --ip-side: min(540px, calc(460px + 80 * var(--ramp)));
+    --ip-image-h: calc(100vh - var(--ip-top) - var(--sp-4) - 2 * var(--gutter) - 2 * var(--h-sm)
+      - var(--lh) * var(--fs-label) - 3 * var(--sp-2) - var(--sp-1) - 2px);
+    width: min(1800px, calc(100vw - 4 * var(--sp-4)));
   }
 }
