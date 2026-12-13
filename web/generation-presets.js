@@ -138,6 +138,12 @@ function syncSetups() {
   hold(els.setupsRename, pending || ready || selection || mismatch || name || setupPerformanceReason(), 'Save this name, keeping the saved settings');
   hold(els.setupsDelete, pending || ready || selection, 'Delete only this saved setup');
   hold(els.setupsRestore, setupRestoreReason(), 'Validate and restore this setup with Undo; no work is queued');
+  const canRestore = !!setupsSelected && els.setupsRestore.getAttribute('aria-disabled') === 'false';
+  els.setupsRestore.classList.toggle('primary', canRestore);
+  els.setupsRestore.classList.toggle('ghost', !canRestore);
+  const savePrimary = !setupsSelected && !canRestore;
+  els.setupsSave.classList.toggle('primary', savePrimary);
+  els.setupsSave.classList.toggle('ghost', !savePrimary);
   hold(els.setupsReload, pending, 'Reread the list; select an item again to replace the editor');
   hold(els.setupsClose, setupsPending === 'write' ? pending : '', 'Close Saved setups');
   hold(els.setupsModels, pending, 'Open Models without switching or loading');
@@ -415,6 +421,8 @@ function applySetup(item, checked) {
   reuseNote = null;
   dropPromptUndo();
   const payload = checked.saved;
+  const grid = payload.grid;
+  rewriteGridPrompt(grid?.prompt_axis ?? '');
   rewriteBox(els.negative, payload.negative_prompt);
   rewriteBox(els.prompt, payload.prompt);
   for (const [field, key] of [['width', 'width'], ['height', 'height'], ['seed', 'seed'], ['batch', 'num_images'], ['runs', 'runs']]) {
@@ -432,8 +440,7 @@ function applySetup(item, checked) {
   pendingLora = '';
   els.loraScale.value = 1;
   els.gridLoraScale.value = '';
-  const grid = payload.grid;
-  for (const [field, key] of [['gridPrompt', 'prompt_axis'], ['gridPromptMode', 'prompt_mode'], ['gridSteps', 'steps_axis'],
+  for (const [field, key] of [['gridPromptMode', 'prompt_mode'], ['gridSteps', 'steps_axis'],
     ['gridCfg', 'cfg_axis'], ['gridMu', 'mu_axis'], ['gridSize', 'size_axis'], ['gridSeeds', 'seeds'],
     ['gridSeedList', 'seed_axis'], ['gridBudget', 'budget_minutes']]) {
     els[field].value = grid?.[key] ?? (field === 'gridSeeds' ? 1 : field === 'gridPromptMode' ? 'cross' : '');
@@ -474,10 +481,11 @@ function undoSetup(note) {
   setupsUndo = null;
   dropPromptUndo();
   const { state, values } = note.before;
+  rewriteGridPrompt(state.gridPrompt ?? '');
   rewriteBox(els.negative, state.negative);
   rewriteBox(els.prompt, state.prompt);
   for (const key of PANEL_FIELDS) {
-    if (!['prompt', 'negative', 'stepCache'].includes(key)) els[key].value = state[key];
+    if (!['prompt', 'negative', 'gridPrompt', 'stepCache'].includes(key)) els[key].value = state[key];
   }
   pendingLora = state.lora && !els.lora.value ? state.lora : '';
   setReferences(state.reference);

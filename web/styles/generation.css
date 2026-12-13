@@ -272,6 +272,11 @@ button { font: inherit; cursor: pointer; }
   padding: calc((var(--h-lg) - var(--lh) * var(--fs-md)) / 2) 11px;
   font-weight: 600;
 }
+.primary.small {
+  padding: calc((var(--h-sm) - var(--lh) * var(--fs-label)) / 2) 10px;
+  font-size: var(--fs-label);
+  flex: none;
+}
 .primary:hover { filter: brightness(1.1); }
 /* aria-disabled rather than disabled: a disabled element cannot hold focus, so
    pressing Enter on Generate used to drop a keyboard user's place to <body>. */
@@ -295,7 +300,34 @@ button { font: inherit; cursor: pointer; }
 .ghost.wide { width: 100%; margin-top: var(--sp-3); }
 .ghost.small { padding: calc((var(--h-sm) - var(--lh) * var(--fs-label) - 2px) / 2) 8px; font-size: var(--fs-label); flex: none; }
 .ghost:disabled, .ghost[aria-disabled="true"] {
-  background: transparent; color: var(--muted); opacity: 0.45; cursor: not-allowed;
+  background: transparent; color: var(--muted); border-color: var(--line-strong);
+  border-style: dashed; opacity: 0.72; cursor: not-allowed;
+}
+@media not (pointer: coarse) {
+  .ghost[aria-expanded="true"]:not(:disabled):not([aria-disabled="true"]) {
+    color: var(--text); border-color: var(--accent); background: var(--accent-soft);
+  }
+}
+#btn-examples::after { content: " ▾" / ""; color: var(--text-3); }
+.topbar > #btn-unload:not(:hover):not(:focus-visible):not([aria-disabled="true"]) {
+  background: transparent; border-color: var(--line); color: var(--muted);
+}
+/* Inline non-warning megapixel readout onto the closed Custom dimensions
+   summary row so it does not spend an extra vertical row above Generate. */
+.field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+}
+.field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > :not(#custom-size):not(#size-hint) {
+  grid-column: 1 / -1;
+}
+.field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > #custom-size { grid-column: 1; }
+.field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > #size-hint {
+  grid-column: 2; margin: 0; padding-left: var(--sp-2); border-top: 1px solid var(--line);
+  align-self: stretch; display: flex; align-items: center; white-space: nowrap;
+}
+.panel .translation textarea:not([style*="height"]) { max-height: 76px; }
+@media not (pointer: coarse) {
+  #controlnet-preview { align-self: flex-end; min-height: var(--h-field); }
 }
 /* Red under the pointer only where the press destroys or stops something:
    Cancel, Cancel queued, Delete unstarred. It used to be every small ghost
@@ -339,6 +371,13 @@ button { font: inherit; cursor: pointer; }
 #step-text::before { content: '\00a0·\00a0' / ''; }
 .progress-actions { display: flex; gap: var(--sp-1); flex: none; margin-left: auto; }
 #btn-queue-front { width: var(--h-sm); padding-inline: 0; }
+@media not (pointer: coarse) {
+  .progress-head { gap: var(--sp-1); }
+  .progress-actions { gap: 3px; }
+  .progress-actions > .ghost.small { padding-inline: 6px; font-size: var(--fs-sm); }
+  #btn-queue-front { width: 22px; }
+  .progress:not([data-queued-watched="true"]) #btn-queue-front[aria-disabled="true"] { display: none; }
+}
 .bar { flex: 1; height: 5px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
 .bar.thin { height: 3px; }
 .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.15s ease; }

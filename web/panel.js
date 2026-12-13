@@ -191,6 +191,14 @@ function restorePanel() {
 // in a private window - and an Undo follows the reset for a while
 // (`offerResetUndo`). Nothing of it survives a reload, and Resume is never
 // put back ticked.
+function rewriteGridPrompt(value) {
+  if (els.gridPrompt.value === value) return;
+  const wasOpen = els.gridSection.open;
+  if (!wasOpen) els.gridSection.open = true;
+  rewriteBox(els.gridPrompt, value);
+  if (!wasOpen) els.gridSection.open = false;
+}
+
 function resetPanel() {
   const before = {
     state: panelState(),
@@ -199,6 +207,7 @@ function resetPanel() {
     size: [pickedAspect, pickedTier],
     refine: remembered(REFINE_KEY),
     unsent: unsentRefine,
+    thenRefine: els.thenRefine.checked,
   };
   // The Refine dialog's scale, versions and per-checkpoint strengths too, and
   // anything left unsent in it.
@@ -210,6 +219,7 @@ function resetPanel() {
   // Emptied as typing would empty them (`rewriteBox`), so Ctrl+Z in the
   // prompt, which Reset focuses, still gives its text back once the Undo has
   // gone: assigning `.value` emptied the box's undo history.
+  rewriteGridPrompt('');
   rewriteBox(els.negative, '');
   rewriteBox(els.prompt, '');
   promptReplaced();
@@ -231,7 +241,7 @@ function resetPanel() {
   els.seed.value = '';
   els.batch.value = 1;
   els.runs.value = 1;
-  for (const key of ['gridPrompt', 'gridSteps', 'gridCfg', 'gridMu', 'gridSeedList', 'gridBudget',
+  for (const key of ['gridSteps', 'gridCfg', 'gridMu', 'gridSeedList', 'gridBudget',
                      'gridLoraScale', 'gridSize']) {
     els[key].value = '';
   }
@@ -240,12 +250,14 @@ function resetPanel() {
   els.gridSeeds.disabled = false;
   els.gridResume.checked = false;
   els.gridSection.open = false;
+  els.thenRefine.checked = false;
   syncSize();
   syncCfg();
   syncConditioning();
   syncRuns();
   syncExecutionControls();
   syncSubmitButtons();
+  syncThenRefine();
   schedulePreview();
   scheduleTagValidation(0);
   // Not persisted, but a change all the same: a Reuse's Undo goes, as an
@@ -315,10 +327,11 @@ function undoReset(note) {
   retireResetUndo(note);
   const { state, values } = note.before;
   samplingByModel = { ...(state.samplingByModel ?? {}) };
+  rewriteGridPrompt(state.gridPrompt ?? '');
   rewriteBox(els.negative, state.negative);
   rewriteBox(els.prompt, state.prompt);
   for (const key of PANEL_FIELDS) {
-    if (!['prompt', 'negative', 'stepCache'].includes(key)) els[key].value = state[key];
+    if (!['prompt', 'negative', 'gridPrompt', 'stepCache'].includes(key)) els[key].value = state[key];
   }
   setStepCache(Object.hasOwn(state, 'stepCache') ? state.stepCache : '');
   restoreSpatialDraft(state.spatialConditioning);
@@ -337,6 +350,7 @@ function undoReset(note) {
   promptReplaced();
   const t = state.translation;
   if (t && els.prompt.value === t.source) showPromptTranslation(t.source, t.text);
+  if (Object.hasOwn(note.before, 'thenRefine')) els.thenRefine.checked = note.before.thenRefine;
   syncSize();
   syncCfg();
   syncConditioning();
@@ -344,6 +358,7 @@ function undoReset(note) {
   syncRuns();
   syncExecutionControls();
   syncSubmitButtons();
+  syncThenRefine();
   schedulePreview();
   scheduleTagValidation(0);
   persistPanel();

@@ -44,7 +44,7 @@
   {"log": "'A sighted keyboard user can read the chosen row’s capabilities'"},
   {"eval": "modelRadios().find(r => r.value === 'KBlueLeaf/Kohaku-XL-Zeta').click(); $('model-capabilities').querySelector('summary').focus({preventScroll: true});"},
   {"key": "Enter", "native": true},
-  {"expect": "(() => { const details = $('model-capabilities'), note = $('model-capabilities-text'), id = modelChoice(); return id === 'KBlueLeaf/Kohaku-XL-Zeta' && details.open && note.checkVisibility() && note.innerText.includes(modelLabel(id)) && note.innerText.includes(modelCatalogueDetails[id].capabilities_note) && /inpaint yes/i.test(note.innerText) && /outpaint yes/i.test(note.innerText) && /references/i.test(note.innerText); })()"},
+  {"expect": "(() => { const details = $('model-capabilities'), note = $('model-capabilities-text'), id = modelChoice(); return id === 'KBlueLeaf/Kohaku-XL-Zeta' && details.open && note.checkVisibility() && note.innerText.includes(modelLabel(id)) && note.querySelectorAll('.model-cap-item').length >= 6 && /inpaint yes/i.test(note.innerText) && /outpaint yes/i.test(note.innerText) && /references/i.test(note.innerText) && note.innerText.includes(modelCatalogueDetails[id].refine_note); })()"},
   {"key": "Enter", "native": true},
   {"log": "'Clicking the former Generate position dismisses Models without submitting; reopening keeps the chosen row and the draft'"},
   {"viewport": [2560, 1305]},

@@ -1,6 +1,6 @@
 /* Personal text follows the authors' examples without another caption tool. */
 .menu .snippets-menu-item {
-  border-top: 1px solid var(--line); margin-top: var(--sp-1);
+  border-top: 1px solid var(--line); font-weight: 600; color: var(--text);
 }
 .snippets-dialog {
   width: min(800px, calc(100vw - 2 * var(--gutter)));

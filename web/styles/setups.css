@@ -1,4 +1,7 @@
-.menu .setups-menu-item { border-top: 1px solid var(--line); margin-top: var(--sp-1); }
+.menu .setups-menu-item {
+  border-top: 1px solid var(--line-strong); margin-top: var(--sp-1); padding-top: var(--sp-2);
+  font-weight: 600; color: var(--text);
+}
 .setups-dialog {
   width: min(900px, calc(100vw - 2 * var(--gutter)));
   max-height: calc(100dvh - 2 * var(--gutter));
@@ -19,7 +22,12 @@
 .setups-library > .check input { width: auto; margin: 0; flex: none; }
 #setups-list { width: 100%; min-height: 9lh; }
 #setups-list option { overflow: hidden; text-overflow: ellipsis; }
-#setups-summary { margin: 0; max-height: 18lh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: var(--fs-body-sm); }
+#setups-summary {
+  margin: 0; max-height: 18lh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: inherit; font-size: var(--fs-body-sm); line-height: var(--lh);
+  padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--panel-2); color: var(--text-2);
+}
 .setups-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 #setups-restore { margin-left: auto; }
 #setups-status { min-height: 3lh; max-height: 3lh; overflow-y: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-body-sm); }

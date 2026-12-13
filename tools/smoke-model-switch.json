@@ -81,7 +81,7 @@
   {"eval": "(() => { window.__prevFocus = document.activeElement; const find = () => { const head = els.modelTableHead.getBoundingClientRect(); return __rows().find((r) => { const b = r.getBoundingClientRect(), radio = r.querySelector('input').getBoundingClientRect(); return b.top < head.bottom - 4 && b.bottom > head.bottom + 4 && radio.bottom <= head.bottom; }); }; let row = find(); for (let i = 0; !row && i < 8; i++) { els.modelPickerBody.scrollTop += 11; row = find(); } window.__hidRow = row; __hidRow?.querySelector('input').focus(); })()"},
   {"expect": "!!__hidRow && __hidRow.getBoundingClientRect().top >= els.modelTableHead.getBoundingClientRect().bottom - 1"},
   {"eval": "__prevFocus?.focus({preventScroll: true})"},
-  {"eval": "els.modelPickerBody.scrollTop = 0"},
+  {"eval": "els.modelPickerBody.scrollTop = 0; $('model-loader').open = true;"},
   {
     "expect": "[[els.modelQuantization, els.modelQuantizationHelp], [els.modelOffload, els.modelOffloadHelp]].every(([select, help]) => help.textContent === select.selectedOptions[0].dataset.description && !!help.textContent && select.getAttribute('aria-describedby') === help.id && parseFloat(getComputedStyle(help).fontSize) >= 13 && help.scrollHeight <= help.clientHeight)"
   },
@@ -535,7 +535,7 @@
     "viewport": [390, 600]
   },
   {
-    "eval": "window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
+    "eval": "$('model-loader').open = true; window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
   },
   {
     "expect": "__allRows() && __modelLayout() && modelCatalogueEntries.every((e) => __pick(e.model_id) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __modelLayout()) && __loaderFits()"
@@ -565,7 +565,7 @@
     "viewport": [2560, 1305]
   },
   {
-    "eval": "els.modelPickerBody.scrollTop = 0; window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
+    "eval": "$('model-loader').open = true; els.modelPickerBody.scrollTop = 0; window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
   },
   {
     "expect": "__allRows() && modelCatalogueEntries.every((e) => __pick(e.model_id) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __modelLayout()) && __loaderFits() && parseFloat(getComputedStyle(__cells(__flux)[0]).fontSize) >= 14"

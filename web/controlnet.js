@@ -79,7 +79,7 @@ function syncControlNetControls() {
   if (active) {
     const source = mode.value === 'pose' ? 'Import a prepared 1024 × 1024 OpenPose map and enter its gallery ID.'
       : 'Import a prepared 1024 × 1024 depth map with nearer areas brighter, then enter its gallery ID.';
-    const model = weights ? ` ${weights.repo_id} · ${Math.round(weights.size / 1_000_000)} MB on first use.` : '';
+    const model = weights ? ` ${weights.repo_id} · ${humanBytes(weights.size)} on first use.` : '';
     words = `${source}${model}${held ? ` ${held}` : ''}`;
   }
   if (note.textContent !== words) note.textContent = words;

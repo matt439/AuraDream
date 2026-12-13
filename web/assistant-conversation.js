@@ -59,7 +59,11 @@ function syncAssistantWorkflow() {
   meter.classList.toggle('warn', near || full);
   const next = $('assistant-continue');
   next.hidden = !assistantTurns.length && !assistantSourceChanged() && !assistantBrief;
-  assistantHeld(next, assistantRun ? 'Wait for the answer, or press Stop first.' : '', 'Review a brief and continue with the current editor text; earlier messages remain visible');
+  const continueReason = assistantRun ? 'Wait for the answer, or press Stop first.' : '';
+  const continueTitle = 'Review a brief and continue with the current editor text; earlier messages remain visible';
+  assistantHeld(next, continueReason, continueTitle);
+  const staleContinue = $('assistant-stale-continue');
+  if (staleContinue) assistantHeld(staleContinue, continueReason, continueTitle);
   const pins = assistantRequirements();
   $('assistant-pins-label').textContent = pins.length ? `Requirements (${pins.length})` : 'Requirements';
   $('assistant-requirements-note').textContent = assistantRequirementsReason()
@@ -193,6 +197,8 @@ function resetAssistantContext() {
 
 function initAssistantConversation() {
   $('assistant-continue').onclick = openAssistantContinuation;
+  const staleContinue = $('assistant-stale-continue');
+  if (staleContinue) staleContinue.onclick = openAssistantContinuation;
   $('assistant-continuation-apply').onclick = applyAssistantContinuation;
   $('assistant-continuation-cancel').onclick = () => $('assistant-continuation-dialog').close();
   $('assistant-continuation-dialog').addEventListener('close', () => {
