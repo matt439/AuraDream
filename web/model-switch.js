@@ -8,6 +8,9 @@ let modelRevision = null;
 let modelSwitchSending = false;
 let modelSwitching = false;
 let modelCataloguePending = false;
+let modelCataloguePendingKind = '';
+let modelCataloguePendingRequested = null;
+let modelCataloguePendingRuntime = '';
 let modelCatalogueLoaded = false;
 let modelCatalogueEpoch = 0;
 let modelCatalogueKind = '';
@@ -1084,10 +1087,18 @@ function applyModelSettings(reset) {
   // fields another tab changed. A retained draft is not a retained capability.
   const draft = ['quantization', 'offload', 'format', 'compilation', 'attention'].some(edited);
   const wanted = draft ? modelPickerSettings() : selected;
+  const wantedKind = modelCatalogueKey(wanted);
+  const wantedRequested = `${wantedKind}|${selected.model_id}`;
+  // An unchanged poll must not abort and restart an identical in-flight
+  // catalogue fetch (which otherwise loops every 3 s on a slow scan).
+  const pendingMatches = modelCataloguePending
+    && modelCataloguePendingRuntime === modelRuntimeIdentity(selected)
+    && modelCataloguePendingKind === wantedKind
+    && (Boolean(modelChoice()) || modelCataloguePendingRequested === wantedRequested);
   // A runtime id missing from its own catalogue (an off-catalogue launch id
   // under other loading options) is asked for once, not on every poll.
-  if (modelCatalogueKind !== modelCatalogueKey(wanted)
-      || (!modelChoice() && modelCatalogueRequested !== `${modelCatalogueKind}|${selected.model_id}`)) {
+  if (!pendingMatches && (modelCatalogueKind !== wantedKind
+      || (!modelChoice() && modelCatalogueRequested !== `${modelCatalogueKind}|${selected.model_id}`))) {
     void refreshModelCatalogue({ current: !draft });
   }
 }
@@ -1256,7 +1267,6 @@ async function refreshModelCacheFacts() {
 async function refreshModelCatalogue({ current = false, polled = false } = {}) {
   const epoch = ++modelCatalogueEpoch;
   modelCataloguePending = true;
-  syncModelSwitch();
   // A failed catalogue request must not make its retry use the old runtime
   // quantization while the controls still show the user's edited choice.
   const selected = { ...(!els.modelQuantization.options.length || current ? modelRuntimeSettings : modelPickerSettings()) };
@@ -1268,6 +1278,11 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
   for (const [key, control] of [['compilation', els.modelCompilation], ['attention', els.modelAttention]]) {
     if (modelPickerEditedKeys.has(key)) selected[key] = control.value;
   }
+  const requestedKind = modelCatalogueKey(selected);
+  modelCataloguePendingKind = requestedKind;
+  modelCataloguePendingRequested = `${requestedKind}|${selected.model_id || modelRuntimeSettings?.model_id || loadedModel}`;
+  modelCataloguePendingRuntime = runtimeAsked;
+  syncModelSwitch();
   const query = new URLSearchParams();
   if (selected?.quantization) query.set('quantization', selected.quantization);
   if (selected?.format) query.set('format', selected.format);
@@ -1367,6 +1382,9 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
   } finally {
     if (epoch === modelCatalogueEpoch) {
       modelCataloguePending = false;
+      modelCataloguePendingKind = '';
+      modelCataloguePendingRequested = null;
+      modelCataloguePendingRuntime = '';
       syncModelSwitch();
       pointModelPicker();
       suggestOpenModel();
