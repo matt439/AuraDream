@@ -92,7 +92,12 @@
     padding-bottom: max(var(--gutter), var(--safe-b));
   }
 
+  .assistant-scrim:not([hidden]) {
+    position: fixed; inset: 0; z-index: 28;
+    background: rgba(0, 0, 0, 0.45);
+  }
   .prompt-assistant-sidebar {
+    z-index: 29;
     padding-left: max(var(--sp-4), var(--safe-l));
     padding-right: max(var(--sp-4), var(--safe-r));
     padding-bottom: max(var(--sp-4), var(--safe-b));
@@ -127,8 +132,12 @@
   #btn-dice { min-height: 0; }
   #btn-dice::after { inset: -10px -8px; }
   /* There is no file to drop from a phone's or a tablet's Files app onto a
-     page: Load settings from PNG… is the way in. */
-  #png-hint { display: none; }
+     page: Load settings from PNG… and Choose file… are the ways in. */
+  #png-hint, #gallery-import-drop > p.hint { display: none; }
+  /* Replace desktop mouse/keyboard chip instructions with touch guidance. */
+  .tag-validation::after { content: "tap + tag to insert · tap × to remove"; }
+  #blind-compare button { min-height: var(--h-md); min-width: var(--h-md); }
+  #last-run-dismiss { min-width: var(--h-md); min-height: var(--h-md); }
   /* The gallery's footer buttons - Select, Swap tags…, Refine…, More seeds…,
      Bin, Bundles… - are wider than a tablet's stage beside the panel and a
      phone's column: what does not fit takes another line (gallery.css does
@@ -187,13 +196,23 @@
      without one (gallery.css already shows the tools on a coarse pointer). */
   .ghost:where(:not(:disabled):not([aria-disabled="true"])):hover { color: var(--text-2); border-color: var(--line-strong); }
 
-  /* The lightbox and the dialogs keep clear of the notch and the home bar. */
+  /* The lightbox and the dialogs keep clear of the notch and the home bar.
+     Solid black backdrop on touch screens so gallery cards never bleed through. */
   .lightbox {
+    background: #000;
     padding-top: max(var(--gutter), var(--safe-t));
     padding-right: max(var(--gutter), var(--safe-r));
     padding-bottom: max(var(--gutter), var(--safe-b));
     padding-left: max(var(--gutter), var(--safe-l));
   }
+  .lightbox::backdrop { background: #000; }
+  /* Raise fact search glyph to a 44 px touch target on tablets without
+     stretching fact row height. */
+  .facts .lb-search {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 28px; min-height: 28px; padding: 0; margin: 0;
+  }
+  .facts .lb-search::before { content: ""; position: absolute; inset: -8px; }
   /* The picture takes the finger: a drag pans or swipes, two fingers zoom
      (lightbox.js), never the page behind. */
   .lb-stage { touch-action: none; }
@@ -230,9 +249,20 @@
   .gallery-footer .picked .word, .gallery-footer #btn-select-clear .word {
     position: static; width: auto; height: auto; overflow: visible; clip: auto;
   }
-  .gallery-footer #btn-saved-searches .full { display: inline; }
-  .gallery-footer #btn-saved-searches .short { display: none; }
+  .gallery-footer #btn-saved-searches .full,
+  .gallery-footer #btn-gallery-import .full { display: inline; }
+  .gallery-footer #btn-saved-searches .short,
+  .gallery-footer #btn-gallery-import .short { display: none; }
   .gallery-footer #btn-saved-searches { min-width: 0; padding-inline: 10px; }
+  .gallery-footer #btn-gallery-import { min-width: var(--h-md); min-height: var(--h-md); padding-inline: 10px; }
+  /* The star a finger's 44 px square in the card's corner on both tablets
+     and phones, its 28 px dark disc drawn inside it. */
+  :is(.card, .sheet-cell) .fav-badge {
+    top: 0; right: 0; width: var(--h-md); height: var(--h-md);
+    background: radial-gradient(circle, rgba(0, 0, 0, 0.62) 13.5px, transparent 14px);
+  }
+  :is(.card, .sheet-cell) .fav-badge:is(:hover, :active) { background: radial-gradient(circle, rgba(0, 0, 0, 0.85) 13.5px, transparent 14px); }
+  :is(.card, .sheet-cell) .fav-badge:focus-visible { outline-offset: -4px; }
 
   /* The folds' summaries (Custom dimensions, Grid search, Advanced) were a
      line of text, 18 px to press: a finger's height without moving their
@@ -313,6 +343,16 @@
   }
   main { grid-template-columns: var(--panel-w) minmax(0, 1fr); }
   .panel { position: sticky; }
+  /* Compact tablet portrait gallery header so cards start higher above the fold. */
+  .gallery-head { gap: var(--sp-2); }
+  .gallery-head .runs { flex: 1 1 110px; width: auto; height: var(--h-sm); min-height: var(--h-sm); }
+  .gallery-head input[type="search"] { flex: 1 1 120px; min-width: 120px; }
+  .gallery-footer { gap: var(--sp-1) var(--sp-2); row-gap: var(--sp-1); }
+  .gallery-footer :is(.foot-btn, #btn-bundles, #btn-saved-searches) { padding-inline: 8px; font-size: var(--fs-label); }
+  /* Tablet cards hide Inpaint, so keep it directly accessible in the portrait lightbox. */
+  #lb-inpaint { display: inline-flex; }
+  .lb-actions, .lb-pair { flex-wrap: wrap; }
+  .lb-meta { min-height: 110px; }
 }
 
 /* A tablet card keeps Reuse, Refine and Bin at finger size. Its long-press
@@ -500,14 +540,6 @@
      it goes with them; the image's name says it. */
   .card:not(.binned) .tools, .viewer.many .tile > .tools { display: none; }
   .card.binned .tools button { flex: 0 0 auto; min-width: var(--h-md); min-height: var(--h-md); }
-  /* The star a finger's 44 px square in the card's corner, its 28 px dark
-     disc drawn inside it, so it reads as before over a white render. */
-  :is(.card, .sheet-cell) .fav-badge {
-    top: 0; right: 0; width: var(--h-md); height: var(--h-md);
-    background: radial-gradient(circle, rgba(0, 0, 0, 0.62) 13.5px, transparent 14px);
-  }
-  :is(.card, .sheet-cell) .fav-badge:is(:hover, :active) { background: radial-gradient(circle, rgba(0, 0, 0, 0.85) 13.5px, transparent 14px); }
-  :is(.card, .sheet-cell) .fav-badge:focus-visible { outline-offset: -4px; }
   /* A result's tools under its picture are the phone's own row, Reuse,
      Refine, Star and ⋯ (styles/phone.css). The job's Pause, Skip and
      Cancel and the queue's rows are in the queue's sheet (there too). */
@@ -590,24 +622,24 @@
      a dialog's) and the summary was an 18 px line reaching 36 by a
      pseudo-element. Two lines of 15 px at 1.25 and its padding are its 48,
      so a summary rewritten from one line to two moves nothing under it. */
-  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage) {
+  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage, .detailer-recipe, #model-capabilities) {
     border-top: 1px solid var(--line); padding-block: 0;
   }
-  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage) > summary {
+  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage, .detailer-recipe, #model-capabilities) > summary {
     position: relative; display: flex; align-items: center; gap: var(--sp-3);
     min-height: 48px; height: auto; margin: 0; padding: var(--sp-1) 28px var(--sp-1) 0;
     list-style: none; cursor: pointer; white-space: normal; overflow: visible;
     font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight); color: var(--text);
   }
-  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage) > summary::-webkit-details-marker { display: none; }
-  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage) > summary::before,
+  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage, .detailer-recipe, #model-capabilities) > summary::-webkit-details-marker { display: none; }
+  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage, .detailer-recipe, #model-capabilities) > summary::before,
   details[open].section > summary::before { content: none; }
-  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage) > summary::after {
+  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage, .detailer-recipe, #model-capabilities) > summary::after {
     content: ""; position: absolute; inset: 50% 6px auto auto;
     width: 9px; height: 9px; margin-top: -7px;
     border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg;
   }
-  details[open]:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage) > summary::after {
+  details[open]:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage, .detailer-recipe, #model-capabilities) > summary::after {
     margin-top: -2px; rotate: -135deg;
   }
   details:is(.setup-disclosure, .section) > summary > :is(span, em) {
@@ -704,8 +736,9 @@
     padding: calc(var(--safe-t) + 8px) var(--sheet-r) 8px var(--sheet-l);
     background: var(--panel); border-bottom: 1px solid var(--line);
   }
-  /* Its close, a ✕ or a word, a finger's size in either corner. */
+  /* Its close, a ✕ or a word, a finger's size in either corner; headings at the phone's title size. */
   dialog:not(.lightbox) > .dialog-head > button { min-width: var(--h-md); min-height: var(--h-md); }
+  dialog:not(.lightbox) > .dialog-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
   dialog:not(.lightbox):not(.confirm-dialog) .dialog-actions {
     position: sticky; bottom: 0; z-index: 5;
     margin: auto calc(-1 * var(--sheet-r)) 0 calc(-1 * var(--sheet-l));
@@ -754,8 +787,10 @@
     border-radius: 0; overflow-x: hidden; overflow-y: auto;
   }
   body.assistant-open > main { margin-right: 0; }
-  .prompt-assistant-sidebar > .assistant-body { min-height: 0; overflow-y: auto; }
+  .assistant-body { min-height: 0; overflow-y: auto; }
   @container prompt-assistant (max-height: 500px) {
+    .assistant-head { gap: var(--sp-1) var(--sp-2); }
+    .assistant-body { flex: 1 0 auto; min-height: min(11rem, 42dvh); }
     #assistant-status { height: 1lh; }
     #assistant-instruction { height: var(--h-field); min-height: var(--h-field); }
   }
@@ -922,6 +957,30 @@
     display: flex; flex-direction: column; justify-content: center;
     min-height: 48px; padding-block: 8px;
   }
+  /* Tags helper (MOB-1): docked above the phone's bottom bars with 44 px
+     touch targets throughout, and finger-sized tag chips/remove buttons. */
+  #tags-menu {
+    position: fixed; top: auto;
+    left: max(8px, var(--safe-l)); right: max(8px, var(--safe-r));
+    bottom: calc(var(--phone-bottom-chrome) + 8px);
+    width: auto;
+    max-height: min(70dvh, calc(var(--sheet-viewport-height, 100dvh) - var(--topbar-h) - var(--phone-bottom-chrome) - 16px));
+    overscroll-behavior: contain;
+  }
+  .tag-options, .tag-actions, .tag-validation { gap: var(--sp-2); }
+  .tag-option, .tag-add {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: var(--h-md); min-width: var(--h-md); padding: 0 var(--sp-3);
+  }
+  .tag-snapshot > summary { display: flex; align-items: center; min-height: 48px; }
+  .tag-year input { height: var(--h-field); width: 96px; }
+  .tag-check { min-height: var(--h-md); padding: 0 var(--sp-1) 0 var(--sp-3); }
+  .tag-remove, .tag-editor button {
+    width: var(--h-md); height: var(--h-md); min-width: var(--h-md); min-height: var(--h-md);
+    font-size: var(--fs-lg);
+  }
+  .tag-remove { margin-right: calc(-1 * var(--sp-1)); }
+  .tag-editor { min-height: var(--h-md); }
   /* The right-click menu a long press opens: an action sheet docked at the
      screen's foot (context-menu.js leaves it unplaced on the phone) rather
      than a popover hung under the finger, its own scroll past 70% of the
@@ -971,6 +1030,11 @@
   :root { --topbar-h: var(--safe-t); }
   .topbar { position: relative; height: calc(46px + var(--safe-t)); }
   .model-picker { top: calc(46px + var(--safe-t)); max-height: calc(100dvh - 46px - var(--safe-t) - var(--phone-bottom-chrome)); }
+  #tags-menu {
+    left: max(8px, var(--safe-l), calc((100vw - 640px) / 2));
+    right: max(8px, var(--safe-r), calc((100vw - 640px) / 2));
+  }
+  .prompt-assistant-sidebar { gap: var(--sp-2); }
   /* The prompt three lines, not five: at five, Create on its side was the
      prompt box and nothing else. A drag on its grip still sets its own. */
   #prompt:not([style*="height"]) { height: calc(2lh + var(--h-field)); }

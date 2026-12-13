@@ -8,11 +8,30 @@ let assistantPhoneRole = null;
 let assistantPhoneModal = null;
 let assistantPhoneLastFocus = null;
 let assistantPhoneWriting = false;
+let assistantScrim = null;
 const assistantPhoneInert = new Map();
 const assistantSideBySide = matchMedia('(min-width: 1280px)');
 
 function assistantPhoneActive() {
   return assistantSidebarOpen() && (isPhone() || !assistantSideBySide.matches);
+}
+
+function ensureAssistantScrim() {
+  if (assistantScrim?.isConnected) return assistantScrim;
+  let scrim = $('assistant-scrim');
+  if (!scrim) {
+    scrim = document.createElement('div');
+    scrim.id = 'assistant-scrim';
+    scrim.className = 'assistant-scrim';
+    scrim.setAttribute('aria-hidden', 'true');
+    scrim.hidden = true;
+    scrim.addEventListener('click', () => {
+      if (assistantSidebarOpen()) closePromptAssistant();
+    });
+    els.assistantSidebar.before(scrim);
+  }
+  assistantScrim = scrim;
+  return scrim;
 }
 
 function assistantPhoneFocusable() {
@@ -32,6 +51,7 @@ function syncAssistantPhoneFocus() {
   const sidebar = els.assistantSidebar;
   if (!sidebar || assistantPhoneWriting) return;
   if (!assistantPhoneActive()) {
+    if (assistantScrim) assistantScrim.hidden = true;
     if (!assistantPhoneHeld) return;
     for (const [surface, inert] of assistantPhoneInert) surface.inert = inert;
     assistantPhoneInert.clear();
@@ -43,7 +63,10 @@ function syncAssistantPhoneFocus() {
     assistantPhoneLastFocus = null;
     return;
   }
-  if (!assistantPhoneHeld) {
+  const opening = !assistantPhoneHeld;
+  const scrim = ensureAssistantScrim();
+  scrim.hidden = isPhone();
+  if (opening) {
     assistantPhoneRole = sidebar.getAttribute('role');
     assistantPhoneModal = sidebar.getAttribute('aria-modal');
     assistantPhoneHeld = true;
@@ -53,12 +76,23 @@ function syncAssistantPhoneFocus() {
   // Native dialogs establish their own modal background. Explicitly making
   // them inert would also prevent their controls from being used when opened.
   for (const surface of document.body.children) {
-    if (surface === sidebar || ['DIALOG', 'SCRIPT', 'LINK', 'STYLE'].includes(surface.tagName)) continue;
+    if (surface === sidebar || surface === scrim || ['DIALOG', 'SCRIPT', 'LINK', 'STYLE'].includes(surface.tagName)) continue;
     if (!assistantPhoneInert.has(surface)) assistantPhoneInert.set(surface, surface.inert);
     surface.inert = true;
   }
   if (!document.querySelector('dialog[open]') && !sidebar.contains(document.activeElement)) {
     assistantPhoneFocusInside();
+  }
+  // On tablets openPromptAssistant() focuses the composer synchronously right
+  // after this call; settle focus on Close so the touch keyboard stays closed
+  // until the user taps the composer.
+  if (opening && touchQuery.matches) {
+    queueMicrotask(() => {
+      if (touchQuery.matches && assistantPhoneActive() && !document.querySelector('dialog[open]')
+          && document.activeElement === els.assistantInstruction) {
+        els.assistantClose.focus({ preventScroll: true });
+      }
+    });
   }
 }
 

@@ -288,6 +288,16 @@ function placePhoneSheetFoot() {
 // padding and --phone-bottom-chrome count it), the gallery's line over it
 // while it is up; off the phone, the actions home in the controls, before
 // the keyboard's line and the run's.
+function syncSheetControlsToggle() {
+  const toggle = $('sheet-controls-toggle');
+  if (!toggle) return;
+  const hasControls = !!els.sheetControls.querySelector('.sheet-pick, .sheet-run-status');
+  const open = els.sheet.hasAttribute('data-controls-open');
+  toggle.hidden = !phoneSheetFootUp() || !hasControls;
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.textContent = open ? 'Axes & info ▴' : 'Axes & info ▾';
+}
+
 function syncPhoneSheetFoot() {
   const foot = $('sheet-foot');
   if (!isPhone()) {
@@ -296,6 +306,7 @@ function syncPhoneSheetFoot() {
     for (const node of acts) phoneMove(node, els.sheetControls, before);
   }
   const up = phoneSheetFootUp();
+  if (!up) els.sheet.removeAttribute('data-controls-open');
   foot.hidden = !up;
   document.body.toggleAttribute('data-run-foot', up);
   foot.classList.toggle('alone', !sheetRunActs(foot).length);
@@ -303,6 +314,7 @@ function syncPhoneSheetFoot() {
   const none = !sheetFootItems().length;
   more.setAttribute('aria-disabled', String(none));
   more.title = none ? 'Nothing on the sheet to swipe, fit or export' : 'Swipe, Fill width and Export';
+  syncSheetControlsToggle();
   placeGalleryLine();
 }
 
@@ -345,6 +357,21 @@ function openSheetFootMenu(event) {
 
 function initPhoneRuns() {
   phoneRunsReady = true;
+  if (!$('sheet-controls-toggle')) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.id = 'sheet-controls-toggle';
+    toggle.className = 'ghost small sheet-controls-toggle';
+    toggle.setAttribute('aria-controls', 'sheet-controls');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.hidden = true;
+    toggle.textContent = 'Axes & info ▾';
+    toggle.addEventListener('click', () => {
+      els.sheet.toggleAttribute('data-controls-open');
+      syncSheetControlsToggle();
+    });
+    els.sheetControls.before(toggle);
+  }
   $('btn-phone-runs').addEventListener('click', pressRunsRow);
   const sheet = $('runs-sheet');
   $('runs-sheet-close').addEventListener('click', () => sheet.close());

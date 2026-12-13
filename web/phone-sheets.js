@@ -186,21 +186,79 @@ function initPhoneWhy() {
   }
 }
 
-// The Models sheet (P45): on the phone one scroller - the options, the
-// checkpoints, their pictures and Load automatically - with a sticky foot
-// holding what the sheet does: its note (what it says of a press, and of
-// the load), Apply & save and Switch & load, and the topbar's Load and
-// Unload, which the phone's topbar does not draw (its ⋯ presses them). The
-// footer's half-screen of pictures and buttons had left the checkpoints a
-// 439 px box of their own to scroll.
+// The Models sheet (P45): on the phone one scroller - Loading options in a
+// shut fold so the checkpoints show immediately, the checkpoints, their
+// pictures, Load automatically and Selected checkpoint capabilities - with a
+// sticky foot holding what the sheet does: its note, Apply & save and Switch
+// & load, and the topbar's Load and Unload, which the phone's topbar does not
+// draw (its ⋯ presses them).
 const modelsFootNodes = () => [els.modelPickerNote, document.querySelector('.model-actions'), els.load, els.unload];
+const phoneLoaderNodes = () => [
+  document.querySelector('#model-picker-body > .model-loader-options'),
+  $('model-performance'),
+  $('model-format-field'),
+].filter(Boolean);
+let phoneLoaderFold = null;
+
+function syncPhoneLoaderSummary() {
+  if (!phoneLoaderFold) return;
+  const parts = ['model-quantization', 'model-offload', 'model-format']
+    .map((id) => $(id))
+    .filter((sel) => sel && !sel.closest('[hidden]'))
+    .map((sel) => sel.selectedOptions?.[0]?.textContent?.trim())
+    .filter(Boolean);
+  const summary = $('phone-loader-summary');
+  const words = parts.join(' · ');
+  if (summary && summary.textContent !== words) summary.textContent = words;
+}
+
+function initPhoneModelLoader() {
+  const nodes = phoneLoaderNodes();
+  if (!nodes.length) return;
+  for (const node of nodes) {
+    const mark = document.createComment(` ${node.id || node.className}'s place off the phone (phone-sheets.js) `);
+    node.before(mark);
+    phoneHomes.set(node, mark);
+  }
+  const fold = document.createElement('details');
+  fold.className = 'section phone-loader-fold';
+  fold.id = 'phone-model-loader';
+  fold.hidden = true;
+  const summary = document.createElement('summary');
+  const name = document.createTextNode('Loading options ');
+  const values = document.createElement('span');
+  values.id = 'phone-loader-summary';
+  summary.append(name, values);
+  fold.append(summary);
+  phoneHomes.get(nodes[0]).after(fold);
+  phoneLoaderFold = fold;
+  const watch = new MutationObserver(syncPhoneLoaderSummary);
+  for (const id of ['model-quantization', 'model-offload', 'model-format']) {
+    const sel = $(id);
+    if (!sel) continue;
+    sel.addEventListener('change', syncPhoneLoaderSummary);
+    watch.observe(sel, { childList: true, subtree: true, attributes: true });
+  }
+  const formatField = $('model-format-field');
+  if (formatField) watch.observe(formatField, { attributes: true, attributeFilter: ['hidden'] });
+}
 
 function syncPhoneModels() {
   const foot = $('models-foot');
   if (isPhone()) {
     for (const node of modelsFootNodes()) if (node.parentNode !== foot) phoneMove(node, foot);
+    if (phoneLoaderFold) {
+      for (const node of phoneLoaderNodes()) if (node.parentNode !== phoneLoaderFold) phoneMove(node, phoneLoaderFold);
+      phoneLoaderFold.hidden = false;
+      syncPhoneLoaderSummary();
+    }
   } else {
     for (const node of modelsFootNodes()) phoneHome(node);
+    if (phoneLoaderFold) {
+      for (const node of phoneLoaderNodes()) phoneHome(node);
+      phoneLoaderFold.hidden = true;
+      phoneLoaderFold.open = false;
+    }
   }
 }
 
@@ -283,6 +341,7 @@ function syncPhoneSheets() {
 function initPhoneSheets() {
   initPhoneWhy();
   initPhoneLists();
+  initPhoneModelLoader();
   for (const node of modelsFootNodes()) {
     const mark = document.createComment(` ${node.id || node.className}'s place off the phone (phone-sheets.js) `);
     node.before(mark);

@@ -471,6 +471,9 @@
      list is where the caret is; the Tags helper hangs under the toolbar, from
      its button. */
   .prompt-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--sp-2); min-width: 0; margin-top: var(--sp-2); }
+  .prompt-toolbar:not(:has(> :is(#tag-helper, #btn-expand):not([hidden]))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .prompt-toolbar > :is(span, button) { min-width: 0; margin: 0; }
   .prompt-toolbar #btn-examples, .prompt-toolbar #btn-tags { width: 100%; }
   .prompt-toolbar :is(.ghost.tiny, #btn-prompt-assistant) { margin: 0; }
@@ -483,8 +486,17 @@
     background-color: var(--panel-2); border-color: var(--line-strong); color: var(--text);
     font-size: var(--fs-md); font-weight: 600;
   }
-  .prompt-editor:has(> .prompt-toolbar) { --tools-h: calc(2 * (var(--h-md) + var(--sp-2))); }
-  .prompt-editor:has(> .check-chip:not([hidden])) { --tools-h: calc(3 * (var(--h-md) + var(--sp-2))); }
+  .prompt-toolbar:not(:has(> :is(#tag-helper, #btn-expand):not([hidden]))) :is(.ghost.tiny, #btn-prompt-assistant) {
+    padding-inline: var(--sp-2);
+  }
+  @media (width < 360px) {
+    .prompt-toolbar:not(:has(> :is(#tag-helper, #btn-expand):not([hidden]))) :is(.ghost.tiny, #btn-prompt-assistant) {
+      padding-inline: var(--sp-1); font-size: var(--fs-body-sm);
+    }
+  }
+  .prompt-editor:has(> .prompt-toolbar) { --toolbar-rows: 2; --tools-h: calc(var(--toolbar-rows) * (var(--h-md) + var(--sp-2))); }
+  .prompt-editor:has(> .prompt-toolbar:not(:has(> :is(#tag-helper, #btn-expand):not([hidden])))) { --toolbar-rows: 1; }
+  .prompt-editor:has(> .check-chip:not([hidden])) { --tools-h: calc((var(--toolbar-rows, 2) + 1) * (var(--h-md) + var(--sp-2))); }
   .prompt-editor > :is(.tag-suggestions, .tag-finder) { top: calc(100% + 4px - var(--tools-h, 0px)); }
 
   /* The check's line while a check is kept and its sheet shut: "Check:"
@@ -537,7 +549,18 @@
   }
   .check-sheet .analysis-head .analysis-close::before { content: none; }
   .check-sheet .analysis-body { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
-  .check-sheet .analysis-details > summary { min-height: 48px; display: flex; align-items: center; }
+  .check-sheet .analysis-details > summary {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+    min-height: 48px; padding: var(--sp-3) 0;
+    border-top: 1px solid var(--line); list-style: none;
+    color: var(--text-readout); font-size: var(--fs-label); font-weight: 600;
+  }
+  .check-sheet .analysis-details > summary::-webkit-details-marker { display: none; }
+  .check-sheet .analysis-details > summary::after {
+    content: ""; flex: 0 0 8px; width: 8px; height: 8px; margin-right: 4px;
+    border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg;
+  }
+  .check-sheet .analysis-details[open] > summary::after { rotate: 225deg; }
   .check-sheet .analysis-details-body { grid-template-columns: minmax(0, 1fr); }
   .check-sheet .analysis-section { gap: var(--sp-2); }
   .check-sheet .analysis-section h3 {
