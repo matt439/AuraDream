@@ -59,6 +59,34 @@ let outpaintPreviewed = null;
 let outpaintCheckTimer;
 let outpaintCheckEpoch = 0;
 let outpaintChecked = null;
+let outpaintPromptTools = null;
+let outpaintExtrasWired = false;
+
+function ensureOutpaintExtras() {
+  if (!outpaintPromptTools) {
+    outpaintPromptTools = createPassPromptTools({
+      dialog: els.outpaintDialog,
+      fold: els.outpaintMore,
+      prompt: els.outpaintPrompt,
+      negative: els.outpaintNegative,
+      fromButton: document.getElementById?.('outpaint-from-panel'),
+      fromNote: document.getElementById?.('outpaint-from-note'),
+      suggestions: document.getElementById?.('outpaint-tag-suggestions'),
+      tags: document.getElementById?.('outpaint-tags'),
+      isOpen: () => !!outpaintSource && els.outpaintDialog.open,
+      onChanged: outpaintChanged,
+      onCheck: scheduleOutpaintCheck,
+    });
+    outpaintPromptTools.bind();
+  }
+  if (!outpaintExtrasWired) {
+    outpaintExtrasWired = true;
+    const compare = document.getElementById?.('outpaint-compare');
+    if (compare) {
+      compare.onclick = () => fillInpaintCompare(compare, els.outpaintStrength, els.outpaintSteps, outpaintChanged, outpaintFailed);
+    }
+  }
+}
 
 // What a close that ran nothing left on an image - the sides, the band and
 // the boxes - in page memory only, for the next open of that image on the
@@ -153,6 +181,7 @@ function outpaintFromCard(rec, div) {
 // gate: the dialog resets and its own unavailable line says why it cannot
 // run. Answers whether it opened.
 async function openOutpaint(rec, from = null, restart = false) {
+  ensureOutpaintExtras();
   if (!inpaintSupported && !from && !restart) {
     showError(inpaintNone(true), true);
     return false;
@@ -227,8 +256,9 @@ async function openOutpaint(rec, from = null, restart = false) {
     ? `LoRA ${outpaintLora.name} at ${outpaintLora.scale}, as #${start.id} was made.`
     : start.lora ? `LoRA ${start.lora} is not applied: ${foreign ? 'it was for another checkpoint'
       : !loraSupported ? 'this installation cannot load adapters' : 'it is not in the adapter list now'}.` : '';
+  const knobs = ['steps', 'CFG', ...(muSupported ? ['mu'] : [])];
   els.outpaintMoreNote.textContent = foreign
-    ? `made on ${checkpointName(start.model_id)}: steps and CFG are ${checkpointName(loadedModel)}'s`
+    ? `made on ${checkpointName(start.model_id)}: ${knobs.slice(0, -1).join(', ')} and ${knobs.at(-1)} are ${checkpointName(loadedModel)}'s`
     : `as #${start.id} was made`;
   els.outpaintMore.open = foreign;
   // Only the masked area as the reused outpaint ran it; otherwise off at the
@@ -251,16 +281,19 @@ async function openOutpaint(rec, from = null, restart = false) {
   els.outpaintStrength.removeAttribute('aria-invalid');
   outpaintChecked = null;
   renderOutpaintCheck();
+  outpaintPromptTools?.reset();
   // Scrolled to the top only as it opens: Start over fills it in place.
   if (!els.outpaintDialog.open) {
     els.outpaintDialog.showModal();
     els.outpaintDialog.scrollTop = 0;
   }
   syncOutpaint();
+  outpaintPromptTools?.size();
   // Focus on the first side box, what the dialog is opened to set.
   els.outpaintTop.focus({ preventScroll: true });
   scheduleOutpaintPreview(0);
   scheduleOutpaintCheck(0);
+  outpaintPromptTools?.scheduleTags(0);
   return true;
 }
 
@@ -604,11 +637,19 @@ function syncOutpaint() {
   els.outpaintSeedHint.textContent = `${seeds}${seed === src.seed ? ", from the source's" : ''}`
     + (sweep ? ', at every strength' : '');
   els.outpaintStrength.placeholder = String(inpaintStartStrength());
-  els.outpaintStrengthNote.textContent = inpaintStrengthNote();
-  // The server's words for its starting band (outpaint.band_note).
-  els.outpaintBandNote.textContent = `px into #${src.id} from each extended side; ${outpaintPresets?.band_note ?? ''}`;
-  els.outpaintBandNote.title = els.outpaintBandNote.textContent;
+  const note = inpaintStrengthNote();
+  els.outpaintStrengthNote.textContent = note;
+  const tipNote = document.getElementById?.('outpaint-strength-tip-note');
+  if (tipNote) tipNote.textContent = note ? ` ${note}` : '';
+  syncInpaintCompare(document.getElementById?.('outpaint-compare'), els.outpaintSteps);
+  // Keep the band row concise and unclipped; place the full card-trial note in the ? tip.
+  const fullBandNote = `px into #${src.id} from each extended side; ${outpaintPresets?.band_note ?? ''}`;
+  const bandTip = document.getElementById?.('outpaint-band-tip');
+  if (bandTip) bandTip.textContent = fullBandNote;
+  els.outpaintBandNote.textContent = 'px inward';
+  els.outpaintBandNote.title = fullBandNote;
   syncPassSampling(outpaintSampling());
+  outpaintPromptTools?.syncFromPanel();
   els.outpaintUnavailable.hidden = inpaintSupported;
   els.outpaintUnavailable.textContent = inpaintSupported ? '' : inpaintUnavailableText(true);
   syncOutpaintCrop();
@@ -683,6 +724,7 @@ function outpaintChanged() {
   showOutpaintCropBox(null);
   els.outpaintPreview.hidden = false;
   outpaintFailed('');
+  outpaintPromptTools?.sayFromPanel('');
   syncOutpaint();
   scheduleOutpaintPreview();
 }
@@ -963,6 +1005,7 @@ function outpaintClosed() {
   outpaintOpenEpoch++;
   clearTimeout(outpaintTimer);
   clearTimeout(outpaintCheckTimer);
+  outpaintPromptTools?.reset();
   const back = outpaintReturn;
   outpaintReturn = null;
   if (!back || els.lightbox.open) return;
@@ -1052,6 +1095,9 @@ function applyOutpaintFinding(finding) {
   if (el.disabled) return;
   els.outpaintMore.open = true;
   replaceBoxText(el, finding.suggestion);
+  outpaintPromptTools?.hideSuggestions();
+  outpaintPromptTools?.size();
   outpaintChanged();
   scheduleOutpaintCheck(0);
+  outpaintPromptTools?.scheduleTags(0);
 }

@@ -42,6 +42,7 @@ let maskStroke = null;
 let maskTool = 'brush';
 let maskActualPixels = false;
 let maskPanSelected = false;
+let maskSpacePan = false;
 let maskPan = { x: 0, y: 0 };
 let maskPanDrag = null;
 let maskSizePx = 64;
@@ -79,6 +80,7 @@ function resetMask(width, height, kept = null) {
   maskStroke = null;
   maskActualPixels = false;
   maskPanSelected = false;
+  maskSpacePan = false;
   maskPan = { x: 0, y: 0 };
   endMaskPan();
   maskTool = kept?.tool ?? 'brush';
@@ -434,7 +436,8 @@ function syncMaskStatus() {
     : maskMeasured.empty ? 'nothing masked'
       : `${maskMeasured.coverage < 1 ? '<1' : Math.round(maskMeasured.coverage)}% of the picture masked`;
   const text = maskPanSelected ? `Pan · drag or use the arrow keys to move the image · ${covered}`
-    : `${tool} ${maskSizePx} px · feather ${maskFeatherPx} px · ${covered}`;
+    : maskSpacePan ? `Pan (Space) · drag to move the image · ${covered}`
+      : `${tool} ${maskSizePx} px · feather ${maskFeatherPx} px · ${covered}`;
   if (els.inpaintStatus.textContent !== text) els.inpaintStatus.textContent = text;
 }
 
@@ -446,6 +449,7 @@ function setMaskActualPixels(actual) {
   if (maskStroke || maskPanDrag || maskActualPixels === actual) return;
   maskActualPixels = actual;
   maskPanSelected = false;
+  maskSpacePan = false;
   maskPan = { x: 0, y: 0 };
   maskCursorShown = false;
   els.inpaintBrush.hidden = true;
@@ -489,12 +493,13 @@ function syncMaskViewControls() {
   const canPan = !!(limits.x || limits.y);
   // If a viewport change makes the whole image visible, give the tool back
   // to the last brush or eraser.
-  if (!canPan && maskPanSelected) {
+  if (!canPan && (maskPanSelected || maskSpacePan)) {
     maskPanSelected = false;
+    maskSpacePan = false;
     endMaskPan();
     syncMaskTools();
   }
-  els.inpaintStage.classList.toggle('pan-tool', maskPanSelected);
+  els.inpaintStage.classList.toggle('pan-tool', maskPanSelected || maskSpacePan);
   els.inpaintFit.setAttribute('aria-pressed', String(!maskActualPixels));
   els.inpaintActual.setAttribute('aria-pressed', String(maskActualPixels));
   els.inpaintPan.setAttribute('aria-pressed', String(maskPanSelected));
@@ -565,16 +570,21 @@ function maskPoint(event) {
 }
 
 function maskPointerDown(event) {
-  if (event.button !== 0 || !inpaintSource || maskStroke || maskPanDrag) return;
+  if (!inpaintSource || maskStroke || maskPanDrag) return;
+  const limits = maskPanLimits();
+  const canPan = !!(limits.x || limits.y);
+  const middlePan = event.button === 1 && canPan;
+  if (event.button !== 0 && !middlePan) return;
   event.preventDefault();
   els.inpaintCanvas.focus({ preventScroll: true });
   // Captured, so the stroke goes on past the picture's edge and ends there;
   // a pointer the browser no longer has (a synthetic one) paints uncaptured.
   try { els.inpaintCanvas.setPointerCapture(event.pointerId); } catch { /* not an active pointer */ }
   maskCursorShown = false;
-  if (maskPanSelected) {
+  if (middlePan || maskPanSelected || (maskSpacePan && canPan)) {
     maskPanDrag = { by: event.pointerId, x: event.clientX - maskPan.x, y: event.clientY - maskPan.y };
     els.inpaintStage.classList.add('panning');
+    els.inpaintBrush.hidden = true;
     return;
   }
   beginStroke(maskPoint(event), event.pointerId);
@@ -582,12 +592,11 @@ function maskPointerDown(event) {
 }
 
 function maskPointerMove(event) {
-  if (maskPanSelected) {
-    if (maskPanDrag?.by === event.pointerId) {
-      moveMaskView(event.clientX - maskPanDrag.x, event.clientY - maskPanDrag.y);
-    }
+  if (maskPanDrag?.by === event.pointerId) {
+    moveMaskView(event.clientX - maskPanDrag.x, event.clientY - maskPanDrag.y);
     return;
   }
+  if (maskPanSelected || maskSpacePan) return;
   placeBrush(event.clientX, event.clientY);
   if (maskStroke?.by !== event.pointerId) return;
   for (const e of event.getCoalescedEvents?.() ?? [event]) extendStroke(maskPoint(e));
@@ -679,6 +688,14 @@ function maskKeydown(event) {
   if (key === ' ') {
     event.preventDefault();
     if (event.repeat || maskPanSelected) return;
+    const limits = maskPanLimits();
+    if (!maskCursorShown && (limits.x || limits.y)) {
+      maskSpacePan = true;
+      els.inpaintBrush.hidden = true;
+      syncMaskViewControls();
+      syncMaskStatus();
+      return;
+    }
     moveMaskCursor(0, 0);
     maskCursorShown = true;
     placeKeyBrush();
@@ -696,14 +713,28 @@ function maskKeydown(event) {
 }
 
 function maskKeyup(event) {
-  if (event.key === ' ' && maskStroke?.by === 'keys') {
-    event.preventDefault();
-    endStroke();
+  if (event.key === ' ') {
+    if (maskSpacePan) {
+      event.preventDefault();
+      maskSpacePan = false;
+      endMaskPan();
+      syncMaskViewControls();
+      syncMaskStatus();
+    } else if (maskStroke?.by === 'keys') {
+      event.preventDefault();
+      endStroke();
+    }
   }
 }
 
 // Focus gone: a keyboard stroke ends where it is, and the keyboard's ring goes.
 function maskBlur() {
+  if (maskSpacePan) {
+    maskSpacePan = false;
+    endMaskPan();
+    syncMaskViewControls();
+    syncMaskStatus();
+  }
   if (maskStroke?.by === 'keys') endStroke();
   if (maskCursorShown) {
     maskCursorShown = false;

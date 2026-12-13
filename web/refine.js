@@ -18,7 +18,8 @@ const refineUpscalerAvailable = () => refineSupported && !!lastDefaults?.upscale
 // Two panes from here (styles/refine.css has the layout): the source as large as the
 // dialog allows, so the picture is the PNG itself. Under it the source is a
 // 72 px thumbnail, which the PNG would only cost a decode for.
-const REFINE_WIDE = window.matchMedia('(min-width: 1600px)');
+const REFINE_WIDE = window.matchMedia('(min-width: 1200px)');
+let refineExtrasWired = false;
 // The passes the dialog shows of its source, newest first; the heading counts
 // them all.
 const REFINE_PASSES = 8;
@@ -173,7 +174,38 @@ function refineCapNote(src, run) {
 // or, after a close that left settings unsent on this image, those, which it
 // says. Focus lands on Strength, its value selected: what the dialog is
 // opened to set. Answers whether it opened.
+function wireRefineExtras() {
+  if (refineExtrasWired) return;
+  refineExtrasWired = true;
+  els.refineDialog.addEventListener?.('click', (event) => dialogBackdropClose(els.refineDialog, event, closeRefine));
+  const fixButton = document.getElementById?.('refine-fix-recipe');
+  if (fixButton) fixButton.onclick = applyRefineMeasuredRecipe;
+}
+
+// One-click recovery when a bounded recipe (Anima Refine) is held because
+// Steps, CFG or output size drifted from the measured values.
+function applyRefineMeasuredRecipe() {
+  const src = refineSource;
+  if (!src || !refineStrengthSuggestions) return;
+  const targetSteps = refineStrengthSuggestions.steps;
+  const targetCfg = lastDefaults?.guidance_scale;
+  const tight = lastDefaults?.refine_tight_pixels;
+  if (tight && src.width * src.height === tight && (+els.refineWidth.value !== src.width || +els.refineHeight.value !== src.height)) {
+    els.refineWidth.value = String(src.width);
+    els.refineHeight.value = String(src.height);
+  }
+  els.refineSteps.value = String(targetSteps);
+  if (typeof targetCfg === 'number') els.refineCfg.value = String(targetCfg);
+  const currentStrength = els.refineStrength.value.trim();
+  const admitted = refineStrengthSuggestions.strengths;
+  if (SINGLE_STRENGTH.test(currentStrength) && !admitted.includes(+currentStrength)) {
+    els.refineStrength.value = String(refineDefaultStrength());
+  }
+  refineChanged();
+}
+
 function openRefine(rec, pass = null) {
+  wireRefineExtras();
   cancelReusePassOpening();
   // The lightbox's Refine on a checkpoint with no pass explains itself in the
   // panel's line, which showError mirrors into the lightbox, and opens
@@ -467,17 +499,23 @@ function syncRefine() {
   }
   // The chosen scale is pressed, as the panel's size strips are: .active
   // alone was the look of it, and a screen reader heard four plain buttons.
+  const boundedTight = refineStrengthSuggestions && typeof lastDefaults?.refine_tight_pixels === 'number'
+    ? lastDefaults.refine_tight_pixels : null;
   [...els.refineScales.children].forEach((button, i) => {
     const size = refineScaled(src.width, src.height, REFINE_SCALES[i]);
     const fits = refineFits(size);
-    const chosen = !comparing && fits && w === size[0] && h === size[1];
+    const heldBounded = fits && boundedTight !== null && size[0] * size[1] > boundedTight;
+    const chosen = !comparing && fits && !heldBounded && w === size[0] && h === size[1];
     button.disabled = !fits;
+    button.setAttribute('aria-disabled', String(heldBounded));
     button.classList.toggle('active', chosen);
     button.setAttribute('aria-pressed', String(chosen));
     const skipped = REFINE_SCALES[i] !== refineSkipped?.scale ? ''
       : refineSkipped.remembered ? ` (last run at ${refineSkipped.scale}×)`
         : ' (the usual opening size)';
-    button.title = (fits ? `${size[0]} × ${size[1]}` : `${size[0]} × ${size[1]} is past what a refine pass renders`)
+    button.title = (!fits ? `${size[0]} × ${size[1]} is past what a refine pass renders`
+      : heldBounded ? `${size[0]} × ${size[1]} is held on this measured recipe`
+        : `${size[0]} × ${size[1]}`)
       + skipped;
     button.setAttribute('aria-label', `${REFINE_SCALES[i]} times the source's size, ${button.title}`);
     // Shown under the factor (styles/refine.css), so its text stays the factor.
@@ -511,6 +549,8 @@ function syncRefine() {
     ? `Comparing ${compared.sizes.map(([cw, ch], i) => `${compared.factors[i]}× ${cw}×${ch}`).join(', ')}`
     : [sized ? `${(w * h / 1e6).toFixed(1)} MP` : '', shape, ...notes, capped].filter(Boolean).join(' — ');
   els.refineSizeHint.classList.toggle('warn', notes.length > 0);
+  const cropField = document.getElementById?.('refine-crop-field');
+  if (cropField) cropField.hidden = refineTiled || !cropped;
   els.refineKept.hidden = refineTiled || !cropped;
   if (cropped) {
     Object.assign(els.refineKept.style, {
@@ -553,6 +593,24 @@ function syncRefine() {
     : sweepReason || 'Several values, comma-separated, run side by side and open as a sheet'
       + (need ? `; at ${refineStepsNow()} steps a sweep around ${start} needs Steps of ${need} or more.` : '.');
   els.refineSweepHint.hidden = refineTiled;
+  const fixWrap = document.getElementById?.('refine-recipe-fix');
+  const fixBtn = document.getElementById?.('refine-fix-recipe');
+  if (fixWrap && fixBtn) {
+    const bounded = !refineTiled && refineSupported && refineStrengthSuggestions
+      && (!boundedTight || src.width * src.height === boundedTight);
+    const stepsOff = bounded && refineStepsNow() !== refineStrengthSuggestions.steps;
+    const cfgOff = bounded && typeof lastDefaults?.guidance_scale === 'number'
+      && +els.refineCfg.value !== lastDefaults.guidance_scale;
+    const sizeOff = bounded && boundedTight !== null && (w !== src.width || h !== src.height);
+    const showFix = !!(stepsOff || cfgOff || sizeOff);
+    fixWrap.hidden = !showFix;
+    if (showFix) {
+      fixBtn.textContent = stepsOff && !cfgOff && !sizeOff
+        ? `Set Steps to ${refineStrengthSuggestions.steps}`
+        : `Reset to measured recipe (${src.width}×${src.height} · ${refineStrengthSuggestions.steps} steps`
+          + `${typeof lastDefaults?.guidance_scale === 'number' ? ` · CFG ${lastDefaults.guidance_scale}` : ''})`;
+    }
+  }
 
   // The seeds the versions take, counting up from the box like a Batch: one
   // request with that many images, or a sweep's seed count for every strength.
@@ -624,11 +682,21 @@ function syncRefineRun() {
       : !refineSupported ? refineUnavailableReason()
         : refineSizeProblem(+els.refineWidth.value, +els.refineHeight.value)) || refineProblem;
   els.refineRun.setAttribute('aria-disabled', String(!!problem));
-  els.refineRun.title = problem || 'Run the pass (Ctrl+Enter)';
+  els.refineRun.title = problem || (refineTiled ? 'Run Tiled Refine (Ctrl+Enter)' : 'Run the pass (Ctrl+Enter)');
+  if (!refineSending) {
+    const label = refineTiled ? (busy ? 'Tiled Refine (queue)' : 'Tiled Refine') : (busy ? 'Refine (queue)' : 'Refine');
+    if (els.refineRun.textContent !== label) els.refineRun.textContent = label;
+  }
 }
 
 function applyRefineScale(scale) {
   if (!refineSource) return;
+  const idx = REFINE_SCALES.indexOf(scale);
+  const btn = idx >= 0 ? els.refineScales.children[idx] : null;
+  if (btn?.getAttribute('aria-disabled') === 'true') {
+    refineFailed(`${btn.title}.`);
+    return;
+  }
   refineComparing = false;
   [els.refineWidth.value, els.refineHeight.value] = refineScaled(refineSource.width, refineSource.height, scale);
   unmarkRefineFields();
@@ -928,7 +996,7 @@ async function runRefine() {
   let accepted = false;
   const settle = () => {
     refineSending = false;
-    els.refineRun.textContent = busy ? 'Refine (queue)' : 'Refine';
+    syncRefineRun();
   };
   // Resolves on a refusal, once an accepted job has ended, or - for one
   // queued behind the watched job - once the server has taken it (startJob).
@@ -1013,7 +1081,9 @@ function refuseRefine(reason) {
     els.refinePreview.classList.remove('warn');
     els.refinePreview.hidden = true;
     refineFailed(reason);
-    if (/strength/i.test(reason)) markRefineFields(els.refineStrength);
+    if (/strength|leaves no step/i.test(reason)) markRefineFields(els.refineStrength);
+    else if (/\bsteps\b/i.test(reason)) { els.refineMore.open = true; sizeRefinePrompt(); markRefineFields(els.refineSteps); }
+    else if (/\b(cfg|guidance)\b/i.test(reason)) { els.refineMore.open = true; sizeRefinePrompt(); markRefineFields(els.refineCfg); }
     return;
   }
   refineFailed(reason);
@@ -1027,7 +1097,9 @@ function markRefineFields(...fields) {
 
 // A refusal's marks off, and the preview back in its place.
 function unmarkRefineFields() {
-  for (const el of [els.refineStrength, els.refineWidth, els.refineHeight]) el.removeAttribute('aria-invalid');
+  for (const el of [els.refineStrength, els.refineWidth, els.refineHeight, els.refineSteps, els.refineCfg]) {
+    el.removeAttribute('aria-invalid');
+  }
   els.refinePreview.hidden = false;
 }
 

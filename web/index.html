@@ -1700,16 +1700,18 @@
         <label class="check rf-lock" title="Typing W or H keeps the source's shape"><input type="checkbox" id="refine-lock" checked> Keep shape</label>
       </div>
       <p class="hint" id="refine-size-hint"></p>
-      <label class="sub grow"><i>Crop anchor</i>
-        <select id="refine-crop-anchor" aria-describedby="refine-crop-hint">
-          <option value="center">Center</option>
-          <option value="top">Top</option><option value="bottom">Bottom</option>
-          <option value="left">Left</option><option value="right">Right</option>
-          <option value="top-left">Top left</option><option value="top-right">Top right</option>
-          <option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option>
-        </select>
-      </label>
-      <p class="hint" id="refine-crop-hint">When the shapes differ, choose which part of the source to keep.</p>
+      <div class="rf-crop" id="refine-crop-field" hidden>
+        <label class="sub grow"><i>Crop anchor</i>
+          <select id="refine-crop-anchor" aria-describedby="refine-crop-hint">
+            <option value="center">Center</option>
+            <option value="top">Top</option><option value="bottom">Bottom</option>
+            <option value="left">Left</option><option value="right">Right</option>
+            <option value="top-left">Top left</option><option value="top-right">Top right</option>
+            <option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option>
+          </select>
+        </label>
+        <p class="hint" id="refine-crop-hint">When the shapes differ, choose which part of the source to keep.</p>
+      </div>
     </div>
 
     <div class="field" id="refine-upscaler-field" hidden>
@@ -1756,6 +1758,7 @@
       </div>
       <p class="hint" id="refine-seed-hint"></p>
       <p class="hint" id="refine-sweep-hint"></p>
+      <p class="hint rf-recipe-fix" id="refine-recipe-fix" hidden><button type="button" class="ghost tiny" id="refine-fix-recipe">Reset to measured recipe</button></p>
       <p class="hint warn" id="refine-large" hidden></p>
     </div>
 
@@ -1772,7 +1775,7 @@
            the line under it (empty, it takes no room). On a tag checkpoint
            the box suggests tags as the panel's prompt does, from the list
            under it. -->
-      <div class="field" id="refine-prompt-field">
+      <div class="field rf-prompt-field" id="refine-prompt-field">
         <span><label for="refine-prompt">Prompt</label>
           <button type="button" class="ghost tiny rf-from-panel" id="refine-from-panel">From panel</button>
           <em class="rf-from-note" id="refine-from-note" role="status"></em></span>
@@ -1889,14 +1892,16 @@
         <label class="ip-slider" title="Soften the mask's edge, in the source's pixels: the result blends into the picture across it">
           <span>Feather</span><input type="range" id="inpaint-feather" min="0" max="64" step="1" value="0">
           <output id="inpaint-feather-out" for="inpaint-feather"></output></label>
+        <span class="help above ip-keys-help" tabindex="0" role="note" aria-label="Canvas shortcuts" aria-describedby="inpaint-keys-tip">?<span
+          class="tip wide" id="inpaint-keys-tip">Canvas shortcuts: B brush · E eraser · [ / ] or Alt+wheel size · I invert · 0 fit · 1 actual pixels · H, middle-drag or Space-drag pan · Ctrl+Z undo · Ctrl+Y redo.</span></span>
       </div>
     </div>
     <!-- What the mask is now and where its upload is: one line, never more. -->
     <p class="ip-status" id="inpaint-status" role="status"></p>
     <p class="sr-only" id="inpaint-keys">With the picture focused: B brush, E eraser, [ and ] size, I invert,
       Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo. Press 0 to fit the whole image or 1 for actual pixels.
-      H selects Pan, where dragging or the arrow keys move the image. With Brush or Eraser selected,
-      the arrow keys move the brush and Space paints.</p>
+      H selects Pan (or hold Space or middle-drag at 1:1), where dragging or the arrow keys move the image.
+      With Brush or Eraser selected, the arrow keys move the brush and Space paints.</p>
   </div>
   <div class="ip-controls">
     <p class="rf-source-line" id="inpaint-source-line"></p>
@@ -1913,7 +1918,8 @@
         <div class="sub grow">
           <i><label for="inpaint-strength">Strength</label>
             <span class="help above" tabindex="0" role="note" aria-label="Inpaint strength help" aria-describedby="inpaint-strength-tip">?<span
-              class="tip wide" id="inpaint-strength-tip">How much of the masked part is redrawn - low keeps its picture, 1 keeps nothing of it. Outside the mask nothing changes. Several values, comma-separated, run side by side and open as a sheet.</span></span></i>
+              class="tip wide" id="inpaint-strength-tip">How much of the masked part is redrawn - low keeps its picture, 1 keeps nothing of it. Outside the mask nothing changes. Several values, comma-separated, run side by side and open as a sheet.<span id="inpaint-strength-tip-note"></span></span></span>
+            <button type="button" class="ghost tiny" id="inpaint-compare">Compare 3</button></i>
           <!-- Text, not a number: several strengths are a sweep. -->
           <input type="text" id="inpaint-strength" autocomplete="off" inputmode="decimal"
                  aria-describedby="inpaint-strength-note">
@@ -1939,10 +1945,17 @@
     <!-- The source's own prompt and sampling, folded, as the Refine dialog's. -->
     <details class="section rf-more" id="inpaint-more">
       <summary>Prompt and sampling <em id="inpaint-more-note"></em></summary>
-      <label class="field">
-        <span>Prompt</span>
-        <textarea id="inpaint-prompt" rows="3" spellcheck="false"></textarea>
-      </label>
+      <div class="field rf-prompt-field" id="inpaint-prompt-field">
+        <span><label for="inpaint-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="inpaint-from-panel">From panel</button>
+          <em class="rf-from-note" id="inpaint-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="inpaint-prompt" rows="3" spellcheck="false" aria-autocomplete="list"
+                    aria-controls="inpaint-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="inpaint-tag-suggestions" role="listbox" aria-label="Inpaint tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="inpaint-tags" hidden></p>
       <label class="field" id="inpaint-negative-field">
         <span>Negative prompt <em id="inpaint-neg-note"></em></span>
         <textarea id="inpaint-negative" rows="2" spellcheck="false"></textarea>
@@ -2027,7 +2040,9 @@
     <div class="op-band-row">
       <label class="op-side" for="outpaint-band"><span>Band</span></label>
       <input type="number" id="outpaint-band" min="0" max="256" step="8" inputmode="numeric"
-             aria-describedby="outpaint-band-note">
+             aria-describedby="outpaint-band-note outpaint-band-tip">
+      <span class="help above" tabindex="0" role="note" aria-label="Outpaint band help" aria-describedby="outpaint-band-tip">?<span
+        class="tip wide" id="outpaint-band-tip"></span></span>
       <p class="hint" id="outpaint-band-note"></p>
       <!-- Only the masked area (mask_crop), as the Inpaint dialog's: a box
            around the new area and its band, denoised at about 1 MP and
@@ -2057,7 +2072,8 @@
         <div class="sub grow">
           <i><label for="outpaint-strength">Strength</label>
             <span class="help above" tabindex="0" role="note" aria-label="Outpaint strength help" aria-describedby="outpaint-strength-tip">?<span
-              class="tip wide" id="outpaint-strength-tip">How much of the new area and the band is redrawn. The new area starts as the server's fill, so a high strength is what is expected there. The original inward of the band is kept pixel for pixel. Several values, comma-separated, run side by side and open as a sheet.</span></span></i>
+              class="tip wide" id="outpaint-strength-tip">How much of the new area and the band is redrawn. The new area starts as the server's fill, so a high strength is what is expected there. The original inward of the band is kept pixel for pixel. Several values, comma-separated, run side by side and open as a sheet.<span id="outpaint-strength-tip-note"></span></span></span>
+            <button type="button" class="ghost tiny" id="outpaint-compare">Compare 3</button></i>
           <input type="text" id="outpaint-strength" autocomplete="off" inputmode="decimal"
                  aria-describedby="outpaint-strength-note">
         </div>
@@ -2081,10 +2097,17 @@
     </div>
     <details class="section rf-more" id="outpaint-more">
       <summary>Prompt and sampling <em id="outpaint-more-note"></em></summary>
-      <label class="field">
-        <span>Prompt</span>
-        <textarea id="outpaint-prompt" rows="3" spellcheck="false"></textarea>
-      </label>
+      <div class="field rf-prompt-field" id="outpaint-prompt-field">
+        <span><label for="outpaint-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="outpaint-from-panel">From panel</button>
+          <em class="rf-from-note" id="outpaint-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="outpaint-prompt" rows="3" spellcheck="false" aria-autocomplete="list"
+                    aria-controls="outpaint-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="outpaint-tag-suggestions" role="listbox" aria-label="Outpaint tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="outpaint-tags" hidden></p>
       <label class="field" id="outpaint-negative-field">
         <span>Negative prompt <em id="outpaint-neg-note"></em></span>
         <textarea id="outpaint-negative" rows="2" spellcheck="false"></textarea>
@@ -2205,28 +2228,50 @@
   </div>
   <div class="ip-controls">
     <p class="rf-source-line" id="detailer-source-line"></p>
+    <p class="hint warn" id="detailer-unavailable" hidden></p>
     <label class="field"><span>Detector</span><select id="detailer-detectors"></select></label>
     <p class="hint" id="detailer-detector-note"></p>
     <div class="detailer-detector-actions">
+      <button type="button" class="ghost small" id="detailer-detect">Detect regions</button>
       <button type="button" class="ghost small" id="detailer-prepare">Download detector</button>
       <button type="button" class="ghost small" id="detailer-refresh">Refresh status</button>
-      <button type="button" class="ghost small" id="detailer-detect">Detect regions</button>
     </div>
     <p class="sr-only" id="detailer-busy" role="status"></p>
     <ol class="detailer-region-list" id="detailer-regions" aria-label="Regions in pass order"></ol>
     <p class="hint detailer-order-note" id="detailer-order-note">The marked areas are the masks. Passes run in list order; overlaps keep earlier edits. Each pass is saved.</p>
-    <details class="detailer-recipe" id="detailer-recipe">
-      <summary>Prompt and sampling for these passes</summary>
-      <label class="field"><span>Prompt</span><textarea id="detailer-prompt" rows="3" spellcheck="true"></textarea></label>
-      <label class="field"><span>Negative prompt</span><textarea id="detailer-negative" rows="2" spellcheck="true"></textarea></label>
+    <div class="field"><div class="row">
+      <div class="sub grow">
+        <i><label for="detailer-strength">Strength</label>
+          <span class="help above" tabindex="0" role="note" aria-label="Detailer strength help" aria-describedby="detailer-strength-tip">?<span
+            class="tip wide" id="detailer-strength-tip">How much of each marked region is redrawn - low keeps the original detail, 1 redraws the region from scratch. Outside each feathered mask nothing changes.</span></span></i>
+        <input id="detailer-strength" type="number" min="0.01" max="1" step="0.05" inputmode="decimal">
+      </div>
+      <div class="sub grow"><i><label for="detailer-seed">Base seed</label></i><input id="detailer-seed" type="number" min="0" step="1" placeholder="random" inputmode="numeric"></div>
+      <button type="button" class="ghost square" id="detailer-dice" title="Clear the base seed (random)"
+              aria-label="Clear the base seed, so the detail passes draw a random one">🎲</button>
+    </div></div>
+    <details class="section rf-more detailer-recipe" id="detailer-recipe">
+      <summary>Prompt and sampling <em id="detailer-recipe-note"></em></summary>
+      <div class="field rf-prompt-field" id="detailer-prompt-field">
+        <span><label for="detailer-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="detailer-from-panel">From panel</button>
+          <em class="rf-from-note" id="detailer-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="detailer-prompt" rows="3" spellcheck="true" aria-autocomplete="list"
+                    aria-controls="detailer-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="detailer-tag-suggestions" role="listbox" aria-label="Detailer tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="detailer-tags" hidden></p>
+      <label class="field" id="detailer-negative-field"><span>Negative prompt <em id="detailer-neg-note"></em></span><textarea id="detailer-negative" rows="2" spellcheck="true"></textarea></label>
+      <div class="row">
+        <label class="sub grow"><i>Steps</i><input id="detailer-steps" type="number" min="1" max="100" step="1" inputmode="numeric"></label>
+        <label class="sub grow"><i>CFG</i><input id="detailer-guidance" type="number" min="0" max="20" step="0.1" inputmode="decimal"></label>
+      </div>
       <p class="hint" id="detailer-carried"></p>
     </details>
-    <div class="field"><div class="row">
-      <div class="sub grow"><i><label for="detailer-strength">Strength</label></i><input id="detailer-strength" type="number" min="0.01" max="1" step="0.05" inputmode="decimal"></div>
-      <div class="sub grow"><i><label for="detailer-steps">Steps</label></i><input id="detailer-steps" type="number" min="1" max="100" step="1" inputmode="numeric"></div>
-      <div class="sub grow"><i><label for="detailer-guidance">CFG</label></i><input id="detailer-guidance" type="number" min="0" max="20" step="0.1" inputmode="decimal"></div>
-      <div class="sub grow"><i><label for="detailer-seed">Base seed</label></i><input id="detailer-seed" type="number" min="0" step="1" placeholder="random" inputmode="numeric"></div>
-    </div></div>
+    <div class="rf-check" id="detailer-check" hidden></div>
+    <p class="sr-only" id="detailer-check-said" aria-live="polite"></p>
     <div class="detailer-said">
       <p class="hint" id="detailer-summary" aria-live="polite"></p>
       <p class="error" id="detailer-error" role="alert" hidden></p>
@@ -2275,6 +2320,7 @@
   <ul class="tag-suggestions swap-tag-suggestions" id="swap-tag-suggestions" role="listbox" aria-label="Swap tags tag suggestions" hidden></ul>
   <div class="swap-options">
     <button type="button" class="ghost small" id="swap-add">+ Add row</button>
+    <button type="button" class="ghost tiny swap-help-toggle" id="swap-hint-toggle" aria-expanded="false" aria-controls="swap-hint">How matching works</button>
     <fieldset class="swap-field">
       <legend>Swap in</legend>
       <label><input type="radio" name="swap-field" value="prompt" checked> Prompt</label>
@@ -2282,7 +2328,7 @@
     </fieldset>
   </div>
   <p class="swap-tags hint warn" id="swap-tags" role="status"></p>
-  <p class="swap-hint" id="swap-hint">Whole comma items match, whatever their case, spacing or underscores; a weight round
+  <p class="swap-hint swap-hint-collapsed" id="swap-hint">Whole comma items match, whatever their case, spacing or underscores; a weight round
     the whole item is kept, and one typed in Find is ignored. Inside prose a single tag also matches as a phrase. Every row has to find all
     of its tags or the image is left out. An empty Find adds its tags at the start or the end, in the prompt's own
     style. Each image keeps its own seed, size and settings.</p>

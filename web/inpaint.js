@@ -74,6 +74,34 @@ let inpaintPreviewed = null;
 let inpaintCheckTimer;
 let inpaintCheckEpoch = 0;
 let inpaintChecked = null;
+let inpaintPromptTools = null;
+let inpaintExtrasWired = false;
+
+function ensureInpaintExtras() {
+  if (!inpaintPromptTools) {
+    inpaintPromptTools = createPassPromptTools({
+      dialog: els.inpaintDialog,
+      fold: els.inpaintMore,
+      prompt: els.inpaintPrompt,
+      negative: els.inpaintNegative,
+      fromButton: document.getElementById?.('inpaint-from-panel'),
+      fromNote: document.getElementById?.('inpaint-from-note'),
+      suggestions: document.getElementById?.('inpaint-tag-suggestions'),
+      tags: document.getElementById?.('inpaint-tags'),
+      isOpen: () => !!inpaintSource && els.inpaintDialog.open,
+      onChanged: inpaintChanged,
+      onCheck: scheduleInpaintCheck,
+    });
+    inpaintPromptTools.bind();
+  }
+  if (!inpaintExtrasWired) {
+    inpaintExtrasWired = true;
+    const compare = document.getElementById?.('inpaint-compare');
+    if (compare) {
+      compare.onclick = () => fillInpaintCompare(compare, els.inpaintStrength, els.inpaintSteps, inpaintChanged, inpaintFailed);
+    }
+  }
+}
 
 // What a close that ran nothing left on an image - its mask's strokes and the
 // boxes - in page memory only, for the next open of that image on the same
@@ -163,6 +191,7 @@ function takeLibraryStrength() {
 // on the picture, which is what the dialog is opened to paint. Answers
 // whether it opened.
 function openInpaint(rec, from = null) {
+  ensureInpaintExtras();
   if (!inpaintSupported && !from) {
     showError(inpaintNone(), true);
     return false;
@@ -225,8 +254,9 @@ function openInpaint(rec, from = null) {
     ? `LoRA ${inpaintLora.name} at ${inpaintLora.scale}, as #${start.id} was made.`
     : start.lora ? `LoRA ${start.lora} is not applied: ${foreign ? 'it was for another checkpoint'
       : !loraSupported ? 'this installation cannot load adapters' : 'it is not in the adapter list now'}.` : '';
+  const knobs = ['steps', 'CFG', ...(muSupported ? ['mu'] : [])];
   els.inpaintMoreNote.textContent = foreign
-    ? `made on ${checkpointName(start.model_id)}: steps and CFG are ${checkpointName(loadedModel)}'s`
+    ? `made on ${checkpointName(start.model_id)}: ${knobs.slice(0, -1).join(', ')} and ${knobs.at(-1)} are ${checkpointName(loadedModel)}'s`
     : `as #${start.id} was made`;
   els.inpaintMore.open = foreign;
   // Only the masked area as the reused inpaint ran it; otherwise off at the
@@ -246,6 +276,7 @@ function openInpaint(rec, from = null) {
   els.inpaintStrength.removeAttribute('aria-invalid');
   inpaintChecked = null;
   renderInpaintCheck();
+  inpaintPromptTools?.reset();
   syncInpaint();
   // Scrolled to the top only as it opens: Start over fills it in place, and
   // jumping the dialog would move its controls from under the pointer.
@@ -253,6 +284,7 @@ function openInpaint(rec, from = null) {
     els.inpaintDialog.showModal();
     els.inpaintDialog.scrollTop = 0;
   }
+  inpaintPromptTools?.size();
   els.inpaintCanvas.focus({ preventScroll: true });
   inpaintKeepTimer = setInterval(() => { void keepInpaintMask(); }, INPAINT_KEEP_MS);
   // A Reuse's mask is the stored one: loaded as the base, and its hash is the
@@ -289,6 +321,7 @@ function openInpaint(rec, from = null) {
   }
   scheduleInpaintPreview(0);
   scheduleInpaintCheck(0);
+  inpaintPromptTools?.scheduleTags(0);
   return true;
 }
 
@@ -514,8 +547,13 @@ function syncInpaint() {
   els.inpaintSeedHint.textContent = `${seeds}${seed === src.seed ? ", from the source's" : ''}`
     + (sweep ? ', at every strength' : '');
   els.inpaintStrength.placeholder = String(inpaintStartStrength());
-  els.inpaintStrengthNote.textContent = inpaintStrengthNote();
+  const note = inpaintStrengthNote();
+  els.inpaintStrengthNote.textContent = note;
+  const tipNote = document.getElementById?.('inpaint-strength-tip-note');
+  if (tipNote) tipNote.textContent = note ? ` ${note}` : '';
+  syncInpaintCompare(document.getElementById?.('inpaint-compare'), els.inpaintSteps);
   syncPassSampling(inpaintSampling());
+  inpaintPromptTools?.syncFromPanel();
   els.inpaintUnavailable.hidden = inpaintSupported;
   els.inpaintUnavailable.textContent = inpaintSupported ? '' : inpaintUnavailableText();
   syncInpaintCrop();
@@ -588,6 +626,7 @@ function inpaintChanged() {
   els.inpaintStrength.removeAttribute('aria-invalid');
   els.inpaintPreview.hidden = false;
   inpaintFailed('');
+  inpaintPromptTools?.sayFromPanel('');
   syncInpaint();
   scheduleInpaintPreview();
 }
@@ -872,6 +911,7 @@ function inpaintClosed() {
   clearTimeout(inpaintCheckTimer);
   clearTimeout(inpaintUploadTimer);
   clearInterval(inpaintKeepTimer);
+  inpaintPromptTools?.reset();
   els.inpaintBrush.hidden = true;
   const back = inpaintReturn;
   inpaintReturn = null;
@@ -969,6 +1009,9 @@ function applyInpaintFinding(finding) {
   if (el.disabled) return;
   els.inpaintMore.open = true;
   replaceBoxText(el, finding.suggestion);
+  inpaintPromptTools?.hideSuggestions();
+  inpaintPromptTools?.size();
   inpaintChanged();
   scheduleInpaintCheck(0);
+  inpaintPromptTools?.scheduleTags(0);
 }

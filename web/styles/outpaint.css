@@ -68,8 +68,9 @@
   width: auto; min-width: 0; height: var(--h-sm); padding: 0 6px; font-size: var(--fs-label);
 }
 
-/* The band: its box and its note in one row of a fixed height. */
+/* The band: its box, help badge, and short unit note in one row of a fixed height. */
 .op-band-row { display: flex; align-items: center; gap: var(--sp-2); height: var(--h-sm); }
+.op-band-row > .help { flex: none; }
 .op-band-row .hint {
   margin: 0; min-width: 0; flex: 1 1 auto;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -81,9 +82,9 @@
 .op-canvas .ip-crop-box { border-style: dotted; border-color: var(--text); }
 
 #outpaint-negative-field.disabled textarea { opacity: 0.45; }
-/* The preview line holds its line while empty, and a refusal said in its
-   place takes the same, so Outpaint stays where it was. */
-#outpaint-preview { font-size: var(--fs-body-sm); color: var(--text); min-height: calc(var(--lh) * var(--fs-body-sm)); }
+/* The preview line holds two lines while empty so a longer preview in two-pane
+   mode never moves Outpaint under the pointer. */
+#outpaint-preview { font-size: var(--fs-body-sm); color: var(--text); min-height: calc(2 * var(--lh) * var(--fs-body-sm)); }
 #outpaint-preview.warn { color: var(--warn); }
 #outpaint-error {
   font-size: var(--fs-body-sm); margin: 2px 0 0; white-space: pre-line;
@@ -94,8 +95,14 @@
    strength (the inpainted badge's place and look). */
 .card.refined.inpainted.outpainted::before { content: "⬚ " attr(data-strength); }
 
-/* The wide tier: the frame as large as its pane leaves, the boxes round it.
-   Nothing changes under 1800 px. */
+/* Two panes from 1200 px: the frame fills the left pane comfortably without
+   crushing the four side inputs; at 1800 px+ it scales to the wide tier. */
+@media (min-width: 1200px) {
+  .outpaint-dialog {
+    --op-frame-w: min(560px, max(220px, calc(100vw - 4 * var(--sp-4) - var(--ip-side) - 3 * var(--gutter) - 2 * var(--op-box-w) - 140px)));
+    --op-frame-h: max(180px, calc(var(--ip-image-h) - 2 * var(--h-sm) - 4 * var(--sp-2)));
+  }
+}
 @media (min-width: 1800px) {
   .outpaint-dialog {
     --op-frame-w: min(900px, calc(100vw - 4 * var(--sp-4) - var(--ip-side) - 3 * var(--gutter) - 2 * var(--op-box-w) - 160px));

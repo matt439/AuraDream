@@ -361,7 +361,8 @@ function renderRefineBatch(answer) {
       : '';
   const parts = [rbQueuedWords(answer, ' will be refined'), `strength ${answer.strength}`, noise, time];
   for (const [status, words] of Object.entries(RB_STATUS_WORDS)) {
-    if (answer.counts[status]) parts.push(`${answer.counts[status]} ${words}`);
+    const count = answer.counts[status];
+    if (count) parts.push(status === 'pass' ? `${plural(count, 'refine pass')} skipped` : `${count} ${words}`);
   }
   if (answer.jobs > 1) parts.push(`${answer.jobs} jobs, one per size`);
   if (answer.total > answer.images.length) parts.push(`the first ${answer.images.length} of ${answer.total} listed`);

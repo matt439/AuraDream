@@ -14,9 +14,13 @@
 .swap-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
 .swap-dialog[open] > * { flex-shrink: 0; }
 .swap-dialog p { margin: 0; }
-.swap-head { display: flex; flex-direction: column; gap: var(--sp-1); }
-.swap-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
-#swap-scope { color: var(--text-readout); font-size: var(--fs-body-sm); overflow-wrap: anywhere; }
+.swap-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
+  column-gap: var(--sp-2); row-gap: var(--sp-1);
+}
+.swap-head h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.swap-head > .close { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; }
+#swap-scope { grid-column: 1 / -1; color: var(--text-readout); font-size: var(--fs-body-sm); overflow-wrap: anywhere; }
 
 /* A fixed height, three rows, scrolling past that: a row added or removed
    never moves + Add row, the list or Queue. A removed row keeps its slot
@@ -48,6 +52,11 @@
 .swap-field label { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .swap-field label[hidden] { display: none; }
 .swap-hint { color: var(--text-3); font-size: var(--fs-label); }
+.swap-dialog > .swap-hint.swap-hint-collapsed { display: none; }
+.swap-help-toggle { margin-right: auto; }
+@media (pointer: coarse) and ((width < 700px) or (max-height: 500px)) {
+  .swap-help-toggle { display: none; }
+}
 /* The Replace boxes' unknown tags (tag-swap.js, markSwapTags): one line,
    kept while empty, so a verdict landing never moves the hint, the list or
    Queue; what does not fit is in its title. Advisory, so amber on the box,
@@ -61,10 +70,9 @@
    window at the focused box, which sets its left, top and width: inside the
    rows it was cut off at their scrolling edge. */
 .swap-dialog .swap-tag-suggestions { position: fixed; right: auto; top: 0; left: 0; z-index: 60; }
-/* Two lines, always: a longer count or a refusal never pushes the list and
-   the buttons down. What does not fit is in its title. */
+/* Two lines, fixed height so counts never shift buttons; scrollable when longer. */
 .swap-count {
-  height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow: hidden;
+  height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow-y: auto;
   color: var(--text-readout); font-size: var(--fs-body-sm); font-variant-numeric: tabular-nums;
 }
 .swap-count.failed { color: var(--danger); }
@@ -102,12 +110,28 @@
 .swap-removed del { color: var(--text-2); text-decoration-color: var(--danger); }
 
 #swap-error {
-  min-height: calc(var(--fs-body-sm) * var(--lh)); margin: 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  height: calc(2 * var(--fs-body-sm) * var(--lh)); margin: 0;
+  white-space: normal; overflow-y: auto; overflow-wrap: anywhere;
 }
 /* showError hides an empty slot; this one keeps its line, as #gallery-error does. */
 #swap-error[hidden] { display: block !important; visibility: hidden; }
-.swap-actions { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.swap-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-2); }
+@media not (pointer: coarse) {
+  .swap-dialog .swap-actions {
+    position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
+    background: var(--panel);
+    padding-block: var(--sp-2) var(--gutter);
+    margin-bottom: calc(-1 * var(--gutter));
+    border-top: 1px solid var(--line);
+  }
+  #swap-queue { min-width: 34ch; }
+  #swap-queue::after {
+    content: 'Ctrl+Enter' / '';
+    margin-left: var(--sp-2);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+}
 
 @media (max-width: 560px) {
   .swap-row { grid-template-columns: minmax(0, 1fr) auto; }
