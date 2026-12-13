@@ -50,6 +50,7 @@ function openTopbarMenu(event) {
     return item && { ...item, run: () => { own.click(); sayAtGenerate(); } };
   };
   const box = button.getBoundingClientRect();
+  const signOut = !$('model-sign-out').hidden ? press('Sign out', els.signOut) : null;
   showContextMenu([
     press(els.load.textContent, els.load),
     press('Unload', els.unload),
@@ -57,9 +58,11 @@ function openTopbarMenu(event) {
     { label: 'Saved setups…', title: 'Restore, save and manage named setups of the panel', run: () => { void openSetups(); } },
     { label: 'Personal snippets…', title: 'Insert, save and manage your own prompt snippets', run: () => { void openSnippets(); } },
     press('Load settings from PNG…', els.pngButton),
+    signOut ? null : false,
+    signOut,
     null,
     dangerItem(press('Reset', els.reset)),
-  ], 'More', button, box.left, box.bottom, event.detail === 0);
+  ].filter((item) => item !== false), 'More', button, box.left, box.bottom, event.detail === 0);
 }
 
 // ---------------------------------------------------------- the check sheet

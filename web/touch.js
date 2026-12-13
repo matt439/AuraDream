@@ -241,6 +241,7 @@ function backLayerList() {
       open: () => d.open,
       close: () => { if (d.dispatchEvent(new Event('cancel', { cancelable: true })) && d.open) d.close(); },
     })),
+    { el: els.tagsMenu, open: () => !els.tagsMenu.hidden, close: () => showTagHelper(false) },
     { el: els.contextMenu, open: () => !els.contextMenu.hidden, close: () => closeContextMenu() },
   ];
 }
