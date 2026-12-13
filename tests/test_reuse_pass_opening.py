@@ -166,7 +166,7 @@ function fixture() {
   sandbox.ownControls = () => { for (const key of Object.keys(sandbox.owned)) sandbox.owned[key] = true; };
   sandbox.offerPromptUndo = () => { const entry = new InertElement('reset-undo', 'BUTTON'); sandbox.promptUndo = entry; return entry; };
   sandbox.dropPromptUndo = () => { sandbox.promptUndo = null; };
-  const noEffects = ['promptReplaced', 'syncSize', 'syncCfg', 'syncConditioning', 'syncRuns',
+  const noEffects = ['promptReplaced', 'syncSize', 'syncCfg', 'syncConditioning', 'syncRuns', 'syncThenRefine',
     'revealActiveSetup', 'syncExecutionControls', 'syncSubmitButtons', 'schedulePreview',
     'scheduleTagValidation', 'syncSetupUndo', 'clearAnalysis', 'forgetInpaint', 'forgetOutpaint',
     'refineFailed', 'sayRefineFromPanel', 'unmarkRefineFields', 'renderRefineCheck',

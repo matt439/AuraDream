@@ -88,7 +88,8 @@ function fixture() {
   const noop = () => {};
   const sandbox = vm.createContext({ els, window: { isSecureContext: true }, navigator: { clipboard },
     lbList: [], lbIndex: -1, galleryRecords: [a,b], galleryMore: false, total: 2,
-    viewerRecords: [], lbPickedPair: [], lbCfgShown: {}, refineSupported: true, modelRuntimeSettings: null,
+    viewerRecords: [], lbPickedPair: [], lbCfgShown: {}, refineSupported: true, referenceSupported: false,
+    modelRuntimeSettings: null, loadedModel: null, EDIT_MODEL_ID: 'black-forest-labs/FLUX.1-Kontext-dev',
     document: { activeElement: element('body'), body: element('body'), querySelector: () => null,
       createElement: tag => element(tag), execCommand: poison('execCommand') },
     requestAnimationFrame: callback => callback(), setTimeout: callback => { timers.push(callback); return timers.length; },
@@ -96,6 +97,7 @@ function fixture() {
     referenceAt: () => -1, useSeed: poison('useSeed'), usePromptReason: () => '',
     usePrompt: poison('usePrompt'), isShown: () => true, starTitle: () => 'Star',
     settingsLine: () => 'cold', promptSearchLine: () => element(), factsList: () => element(),
+    factButton: (label, title, run) => { const b = element('button'); b.textContent = label; b.title = title; b.onclick = run; return b; },
     // Unrelated pass-menu appearance adapters stay inert; the actual copy
     // item, press, feedback and lightbox ownership functions run below.
     syncReuseButton: noop, syncMoreSeedsFor: noop, syncOutpaintTool: noop, syncEditTool: noop,

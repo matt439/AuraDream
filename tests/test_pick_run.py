@@ -27,7 +27,7 @@ def test_adds_the_run_in_server_order_beside_existing_picks():
     out = run("plain")
     assert out["picks"] == [1, 10, 11, 12, 13, 14, 15]
     assert out["asked"] == ["/api/gallery?search=run%3Ar1&all_models=true&limit=1024"]
-    assert out["said"] == ["Added 6 of the run's 6 images; 7 images selected."]
+    assert out["said"] == ["Added 6 of the run's 6 images; 7 images picked."]
 
 
 def test_cap_picks_only_the_room_in_refuse_over_caps_words():
