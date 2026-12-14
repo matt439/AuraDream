@@ -2928,6 +2928,39 @@ empty rewrite findings do not establish clean rewrites. Image comparisons,
 WSL owner death/idle fallback and typed Ctrl-C remain separate. `CARD#11`
 stays open.
 
+### Critic pure reorder with partial tag placement (2026-11-24)
+
+Four frozen one-shot calls ran on Windows and the RTX 5080 (driver 616.92)
+from `25c5f7a`, using pinned llama.cpp b11206 CUDA 13.4 and Qwen3-4B Q8_0.
+The Animagine XL 4.0 checks read a frozen offline tag-category fixture. It
+intentionally left the character category unavailable in three prompts and
+supplied every relevant category for the fourth. Production Check ran and
+the CPU reference reorder established eligibility before each call. Each
+call used the ordinary critic job gate and held the reference reorder back.
+
+| Case | Validated reorder | Critique time |
+|---|---|---:|
+| Hatsune Miku | Moved `hatsune miku` before `vocaloid` with all tags unchanged. Traced through partial-placement validation and kept as `allowed`. | 11.89 s |
+| Ash Ketchum | Moved `ash ketchum` before `pokemon` with all tags unchanged. Traced through partial-placement validation and kept as `allowed`. | 9.44 s |
+| Firefly | Returned the original order and removed the character tag's parenthesis escapes. Validation refused the reorder before partial placement. | 11.17 s |
+| Hakurei Reimu, fully placed control | Preserved all tags but placed `safe` ahead of the character and series. Validation refused the reorder because it differed from Check's canonical order. | 9.63 s |
+
+All four owned processes and listeners closed, the critic gate reopened
+after each call, and the power request was released. All 212 Windows guard
+decisions recomputed to `ok`, with mean/max sample gaps of 0.2503/0.2561 s.
+Whole-card memory peaked at 8,047 MiB over the 2,461 MiB admission reading
+and settled at 2,448 MiB. Adapter/process shared-memory rises peaked at
+97.85/98 MiB. The process tree peaked at 5.114 GiB RSS and 7.246 GiB private
+memory. Free RAM and commit minima were 32.305/32.181 GiB. Admission
+required 16 GiB of each and at most 2,500 MiB of idle card use. Live limits
+were 15,500 MiB on the card, 1,024/512 MiB adapter/process shared-memory
+rises and 4 GiB free RAM and commit. No reply repair, retry, download,
+image pipeline, assistant inference or Python Torch CUDA initialization
+occurred. The calls used `PromptCritic` directly. HTTP/UI, live tag lookup
+and post-reply rewrite lint are outside this measurement. The server logs
+recorded no numeric GPU layer counts.
+[Curated receipt](maintainer/card11-critic-2026-11-24.json).
+
 ### Krea int8/model host-commit stop (2026-11-18)
 
 The one-load Krea int8/model-offload attempt passed fresh 45 GiB RAM and
@@ -3063,10 +3096,59 @@ means WSAEWOULDBLOCK and is inconclusive by itself; it is not used as proof of
 port closure. The later Windows TCP proofs have their own timestamps and do
 not claim to be the earlier GPU-memory sample.
 
-The [curated receipt](maintainer/card11-critic-wsl-2026-11-18.json) binds the observation. `CARD#11` remains open for
-the production WSL lifetime/cleanup gap, typed Ctrl-C, and any remaining checks
-in the consolidated critic owner. This session changes no production critic
-lifetime behavior and establishes no rewrite-quality result.
+The [curated receipt](maintainer/card11-critic-wsl-2026-11-18.json) binds the
+observation. This session left the production WSL lifetime/cleanup gap open
+in `CARD#11` and established no rewrite-quality result.
+
+### WSL critic cleanup after abrupt owning-app death (2026-11-24)
+
+Ubuntu under WSL 2 used the production Linux owner guard from `25c5f7a`,
+pinned llama.cpp b11206 Ubuntu CUDA 13.4 and Qwen3-4B Q8_0. One real
+`PromptCritic` call reached the authenticated completion-request entry.
+The observer saw the owned app and llama-server alive, the listener open,
+and the production guard in the server session before it sent `SIGKILL`
+to the app alone. The first sample at +0.079 s found the app, llama-server
+and listener gone, with the guard still present. The session was empty at
++0.331 s and in every later sample through +5.112 s. The external safety
+supervisor sent no signals and found no owned process left. This closes
+the real WSL owner-death repeat within its two-second limit. The entry
+marker proves health, authentication and ownership checks completed before
+the attempted request. No generated token or completed reply was observed.
+
+All 82 Windows guard decisions recomputed to `ok`. The 77 supervised samples
+had mean/max gaps of 0.2586/0.2637 s. Whole-card use was 2,460 MiB before
+WSL started, peaked at 8,097 MiB, and settled at 2,490 MiB. Adapter shared
+memory rose 131 MiB. The process-shared counter covered Windows ownership
+only. Windows free RAM and commit minima were 36.158/31.859 GiB, with
+36.630/37.807 GiB recorded at the matched pre-spawn admission. Linux's 349
+samples showed a 4.464 GiB peak owned RSS, zero swap and at least 45.301 GiB
+available RAM. Admission required 16 GiB each of free RAM and commit and at
+most 2,500 MiB of idle card use. The live limits were 15,500 MiB on the
+card, 300/512 MiB adapter/process shared-memory rises and 4 GiB of Windows
+free RAM and commit. Linux kept its 12 GiB owned RSS cap, zero-swap limit
+and 4 GiB available-RAM floor. Runtime and harness hashes matched all 208
+and 13 files, respectively. No image pipeline was loaded.
+[Curated receipt](maintainer/card11-critic-2026-11-24.json).
+
+### Windows Ctrl-C during a real prompt critique (2026-11-24)
+
+Matt pressed Ctrl-C once in the foreground PowerShell window while a
+scratch AuraDream server from `25c5f7a` was serving a real prompt critique.
+The guarded run used the pinned Windows critic and cached GGUF on the RTX
+5080. The test posted a fixed bookshop prompt through the normal Check and
+critique routes, and the console printed the cue at authenticated
+completion-request entry. The signal arrived 1.289 s after entry while the
+request was active. The request ended 0.030 s after the signal. The
+interrupted critique returned 502 after llama-server disconnected. AuraDream
+completed its ordinary shutdown and exited with status 130. The owned
+critic PID and TCP listener were gone at exit.
+
+The guard sampled every 0.25 s, with a longest gap of 0.251 s. Whole-card
+use peaked at 8,080 MiB from a 2,499 MiB baseline. Adapter and process
+shared-memory rises each peaked at 98 MiB. Free RAM and commit stayed at
+or above 37.00 and 36.44 GiB, respectively. The run used a scratch gallery
+with image preload off. This completes `CARD#11` with the partial-placement
+and WSL owner-death results above. [Curated receipt](maintainer/card11-critic-2026-11-24.json).
 
 ## FLUX 3 [Klein] and its prompt upsampler (2026-11-10)
 

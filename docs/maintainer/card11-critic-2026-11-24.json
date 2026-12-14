@@ -1,0 +1,458 @@
+{
+  "date": "2026-11-24",
+  "production_commit": "25c5f7a741760184d64b0a9c3761e2b61fdfb684",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "critic": "llama.cpp b11206 and Qwen3-4B Q8_0",
+  "windows_reorder": {
+    "one_reply_per_fixed_case": true,
+    "tag_categories": "Offline fixture loaded through production Check",
+    "image_model_calls": 0,
+    "assistant_calls": 0,
+    "downloads": 0,
+    "cases": [
+      {
+        "fixture": "authored-firefly",
+        "partial": true,
+        "elapsed_seconds": 11.209936600003857,
+        "raw_reorder_preserved_words": false,
+        "partial_placement_validation_reached": false,
+        "retained_kind": null,
+        "retained_order_matches_oracle": false,
+        "owned_process_cleanup": [
+          {
+            "pid_count_observed": 1,
+            "stopped": true,
+            "observed_processes_gone": true,
+            "listener_closed": true
+          }
+        ],
+        "gate_released": true,
+        "set_aside": [
+          "The critic's subject was left out: not the prompt's own words.",
+          "Your parenthesis escaping was kept in tags the rewrite otherwise left unchanged.",
+          "The critic's rewrite was your prompt as it stands, so there is no rewrite to show.",
+          "The critic's reordered version was left out: it changed words, not only their order; a reordering of your own can go under Compare."
+        ],
+        "evidence": [
+          {
+            "path": "work/card11-20261124-placement/card-a1/authored-firefly-preconditions.json",
+            "sha256": "dbe14158184d4f0598d616c93beff4bee3066976d6e77589019d86abb80a0e84"
+          },
+          {
+            "path": "work/card11-20261124-placement/card-a1/authored-firefly-raw-answer.json",
+            "sha256": "5ac830c46b2f65fe10bfb11b74e8be957637b21b470e5fc102d2ab5786f8007a"
+          },
+          {
+            "path": "work/card11-20261124-placement/card-a1/authored-firefly-result.json",
+            "sha256": "468397860407e4dcbf40e417749670c32dcab3fb6c4367221f1e64a36384a74a"
+          }
+        ]
+      },
+      {
+        "fixture": "miku",
+        "partial": true,
+        "elapsed_seconds": 11.965826800005743,
+        "raw_reorder_preserved_words": true,
+        "partial_placement_validation_reached": true,
+        "retained_kind": "allowed",
+        "retained_order_matches_oracle": true,
+        "owned_process_cleanup": [
+          {
+            "pid_count_observed": 1,
+            "stopped": true,
+            "observed_processes_gone": true,
+            "listener_closed": true
+          }
+        ],
+        "gate_released": true,
+        "set_aside": [],
+        "evidence": [
+          {
+            "path": "work/card11-20261124-placement/card-a1/miku-preconditions.json",
+            "sha256": "381d5bfe949db0b6c37b36f668a2dc3df006bee9f29ff9ae5c4f8f874111ef14"
+          },
+          {
+            "path": "work/card11-20261124-placement/card-a1/miku-raw-answer.json",
+            "sha256": "54419bdf3bd39ae1df40bb5b4c49ccb82bc1175820865eeffcff8948b54c8772"
+          },
+          {
+            "path": "work/card11-20261124-placement/card-a1/miku-result.json",
+            "sha256": "11f79414a30c6ea40a1e60d235b08e90818e8d1d8ebb1dee6bfc1b4e30f5beed"
+          }
+        ]
+      },
+      {
+        "fixture": "ash",
+        "partial": true,
+        "elapsed_seconds": 9.503177200007485,
+        "raw_reorder_preserved_words": true,
+        "partial_placement_validation_reached": true,
+        "retained_kind": "allowed",
+        "retained_order_matches_oracle": true,
+        "owned_process_cleanup": [
+          {
+            "pid_count_observed": 1,
+            "stopped": true,
+            "observed_processes_gone": true,
+            "listener_closed": true
+          }
+        ],
+        "gate_released": true,
+        "set_aside": [],
+        "evidence": [
+          {
+            "path": "work/card11-20261124-placement/card-a1/ash-preconditions.json",
+            "sha256": "4b00668186b7ccaca6dee3302406289ab67822426c69d481a1e6bcfab8f74fda"
+          },
+          {
+            "path": "work/card11-20261124-placement/card-a1/ash-raw-answer.json",
+            "sha256": "8a04b818ab65436dd2a29883616f5e008c7d4e889e93fd5721184be6b9c69c5c"
+          },
+          {
+            "path": "work/card11-20261124-placement/card-a1/ash-result.json",
+            "sha256": "b43d501963336c73f7fbc666fd65cc1f3f9a00fda838e26c6b9e52ece5fc7927"
+          }
+        ]
+      },
+      {
+        "fixture": "placed-control",
+        "partial": false,
+        "elapsed_seconds": 9.678538700012723,
+        "raw_reorder_preserved_words": true,
+        "partial_placement_validation_reached": false,
+        "retained_kind": null,
+        "retained_order_matches_oracle": false,
+        "owned_process_cleanup": [
+          {
+            "pid_count_observed": 1,
+            "stopped": true,
+            "observed_processes_gone": true,
+            "listener_closed": true
+          }
+        ],
+        "gate_released": true,
+        "set_aside": [
+          "1 issue left out: it repeated the rule findings above (tag order).",
+          "The critic's text to render was left out: not lettering the prompt asks for.",
+          "The critic's reordered version was left out: Check places these tags in the documented order itself, and the critic's order is not that one."
+        ],
+        "evidence": [
+          {
+            "path": "work/card11-20261124-placement/card-a1/placed-control-preconditions.json",
+            "sha256": "5383012b8153bd787ff1e9bccd057a8647e299e888b642c78abe4b7a7cec692d"
+          },
+          {
+            "path": "work/card11-20261124-placement/card-a1/placed-control-raw-answer.json",
+            "sha256": "d479c891ae939153aa72da3519ce2db035c2933cd405f3f8eb8d2d02da3f9460"
+          },
+          {
+            "path": "work/card11-20261124-placement/card-a1/placed-control-result.json",
+            "sha256": "fed75d8310eae8094537749576a258580b7747cb98f5d843811e88b0b53e47d3"
+          }
+        ]
+      }
+    ],
+    "guard": {
+      "samples": 212,
+      "all_recorded_decisions_ok": true,
+      "baseline_card_mib": 2461.0,
+      "peak_card_mib": 8047.0,
+      "final_card_mib": 2448.0,
+      "peak_adapter_shared_rise_mib": 97.84765625,
+      "peak_windows_process_shared_rise_mib": 98.0,
+      "min_ram_gib": 32.30514144897461,
+      "min_commit_gib": 32.180912017822266
+    },
+    "evidence": [
+      {
+        "path": "work/card11-20261124-placement/card-a1/summary.json",
+        "sha256": "f938ef1fc9a72537571dfa8a4212c99478654e5037340b5c738bbaded1a27557"
+      },
+      {
+        "path": "work/card11-20261124-placement/card-a1/runtime.json",
+        "sha256": "7bd81d3e4bb897b4c66a25ef66876344ddb02e42ea5cde4c7c8312198bf4cfc1"
+      },
+      {
+        "path": "work/card11-20261124-placement/card-a1/guard.jsonl",
+        "sha256": "f487d6c3ab6959d680b070b105dedaadb06f786d0fc10fa78f75422b341d5840"
+      },
+      {
+        "path": "work/card11-20261124-placement/card-a1/after-exit.json",
+        "sha256": "844cf0c1c5a8c37e8de4ad9be7cdd42816aa2325121b4944ab21f991280daf35"
+      }
+    ]
+  },
+  "wsl_owner_death": {
+    "completion_request_entry_observed_before_owner_sigkill": true,
+    "completed_critique_observed": false,
+    "result": {
+      "observation_completed": true,
+      "observations": [
+        {
+          "seconds_after_app_kill": 0.07935733400518075,
+          "owner_alive": false,
+          "server_alive": false,
+          "listener_open": false,
+          "session_pids": [
+            594
+          ],
+          "whole_card_mib": 2492.0,
+          "linux_free_ram_gib": 45.710411071777344
+        },
+        {
+          "seconds_after_app_kill": 0.3314862120023463,
+          "owner_alive": false,
+          "server_alive": false,
+          "listener_open": false,
+          "session_pids": [],
+          "whole_card_mib": 2492.0,
+          "linux_free_ram_gib": 45.71638870239258
+        },
+        {
+          "seconds_after_app_kill": 0.5833196580060758,
+          "owner_alive": false,
+          "server_alive": false,
+          "listener_open": false,
+          "session_pids": [],
+          "whole_card_mib": 2492.0,
+          "linux_free_ram_gib": 45.649375915527344
+        },
+        {
+          "seconds_after_app_kill": 1.1376239139935933,
+          "owner_alive": false,
+          "server_alive": false,
+          "listener_open": false,
+          "session_pids": [],
+          "whole_card_mib": 2492.0,
+          "linux_free_ram_gib": 45.71589279174805
+        },
+        {
+          "seconds_after_app_kill": 2.091290306998417,
+          "owner_alive": false,
+          "server_alive": false,
+          "listener_open": false,
+          "session_pids": [],
+          "whole_card_mib": 2485.0,
+          "linux_free_ram_gib": 45.713584899902344
+        },
+        {
+          "seconds_after_app_kill": 5.111609581013909,
+          "owner_alive": false,
+          "server_alive": false,
+          "listener_open": false,
+          "session_pids": [],
+          "whole_card_mib": 2490.0,
+          "linux_free_ram_gib": 45.71441650390625
+        }
+      ],
+      "passed": true,
+      "first_fully_closed": {
+        "seconds_after_app_kill": 0.3314862120023463,
+        "owner_alive": false,
+        "server_alive": false,
+        "listener_open": false,
+        "session_pids": [],
+        "whole_card_mib": 2492.0,
+        "linux_free_ram_gib": 45.71638870239258
+      },
+      "requirement": "owned session and listener gone within two seconds, remain closed through final sample"
+    },
+    "external_supervisor_signalled_pids": [],
+    "admission_ram_gib": 36.629512786865234,
+    "admission_commit_gib": 37.80733871459961,
+    "windows_guard": {
+      "samples": 82,
+      "all_recorded_decisions_ok": true,
+      "baseline_card_mib": 2460.0,
+      "peak_card_mib": 8097.0,
+      "final_card_mib": 2490.0,
+      "peak_adapter_shared_rise_mib": 131.0,
+      "peak_windows_process_shared_rise_mib": 0.0,
+      "min_ram_gib": 36.15758514404297,
+      "min_commit_gib": 31.85867691040039
+    },
+    "linux_guard": {
+      "samples": 349,
+      "peak_owned_rss_gib": 4.464107513427734,
+      "peak_owned_swap_kib": 0,
+      "min_available_gib": 45.30084991455078
+    },
+    "evidence": [
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/summary.json",
+        "sha256": "23c301db32cfd5e7774873a7984eddddf9018f7ea54a775437d8fe74c85a8438"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/guard.jsonl",
+        "sha256": "b07ed247b8155e3ff1130307e40c54b5cd48f9b843ba3174861d2773f2045e0e"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/linux-artifacts/owned-server.json",
+        "sha256": "c92f12027e7a85af47131be2a518512ebde47332f7b5e8e13d4320f145743ec4"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/linux-artifacts/before-kill.json",
+        "sha256": "809c758fe68cba585441a3dec059811e18532e64c740dd800aae7b3a88e26597"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/linux-artifacts/writing.json",
+        "sha256": "5099fb259318625347c315e56efaafac6c1f8349910593fd61ef1c1f4f89f6d7"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/linux-artifacts/result.json",
+        "sha256": "bb4e2eeeb6b9566ac867d547e73eb67c8b32df2c867b8a5899049e8e11b3e348"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/linux-artifacts/supervisor-cleanup.json",
+        "sha256": "1d661512bb9297cb7dd773a314a07f9e235edd507db990122c7ee2ae95e58113"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/linux-artifacts/runtime-fingerprint.json",
+        "sha256": "bb1d557da21774c7e0fd11d0288f493defa8cc00203f82e431dbb87760e0e1f6"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/linux-artifacts/load-admission-used.json",
+        "sha256": "fe974731673969d22896111d77611752876405327c1e0e43992e12315d88e28e"
+      },
+      {
+        "path": ".artifacts/gpu-20261118/wsl/critic-owner-card-20261124-a1/linux-artifacts/linux-supervisor.jsonl",
+        "sha256": "7a308216ca7031166d92784dca0e58f79b2f80464be702593ccbde2aa726859b"
+      }
+    ]
+  },
+  "windows_typed_ctrl_c": {
+    "result": {
+      "passed": true,
+      "server_exit": 130,
+      "critic_pid_gone": true,
+      "critic_listener_gone": true,
+      "guard_active_at_exit": true,
+      "signals": [
+        {
+          "event": "console_signal",
+          "monotonic": 236282.9688023,
+          "signal": 2,
+          "completion_active": true
+        }
+      ]
+    },
+    "event_timeline": [
+      {
+        "event": "admission",
+        "monotonic": 236274.3602771,
+        "port": 51428,
+        "owner_pid": 55544,
+        "sample": {
+          "time": "2026-11-24T15:56:56.148",
+          "event": "baseline",
+          "limits": {
+            "card_mib": 15500.0,
+            "project_mib": 15200.0,
+            "refuse_at_peak_mib": 15000.0,
+            "adapter_shared_rise_mib": 1024.0,
+            "process_shared_rise_mib": 512.0,
+            "ram_floor_gib": 4.0,
+            "commit_floor_gib": 4.0,
+            "need_ram_gib": 16.0,
+            "busy_card_mib": 2500.0,
+            "card_unread_samples": 3.0,
+            "margin_mib": 500.0,
+            "margin_gib": 1.0
+          },
+          "watch_pid": 55544,
+          "pids": [
+            55544
+          ],
+          "period_s": 0.25,
+          "card_total_mib": 16303.0,
+          "sources": {
+            "card": "nvidia-smi --loop-ms",
+            "shared": "pdh"
+          },
+          "card_mib": 2499.0,
+          "adapter_shared_mib": 64.5,
+          "adapter_rise_mib": 0.0,
+          "process_shared_mib": 0.0,
+          "process_rise_mib": 0.0,
+          "available_gib": 42.19,
+          "commit_headroom_gib": 44.47,
+          "tree_gib": 0.02
+        }
+      },
+      {
+        "event": "http_returned",
+        "monotonic": 236279.5222554,
+        "path": "/api/prompt/analyze",
+        "status": 200
+      },
+      {
+        "event": "critic_spawned",
+        "monotonic": 236279.5400458,
+        "pid": 36928,
+        "birth": 1795499821.3446572,
+        "port": 51455
+      },
+      {
+        "event": "completion_request_entered",
+        "monotonic": 236281.6800084
+      },
+      {
+        "event": "console_signal",
+        "monotonic": 236282.9688023,
+        "signal": 2,
+        "completion_active": true
+      },
+      {
+        "event": "completion_request_ended",
+        "monotonic": 236282.999218
+      },
+      {
+        "event": "http_returned",
+        "monotonic": 236283.4569429,
+        "path": "/api/prompt/critique",
+        "status": 502
+      }
+    ],
+    "guard_summary": {
+      "time": "2026-11-24T15:57:06.149",
+      "event": "summary",
+      "exit": 0,
+      "stopped": "watched process exited",
+      "seconds": 10.0,
+      "period_s": 0.25,
+      "achieved_period_s": 0.25,
+      "longest_gap_s": 0.251,
+      "min_available_gib": 37.0,
+      "min_commit_headroom_gib": 36.44,
+      "peaks": {
+        "card_mib": 8080.0,
+        "adapter_shared_mib": 162.5,
+        "process_shared_mib": 98.0,
+        "tree_gib": 5.18
+      },
+      "largest_shared_rise_mib": {
+        "adapter": 98.0,
+        "process": 98.0
+      },
+      "samples": 40
+    },
+    "evidence": [
+      {
+        "path": "work/card11-20261124-console/attempt-a4/result.json",
+        "sha256": "92a965889ec1179fd773e2588cf07ab49ad9feb12e202e017da50cb12830df53"
+      },
+      {
+        "path": "work/card11-20261124-console/attempt-a4/events.jsonl",
+        "sha256": "b072298d4abbea71ec8026b21aa64cbb8897713f50542d32d060cf3fb498ef1e"
+      },
+      {
+        "path": "work/card11-20261124-console/attempt-a4/guard.jsonl",
+        "sha256": "e83364f62ac4f46cc25d676f20333dbe861e2316c56caa102e140a6ad1d83042"
+      },
+      {
+        "path": "work/card11-20261124-console/attempt-a4/auradream.log",
+        "sha256": "4d58bd48042fba7f491540ef3f6e372524b3e32fb870a6379711ab955fdb5020"
+      }
+    ]
+  }
+}
