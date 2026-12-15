@@ -1,6 +1,9 @@
 
 /* ----------------------------------------------------------------- fields */
 
+/* Text-only fallback for legacy glyph queries while crisp SVG icons render. */
+.glyph-sr { display: none; }
+
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field > span { font-size: var(--fs-label); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 /* A colour, not an opacity: #a2a2b0 on the panel is 5.9:1, where the muted
@@ -10,10 +13,29 @@
 
 /* Infrequent setup stays one native disclosure away. Its current values and
    warnings remain in the summary, and size guidance stays outside the fold. */
-.setup-disclosure { min-width: 0; padding-block: var(--sp-1); border-top: 1px solid var(--line); }
-.setup-disclosure > summary { min-height: var(--h-sm); padding-block: var(--sp-1); cursor: pointer; color: var(--text); font-size: var(--fs-label); font-weight: 600; }
-.setup-disclosure > summary span { color: var(--text-3); font-weight: 400; overflow-wrap: anywhere; }
+.setup-disclosure { min-width: 0; padding-block: 2px; border-top: 1px solid var(--line); }
+.setup-disclosure > summary {
+  display: flex; align-items: center; gap: 6px;
+  min-height: var(--h-sm); padding-block: 2px; cursor: pointer;
+  list-style: none; color: var(--text); font-size: var(--fs-label); font-weight: 600;
+  user-select: none;
+}
+.setup-disclosure > summary::-webkit-details-marker { display: none; }
+.setup-disclosure > summary > .ico-chevron {
+  width: 14px; height: 14px; color: var(--muted);
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+.setup-disclosure[open] > summary > .ico-chevron { transform: rotate(90deg); color: var(--text-2); }
+.setup-disclosure > summary:hover > .ico-chevron { color: var(--text); }
+.setup-disclosure > summary span {
+  text-align: right; min-width: 0;
+  color: var(--text-3); font-weight: 400; overflow-wrap: anywhere;
+}
+.setup-disclosure > summary > span:first-of-type { margin-left: auto; }
 .setup-disclosure > summary span.warn { color: var(--warn); }
+@media (pointer: coarse) {
+  details:is(.setup-disclosure, .section) > summary > .ico-chevron { display: none; }
+}
 .setup-body { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); min-width: 0; }
 .custom-orientation { display: flex; }
 /* Sampling's fold (UI#51) takes the place of a caption and its row, and open
@@ -28,17 +50,20 @@
    badges' press reaches 8 px above them, into a summary straight above. */
 @media not (pointer: coarse) {
   #sampling-section { padding-block: 0; }
+  #sampling-section > summary { padding-block: 0; }
   #sampling-section > .setup-body { margin-top: 0; }
   .panel > #sampling-section { margin-top: -4px; }
+  #custom-size > summary { padding-block: 0; }
 }
 /* And its summary stays one line in the panel, whatever is typed: a second
    line moved Seed and Generate down while a True CFG was typed. Plain values
    fit (28 steps · CFG 3.5 · Mu auto · True CFG 4.5 is 205 of 229 px at
-   1400); a longer one is cut, its title whole (sizes.js). 6.5em is the
-   marker and the bold name before it, at any tier's type. On the phone the
+   1400); a longer one is cut, its title whole (sizes.js). On the phone the
    sheet's fold row takes two lines (styles/touch.css). */
-.panel > #sampling-section > summary > span {
-  display: inline-block; max-width: calc(100% - 6.5em); vertical-align: bottom;
+.panel > #sampling-section > summary > span,
+.panel #custom-size > summary > span,
+.panel #conditioning-section > summary > span {
+  flex: 0 1 auto; min-width: 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -175,13 +200,14 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
    padding: beside a wider CFG the others are 62 px, and Mu's "auto" was cut
    to "aut" by the spinner. */
 .sampling-row input { padding-left: 6px; padding-right: 2px; }
-.execution-cache-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.execution-cache-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: var(--fs-label); color: var(--text-3); }
 .execution-cache-row > span:not(.sr-only) { flex-basis: 100%; color: var(--warn); overflow-wrap: anywhere; }
 .execution-cache-row select {
   flex: 1; min-width: 0; height: var(--h-sm); padding: 0 var(--sp-2);
-  color: var(--text); background: var(--surface-well); border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm); font: inherit;
+  color: var(--text-2); background: var(--surface-well); border: 1px solid var(--line);
+  border-radius: var(--r-sm); font: inherit; font-size: var(--fs-sm);
 }
+.execution-cache-row select:hover { border-color: var(--line-strong); color: var(--text); }
 /* The seed's dice, in the Seed name's line rather than the row: there it was
    a 41 px square that, with its gap, took the room of six digits, and at
    1400 the box showed eleven of a seed's sixteen. Now the box has the row
@@ -195,8 +221,9 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
 #btn-dice {
   position: relative; flex: none;
   display: inline-flex; align-items: center; justify-content: center;
-  height: calc(var(--fs-sm) * var(--lh)); padding: 0 5px;
-  border-radius: var(--r-sm); font-size: var(--fs-sm); line-height: 1;
+  height: calc(var(--fs-sm) * var(--lh)); padding: 0 4px;
+  border-radius: var(--r-xs); font-size: var(--fs-sm); line-height: 1;
+  color: var(--muted);
 }
 #btn-dice::after { content: ""; position: absolute; inset: -6px -3px -4px; }
 /* The Output caption is shown in one column and in the wide tier on a window
@@ -221,9 +248,22 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
 
 /* Load settings from PNG, over the panel's outcome line (index.html): the
    button and what else does the same, on one line where the panel has room
-   for both. */
+   for both. Quiet low-chrome footer actions keep Generate the clear hero. */
 .png-load { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
 .png-load .hint { margin: 0; min-height: 0; }
+@media not (pointer: coarse) {
+  #btn-png, #btn-review-runs {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--text-2);
+    box-shadow: none;
+  }
+  #btn-png:hover, #btn-review-runs:hover {
+    background: var(--hover-subtle);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+}
 
 /* An explicit hover target for the per-checkpoint help. A native `title` is
    invisible until you happen to rest on the right pixels, and plenty of setups
@@ -232,7 +272,8 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   flex: none; width: 14px; height: 14px;
-  border: 1px solid var(--line-strong); border-radius: 50%; background: var(--panel-2);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 75%, var(--line));
+  border-radius: 50%; background: transparent;
   color: var(--muted); font-size: 10px; line-height: 1;
   cursor: help; user-select: none;
 }

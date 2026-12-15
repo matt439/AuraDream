@@ -235,7 +235,7 @@
   </defs>
 </svg>
 <header class="topbar">
-  <h1 class="brand">Aura<span>Dream</span></h1>
+  <h1 class="brand"><img src="/static/icons/icon.svg" class="brand-mark" alt="" width="20" height="20">Aura<span>Dream</span></h1>
   <span class="status" id="status">
     <span class="dot" id="status-dot"></span>
     <span id="status-text" aria-live="polite">checking…</span>
@@ -249,7 +249,7 @@
        panel's #progress-text is the status a screen reader hears. -->
   <span class="job-mirror" id="job-mirror" aria-hidden="true" hidden></span>
   <div class="vram" id="vram"></div>
-  <button type="button" class="ghost" id="btn-shortcuts" aria-label="Help and keyboard shortcuts" aria-keyshortcuts="?" aria-haspopup="dialog" aria-controls="shortcuts-dialog" title="Help and keyboard shortcuts (?)">?</button>
+  <button type="button" class="ghost btn-quiet topbar-help" id="btn-shortcuts" aria-label="Help and keyboard shortcuts" aria-keyshortcuts="?" aria-haspopup="dialog" aria-controls="shortcuts-dialog" title="Help and keyboard shortcuts (?)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-help"></use></svg></button>
   <!-- On a phone the status rides in this button (phone-compose.js): the chip,
        its dot and its name, that opens Models; the word is then said, not
        drawn. -->
@@ -666,7 +666,7 @@
         <div class="presets tiers" id="tiers" role="group" aria-label="Size in megapixels"></div>
       </div>
       <details class="setup-disclosure" id="custom-size">
-        <summary id="custom-size-summary" aria-describedby="size-hint">Custom dimensions <span id="custom-size-value">1024 × 1024</span></summary>
+        <summary id="custom-size-summary" aria-describedby="size-hint"><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Custom dimensions <span id="custom-size-value">1024 × 1024</span></summary>
         <div class="setup-body">
           <div class="row size-row">
             <!-- max is the longest side of any preset - backend/sizes.py, which
@@ -700,7 +700,7 @@
          initSamplingFold). Nothing opens it by itself but a press that
          focuses a box inside it (an incomplete number, Set CFG). -->
     <details class="setup-disclosure" id="sampling-section">
-      <summary id="sampling-caption">Sampling <span id="sampling-value">28 steps · CFG 3.5 · Mu auto</span></summary>
+      <summary id="sampling-caption"><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Sampling <span id="sampling-value">28 steps · CFG 3.5 · Mu auto</span></summary>
       <div class="setup-body">
         <div class="row sampling-row" role="group" aria-label="Sampling">
           <div class="sub grow">
@@ -763,8 +763,8 @@
       <div class="row">
         <div class="sub grow">
           <i><label for="seed">Seed</label>
-            <button type="button" class="ghost" id="btn-dice" title="Clear seed (randomize)"
-                    aria-label="Clear the seed, so the next run draws a random one">🎲</button></i>
+            <button type="button" class="ghost btn-quiet" id="btn-dice" title="Clear seed (randomize)"
+                    aria-label="Clear the seed, so the next run draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button></i>
           <input type="number" id="seed" inputmode="numeric" enterkeyhint="done" placeholder="random" min="0" max="9007199254740991">
         </div>
         <div class="sub narrow">
@@ -911,7 +911,7 @@
       <!-- Finish the server's retained run without changing the composer. -->
       <button class="ghost small" id="last-run-resume" hidden
               title="Check the missing cells of this run">Finish run</button>
-      <button class="ghost small" id="last-run-dismiss" aria-label="Dismiss">✕</button>
+      <button class="icon-btn" id="last-run-dismiss" type="button" aria-label="Dismiss" title="Dismiss"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg></button>
     </div>
 
     <!-- Below Generate and its progress, so the opt-in adds no row above
@@ -930,7 +930,7 @@
     <!-- Folded away by default: prompt variables and sweeps ranging the settings
          above, opened when one render is not the question. -->
     <details class="section" id="grid-section">
-      <summary>Grid search <em>prompt variables &amp; sweeps</em></summary>
+      <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Grid search <em>prompt variables &amp; sweeps</em></summary>
       <p class="hint">
         Ranges on top of the settings above. A blank axis keeps the single value
         already in the panel, so only what you fill in varies. Repeat does not
@@ -1075,7 +1075,7 @@
          reveal the controls, while background sync never opens or closes them.
          Their values and collect() semantics do not depend on the disclosure. -->
     <details class="setup-disclosure" id="conditioning-section">
-      <summary>LoRA &amp; references <span id="conditioning-summary">none selected</span></summary>
+      <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>LoRA &amp; references <span id="conditioning-summary">none selected</span></summary>
       <div class="setup-body">
         <div class="field" id="reference-field">
           <span>Reference images
@@ -1107,7 +1107,7 @@
       </div>
     </details>
     <details class="setup-disclosure" id="controlnet-section" hidden>
-      <summary>ControlNet <span id="controlnet-summary">off</span></summary>
+      <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>ControlNet <span id="controlnet-summary">off</span></summary>
       <div class="setup-body">
         <div class="sub grow">
           <i><label for="controlnet-mode">Guide type</label></i>
@@ -1133,7 +1133,7 @@
       </div>
     </details>
     <details class="setup-disclosure" id="regional-prompts-section" hidden>
-      <summary>Region prompts <span id="regional-prompts-summary">off</span></summary>
+      <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Region prompts <span id="regional-prompts-summary">off</span></summary>
       <div class="setup-body">
         <p class="hint">The main prompt describes the whole image. Enter the edges of each region as percentages from the top left. Overlapping regions share influence.</p>
         <button type="button" class="ghost small" id="regional-prompts-add" aria-describedby="regional-prompts-reason">Add region</button>
@@ -1313,12 +1313,12 @@
              rest of what the filter matches to the recycle bin in one
              confirmed gesture. Last in the bar, away from the view toggle. -->
         <button class="ghost small danger" id="btn-delete-unstarred" hidden
-          title="Move every image the filter matches that is not starred to the recycle bin, after a confirmation that shows the count. Takes key:value terms, their exclusions (-key:value) or an empty search; Empty recycle bin removes them from disk">⌦ Delete unstarred</button>
+          title="Move every image the filter matches that is not starred to the recycle bin, after a confirmation that shows the count. Takes key:value terms, their exclusions (-key:value) or an empty search; Empty recycle bin removes them from disk"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-trash"></use></svg><span class="glyph-sr" aria-hidden="true">⌦ </span>Delete unstarred</button>
         <!-- In the recycle bin (bin.js), in Delete unstarred's place: the
              picked cards back to the gallery, and the bin deleted from disk,
              last, after a confirmation that says how much. Each held with
              its reason where there is nothing to act on. -->
-        <button type="button" class="ghost small" id="btn-restore-picked" hidden aria-disabled="true">↶ Restore picked</button>
+        <button type="button" class="ghost small" id="btn-restore-picked" hidden aria-disabled="true"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-undo"></use></svg><span class="glyph-sr" aria-hidden="true">↶ </span>Restore picked</button>
         <button type="button" class="ghost small danger" id="btn-purge-picked" hidden aria-disabled="true">Delete picked permanently</button>
         <!-- Which images Empty recycle bin takes: all of them, or only those
              binned more than 7 or 30 days ago - the server fixes the cutoff
@@ -1330,7 +1330,7 @@
           <option value="7">Older than 7 days</option>
           <option value="30">Older than 30 days</option>
         </select>
-        <button type="button" class="ghost small danger" id="btn-empty-bin" hidden aria-disabled="true">⌦ Empty recycle bin</button>
+        <button type="button" class="ghost small danger" id="btn-empty-bin" hidden aria-disabled="true"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-trash"></use></svg><span class="glyph-sr" aria-hidden="true">⌦ </span>Empty recycle bin</button>
         <!-- What the gallery's own controls have to say - a sweep's outcome, a
              search term that is not a number, a card's refusal - said here, by
              them, rather than in the panel's line a column away. A row of the
@@ -1345,7 +1345,7 @@
                of Select, so its coming and going never moves the toggle. -->
           <span class="select-count" id="select-count" role="status"></span>
           <button type="button" class="ghost small foot-btn" id="btn-select-clear" hidden
-            title="Empty the selection (Escape)"><span class="word">Clear</span><span class="glyph" aria-hidden="true">✕</span></button>
+            title="Empty the selection (Escape)"><span class="word">Clear</span><span class="glyph" aria-hidden="true"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg><span class="glyph-sr" aria-hidden="true">✕</span></span></button>
           <!-- What the picked cards take together (gallery-select.js): star,
                unstar or move to the recycle bin, in a menu - three buttons
                were wider than the row has to spare at 600 px and beside the
@@ -1354,16 +1354,16 @@
                word gives way to the arrow where the row is short. -->
           <span class="picked" id="picked">
             <button type="button" class="ghost small foot-btn" id="btn-picked" aria-haspopup="menu"
-              aria-expanded="false" aria-disabled="true"><span class="word">Picked</span><span aria-hidden="true"> ▾</span></button>
+              aria-expanded="false" aria-disabled="true"><span class="word">Picked</span><svg class="ico ico-sm ico-caret" aria-hidden="true"><use href="#ico-chevron-down"></use></svg></button>
             <ul class="menu" id="picked-menu" role="menu" aria-labelledby="btn-picked" hidden>
-              <li role="menuitem" tabindex="-1" data-picked="star">★ Star picked</li>
-              <li role="menuitem" tabindex="-1" data-picked="unstar">☆ Unstar picked</li>
+              <li role="menuitem" tabindex="-1" data-picked="star"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-star-fill"></use></svg><span class="glyph-sr" aria-hidden="true">★ </span>Star picked</li>
+              <li role="menuitem" tabindex="-1" data-picked="unstar"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-star"></use></svg><span class="glyph-sr" aria-hidden="true">☆ </span>Unstar picked</li>
               <li role="menuitem" tabindex="-1" data-picked="compare" aria-disabled="true">Compare picked</li>
               <li role="menuitem" tabindex="-1" data-picked="review" aria-haspopup="dialog" aria-controls="review-picked">Review picked…</li>
               <li role="menuitem" tabindex="-1" data-picked="blind" aria-haspopup="dialog" aria-controls="blind-compare" aria-disabled="true">Blind comparison…</li>
               <li role="menuitem" tabindex="-1" data-picked="tier">Re-render picked at 1 MP…</li>
               <li role="menuitem" tabindex="-1" data-picked="seeds" aria-disabled="true">Seeds to grid</li>
-              <li role="menuitem" tabindex="-1" data-picked="bin">⌦ Bin picked</li>
+              <li role="menuitem" tabindex="-1" data-picked="bin"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-trash"></use></svg><span class="glyph-sr" aria-hidden="true">⌦ </span>Bin picked</li>
             </ul>
           </span>
           <button type="button" class="ghost small foot-btn" id="btn-select" aria-pressed="false"

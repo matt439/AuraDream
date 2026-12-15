@@ -304,7 +304,7 @@ function drawSheet() {
     exportMenu.className = 'sheet-export-menu';
     const exportSummary = document.createElement('summary');
     exportSummary.className = 'ghost small';
-    exportSummary.textContent = 'Export ▾';
+    exportSummary.append('Export', workspaceIcon('ico-chevron-down'));
     exportSummary.title = 'Download this contact sheet as PNG';
     const exportPop = document.createElement('div');
     exportPop.className = 'sheet-export-pop';

@@ -428,11 +428,12 @@ body.png-drop::after {
 .topbar {
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   padding: 10px var(--gutter);
   height: var(--topbar-h);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
   position: sticky;
   top: 0;
   z-index: var(--z-topbar);
@@ -441,26 +442,63 @@ body.png-drop::after {
 /* The page's h1, drawn as the word mark it was as a div: one word, its
    second half in the accent, with no space between the two for a screen
    reader to read as two words. */
-.brand { margin: 0; font-weight: 700; letter-spacing: -0.025em; font-size: var(--fs-xl); }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-size: var(--fs-xl);
+}
+.brand-mark {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin-right: var(--sp-2);
+  border-radius: var(--r-xs);
+  flex: none;
+}
 .brand span { color: var(--accent-text); }
 
-.status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--fs-body-sm); }
+.status { display: flex; align-items: center; gap: 7px; color: var(--text-2); font-size: var(--fs-body-sm); }
+@media not (pointer: coarse) {
+  .topbar > .status {
+    padding: 4px 11px 4px 9px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--panel-2) 68%, transparent);
+    border: 1px solid var(--line);
+  }
+  .topbar-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--h-md);
+    height: var(--h-md);
+    padding: 0;
+    border-radius: var(--r-md);
+  }
+  .topbar > :is(#btn-models, #btn-load, #btn-prompt-assistant) {
+    padding-inline: var(--sp-3);
+  }
+}
 /* "· busy in another tab" (status.js) gives way in a phone-width bar, where
    beside it the checkpoint's name wrapped onto three lines: the held
    buttons' titles say it there. */
 @media (max-width: 600px) { #status-aside { display: none; } }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
-.dot.ready { background: var(--ok); }
+.dot.ready { background: var(--ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 22%, transparent); }
 .dot.loading { background: var(--warn); animation: pulse 1.2s ease-in-out infinite; }
 .dot.error { background: var(--danger); }
 @keyframes pulse { 50% { opacity: 0.25; } }
 
-.vram { margin-left: auto; color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
+.vram { margin-left: auto; color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .topbar > button { flex: none; }
 @media (max-width: 700px) {
   .topbar { gap: var(--sp-2); }
-  .topbar .status { min-width: 0; }
+  .topbar > .status { min-width: 0; padding: 0; background: transparent; border: none; }
   #status-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar > .vram { display: none; }
   #btn-models { margin-left: auto; }

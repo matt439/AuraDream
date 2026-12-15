@@ -47,8 +47,29 @@
    clears the strip before any record has landed. On a gallery with nothing
    in it at all (syncEmptyInstall) it stays the tall box, with the
    checkpoint's examples a press away; a failed load's card has room. */
+.viewer:empty,
 .viewer:has(> .placeholder:not(.held)) { min-height: 0; padding: var(--sp-2) 14px; justify-content: flex-start; }
-.viewer.empty-install:has(> .placeholder:not(.held)) { min-height: 380px; padding: 14px; justify-content: center; }
+.viewer.empty-install:has(> .placeholder:not(.held):not(.post-cancel)) { min-height: 380px; padding: 14px; justify-content: center; }
+/* Subtle skeleton frames for pending slots during 2-4 image multi-run jobs. */
+.viewer-slot {
+  display: flex; flex-direction: column; gap: var(--sp-1);
+  width: 100%; height: 100%; pointer-events: none;
+}
+.viewer-slot .slot-frame {
+  flex: 1 1 auto; min-height: 0; border-radius: var(--r-md);
+  border: 1px dashed var(--line);
+  background: linear-gradient(110deg, var(--surface-well) 30%, var(--panel-2) 50%, var(--surface-well) 70%);
+  background-size: 220% 100%;
+  animation: viewer-slot-shimmer 2.2s ease-in-out infinite;
+}
+.viewer-slot .slot-foot { flex: none; height: var(--h-tool); }
+@keyframes viewer-slot-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer-slot .slot-frame { animation: none; background: var(--surface-well); }
+}
 /* After a failed first image the job's own account replaces the idle
    invitation, including when its live preview left the strip empty. */
 .viewer:is(:empty, :has(> .placeholder:only-child:not(.held))):has(+ #viewer-note > #viewer-failure:not([hidden])) {
@@ -123,19 +144,23 @@
    and starring or refining it took the lightbox - over its foot on hover and
    focus in a long run's small tiles, as a card's are. Each named on hover
    and keyboard focus from data-tip, Delete's at the row's end, over it. */
-.viewer .tools { position: relative; display: flex; gap: var(--sp-1); }
+.viewer .tools { position: relative; display: flex; align-items: center; gap: var(--sp-1); }
 .viewer .tools button {
-  flex: 0 1 auto; min-width: 0; padding: 0 var(--sp-2);
-  background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-  color: var(--muted); font-size: var(--fs-label);
+  flex: 0 1 auto; min-width: 0; height: var(--h-tool); padding: 0 7px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 1px solid transparent; border-radius: var(--r-sm);
+  color: var(--text-2); font-size: var(--fs-label);
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
-.viewer .tools button:hover { color: var(--text); border-color: var(--muted); }
+.viewer .tools button:hover { background: var(--hover-subtle); color: var(--text); border-color: var(--line); }
 .viewer .tools .del { margin-left: auto; }
-.viewer .tools .del:hover { color: var(--danger); border-color: var(--danger); }
+.viewer .tools .del:hover { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
 .viewer .tools .star[aria-pressed="true"] { color: var(--star); }
 .viewer .tools .reuse-settings.model-mismatch { color: var(--warn); }
 .viewer .tools button[aria-disabled="true"],
-.viewer .tools button[aria-disabled="true"]:hover { color: var(--muted); border-color: var(--line-strong); opacity: 0.45; cursor: not-allowed; }
+.viewer .tools button[aria-disabled="true"]:hover {
+  background: transparent; color: var(--muted); border-color: transparent; opacity: 0.42; cursor: not-allowed;
+}
 .viewer .tools button:is(:hover, :focus-visible)::after {
   content: attr(data-tip); position: absolute; left: 0; bottom: calc(100% + var(--sp-1)); z-index: 1;
   padding: 2px 6px; border-radius: var(--r-xs);
@@ -146,14 +171,18 @@
 .viewer .tile:has(> .card-note) .tools button::after { content: none; }
 .viewer.many .tile > .foot { display: none; }
 .viewer.many .tile > .tools {
-  position: absolute; inset: auto 0 0 0; height: auto; padding: 6px;
+  position: absolute; inset: auto 0 0 0; height: auto; padding: 5px 6px;
   border-radius: 0 0 var(--r-md) var(--r-md);
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
-  opacity: 0; transition: opacity 0.15s;
+  background: color-mix(in srgb, var(--surface-well) 78%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  opacity: 0; transition: opacity 0.15s ease;
 }
 .viewer.many .tile:is(:hover, :focus-within) > .tools { opacity: 1; }
 @media (pointer: coarse) { .viewer.many .tile > .tools { opacity: 1; } }
-.viewer.many .tools button { background: rgba(0, 0, 0, 0.55); border: none; color: #fff; }
+.viewer.many .tools button { height: auto; padding: 4px 5px; background: transparent; border: none; color: rgba(244, 244, 248, 0.9); }
+.viewer.many .tools button:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.viewer.many .tools .del:hover { background: color-mix(in srgb, var(--danger-strong) 26%, rgba(12, 12, 16, 0.72)); color: var(--danger); }
 
 /* A long run's strip from 2000 px: as many tiles across as fit - eleven at
    QHD, eight at 125% - under a height of its own that scrolls, so a 48-image
@@ -264,13 +293,52 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 }
-.result-side .lineage { margin: 0; color: var(--text-readout); }
-.result-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.result-side .lineage { margin: 0; color: var(--text-readout); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 4px 5px; }
+.result-actions > button {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding-inline: 6px;
+  background: transparent; border-color: var(--line); color: var(--text-2); box-shadow: none;
+}
+.result-actions > button:not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--hover-subtle); border-color: var(--line-strong); color: var(--text);
+}
 .result-actions .del { margin-left: auto; }
-.result-actions .ref-tool[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
-.result-actions .star::after { content: " " attr(data-word); }
-.result-actions .star[aria-pressed="true"] { color: var(--star); }
+.result-actions .del:not(:disabled):not([aria-disabled="true"]):hover {
+  background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger);
+}
+.result-actions .ref-tool[aria-pressed="true"] {
+  color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft);
+}
+.result-actions .star::after { content: attr(data-word); }
+.result-actions .star[aria-pressed="true"] {
+  color: var(--star); border-color: color-mix(in srgb, var(--star) 45%, var(--line));
+}
 .result-actions .reuse-settings.model-mismatch { color: var(--warn); }
+/* Replace dotted cyan metadata links with calm obsidian micro-buttons in the
+   stage's result sidebar and viewer note (outranks lightbox.css's .lb-link). */
+.result-side .facts button.lb-link,
+.result-side .lineage button.lb-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 24px; padding: 1px 8px; margin-top: 0;
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--panel-2); color: var(--text-2);
+  font-size: var(--fs-xs); line-height: 1.4; text-decoration: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+#viewer-note button.lb-link {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 0 6px; margin-block: -1px;
+  border: 1px solid var(--line); border-radius: var(--r-xs);
+  background: var(--panel-2); color: var(--text-2);
+  font: inherit; line-height: inherit; vertical-align: baseline; text-decoration: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.result-side .facts button.lb-link:hover,
+.result-side .lineage button.lb-link:hover,
+#viewer-note button.lb-link:hover {
+  background: var(--hover-subtle); border-color: var(--line-strong); color: var(--text);
+}
 /* The prompt as it was written, its line breaks kept - an XML prompt's
    blocks ran together into one paragraph, and which attributes were whose
    could not be read - and at most --prompt-cap tall, scrolling inside
@@ -403,6 +471,38 @@
 .gallery-footer :is(.foot-btn, #btn-bundles) { min-height: var(--h-sm); }
 #btn-gallery-import .short { display: none; }
 @media not (pointer: coarse) {
+  /* Quiet borderless-at-rest tertiary toolbar buttons in the gallery footer
+     eliminate wireframe clutter without shifting button boxes or hiding
+     direct actions. #btn-more-seeds keeps its hairline edge in more-seeds.css. */
+  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-2);
+    box-shadow: none;
+  }
+  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import):not(:disabled):not([aria-disabled="true"]):not(.active):not([aria-pressed="true"]):hover {
+    background: var(--hover-subtle);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import):is(:disabled, [aria-disabled="true"]) {
+    background: transparent;
+    border-color: transparent;
+    opacity: 0.42;
+  }
+  .gallery-footer :is(#btn-select, #btn-bin):is(.active, [aria-pressed="true"]),
+  .gallery-footer :is(#btn-select, #btn-bin):is(.active, [aria-pressed="true"]):hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .gallery-footer #btn-picked { display: inline-flex; align-items: center; gap: 3px; }
+  .gallery-footer #btn-picked .ico-caret { width: 12px; height: 12px; color: var(--muted); }
+  .gallery-footer #btn-bin { position: relative; margin-left: 4px; }
+  .gallery-footer #btn-bin::before {
+    content: ""; position: absolute; left: -6px; top: 5px; bottom: 5px;
+    width: 1px; background: var(--line); pointer-events: none;
+  }
   /* In contact-sheet mode, gallery selection/batch footer controls do not apply;
      hide them to reclaim vertical space and eliminate duplicate More seeds buttons,
      keeping a fixed slim single-line slot for #gallery-error so messages never
@@ -493,16 +593,17 @@
    at 600 and its "not shown" beside the viewer, which the ✕ gives back. */
 .gallery-footer .picked { position: relative; flex: none; display: flex; }
 #picked-menu { width: max-content; }
+#picked-menu li[role="menuitem"] { display: flex; align-items: center; gap: 6px; }
 #picked-menu [aria-disabled="true"] { color: var(--muted); }
 #picked-menu.up { top: auto; bottom: calc(100% + 6px); }
 #btn-select-clear .glyph { display: none; }
-@container gallery-footer (max-width: 700px) {
+@container gallery-footer (max-width: 600px) {
   .picked .word, #btn-select-clear .word {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
   }
   #btn-select-clear .glyph { display: inline; }
   /* Their collapsed glyphs otherwise leave only an 18 px-wide target. */
-  .gallery-footer #btn-picked, .gallery-footer #btn-select-clear { padding-inline: 3px; min-width: 24px; }
+  .gallery-footer #btn-picked, .gallery-footer #btn-select-clear { padding-inline: 3px; min-width: 24px; justify-content: center; }
 }
 
 /* Back in a strip whose last image was deleted, held at the strip's height
@@ -545,8 +646,15 @@
       margin-right: calc(var(--sp-1) - 5px);
     }
   }
+  @container gallery-head (max-width: 760px) {
+    .gallery-head:not(.held) input[type="search"] {
+      flex: 1 1 200px; min-width: 180px; margin-left: 0;
+    }
+  }
   @container gallery-head (max-width: 700px) {
     .gallery-footer { gap: 3px; }
+    .gallery-footer #btn-bin { margin-left: 0; }
+    .gallery-footer #btn-bin::before { display: none; }
     .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])) {
       margin-right: 0;
     }
@@ -584,12 +692,34 @@
    wherever the row has the room. */
 .gallery-head input[type="search"] {
   flex: 2 1 80px; min-width: 80px; max-width: var(--search-w); margin-left: auto;
+  border-color: var(--line);
 }
+.gallery-head input[type="search"]:hover { border-color: var(--line-strong); }
 @media not (pointer: coarse) {
   #search-tip {
     width: min(380px, calc(100vw - 2 * var(--gutter)));
     max-width: none;
     line-height: 1.4;
+  }
+  .gallery-head > :is(#btn-sheet, #btn-rerender, #btn-restore-picked, #btn-delete-unstarred, #btn-purge-picked, #btn-empty-bin) {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: transparent; border-color: var(--line); color: var(--text-2); box-shadow: none;
+  }
+  .gallery-head > :is(#btn-sheet, #btn-rerender, #btn-restore-picked):not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--hover-subtle); border-color: var(--line-strong); color: var(--text);
+  }
+  .gallery-head > #btn-sheet:is(.active, [aria-pressed="true"]),
+  .gallery-head > #btn-sheet:is(.active, [aria-pressed="true"]):hover {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text);
+  }
+  .gallery-head > :is(#btn-purge-picked, #btn-empty-bin):not(:disabled):not([aria-disabled="true"]) {
+    background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger);
+  }
+  .gallery-head > :is(#btn-purge-picked, #btn-empty-bin):not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--danger-strong); border-color: var(--danger-strong); color: #fff;
+  }
+  .gallery-head > #btn-delete-unstarred:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger);
   }
 }
 /* The Runs picker, closed, at a width of its own (--runs-w): a select is as
@@ -598,16 +728,17 @@
    and the picked run's own label mid-word at 2560. The list opens as wide as
    it needs; the picked run's whole label is the select's title. */
 .gallery-head .runs {
-  background: var(--surface-well); border: 1px solid var(--line-strong); color: var(--muted);
+  background: var(--surface-well); border: 1px solid var(--line); color: var(--text-2);
   border-radius: var(--r-sm); padding: 5px 6px; font: inherit; font-size: var(--fs-label);
   flex: 1 1 120px; width: auto; min-width: 100px; max-width: var(--runs-w);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.gallery-head .runs:not(:disabled):hover { border-color: var(--line-strong); color: var(--text); }
 .gallery-head .runs:disabled { opacity: 0.45; }
 /* Re-render or Delete unstarred gone while the pointer rests on the head:
    its place kept, empty, until the pointer leaves (showInHead), so Starred
    and the search never slide under it. */
-.gallery-head .kept[hidden] { display: inline-block !important; visibility: hidden; }
+.gallery-head .kept[hidden] { display: inline-flex !important; visibility: hidden; }
 /* The pointer resting on a one-row head: the search gives way to what grows
    before it, so the row never breaks under the pointer (pointHead). The
    same width as ever until then: the row is one line, and it grows to the
@@ -711,11 +842,11 @@
   .card-view-control { display: block; position: relative; }
   .card-view { display: flex; gap: var(--sp-2); }
   .view-pick { display: flex; }
-  .view-pick button { position: relative; }
+  .view-pick button { position: relative; background: transparent; border-color: var(--line); color: var(--text-2); box-shadow: none; }
   .view-pick button:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
   .view-pick button:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-left: -1px; }
   .view-pick button[aria-pressed="true"] {
-    z-index: 1; border-color: var(--accent-strong); color: #fff; background: var(--accent-strong);
+    z-index: 1; border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft);
   }
   .view-pick button:focus-visible { z-index: 2; }
   #gallery[data-fit="cover"] .card img { object-fit: cover; }
@@ -724,13 +855,14 @@
   .card-view-control > summary {
     cursor: pointer; min-height: var(--h-sm);
     display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--sp-2);
-    border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-    background: var(--panel-2); color: var(--text); font-size: var(--fs-label);
+    border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: transparent; color: var(--text-2); font-size: var(--fs-label); box-shadow: none;
   }
+  .card-view-control > summary:hover { background: var(--hover-subtle); border-color: var(--line-strong); color: var(--text); }
   .card-view-control > .card-view {
     position: absolute; z-index: 5; top: calc(100% + var(--sp-1)); left: 0;
-    padding: var(--sp-2); border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm); background: var(--panel); box-shadow: var(--shadow-pop);
+    padding: var(--sp-2); border: 1px solid var(--line);
+    border-radius: var(--r-md); background: var(--surface-overlay); box-shadow: var(--shadow-pop);
   }
   #gallery[data-density="s"] { --thumb-min: 128px; }
   #gallery[data-density="s"] .card .tools button { padding-inline: 3px; }
@@ -796,7 +928,7 @@
     padding: var(--sp-3) 0 0 var(--sp-3);
     background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg);
   }
-  .stage.beside .library > .gallery-head { padding-right: var(--sp-3); }
+  .stage.beside .library > .gallery-head { padding-right: var(--sp-3); row-gap: 10px; }
   /* The search on a row of its own with its ? (the badge is --fs-sm + 3px,
      and a pixel of slack), under the heading and Runs: after them it had
      146 px, its placeholder cut at "Search prompts, or". */

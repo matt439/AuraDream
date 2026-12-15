@@ -12,13 +12,19 @@
    ellipsizes, as it does already - and its dialog's three controls in a
    row, the hint the pass's size or why it cannot run. */
 .notification-choice > .tr-open {
-  flex: 0 0 auto; margin-left: auto; padding: 0; border: 0; background: none;
+  flex: 0 0 auto; margin-left: auto; padding: 1px 6px; border: 1px solid transparent;
+  border-radius: var(--r-xs); background: none;
   font: inherit; font-size: var(--fs-label); line-height: inherit; color: var(--text-3);
-  text-decoration: underline 1px solid color-mix(in srgb, currentColor 42%, transparent);
-  text-underline-offset: 3px; cursor: pointer;
+  text-decoration: none; cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
-.notification-choice > .tr-open:hover { color: var(--text); text-decoration-color: currentColor; }
-.notification-choice > .tr-open.on { color: var(--text); font-weight: 600; }
+.notification-choice > .tr-open:hover {
+  background: var(--hover-subtle); border-color: var(--line); color: var(--text);
+}
+.notification-choice > .tr-open.on {
+  color: var(--accent-text); background: var(--accent-soft);
+  border-color: var(--line-subtle-accent); font-weight: 600;
+}
 .tr-dialog { width: min(520px, calc(100vw - 2 * var(--sp-4))); }
 .tr-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3) var(--sp-4); }
 .tr-controls .field { display: flex; flex-direction: column; gap: var(--sp-1); margin: 0; }
@@ -46,10 +52,10 @@
 /* ---------------------------------------------------------- grid search */
 
 /* Folded away: a grid is for leaving running overnight, not for the next image.
-   `display: flex` on a <details> still collapses to the summary when closed. */
+   Shares the same sentence-case disclosure chrome as .setup-disclosure. */
 .section {
   border-top: 1px solid var(--line);
-  padding-top: var(--panel-gap);
+  padding-top: 2px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -58,21 +64,26 @@
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  min-height: var(--h-sm);
+  padding-block: 2px;
   font-size: var(--fs-label);
   font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--text);
   list-style: none;
+  user-select: none;
 }
 .section > summary::-webkit-details-marker { display: none; }
-.section > summary::before { content: "▸"; font-size: 10px; opacity: 0.7; }
-.section[open] > summary::before { content: "▾"; }
-.section > summary:hover { color: var(--text); }
+.section > summary > .ico-chevron {
+  width: 14px; height: 14px; color: var(--muted);
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+.section[open] > summary > .ico-chevron { transform: rotate(90deg); color: var(--text-2); }
+.section > summary:hover > .ico-chevron { color: var(--text); }
 .section > summary em {
-  font-style: normal; font-weight: 400; text-transform: none;
-  letter-spacing: 0; color: var(--text-3);
+  margin-left: auto; text-align: right; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-style: normal; font-weight: 400; color: var(--text-3);
 }
 /* Where opening the fold (revealGridRun) or a Tab brings Run grid: as high
    above the window's bottom as a panel held by its bottom keeps it, which
@@ -91,12 +102,12 @@
    line end, sized as the line's text so the fold grows no taller - the
    panel has no spare row at 1400x900 - and drawn as Then refine's opener. */
 .sub i > .grid-size-add {
-  flex: 0 0 auto; margin-left: auto; padding: 0; border: 0; background: none;
+  flex: 0 0 auto; margin-left: auto; padding: 0 5px; border: 1px solid transparent;
+  border-radius: var(--r-xs); background: none;
   font: inherit; line-height: inherit; color: var(--text-3);
-  text-decoration: underline 1px solid color-mix(in srgb, currentColor 42%, transparent);
-  text-underline-offset: 3px; cursor: pointer;
+  text-decoration: none; cursor: pointer;
 }
-.sub i > .grid-size-add:hover { color: var(--text); text-decoration-color: currentColor; }
+.sub i > .grid-size-add:hover { background: var(--hover-subtle); border-color: var(--line); color: var(--text); }
 /* The count, the time and the disk are what decide whether to start a night:
    the preview's first line reads at body size, the axes and notes under it
    stay hint text. Amber with the rest under .warn. */
@@ -132,8 +143,57 @@
 
 /* Dim the textarea, not the whole field: the label and the note that explain
    the state have to stay legible. It still takes the wheel, so a negative
-   carried over from another checkpoint can be read while it is off. */
+   carried over from another checkpoint can be read while it is off. When the
+   disabled box is empty on desktop, collapse the dead textarea into a sleek
+   one-line status row so the panel fits 1440x900 cleanly. */
 #negative-field.disabled textarea { opacity: 0.45; }
+#neg-enable {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-color: var(--line-subtle-accent);
+}
+#neg-enable:hover {
+  background: color-mix(in srgb, var(--accent) 26%, var(--panel-2));
+  border-color: var(--accent);
+  color: var(--text);
+}
+@media not (pointer: coarse) {
+  #negative-field.disabled:has(#negative:placeholder-shown) {
+    gap: 0;
+    padding: 5px 8px;
+    background: color-mix(in srgb, var(--surface-well) 65%, var(--panel));
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+  }
+  #negative-field.disabled:has(#negative:placeholder-shown) > span {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-1);
+    min-width: 0;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  #negative-field.disabled:has(#negative:placeholder-shown) > span > label {
+    flex: none;
+    color: var(--text-readout);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  #negative-field.disabled:has(#negative:placeholder-shown) > span > #neg-note {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-sm);
+  }
+  #negative-field.disabled:has(#negative:placeholder-shown) > span > #neg-enable {
+    flex: none;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  #negative-field.disabled:has(#negative:placeholder-shown) .neg-editor { display: none; }
+}
 /* Nor any box where the checkpoint takes no negative prompt at all (klein):
    the caption says so, and the box is back, with its text, on one that does.
    The box's editor goes whole, its suggestion list with it: an empty one
@@ -216,48 +276,64 @@
 .chip button:hover { background: var(--accent); }
 .chip button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
-/* The selected preset is the one thing on the strip that stands out: the
-   accent's fill. A preset inside the checkpoint's documented range is marked,
-   not filled - brighter text, a green edge and a dot in its corner - and on a
-   strip where every preset is in range (all-guided: FLUX's aspects, all of
-   Turbo's) the mark says nothing, so it goes, and the size line speaks for the
-   range. Green on nearly every pill used to outshine the selection, which
-   differed from its neighbours by a 1.4:1 fill. */
-.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Active presets use refined tonal selection (--accent-soft + --accent-text
+   + --accent edge) so Generate remains the single unmistakable primary CTA.
+   Non-active pills use quiet tonal borders instead of a bright wireframe grid.
+   A preset inside the checkpoint's documented range takes a subtle sage tint
+   and quiet corner dot; all-guided strips drop the per-pill dot. */
+.presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.presets > button, .presets > .pair { flex: 1 1 auto; }
 .presets button {
   position: relative;
   background: var(--panel-2);
-  border: 1px solid var(--line-strong);
-  color: var(--muted);
+  border: 1px solid var(--line);
+  color: var(--text-2);
   border-radius: var(--r-sm);
-  padding: var(--sp-1) var(--sp-2);
+  padding: 4px 6px;
   font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
-.presets button:hover { color: var(--text); }
-.presets button.recommended { border-color: var(--preset-rec-border); color: var(--text); }
+.presets button:hover { background: var(--panel-hover); border-color: var(--line-strong); color: var(--text); }
+.presets button.recommended {
+  border-color: color-mix(in srgb, var(--ok) 32%, var(--line));
+  background: color-mix(in srgb, var(--ok) 6%, var(--panel-2));
+  color: var(--text);
+}
 .presets button.recommended::after {
   content: ""; position: absolute; top: 3px; right: 3px;
-  width: 5px; height: 5px; border-radius: 50%; background: var(--ok);
+  width: 4px; height: 4px; border-radius: 50%;
+  background: color-mix(in srgb, var(--ok) 80%, transparent);
 }
-.presets.all-guided button.recommended { border-color: var(--line-strong); }
+.presets.all-guided button.recommended { border-color: var(--line); background: var(--panel-2); }
 .presets.all-guided button.recommended::after { content: none; }
-.presets button.recommended:hover { border-color: var(--ok); }
+.presets button.recommended:hover { border-color: color-mix(in srgb, var(--ok) 58%, var(--line)); }
 .presets button.active, .presets button.active.recommended {
-  border-color: var(--accent-strong); color: #fff; background: var(--accent-strong);
+  border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); font-weight: 600;
 }
-.presets button.active.recommended::after { background: #fff; }
+.presets button.active.recommended::after { background: var(--ok); }
 /* A portrait framing and its landscape inverse share one segmented box: the
    two pills are joined on a common border, and whichever is lit draws it. */
 .presets .pair { display: flex; }
+.presets .pair button { flex: 1 1 0; text-align: center; }
 .presets .pair button:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
 .presets .pair button:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-left: -1px; }
 .presets .pair button.recommended { z-index: 1; }
 .presets .pair button.active { z-index: 2; }
 /* Its ring over the joined neighbour, which comes later and would paint over it. */
 .presets button:focus-visible { z-index: 3; }
-/* The megapixel row is a second axis over the same pills, not more aspect ratios. */
-.presets.tiers { margin-top: 2px; }
+/* The megapixel row is a unified four-segment bar across the panel's width. */
+.presets.tiers {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0; margin-top: 2px;
+}
+.presets.tiers button { border-radius: 0; text-align: center; }
+.presets.tiers button:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.presets.tiers button:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.presets.tiers button + button { margin-left: -1px; }
+.presets.tiers button.recommended { z-index: 1; }
+.presets.tiers button.active { z-index: 2; }
 .size-tier-row { display: flex; align-items: stretch; gap: 6px; }
 .size-tier-row .tiers { flex: 1; }
 .orientation { min-width: 82px; margin-top: 2px; }
@@ -273,7 +349,7 @@
 }
 #btn-examples::after { content: " ▾" / ""; color: var(--text-3); }
 .topbar > #btn-unload:not(:hover):not(:focus-visible):not([aria-disabled="true"]) {
-  background: transparent; border-color: var(--line); color: var(--muted); box-shadow: none;
+  background: transparent; border-color: transparent; color: var(--text-readout); box-shadow: none;
 }
 /* Inline non-warning megapixel readout onto the closed Custom dimensions
    summary row so it does not spend an extra vertical row above Generate. */
@@ -349,6 +425,7 @@
 .pt { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 #cell-note, #finish-note { font-size: var(--fs-label); }
+#finish-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; line-height: 1.4; }
 .progress #cell-note { order: 4; min-width: 0; margin: 3px 0 0; line-height: 1.3; }
 /* Nothing to say is no line: an empty one was a 47 px hole in the panel,
    between the progress and the queue. */
@@ -356,9 +433,10 @@
 /* A grid's skipped cells as they happen. */
 #cell-note .skipped { color: var(--danger); }
 /* What to do next, in the finished job's line: Use seed, Show sheet, Retry. */
-#finish-note button { font-size: var(--fs-label); margin-left: var(--sp-2); vertical-align: baseline; }
+#finish-note button { font-size: var(--fs-label); margin-left: 0; vertical-align: baseline; }
 /* "Previous job:" while another runs, so the line is not read as its. */
 #finish-note .lead { color: var(--text-readout); }
+#finish-note .lead:empty { display: none; }
 /* For a screen reader only: the finish line's sentence, once per job end
    (#job-said), and the counter's spoken state while its shown half - the
    step count, rewritten every step - is aria-hidden (#progress-text .said).
@@ -416,12 +494,22 @@
 
 /* What the newest finished job did, for a page opened the morning after. */
 .last-run {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2);
+  position: relative;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--sp-2);
   font-size: var(--fs-label); color: var(--text);
   background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md);
-  padding: 8px 10px;
+  padding: 8px 34px 8px 10px;
 }
 .last-run span { flex: 1 1 100%; word-break: break-word; }
+@media not (pointer: coarse) {
+  #last-run-dismiss {
+    position: absolute; top: 5px; right: 5px;
+    width: 24px; height: 24px;
+  }
+  .last-run > :is(#last-run-more, #last-run-resume):not(:hover):not([aria-disabled="true"]) {
+    background: transparent; border-color: var(--line); color: var(--text-2); box-shadow: none;
+  }
+}
 /* Finish run's counts, a line of their own over the buttons: one line at
    most, the whole text in its title, so the answer never moves them. */
 #last-run-finish {
