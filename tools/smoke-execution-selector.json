@@ -35,7 +35,7 @@
   {"eval":"window.__until = async (fn, ms=15000) => { const end=Date.now()+ms; while(Date.now()<end) { if(await fn())return true; await new Promise(r=>setTimeout(r,50)); }return false; }; window.__fetch=window.fetch; showModelPicker(true);"},
   {"expect":"__until(() => modelCatalogueLoaded && !modelCataloguePending && els.modelCompilation.value === 'regional-v1' && els.modelAttention.value === 'cudnn-v1' && !!executionConfigurationHold())"},
   {"expect":"els.modelSave.getAttribute('aria-disabled') === 'true'"},
-  {"eval":"chooseModel('cagliostrolab/animagine-xl-4.0'); modelPickerEdited('model_id'); syncModelSwitch();"},
+  {"eval":"(async()=>{ await setModelListed('cagliostrolab/animagine-xl-4.0', true); modelTableDisplayed = new Set(modelEffectiveListSet()); renderModelOptions(modelChoice()); chooseModel('cagliostrolab/animagine-xl-4.0'); modelPickerEdited('model_id'); syncModelSwitch(); })()"},
   {"expect":"!!executionConfigurationHold() && els.modelCompilation.value === 'regional-v1' && els.modelAttention.value === 'cudnn-v1'"},
   {"eval":"chooseModel('black-forest-labs/FLUX.1-Krea-dev'); modelPickerEdited('model_id'); els.modelCompilation.value=''; els.modelAttention.value=''; modelPickerEdited('compilation',{catalogue:true});"},
   {"expect":"__until(() => !modelCataloguePending && !modelSwitchHold({load:false}))"},

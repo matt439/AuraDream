@@ -119,12 +119,14 @@ paragraphs, never rewording.
   owns CRUD models and `SnippetTarget`, the one list of destinations
   (`prompt`, `negative`, `variables`) the saved, portable and CRUD models
   share; portability request/response models live beside the codec
-- `backend/model_favourites.py` - the Models panel's stars: one bounded,
+- `backend/model_list.py` - the Models panel's curated list: one bounded,
   atomic, revisioned set of canonical checkpoint ids per gallery database
-  under its own reservation, independent of maintenance, model admission and
-  the GPU gate; `backend/schemas_model_favourites.py` owns the strict star,
-  import and answer models and `backend/api_model_favourites.py` the
-  model-free routes (`GET`/`POST /api/models/favourites`, `POST .../import`)
+  under its own reservation, carrying over any legacy
+  `auradream.model-favourites-<db>.json` on read until first write,
+  independent of maintenance, model admission and the GPU gate;
+  `backend/schemas_model_list.py` owns the strict change, import and answer
+  models and `backend/api_model_list.py` the model-free routes
+  (`GET`/`POST /api/models/list`, `POST .../import`)
 - `backend/saved_searches.py` - bounded atomic database-scoped gallery filter
   definitions, unique normalized names and optimistic item revisions under an
   independent lock; `backend/schemas_saved_searches.py` owns strict fields and
@@ -1062,8 +1064,8 @@ paragraphs, never rewording.
   `execution.js` owns inspectable unavailable performance choices, composer
   cache intent and shared execution holds;
   `model-shots.js` the picker's strip of the chosen checkpoint's images;
-  `model-favourites.js` the table's stars (the server's set, this page's
-  unconfirmed presses and the one-time import offer);
+  `model-list.js` the curated model list (the server's set, this page's
+  unconfirmed presses, inline Remove/Undo and the one-time legacy import offer);
   `model-storage.js` the picker's On disk fold (the cache inventory, read
   when the fold opens, on Refresh or after a delete, never on a timer;
   rows by the server's `label`, a Nunchaku lite id a sub-line of its
@@ -1988,21 +1990,22 @@ measured on the card and when.
   compact model facts reuse sourced guides, catalogue data and recorded local
   evidence. The size fact shows upper guidance and labels recommendations,
   native/documented maxima and examples distinctly; an example never becomes
-  a guaranteed maximum. Model favourites are the gallery's, on the server
-  (`/api/models/favourites`, `backend/model_favourites.py`), canonical across Nunchaku
-  weight formats, and never mutate the selected model or loader settings.
-  The page reads them at its start and as Models opens, never on a timer;
-  a set read while Models is open (the page's first too) changes the stars
-  in place and groups only at the next opening. One star's writes go one at
-  a time, the newest press sent after the answer, so the server never takes
-  two presses out of order. The earlier localStorage set is only read for
-  the one-time import offer.
-  Group by type (`auradream.model-grouping.v1`) is one too: after the
-  Favourites group, the other rows sit under their Style, groups in the
-  catalogue order of each Style's first row. It sits beside the Checkpoint
-  heading, outside the label naming the radio group; ticking it regroups at
-  once (with the stars as they are then), since the checkbox is above every
-  row; another tab's change waits for the next opening.
+  a guaranteed maximum. The gallery's curated model list lives on the server
+  (`/api/models/list`, `backend/model_list.py`), canonical across Nunchaku
+  weight formats, carrying over any earlier
+  `auradream.model-favourites-<db>.json` automatically until first write, and
+  never mutating the selected model or loader settings. The default Models view
+  ("Your models") shows only the listed checkpoints plus the currently selected
+  checkpoint (whose Remove button is held) and any open-model suggestion or
+  `showModelPickerAt` target; removing a row replaces it in place at its
+  measured height with an inline Undo button until Models closes or switches to
+  Add models. **Add models** switches `#model-picker` to `data-mode="browse"`,
+  showing all supported checkpoints with filter, Group by type, row inspection
+  (Capabilities and `Made with…`), Add/Added/Current toggles, and Done back to
+  Your models. Per-id writes go one at a time in order; the earlier
+  localStorage set is only read for the one-time import offer. Group by type
+  (`auradream.model-grouping.v1`) groups rows under their Style in catalogue
+  order in both modes.
 - Quantization and Offload sit above the table; Compilation and Attention
   sit under them in `#model-performance`, a `<details>` collapsed by default
   whose summary names the current choices and whether another is available

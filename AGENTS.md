@@ -80,7 +80,7 @@ in `auradream.settings.json`; explicit environment/flags override them.
 
 Every file is mapped in [`docs/rules.md`'s Layout](docs/rules.md#layout); read the area's part before changing it. One line per area:
 
-- Backend core - settings, launch and the catalogue, model selection and facts, backups, setups, snippets, saved searches, favourites: [settings, libraries and model facts](docs/rules.md#backend-settings-libraries-and-model-facts)
+- Backend core - settings, launch and the catalogue, model selection and facts, backups, setups, snippets, saved searches, the model list: [settings, libraries and model facts](docs/rules.md#backend-settings-libraries-and-model-facts)
 - Schemas, profiles, guides and the prompt analyser (`prompt_*`, `critic*`, `tags`, `translation`): [schemas, guides and the prompt analyser](docs/rules.md#backend-schemas-guides-and-the-prompt-analyser)
 - Generation passes, `backends/`, the grid and the gallery actions' plans (refine, inpaint/outpaint, instruction edit, More seeds): [passes, backends and the grid](docs/rules.md#backend-passes-backends-and-the-grid)
 - Jobs, storage, PNG metadata, gallery reports/delete and bundles: [jobs, storage and bundles](docs/rules.md#backend-jobs-storage-and-bundles)

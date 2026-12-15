@@ -109,8 +109,8 @@ def test_running_bundle_blocks_mutations_but_status_stays_available(client, monk
             assert refused.status_code == 409, path
             assert refused.json() == {"detail": bundle_manager.GALLERY_MAINTENANCE_DETAIL,
                                       "code": refusal_codes.GALLERY_MAINTENANCE}, path
-        # The model favourites keep their own sidecar and answer throughout.
-        assert client.get("/api/models/favourites").status_code == 200
+        # The model list keeps its own sidecar and answers throughout.
+        assert client.get("/api/models/list").status_code == 200
         assert client.post("/api/generate", json={"prompt": "a fox"}).status_code == 409
         assert client.post("/api/images/1/favorite").status_code == 409
         assert client.post("/api/images/purge", json={"ids": [1], "expected_ids": [1]}).status_code == 409

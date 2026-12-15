@@ -807,7 +807,8 @@ def details_for(
             if profile.get("text_to_image_supported", True) else
             " An edit's size follows its source; no GPU memory guarantee."
         ),
-        # Lite builds share a favourite, but Anima's two releases stay distinct.
+        # Canonical id across Nunchaku builds (Anima's two releases stay distinct);
+        # field name kept for compatibility.
         "favourite_id": checkpoint.repo,
         "url": f"https://huggingface.co/{checkpoint.repo.split('@', 1)[0]}",
         "access": access,

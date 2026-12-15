@@ -192,7 +192,7 @@ function initPhoneWhy() {
 // sticky foot holding what the sheet does: its note, Apply & save and Switch
 // & load, and the topbar's Load and Unload, which the phone's topbar does not
 // draw (its ⋯ presses them).
-const modelsFootNodes = () => [els.modelPickerNote, document.querySelector('.model-actions'), els.load, els.unload];
+const modelsFootNodes = () => [els.modelPickerNote, document.querySelector('.model-actions'), els.modelBrowseActions, els.load, els.unload];
 const phoneLoaderNodes = () => [
   document.querySelector('#model-loader > .model-loader-options')
     || document.querySelector('#model-picker-body > .model-loader-options'),

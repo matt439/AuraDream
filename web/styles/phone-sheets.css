@@ -240,23 +240,33 @@
   .model-picker .model-loader-help, .model-picker :is(#model-compilation-help, #model-attention-help) { height: auto; }
   .models-foot > #model-picker-note:not(:has(.model-picker-note-actions > :not([hidden]), .model-picker-note-body > :not(:empty))) { display: none; }
   .models-foot > :is(#btn-load, #btn-unload):not([hidden]) { width: 100%; }
+  .model-picker[data-mode="browse"] .models-foot > :is(.model-actions, #btn-load, #btn-unload) { display: none; }
+  .models-foot .model-browse-actions > button { min-height: var(--h-md); }
   /* Each checkpoint a card, the whole of it its choice (the label round
-     its words); its star and its page's ↗ 44 px; Refine labeled inline where
-     the desktop column header is hidden. */
+     its words); its page's ↗ and Remove/Add controls 44 px; Refine labeled
+     inline where the desktop column header is hidden. */
   .model-table { border: 0; gap: var(--sp-2); }
   .model-row-head { display: none; }
-  .model-row:not(.model-row-head) {
+  .model-row:not(.model-row-head, .model-row-removed) {
     border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-2) var(--sp-3);
-    grid-template-columns: var(--h-md) repeat(2, minmax(0, 1fr)) var(--h-md);
+    grid-template-columns: repeat(2, minmax(0, 1fr)) var(--h-md) var(--h-md);
     /* Its areas the narrow ones whatever the width: on its side (852 px)
        the PC's seven areas in four columns made a card 500 px tall. */
-    grid-template-areas: "star name name link" ". style refine ." ". max speed .";
+    grid-template-areas: "name name link action" "style refine . ." "max speed . .";
   }
+  .model-picker[data-mode="browse"] .model-row:not(.model-row-head, .model-row-removed) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) var(--h-md) max-content;
+    grid-template-areas: "name name link action" "style refine . ." "max speed . .";
+  }
+  .model-row.model-row-removed { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-2); }
   /* Its pictures a finger's size: a short window's 40 px were under 44. */
   .model-shots { --model-shot: 56px; }
   .model-row:first-child { border-top: 1px solid var(--line); }
   .model-row:has(input:checked) { border-color: var(--accent); }
   .model-row .model-link { display: inline-grid; place-items: center; min-width: var(--h-md); min-height: var(--h-md); }
+  .model-row .model-remove { min-width: var(--h-md); min-height: var(--h-md); width: var(--h-md); height: var(--h-md); }
+  .model-row .model-undo { min-height: var(--h-md); }
+  .model-picker[data-mode="browse"] .model-toggle { min-width: 72px; min-height: var(--h-md); }
   #model-picker .model-row :is(.model-fact[title], .model-fact[title] > small, .model-access[title], .model-fit[title], .model-state[title], .model-download[title]) {
     text-decoration: none;
   }

@@ -92,17 +92,21 @@ and gallery scope update. **All models** shows images from the other checkpoints
 Reopen an existing Refine dialog after a switch to use the new schedule. Finish run for an earlier submission requires switching back to its checkpoint.
 Other open tabs follow the server's selection too.
 
-Press the star beside a model to add or remove it from **Favourites** at the
-top of the list. It is saved immediately on the server, beside the gallery
-database, so every browser, address and device that reaches this server sees
-the same stars; it does not change or load the selected model. The ordinary
-and Nunchaku versions of a checkpoint share its star. A star pressed while
-Models is open changes in place; the list regroups the next time it opens.
+**Models** opens on **Your models**, showing only the checkpoints you keep in
+your list (plus the currently selected checkpoint, and on a fresh unsigned
+visit the open suggestion). Press **Add models** to browse the full supported
+catalogue with search, **Group by type**, all facts, capabilities and **Made
+with** previews; press **Add** or **Added** on any checkpoint and **Done** to
+return. Your list is saved immediately on the server beside the gallery
+database, so every browser and device shares it, and ordinary and Nunchaku
+builds share one entry; any earlier server-saved favourites carry over
+automatically. Removing a model from your list never deletes downloaded weights
+(**On disk** still handles file deletion), cannot remove the currently selected
+checkpoint, and shows an inline **Undo** in place until Models closes.
 
-Favourites used to be kept in each browser. If this browser still has such a
-set, Models offers once, as it opens, to import it into the gallery's
-favourites: **Import** adds the stars the gallery lacks and removes none,
-**Don't import** leaves them out. Either way that browser does not ask again.
+If this browser still holds an even older per-browser favourites set, Models
+offers once, as it opens, to add it to this gallery's model list: **Import**
+adds the missing entries and removes none; **Don't import** leaves them out.
 
 **Made with** shows the newest images the chosen checkpoint has made in this
 gallery and how many there are, so its style can be judged from its own

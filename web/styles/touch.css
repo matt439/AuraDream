@@ -673,9 +673,10 @@
   .model-storage-table .model-storage-variant { border-top: 0; }
   .model-storage-table .model-storage-action { padding-left: 0; }
   .model-storage-delete { min-height: var(--h-md); width: 100%; }
-  .model-favourites-offer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
-  .model-favourites-offer > span { flex: 1 1 100%; }
-  .model-favourites-offer > button { margin-left: 0; }
+  .model-list-offer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  .model-list-offer > span { flex: 1 1 100%; }
+  .model-list-offer > button { margin-left: 0; }
+  .model-browse-btn { min-height: var(--h-md); }
   .section { padding-top: 0; gap: var(--sp-3); }
   /* Shut, a fold is its 48 px row: the flex gap still stood between the
      summary and its hidden contents, 12 px more under Grid search than
