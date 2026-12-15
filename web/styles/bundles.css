@@ -17,8 +17,8 @@
 .bundles-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
 .bundles-dialog[open] > * { flex-shrink: 0; }
 .bundle-columns { display: flex; flex-direction: column; gap: var(--sp-3); }
-.bundles-dialog h2 { margin: 0; font-size: var(--fs-lg); }
-.bundles-dialog h3 { margin: 0; font-size: var(--fs-md); }
+.bundles-dialog h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
+.bundles-dialog h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
 .bundles-dialog h4 { margin: 0; font-size: var(--fs-body-sm); font-weight: 600; }
 .bundles-dialog p { margin: 0; }
 .bundles-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
@@ -27,11 +27,11 @@
    so what scrolls under it is hidden. Its height is the same stuck or not. */
 .bundles-dialog > .bundles-top {
   position: sticky; top: calc(-1 * var(--gutter)); z-index: 1;
-  margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) calc(-1 * var(--sp-2));
-  padding: var(--gutter) var(--gutter) var(--sp-2);
-  background: var(--surface-overlay); border-bottom: 1px solid transparent;
+  margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
+  padding: var(--gutter) var(--gutter) var(--sp-3);
+  background: var(--surface-overlay); border-bottom: 1px solid var(--line);
 }
-.bundles-dialog > .bundles-top.stuck { border-bottom-color: var(--line); }
+.bundles-dialog > .bundles-top.stuck { border-bottom-color: var(--line-strong); }
 .bundle-section { display: flex; flex-direction: column; gap: var(--sp-2); border-top: 1px solid var(--line); padding-top: var(--sp-3); }
 /* The scope sits above everything it changes, so a press on it moves no
    control under the pointer; its hint keeps two lines whatever it says. */
@@ -44,8 +44,20 @@
 #bundle-scope-hint { min-height: 2lh; }
 .bundle-backup-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .bundle-receipt { flex: 1 1 11rem; min-height: 2lh; align-content: center; font-size: var(--fs-body-sm); }
-#bundle-clear-runs { font-size: var(--fs-body-sm); }
-.bundle-clear { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
+#bundle-clear-runs { font-size: var(--fs-body-sm); color: var(--text-2); }
+.bundle-clear {
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  margin-top: var(--sp-1); padding: var(--sp-3);
+  background: color-mix(in srgb, var(--danger) 5%, var(--panel));
+  border: 1px solid var(--danger-line); border-radius: var(--r-md);
+}
+#bundle-clear-title { color: var(--danger); }
+.bundle-safety-notes { border-top-color: var(--danger-line); padding-top: var(--sp-1); }
+.bundle-safety-notes > summary { font-size: var(--fs-sm); color: var(--text-2); }
+.bundle-safety-notes > p { margin-top: var(--sp-1); }
+.bundles-dialog .danger-ghost:not([aria-disabled="true"]):hover {
+  background: var(--danger-strong); border-color: var(--danger-strong); color: #fff;
+}
 .bundle-saved { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); }
 .bundle-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .bundle-confirm label { flex: 1 1 100%; font-size: var(--fs-label); color: var(--text-3); }
@@ -70,9 +82,31 @@
   .bundle-password { grid-template-columns: minmax(0, 1fr); }
   .caps-lock-note { grid-column-start: auto; bottom: auto; left: auto; }
 }
-#bundle-preview { min-height: 2lh; font-variant-numeric: tabular-nums; }
+#bundle-preview { min-height: 2lh; font-variant-numeric: tabular-nums; font-size: var(--fs-body-sm); color: var(--text); }
 .bundle-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
-#bundle-file { flex: 1 1 240px; min-width: 0; width: 100%; font-size: var(--fs-body-sm); }
+#bundle-file {
+  flex: 1 1 240px; min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box;
+  padding: 5px var(--sp-2) 5px 6px;
+  background: var(--surface-well); color: var(--text-2);
+  border: 1px dashed var(--line-strong); border-radius: var(--r-md);
+  font: inherit; font-size: var(--fs-body-sm); cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+#bundle-file:hover { border-color: var(--accent); background: var(--panel); }
+#bundle-file::file-selector-button {
+  margin-right: var(--sp-2); padding: 4px 10px;
+  font: inherit; font-size: var(--fs-label); font-weight: 500;
+  color: var(--text); background: var(--panel-2);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  cursor: pointer; transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+#bundle-file:hover::file-selector-button,
+#bundle-file::file-selector-button:hover {
+  background: var(--panel-hover); border-color: var(--muted);
+}
+@media (forced-colors: active) {
+  #bundle-file, #bundle-file::file-selector-button { background: unset; color: unset; border-color: ButtonText; }
+}
 .bundle-feedback { min-height: 3lh; overflow-wrap: anywhere; }
 #bundle-status.failed { color: var(--danger); }
 #bundle-progress { font-variant-numeric: tabular-nums; }
@@ -109,7 +143,10 @@
   #automatic-backup-credential-status { min-height: 8lh; }
 }
 #bundle-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.bundle-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2); }
+.bundle-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3);
+}
 .bundle-row-heading { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); }
 .bundle-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-body-sm); }
 .bundle-size { flex: 1 1 100%; color: var(--muted); font-size: var(--fs-label); }
@@ -172,15 +209,15 @@
   .bundles-dialog { width: min(1040px, calc(100vw - 2 * var(--sp-4))); padding: var(--sp-4); gap: var(--sp-2); overflow-anchor: none; }
   .bundles-dialog > .bundles-top {
     top: calc(-1 * var(--sp-4));
-    margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-1));
-    padding: var(--sp-4) var(--sp-4) var(--sp-2);
+    margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) 0;
+    padding: var(--sp-4) var(--sp-4) var(--sp-3);
   }
   .bundle-columns {
     display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
     gap: var(--sp-4); align-items: start;
   }
-  .bundle-columns .bundle-section { gap: var(--sp-1); padding-top: var(--sp-2); }
-  .bundle-columns .bundle-clear { gap: var(--sp-1); padding: var(--sp-2); }
+  .bundle-columns .bundle-section { gap: var(--sp-2); padding-top: var(--sp-3); }
+  .bundle-columns .bundle-clear { gap: var(--sp-2); padding: var(--sp-3); }
   .bundle-columns .bundle-password { grid-template-columns: max-content minmax(0, 190px); }
 }
 @media (min-width: 1800px) {

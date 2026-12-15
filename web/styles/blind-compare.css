@@ -17,7 +17,11 @@
   align-items: center;
   gap: var(--sp-2);
 }
-.blind-compare-head { justify-content: space-between; margin-bottom: var(--sp-3); }
+.blind-compare-head {
+  justify-content: space-between; margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line);
+}
+.blind-compare-head h2 { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
 #blind-compare-choose label { min-width: 0; display: grid; gap: var(--sp-1); }
 #blind-compare-choose select { max-width: min(56ch, 100%); }
 #blind-compare-pair { min-width: 6ch; }

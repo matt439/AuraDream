@@ -28,7 +28,7 @@
 
   {"log": "'the lightbox: Del bins the image in view, once - a held key repeats nothing - and its note Restore, pressed, does not take its own note down before it acts'"},
   {"eval": "showError('', false, {slot: els.galleryError}); openLightbox(galleryRecords[1], galleryRecords); window.__lb = lbList[lbIndex];"},
-  {"expect": "els.lbKeys.textContent.replace(/\\u00a0/g, ' ').includes('Del bin') && els.lbDelete.textContent === '⌦ Delete' && els.lbDelete.title === 'Move to the recycle bin (Del)' && els.lbRestore.hidden"},
+  {"expect": "els.lbKeys.textContent.replace(/\\u00a0/g, ' ').includes('Del bin') && els.lbDelete.textContent === 'Delete' && els.lbDelete.title === 'Move to the recycle bin (Del)' && els.lbRestore.hidden"},
   {"key": "Delete"},
   {"expect": "__until(() => total === 7 && lbList[lbIndex].id !== __lb.id && els.lbError.textContent === 'Moved #' + __lb.id + ' to the recycle bin. Restore')"},
   {"eval": "window.__t0 = total; els.lightbox.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete', repeat: true, bubbles: true}));"},
@@ -96,7 +96,7 @@
   {"expect": "!selectMode && els.select.getAttribute('aria-pressed')==='false' && !els.lightbox.open"},
   {"log": "'the lightbox on the bin: Restore beside Delete permanently, Star and Refine held; Restore takes the image back, its star with it, and steps on'"},
   {"eval": "window.__s = galleryRecords.find((r) => r.id === __eight[7].id); openLightbox(__s, galleryRecords);"},
-  {"expect": "!els.lbRestore.hidden && els.lbDelete.textContent === '⌦ Delete permanently' && els.lbDelete.title === 'Delete permanently (Del)' && els.lbFav.getAttribute('aria-disabled') === 'true' && els.lbFav.title === 'In the recycle bin: restore it to star it' && els.lbRefine.getAttribute('aria-disabled') === 'true' && els.lbKeys.textContent.replace(/\\u00a0/g, ' ').includes('Del delete permanently')"},
+  {"expect": "!els.lbRestore.hidden && els.lbDelete.textContent === 'Delete permanently' && els.lbDelete.title === 'Delete permanently (Del)' && els.lbFav.getAttribute('aria-disabled') === 'true' && els.lbFav.title === 'In the recycle bin: restore it to star it' && els.lbRefine.getAttribute('aria-disabled') === 'true' && els.lbKeys.textContent.replace(/\\u00a0/g, ' ').includes('Del delete permanently')"},
   {"click": "#lb-restore"},
   {"expect": "__until(() => total === 1 && __binCount() === '1')"},
   {"expect": "els.lightbox.open && lbList[lbIndex].id === __eight[6].id && els.lbError.textContent === 'Restored #' + __eight[7].id + '.'"},

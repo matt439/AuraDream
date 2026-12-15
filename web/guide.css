@@ -15,26 +15,36 @@
   z-index: var(--z-topbar);
   display: flex;
   align-items: center;
-  gap: var(--sp-5);
-  width: min(100%, 880px);
-  margin: 0 auto var(--sp-5);
-  padding: var(--sp-3) var(--sp-4);
+  gap: var(--sp-4);
+  margin: 0 calc(-1 * var(--gutter)) var(--sp-5);
+  padding: var(--sp-2) var(--gutter);
   background: color-mix(in srgb, var(--panel) 92%, transparent);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--line);
-  border-top: 0;
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
   box-shadow: var(--shadow-sm);
 }
 .guide-page nav a:first-child {
+  margin-left: max(0px, calc((100% - 820px) / 2));
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text);
   text-decoration: none;
 }
+.guide-page nav a:not(:first-child) {
+  font-size: var(--fs-body-sm);
+  color: var(--text-2);
+  text-decoration: none;
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-sm);
+}
+.guide-page nav a:not(:first-child):hover {
+  background: var(--hover-subtle);
+  color: var(--text);
+}
 .guide-page main {
   display: block;
-  width: min(100%, 880px);
+  width: min(100%, 820px);
   margin-inline: auto;
   padding: var(--sp-5) var(--sp-6);
   background: var(--panel);
@@ -61,7 +71,7 @@
   line-height: var(--lh-tight);
   letter-spacing: -0.02em;
   color: var(--text);
-  scroll-margin-top: calc(var(--topbar-h) + var(--sp-4));
+  scroll-margin-top: 52px;
 }
 .guide-page h1 {
   margin: 0 0 var(--sp-4);
@@ -80,6 +90,7 @@
   font-size: 1.12em;
 }
 .guide-page p, .guide-page li {
+  max-width: 68ch;
   color: var(--text-2);
   overflow-wrap: anywhere;
 }

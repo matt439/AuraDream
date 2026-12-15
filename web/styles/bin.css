@@ -5,6 +5,21 @@
    red under the pointer as it is (.ghost.danger). */
 #btn-bin .count { font-variant-numeric: tabular-nums; }
 
+/* Distinct calm tinted banner at the top of Recycle Bin so it reads
+   unmistakably as the bin rather than the live Gallery. */
+.library.in-bin .gallery-head {
+  box-sizing: border-box;
+  padding: var(--sp-2) var(--sp-3);
+  background: color-mix(in srgb, var(--danger) 7%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--line));
+  border-left: 3px solid var(--danger);
+  border-radius: var(--r-md);
+}
+.library.in-bin #gallery-title { color: var(--danger); }
+.library.in-bin :is(#btn-empty-bin, #btn-purge-picked).danger-ghost:not([aria-disabled="true"]):hover {
+  background: var(--danger-strong); border-color: var(--danger-strong); color: #fff;
+}
+
 /* A card of the bin's: its picture dimmed a little, so the view does not
    read as the gallery; a starred one keeps its amber edge (.card.fav), the
    star it gets back with a Restore. Full strength under the pointer and

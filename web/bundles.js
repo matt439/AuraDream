@@ -535,7 +535,7 @@ async function refreshBundleList() {
           row.append(unlock);
         }
         const remove = document.createElement('button');
-        remove.type = 'button'; remove.className = 'ghost small danger';
+        remove.type = 'button'; remove.className = 'ghost small danger danger-ghost';
         remove.dataset.bundleDelete = bundle.name; remove.dataset.bundleBytes = String(bundle.bytes);
         remove.textContent = 'Delete';
         remove.setAttribute('aria-label', `Delete ${bundle.name}`);

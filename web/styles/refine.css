@@ -59,16 +59,39 @@
   box-shadow: var(--shadow-overlay);
 }
 .confirm-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.confirm-dialog::backdrop { background: var(--scrim-soft); backdrop-filter: blur(4px); }
-.confirm-dialog h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.confirm-dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(6px); }
+.confirm-dialog h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
 .confirm-text { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-body-sm); color: var(--text-2); }
 .confirm-text p { margin: 0; overflow-wrap: anywhere; }
 .confirm-text p:last-child { color: var(--text-readout); }
 .confirm-dialog .field span { font-size: var(--fs-body-sm); color: var(--text); text-transform: none; letter-spacing: 0; }
-.confirm-actions { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.confirm-actions {
+  display: flex; justify-content: space-between; gap: var(--sp-3);
+  padding-top: var(--sp-3); border-top: 1px solid var(--line);
+}
 .primary.destroy { background: var(--danger-strong); }
-.rf-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-.rf-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.rf-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line);
+}
+.rf-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
+/* Cohesive Studio Modal sentence-case labels and compact warning callouts across
+   all five image editors (.refine-dialog and .inpaint-dialog share .rf-* classes). */
+:is(.refine-dialog, .inpaint-dialog) .field > span,
+:is(.refine-dialog, .inpaint-dialog) .rf-more > summary {
+  text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-2);
+}
+:is(.refine-dialog, .inpaint-dialog) .sub i { color: var(--text-2); }
+:is(.refine-dialog, .inpaint-dialog) .ghost.square {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--h-md); height: var(--h-field); padding: 0; flex: none;
+}
+:is(#refine-unavailable, #inpaint-unavailable, #outpaint-unavailable, #edit-unavailable, #detailer-unavailable):not([hidden]) {
+  padding: var(--sp-2) var(--sp-3);
+  background: color-mix(in srgb, var(--warn) 8%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+  border-radius: var(--r-md);
+}
 .rf-source { display: flex; gap: var(--sp-3); align-items: flex-start; }
 /* The whole picture, letterboxed in its square: cover showed a 16:9 source's
    middle 56%, which is not the picture being refined. */
@@ -171,7 +194,15 @@
    controls they explain. Never a target, as no tip is (`.tip` above): one
    over the scale buttons took the clicks meant for them. */
 .refine-dialog .help.above .tip { top: auto; bottom: calc(100% + 7px); }
-.rf-check { display: flex; flex-direction: column; gap: var(--sp-1); }
+.rf-check {
+  display: flex; flex-direction: column; gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  background: color-mix(in srgb, var(--warn) 7%, var(--panel));
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--warn);
+  border-radius: var(--r-md);
+}
+.rf-check[hidden] { display: none; }
 .rf-check .hint { margin: 0; }
 /* Dimmed while the boxes hold other text than it checked, by the panel's
    check's own rule (the prompt check's section). */
@@ -192,8 +223,9 @@
 @media not (pointer: coarse) {
   .refine-dialog .rf-actions {
     position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
+    margin-top: auto;
     background: var(--surface-overlay);
-    padding-block: var(--sp-2) var(--gutter);
+    padding-block: var(--sp-3) var(--gutter);
     margin-bottom: calc(-1 * var(--gutter));
     border-top: 1px solid var(--line);
   }
@@ -221,7 +253,7 @@
   .rf-source { display: contents; }
   .rf-source-text { grid-column: 2; grid-row: 2; }
   .rf-controls {
-    grid-column: 2; grid-row: 3; align-self: start;
+    grid-column: 2; grid-row: 3; align-self: stretch;
     display: flex; flex-direction: column; gap: var(--panel-gap);
   }
   .rf-figure {

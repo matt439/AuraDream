@@ -18,9 +18,10 @@
   margin: 0;
   border: 0;
   color: var(--text);
-  /* Near opaque: at 0.92 the panel and the cards showed through behind the
-     column's text, and round a picture being judged. */
-  background: rgba(0, 0, 0, 0.97);
+  /* Deep blurred studio scrim so gallery cards and topbar controls never
+     ghost-bleed behind the image or the metadata column. */
+  background: rgba(7, 7, 10, 0.94);
+  backdrop-filter: blur(14px);
   z-index: 50;
   display: flex;
   gap: var(--gutter);
@@ -93,14 +94,23 @@
    controls pinned to the bottom, where they stay put from one image to the
    next however long its prompt is. */
 .lb-side {
-  flex: 0 0 var(--lb-side-w); width: var(--lb-side-w); min-height: 0;
-  display: flex; flex-direction: column; gap: var(--sp-3);
+  flex: 0 0 var(--lb-side-w);
+  width: var(--lb-side-w); min-height: 0;
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-2);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-md);
 }
 /* The gap is for the one-column layout, where the head shrinks to its
    content: the counter ran into Close, whose focus ring (Close has the focus
    on open) covered its last digit. Beside the stage, space-between keeps
    them apart anyway. */
-.lb-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.lb-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line);
+}
 .lb-count { color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
 .lb-meta {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
@@ -122,26 +132,22 @@
   display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px var(--sp-3);
   margin: 0; font-size: var(--fs-body-sm); line-height: 1.45;
 }
-/* A fact's buttons - the ⌕ and a link - are 24 px tall, WCAG 2.5.8's least
-   target (the ⌕ alone was 11x13): padding grows the box upward over the line
-   and the negative margin gives it back, so the rows keep their lines and the
-   column its height. Upward only: grown below, the last row's box overflowed
-   the side, which then scrolled where every fact used to fit. */
-.facts :is(.lb-search, .lb-link) {
-  --target-pad: calc(24px - 1lh);
-  padding-top: var(--target-pad); margin-top: calc(-1 * var(--target-pad));
-}
 .facts > div { display: contents; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
 .facts dd.text { white-space: pre-wrap; }
 .lb-link {
-  padding: 0; border: 0; background: none; color: var(--accent-2);
-  font: inherit; text-align: left;
-  text-decoration: underline 1px solid color-mix(in srgb, currentColor 42%, transparent);
-  text-underline-offset: 3px;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0 3px; border: 0; border-radius: var(--r-xs); background: none;
+  color: var(--text-2); font: inherit; text-align: left; text-decoration: none;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
-.lb-link:hover { color: var(--text); text-decoration-color: currentColor; }
+.lb-link:hover, .lb-link:focus-visible {
+  color: var(--accent-text);
+  background: var(--hover-subtle);
+}
+.lb-link .ico { color: var(--muted); }
+.lb-link:hover .ico, .lb-link:focus-visible .ico { color: var(--accent-text); }
 /* A render's references, as the panel's chips number them. */
 .lb-refs { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
 .lb-ref-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
@@ -171,16 +177,27 @@
 /* The gallery search from a fact (gallery-search.js): a glyph after the
    value, muted until pointed at, so the rows still read as facts. */
 .lb-search {
-  min-width: 24px; padding: 0 2px; border: 0; background: none; color: var(--muted);
-  font: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; padding: 0 2px; border: 0; border-radius: var(--r-xs);
+  background: none; color: var(--muted); font: inherit; cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
 }
-.lb-search:hover, .lb-search:focus-visible { color: var(--accent-2); }
+.lb-search:hover, .lb-search:focus-visible { color: var(--accent-text); background: var(--hover-subtle); }
+/* A fact's buttons - search icons and metadata links - stay at least 24 px tall
+   (WCAG 2.5.8) while keeping fact rows compact without bottom overflow. */
+.facts :is(.lb-search, .lb-link) {
+  --target-pad: calc(24px - 1lh);
+  min-height: 24px;
+  padding-top: var(--target-pad);
+  margin-top: calc(-1 * var(--target-pad));
+}
+.facts .lb-search { padding-top: 0; margin-top: calc(-1 * var(--target-pad)); vertical-align: middle; }
 .lb-prompt-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-3);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-2);
   margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); font-size: var(--fs-body-sm);
 }
 .lb-quick-copy {
-  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2);
 }
 .lb-quick-copy .lb-link { min-height: 24px; display: inline-flex; align-items: center; }
 .lb-prompt-search { margin: 0; font-size: var(--fs-body-sm); }
@@ -194,15 +211,42 @@
    aria-keyshortcuts says S), then the two ways to look, the steps along CFG
    and along steps, and the partner. The note is first in the box
    (index.html), so a line written there moves no button. */
-.lb-compare { display: flex; flex-direction: column; gap: var(--sp-2); }
+.lb-compare {
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  padding-top: var(--sp-2); border-top: 1px solid var(--line);
+}
+.lb-compare:not(.collapsed) {
+  padding: var(--sp-2) 6px;
+  background: var(--surface-well);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
 .lb-compare.collapsed > :not(#lb-compare-open) { display: none; }
-.lb-compare .hint { margin: 0; }
-.lb-compare .hint:empty { display: none; }
-:is(#lb-compare-on, #lb-compare-cfg, #lb-compare-steps)[aria-pressed="true"] { color: var(--text); border-color: var(--accent-2); }
+.lb-compare-toggle {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  width: 100%; justify-content: flex-start;
+  font-size: var(--fs-label);
+}
+.lb-compare-toggle .lb-compare-chevron { margin-left: auto; color: var(--muted); }
+.lb-compare[data-available="true"] > .lb-compare-toggle {
+  border-color: var(--line-subtle-accent);
+  color: var(--text);
+}
+.lb-compare[data-available="true"] > .lb-compare-toggle .ico:first-child { color: var(--accent-text); }
+.lb-compare .hint { margin: 0; font-size: var(--fs-sm); line-height: var(--lh); min-height: calc(var(--lh) * var(--fs-sm)); }
+:is(#lb-compare-on, #lb-compare-cfg, #lb-compare-steps)[aria-pressed="true"] {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 :is(#lb-compare-on[aria-keyshortcuts="S"], #lb-compare-cfg[aria-keyshortcuts="S"])::after { content: 'S' / ''; }
-.lb-modes { display: flex; gap: var(--sp-2); }
+.lb-modes { display: flex; gap: var(--sp-1); }
 .lb-modes .ghost { flex: 1 1 0; white-space: nowrap; }
-.lb-modes .ghost[aria-pressed="true"] { color: var(--text); border-color: var(--accent-2); }
+.lb-modes .ghost[aria-pressed="true"] {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 /* Compare CFG and Compare steps: a row of their own, gone with both - a
    picked pair hides steps', and with the column under the stage either may
    be. */
@@ -221,35 +265,53 @@
   background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .lb-against select[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
-.lb-keys { margin: 0; min-height: 0; }
-.lb-zoom-group { display: flex; align-items: center; gap: var(--sp-2); }
+/* Keep a stable 3-line floor so adding the divider keys on Compare never
+   shifts the compare buttons above it. */
+.lb-keys { margin: 0; min-height: 3lh; }
+.lb-zoom-group {
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding-top: var(--sp-2); border-top: 1px solid var(--line);
+}
 .lb-zoom { color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; width: 6em; min-width: 4em; }
 /* Beside the zoom readout, so the narrow action row keeps its room; the
    readout's fixed width and this margin keep Download still as zoom changes. */
-#lb-download { margin-left: auto; flex: none; }
+#lb-download {
+  margin-left: auto; flex: none;
+  display: inline-flex; align-items: center; gap: 4px;
+}
 .lb-actions { display: flex; flex-direction: column; gap: var(--sp-2); }
-.lb-actions .ghost { width: 100%; }
+.lb-actions .ghost {
+  width: 100%;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+}
 /* Refine, Inpaint… and Outpaint… share a row (index.html), a third of the
    column each, never wrapping; Reuse and More seeds… another, a half each. */
-.lb-pair { display: flex; gap: var(--sp-2); }
-.lb-pair .ghost { flex: 1 1 0; min-width: 0; width: auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+.lb-pair { display: flex; gap: var(--sp-1); }
+.lb-pair .ghost { flex: 1 1 0; min-width: 0; width: auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; font-size: var(--fs-label); }
+.lb-edit-pair { padding-top: var(--sp-2); border-top: 1px solid var(--line); }
 .lightbox:has(.lb-prompt.instruction) .lb-reuse-pair { flex-wrap: wrap; }
 .lightbox:has(.lb-prompt.instruction) .lb-reuse-pair .ghost { flex-basis: max-content; }
-#lb-refine::after { content: 'R' / ''; margin-left: var(--sp-1); font-size: var(--fs-sm); font-weight: 400; }
-#lb-more-seeds::after { content: 'M' / ''; margin-left: var(--sp-1); font-size: var(--fs-sm); font-weight: 400; }
-#lb-pick::after { content: 'X' / ''; margin-left: var(--sp-1); font-size: var(--fs-sm); font-weight: 400; }
-#lb-pick.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
-#lb-fav.active { color: var(--star); border-color: var(--star); }
+#lb-refine::after { content: 'R' / ''; margin-left: 2px; font-size: var(--fs-sm); font-weight: 400; color: var(--muted); }
+#lb-more-seeds::after { content: 'M' / ''; margin-left: 2px; font-size: var(--fs-sm); font-weight: 400; color: var(--muted); }
+#lb-pick::after { content: 'X' / ''; margin-left: 2px; font-size: var(--fs-sm); font-weight: 400; color: var(--muted); }
+#lb-pick.active { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+#lb-fav.active { color: var(--star); border-color: var(--star); background: color-mix(in srgb, var(--star) 12%, var(--panel-2)); }
 #lb-reuse.model-mismatch { color: var(--warn); border-color: var(--warn); }
-#lb-delete:hover { color: var(--danger); border-color: var(--danger); }
+#lb-delete { margin-top: var(--sp-1); }
 .close {
+  display: inline-flex; align-items: center; justify-content: center;
   background: none;
-  border: none;
-  color: var(--text);
-  font-size: 22px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: 16px;
   line-height: 1;
-  padding: 2px 4px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
+.close:hover { background: var(--hover-subtle); color: var(--text); }
 
 /* At the stage's edges rather than over the image's centre, so a portrait crop
    is never covered. Above the stage, a positioned element later in the
@@ -317,12 +379,17 @@
    (styles/phone-viewer.css). LB_STACKED_MEDIA in state.js is this text, for
    lightbox.js's and lightbox-compare.js's measures of the same layout. */
 @media (max-width: 900px) and (not ((pointer: coarse) and ((width < 700px) or (max-height: 500px)))) {
-  .lightbox { flex-direction: column; }
+  .lightbox { flex-direction: column; background: rgba(0, 0, 0, 0.97); }
   .lb-side {
     flex: 0 0 auto; width: auto;
     flex-direction: row; flex-wrap: wrap; align-items: center;
+    padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none;
   }
-  .lb-head { order: 1; margin-left: auto; }
+  .lb-head { order: 1; margin-left: auto; padding-bottom: 0; border-bottom: 0; }
+  .lb-compare, .lb-compare:not(.collapsed), .lb-zoom-group, .lb-edit-pair {
+    padding: 0; background: transparent; border: 0; border-radius: 0;
+  }
+  #lb-delete { margin-top: 0; }
   /* Six lines, and the letterbox a square or landscape picture leaves the
      stage (--lb-room, lightbox.js's lbFactsRoom): the seed had been in the
      hidden part of an 84 px scroller over 126 px of empty stage. */
@@ -354,4 +421,5 @@
    body size. */
 @media (min-width: 1800px) {
   .lb-prompt { font-size: var(--fs-md); }
+  .lb-keys { min-height: 2lh; }
 }

@@ -203,6 +203,7 @@
   {"eval": "[...els.lbSettings.querySelectorAll('button')].find((b) => b.textContent === 'Restore').click()"},
   {"expect": "__until(() => els.lbReuse.getAttribute('aria-disabled') !== 'true' && /Reuse instruction edit/.test(els.lbReuse.textContent))"},
   {"log": "'Compare with source rechecks the original edit pixels; S returns to the result and both action labels fit their buttons'"},
+  {"click": "#lb-compare-open"},
   {"click": "#lb-compare-on"},
   {"expect": "__until(() => lbCompare.id === __child.id && lbCompare.source?.id === 1 && els.lbTagPass.textContent === 'Edit #' + __child.id && els.lbCompareOn.getAttribute('aria-pressed') === 'true')", "fatal": true},
   {"key": "s"},

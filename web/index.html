@@ -364,7 +364,7 @@
       <div class="model-actions">
         <button class="ghost" id="btn-model-save" aria-disabled="true" title="The checkpoint list is still loading">Apply &amp; save</button>
         <button class="primary" id="btn-model-switch" aria-disabled="true" title="The checkpoint list is still loading">Switch &amp; load</button>
-        <button class="ghost" id="btn-model-continue" type="button">Close Models</button>
+        <button class="ghost btn-quiet" id="btn-model-continue" type="button">Close Models</button>
       </div>
       <div class="model-browse-actions" id="model-browse-actions" hidden>
         <span class="model-browse-summary" id="model-browse-summary"></span>
@@ -1572,7 +1572,7 @@
 <dialog id="blind-compare" class="blind-compare" aria-labelledby="blind-compare-title">
   <div class="blind-compare-row blind-compare-head dialog-head">
     <h2 id="blind-compare-title">Blind comparison</h2>
-    <button type="button" class="ghost" id="blind-compare-close" autofocus>Close</button>
+    <button type="button" class="close dialog-close" id="blind-compare-close" aria-label="Close" autofocus><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <div id="blind-compare-choose" class="blind-compare-row" hidden>
     <label>First variant <select id="blind-compare-first"></select></label>
@@ -1721,7 +1721,7 @@
       <span class="lb-count" id="lb-count" aria-live="polite"></span>
       <!-- autofocus: showModal() would otherwise focus the first control in
            the tree, which is now an arrow. -->
-      <button class="close" id="lb-close" aria-label="Close (Escape)" autofocus>✕</button>
+      <button class="close dialog-close" id="lb-close" aria-label="Close (Escape)" autofocus><svg class="ico" aria-hidden="true"><use href="#ico-close"></use></svg></button>
     </div>
     <!-- The prompt and the facts scroll when a prompt is a paragraph; the
          controls under them keep their place from one image to the next. The
@@ -1745,7 +1745,7 @@
          first: the column is pinned to the bottom, and a line written there
          grows the box upward rather than moving a button under the pointer. -->
     <div class="lb-compare" id="lb-compare">
-      <button type="button" class="ghost" id="lb-compare-open" aria-expanded="false" aria-controls="lb-compare">Compare…</button>
+      <button type="button" class="ghost lb-compare-toggle" id="lb-compare-open" aria-expanded="false" aria-controls="lb-compare"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-layers"></use></svg><span>Compare</span><svg class="ico ico-sm lb-compare-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg></button>
       <p class="hint" id="lb-compare-note"></p>
       <button type="button" class="ghost" id="lb-compare-on" aria-pressed="false" aria-keyshortcuts="S" hidden>Compare with source</button>
       <div class="lb-modes lb-kinds" role="group" aria-label="Compare across">
@@ -1775,7 +1775,7 @@
            readout's title is the stage's mouse help, kept off the picture. -->
       <span class="lb-zoom" id="lb-zoom" aria-hidden="true" title="Scroll to zoom, drag to pan, double-click for 1:1"></span>
       <span class="sr-only" id="lb-zoom-said" aria-live="polite"></span>
-      <button type="button" class="ghost tiny" id="lb-download" aria-label="Download full-size PNG" title="Download the full-size PNG with its saved settings">↓ PNG</button>
+      <button type="button" class="ghost tiny" id="lb-download" aria-label="Download full-size PNG" title="Download the full-size PNG with its saved settings"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-download"></use></svg><span>PNG</span></button>
     </div>
     <div class="lb-actions">
       <!-- A toggle named Star in either state, as the card's star is: the
@@ -1801,15 +1801,15 @@
            its title, where the checkpoint has no inpaint. Outpaint… beside
            them extends the canvas past the image's edges (outpaint.js),
            held the same way. -->
-      <div class="lb-pair">
-        <button class="ghost" id="lb-refine" title="Refine this image: scale it up and re-denoise it part of the way (R)" aria-keyshortcuts="R">⤢ Refine</button>
-        <button class="ghost" id="lb-inpaint" aria-haspopup="dialog">✎ Inpaint…</button>
-        <button class="ghost" id="lb-outpaint" aria-haspopup="dialog">⬚ Outpaint…</button>
+      <div class="lb-pair lb-edit-pair">
+        <button class="ghost" id="lb-refine" title="Refine this image: scale it up and re-denoise it part of the way (R)" aria-keyshortcuts="R"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-refine"></use></svg><span>Refine</span></button>
+        <button class="ghost" id="lb-inpaint" aria-haspopup="dialog"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-inpaint"></use></svg><span>Inpaint…</span></button>
+        <button class="ghost" id="lb-outpaint" aria-haspopup="dialog"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-outpaint"></use></svg><span>Outpaint…</span></button>
       </div>
       <!-- On an image in the recycle bin (bin.js): Restore, and Delete reads
            Delete permanently, which asks first. -->
-      <button class="ghost" id="lb-restore" title="Move this image back to the gallery" hidden>↶ Restore</button>
-      <button class="ghost" id="lb-delete" title="Move to the recycle bin (Del)" aria-keyshortcuts="Delete">⌦ Delete</button>
+      <button class="ghost" id="lb-restore" title="Move this image back to the gallery" hidden><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-undo"></use></svg><span>Restore</span></button>
+      <button class="ghost danger-ghost" id="lb-delete" title="Move to the recycle bin (Del)" aria-keyshortcuts="Delete"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-trash"></use></svg><span>Delete</span></button>
     </div>
   </div>
   <div class="lbp-foot" id="lbp-foot">
@@ -1838,7 +1838,7 @@
       <button type="button" class="active" id="refine-whole" aria-pressed="true">Whole image</button>
       <button type="button" id="refine-tiled" aria-pressed="false" aria-disabled="true">Tiled Refine</button>
     </div>
-    <button type="button" class="close" id="refine-close" aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close dialog-close" id="refine-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <div class="rf-source">
     <!-- The picture being refined: a thumbnail in one column, the full PNG
@@ -1943,7 +1943,7 @@
           <input type="number" id="refine-seed" inputmode="numeric" min="0" placeholder="random" aria-describedby="refine-seed-hint">
         </div>
         <button type="button" class="ghost square" id="refine-dice" title="Clear the seed (random)"
-                aria-label="Clear the seed, so the pass draws a random one">🎲</button>
+                aria-label="Clear the seed, so the pass draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
       </div>
       <p class="hint" id="refine-seed-hint"></p>
       <p class="hint" id="refine-sweep-hint"></p>
@@ -2023,7 +2023,7 @@
         aria-describedby="inpaint-source-line">
   <div class="ip-head dialog-head">
     <h2 id="inpaint-title">Inpaint</h2>
-    <button type="button" class="close" id="inpaint-close" aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close dialog-close" id="inpaint-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <div class="ip-paint">
     <!-- The source, the mask drawn over it as a tint and an outline on a
@@ -2126,7 +2126,7 @@
           <input type="number" id="inpaint-seed" inputmode="numeric" min="0" placeholder="random" aria-describedby="inpaint-seed-hint">
         </div>
         <button type="button" class="ghost square" id="inpaint-dice" title="Clear the seed (random)"
-                aria-label="Clear the seed, so the inpaint draws a random one">🎲</button>
+                aria-label="Clear the seed, so the inpaint draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
       </div>
       <p class="hint" id="inpaint-seed-hint"></p>
       <p class="hint" id="inpaint-strength-note"></p>
@@ -2188,7 +2188,7 @@
         aria-describedby="outpaint-source-line">
   <div class="ip-head dialog-head">
     <h2 id="outpaint-title">Outpaint</h2>
-    <button type="button" class="close" id="outpaint-close" aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close dialog-close" id="outpaint-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <div class="ip-paint op-extend">
     <!-- The new canvas letterboxed into the frame: its new area hatched (the
@@ -2216,35 +2216,37 @@
          rounded or a preset said: one line each, never more. -->
     <p class="ip-status" id="outpaint-frame-line"></p>
     <p class="ip-status" id="outpaint-status" role="status"></p>
-    <div class="op-presets" role="group" aria-label="Presets: each replaces the four sides">
-      <button type="button" class="ghost small" id="outpaint-grow" data-preset="+25%">+25% all round</button>
-      <button type="button" class="ghost small" id="outpaint-wide" data-preset="16:9">to 16:9</button>
-      <button type="button" class="ghost small" id="outpaint-tall" data-preset="2:3">to 2:3</button>
-      <select id="outpaint-shape" aria-label="To shape: pick another aspect, then Apply">
-        <option value="" selected>To shape…</option>
-      </select>
-      <button type="button" class="ghost small" id="outpaint-shape-apply" aria-disabled="true"
-              title="Pick a shape first">Apply</button>
-    </div>
-    <div class="op-band-row">
-      <label class="op-side" for="outpaint-band"><span>Band</span></label>
-      <input type="number" id="outpaint-band" min="0" max="256" step="8" inputmode="numeric"
-             aria-describedby="outpaint-band-note outpaint-band-tip">
-      <span class="help above" tabindex="0" role="note" aria-label="Outpaint band help" aria-describedby="outpaint-band-tip">?<span
-        class="tip wide" id="outpaint-band-tip"></span></span>
-      <p class="hint" id="outpaint-band-note"></p>
-      <!-- Only the masked area (mask_crop), as the Inpaint dialog's: a box
-           around the new area and its band, denoised at about 1 MP and
-           pasted back. At the end of the band's row, whose note gives way,
-           so it costs the dialog no height; unticked, the padding is
-           greyed, never hidden. -->
-      <div class="ip-crop op-crop off" id="outpaint-crop-field" role="group" aria-label="Only the masked area">
-        <label class="check"><input type="checkbox" id="outpaint-crop" aria-describedby="outpaint-crop-tip"> Only the masked area</label>
-        <span class="help above" tabindex="0" role="note" aria-label="Outpaint: only the masked area help" aria-describedby="outpaint-crop-tip">?<span
-          class="tip wide" id="outpaint-crop-tip">Denoise just a box around the new area and the band - their extent plus Padding - at about 1 MP, then paste it back onto the canvas. A thin strip gets the checkpoint's full detail; a large canvas stays within the card. The kept original is unchanged either way. Padding 32 has not been measured on the card.</span></span>
-        <label class="ip-crop-pad" title="Padding around the new area's extent, in the canvas's pixels: 0 to 256 in steps of 8"><span>Pad</span>
-          <input type="number" id="outpaint-crop-pad" aria-disabled="true" min="0" max="256" step="8" placeholder="32" inputmode="numeric"
-                 aria-label="Padding, px"> px</label>
+    <div class="op-toolbar">
+      <div class="op-presets" role="group" aria-label="Presets: each replaces the four sides">
+        <button type="button" class="ghost small" id="outpaint-grow" data-preset="+25%">+25% all round</button>
+        <button type="button" class="ghost small" id="outpaint-wide" data-preset="16:9">to 16:9</button>
+        <button type="button" class="ghost small" id="outpaint-tall" data-preset="2:3">to 2:3</button>
+        <select id="outpaint-shape" aria-label="To shape: pick another aspect, then Apply">
+          <option value="" selected>To shape…</option>
+        </select>
+        <button type="button" class="ghost small" id="outpaint-shape-apply" aria-disabled="true"
+                title="Pick a shape first">Apply</button>
+      </div>
+      <div class="op-band-row">
+        <label class="op-side" for="outpaint-band"><span>Band</span></label>
+        <input type="number" id="outpaint-band" min="0" max="256" step="8" inputmode="numeric"
+               aria-describedby="outpaint-band-note outpaint-band-tip">
+        <span class="help above" tabindex="0" role="note" aria-label="Outpaint band help" aria-describedby="outpaint-band-tip">?<span
+          class="tip wide" id="outpaint-band-tip"></span></span>
+        <p class="hint" id="outpaint-band-note"></p>
+        <!-- Only the masked area (mask_crop), as the Inpaint dialog's: a box
+             around the new area and its band, denoised at about 1 MP and
+             pasted back. At the end of the band's row, whose note gives way,
+             so it costs the dialog no height; unticked, the padding is
+             greyed, never hidden. -->
+        <div class="ip-crop op-crop off" id="outpaint-crop-field" role="group" aria-label="Only the masked area">
+          <label class="check"><input type="checkbox" id="outpaint-crop" aria-describedby="outpaint-crop-tip"> Only the masked area</label>
+          <span class="help above" tabindex="0" role="note" aria-label="Outpaint: only the masked area help" aria-describedby="outpaint-crop-tip">?<span
+            class="tip wide" id="outpaint-crop-tip">Denoise just a box around the new area and the band - their extent plus Padding - at about 1 MP, then paste it back onto the canvas. A thin strip gets the checkpoint's full detail; a large canvas stays within the card. The kept original is unchanged either way. Padding 32 has not been measured on the card.</span></span>
+          <label class="ip-crop-pad" title="Padding around the new area's extent, in the canvas's pixels: 0 to 256 in steps of 8"><span>Pad</span>
+            <input type="number" id="outpaint-crop-pad" aria-disabled="true" min="0" max="256" step="8" placeholder="32" inputmode="numeric"
+                   aria-label="Padding, px"> px</label>
+        </div>
       </div>
     </div>
   </div>
@@ -2279,7 +2281,7 @@
           <input type="number" id="outpaint-seed" inputmode="numeric" min="0" placeholder="random" aria-describedby="outpaint-seed-hint">
         </div>
         <button type="button" class="ghost square" id="outpaint-dice" title="Clear the seed (random)"
-                aria-label="Clear the seed, so the outpaint draws a random one">🎲</button>
+                aria-label="Clear the seed, so the outpaint draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
       </div>
       <p class="hint" id="outpaint-seed-hint"></p>
       <p class="hint" id="outpaint-strength-note"></p>
@@ -2335,7 +2337,7 @@
         aria-describedby="edit-source-line">
   <div class="ip-head dialog-head">
     <h2 id="edit-title">Edit by instruction</h2>
-    <button type="button" class="close" id="edit-close" aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close dialog-close" id="edit-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <div class="ip-paint">
     <div class="ip-stage edit-stage" id="edit-stage">
@@ -2364,12 +2366,6 @@
     <div class="field">
       <div class="row">
         <div class="sub grow">
-          <i><label for="edit-seed">Seed</label></i>
-          <input type="number" id="edit-seed" inputmode="numeric" min="0" placeholder="random">
-        </div>
-        <button type="button" class="ghost square" id="edit-dice" title="Clear the seed (random)"
-                aria-label="Clear the seed, so the edit draws a random one">🎲</button>
-        <div class="sub grow">
           <i><label for="edit-steps">Steps</label></i>
           <input type="number" id="edit-steps" inputmode="numeric" min="1" max="100" step="1">
         </div>
@@ -2377,6 +2373,12 @@
           <i><label for="edit-guidance">Guidance</label></i>
           <input type="number" id="edit-guidance" inputmode="decimal" min="0" max="20" step="0.1">
         </div>
+        <div class="sub grow">
+          <i><label for="edit-seed">Seed</label></i>
+          <input type="number" id="edit-seed" inputmode="numeric" min="0" placeholder="random">
+        </div>
+        <button type="button" class="ghost square" id="edit-dice" title="Clear the seed (random)"
+                aria-label="Clear the seed, so the edit draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
       </div>
     </div>
     <div class="edit-said">
@@ -2395,7 +2397,7 @@
         aria-describedby="detailer-source-line">
   <div class="ip-head dialog-head">
     <h2 id="detailer-title">Detail faces/hands</h2>
-    <button type="button" class="close" id="detailer-close" aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close dialog-close" id="detailer-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <div class="ip-paint">
     <div class="ip-stage detailer-stage" id="detailer-stage">
@@ -2437,7 +2439,7 @@
       </div>
       <div class="sub grow"><i><label for="detailer-seed">Base seed</label></i><input id="detailer-seed" type="number" min="0" step="1" placeholder="random" inputmode="numeric"></div>
       <button type="button" class="ghost square" id="detailer-dice" title="Clear the base seed (random)"
-              aria-label="Clear the base seed, so the detail passes draw a random one">🎲</button>
+              aria-label="Clear the base seed, so the detail passes draw a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
     </div></div>
     <details class="section rf-more detailer-recipe" id="detailer-recipe">
       <summary>Prompt and sampling <em id="detailer-recipe-note"></em></summary>
@@ -2500,7 +2502,7 @@
   <header class="swap-head dialog-head">
     <h2 id="swap-title">Swap tags</h2>
     <p id="swap-scope"></p>
-    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </header>
   <div class="swap-rows" id="swap-rows"></div>
   <!-- One list for every Find and Replace box, placed under the box with the
@@ -2536,7 +2538,7 @@
         aria-describedby="then-refine-hint">
   <header class="rb-head dialog-head">
     <h2 id="then-refine-title">Then refine</h2>
-    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </header>
   <label class="check" id="then-refine-label"><input type="checkbox" id="then-refine"> Refine each image as it is made
     <span class="tr-unavailable" aria-hidden="true">Not available on this checkpoint</span></label>
@@ -2571,7 +2573,7 @@
   <header class="rb-head dialog-head">
     <h2 id="refine-batch-title">Refine</h2>
     <p id="refine-batch-scope"></p>
-    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </header>
   <div class="rb-controls">
     <div class="field rb-strength">
@@ -2628,7 +2630,7 @@
   <header class="ms-head dialog-head">
     <h2 id="more-seeds-title">More seeds</h2>
     <p id="more-seeds-scope"></p>
-    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)">✕</button>
+    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </header>
   <div class="ms-controls">
     <div class="field ms-count">
@@ -2668,9 +2670,9 @@
 <dialog class="bundles-dialog" id="bundles-dialog" aria-labelledby="bundles-title" aria-describedby="bundles-intro">
   <header class="bundles-head bundles-top dialog-head">
     <h2 id="bundles-title">Gallery bundles</h2>
-    <button type="button" class="ghost small" id="bundles-close">Close</button>
+    <button type="button" class="close dialog-close" id="bundles-close" aria-label="Close"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </header>
-  <p id="bundles-intro">Save images, thumbnails and their gallery records in one ZIP file, optionally protected by a password: as a backup that keeps the gallery, or as a bundle of the entire gallery that then clears it. Import a bundle to merge its images with the current gallery.</p>
+  <p class="hint" id="bundles-intro">Save a verified gallery archive, or import one to merge its images with this gallery.</p>
   <div class="bundle-columns">
   <section class="bundle-section" aria-labelledby="bundle-export-title">
     <div class="bundles-head">
@@ -2683,9 +2685,8 @@
       <label><input type="radio" name="bundle-scope" value="picked"> <span id="bundle-scope-picked">Picked</span></label>
       <label><input type="radio" name="bundle-scope" value="starred"> <span id="bundle-scope-starred">Starred</span></label>
     </fieldset>
-    <p class="hint" id="bundle-scope-hint">Includes every model, every starred image and the recycle bin. The gallery's search and filters do not limit this action.</p>
+    <p class="hint" id="bundle-scope-hint">Includes every model, every starred image and the recycle bin. Search and filters do not limit this action.</p>
     <p id="bundle-preview">Reading the gallery…</p>
-    <p class="hint">Save a verified copy on the server, ready to download. Back up keeps the gallery and needs no typed confirmation.</p>
     <div class="bundle-password">
       <label for="bundle-password">New password <span class="optional">(optional)</span></label>
       <input id="bundle-password" type="password" autocomplete="new-password" maxlength="1024" aria-describedby="bundle-password-hint">
@@ -2693,33 +2694,36 @@
       <input id="bundle-password-again" type="password" autocomplete="new-password" maxlength="1024" aria-describedby="bundle-password-hint">
       <p class="caps-lock-note" aria-live="polite"></p>
     </div>
-    <p class="hint" id="bundle-password-hint">Applies to both Back up and Bundle &amp; clear. A password encrypts the new bundle as a .ldbundle file that only AuraDream can open. It is not saved and cannot be recovered; without it the bundle cannot be opened, and a cleared gallery is lost.</p>
+    <p class="hint" id="bundle-password-hint">Applies to both Back up and Bundle &amp; clear (.ldbundle). Passwords are never saved and cannot be recovered.</p>
     <div class="bundle-backup-row">
       <button type="button" class="primary" id="bundle-backup" aria-disabled="true">Back up (keep gallery)</button>
       <span class="bundle-receipt" id="bundle-backup-receipt"></span>
     </div>
     <div class="bundle-clear" role="group" aria-labelledby="bundle-clear-title" aria-describedby="bundle-clear-hint bundle-clear-runs">
       <h4 id="bundle-clear-title">Bundle &amp; clear entire gallery</h4>
-      <p class="hint" id="bundle-clear-hint">To prevent accidental clearing, type the exact count of all gallery records, including every model and the recycle bin. This confirms removal after the saved bundle is verified, not how many images to save. When the app is ready, the count enables Bundle &amp; clear for Entire gallery. A held button explains anything else needed.</p>
       <p id="bundle-clear-runs">Import restores saved images. Clearing removes every run’s plan, including runs with no images yet. You will lose Finish run for any remaining cells.
         <button type="button" class="ghost small" id="bundle-review-runs" aria-haspopup="dialog" aria-controls="review-runs">Review unfinished work</button></p>
+      <details class="disclosure bundle-safety-notes">
+        <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Safety &amp; confirmation notes</summary>
+        <p class="hint" id="bundle-clear-hint">To prevent accidental clearing, type the exact count of all gallery records, including every model and the recycle bin. This confirms removal after the saved bundle is verified, not how many images to save. When the app is ready, the count enables Bundle &amp; clear for Entire gallery. A held button explains anything else needed.</p>
+      </details>
       <div class="bundle-confirm">
         <label for="bundle-count" id="bundle-count-label">Type the exact gallery record count to enable Bundle &amp; clear</label>
         <input id="bundle-count" type="text" inputmode="numeric" autocomplete="off" aria-describedby="bundle-preview bundle-clear-hint bundle-clear-runs">
-        <button type="button" class="ghost danger" id="bundle-export" aria-disabled="true" aria-describedby="bundle-clear-runs">Bundle &amp; clear gallery</button>
+        <button type="button" class="ghost danger danger-ghost" id="bundle-export" aria-disabled="true" aria-describedby="bundle-clear-runs">Bundle &amp; clear gallery</button>
         <span class="bundle-receipt" id="bundle-export-receipt"></span>
       </div>
     </div>
   </section>
   <section class="bundle-section" aria-labelledby="bundle-upload-title">
     <h3 id="bundle-upload-title">Import a bundle</h3>
-    <p class="hint">Existing images stay. Images already imported from this bundle are kept without creating duplicates.</p>
+    <p class="hint">Existing images stay; duplicates already in this gallery are skipped.</p>
     <div class="bundle-password bundle-unlock">
       <label for="bundle-unlock">Import password</label>
       <input id="bundle-unlock" type="password" autocomplete="current-password" maxlength="1024" aria-describedby="bundle-unlock-hint">
       <p class="caps-lock-note" aria-live="polite"></p>
     </div>
-    <p class="hint" id="bundle-unlock-hint">One shared password for Import selected file and for browsing or importing saved bundles marked Protected.</p>
+    <p class="hint" id="bundle-unlock-hint">One shared password for selected files and Protected saved bundles.</p>
     <div class="bundle-upload-row">
       <label class="sr-only" for="bundle-file">Bundle file</label>
       <input id="bundle-file" type="file" accept=".zip,.ldbundle,application/zip">
@@ -2791,7 +2795,7 @@
 <dialog class="bundles-dialog bundle-browser" id="bundle-browser" aria-labelledby="bundle-browser-title" aria-describedby="bundle-browser-name">
   <header class="bundles-head bundles-top dialog-head">
     <h2 id="bundle-browser-title">Browse saved bundle</h2>
-    <button type="button" class="ghost small" id="bundle-browser-close" autofocus>Close</button>
+    <button type="button" class="close dialog-close" id="bundle-browser-close" aria-label="Close" autofocus><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </header>
   <p id="bundle-browser-name"></p>
   <div id="bundle-browser-filters" hidden>
@@ -2838,8 +2842,8 @@
 <dialog class="shortcuts-dialog" id="shortcuts-dialog" aria-labelledby="shortcuts-title" aria-describedby="shortcuts-intro">
   <div class="shortcuts-head dialog-head">
     <h2 id="shortcuts-title">Help and keyboard shortcuts</h2>
-    <a class="shortcuts-guide" href="/guide" target="_blank" rel="noopener">Guide <span class="sr-only">(opens in a new tab)</span></a>
-    <button type="button" class="ghost" id="shortcuts-close" autofocus>Close</button>
+    <a class="shortcuts-guide ghost small" href="/guide" target="_blank" rel="noopener">Guide <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-external"></use></svg><span class="sr-only">(opens in a new tab)</span></a>
+    <button type="button" class="close dialog-close" id="shortcuts-close" aria-label="Close" autofocus><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <section class="getting-started" aria-labelledby="getting-started-title">
     <h3 id="getting-started-title">Getting started</h3>
@@ -2857,14 +2861,14 @@
 <dialog class="saved-searches-dialog" id="saved-searches-dialog" aria-labelledby="saved-searches-title" aria-describedby="saved-searches-intro">
   <div class="saved-searches-head dialog-head">
     <h2 id="saved-searches-title">Saved searches</h2>
-    <button type="button" class="ghost" id="saved-searches-close">Close</button>
+    <button type="button" class="close dialog-close" id="saved-searches-close" aria-label="Close"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <p class="hint" id="saved-searches-intro">Save query text, Starred and All models. With All models off, the search uses the checkpoint selected when you apply it. Relative dates use that day's local date. Picks stay selected.</p>
   <div class="saved-searches-body">
     <div class="saved-searches-layout">
       <div class="saved-searches-library">
         <label>Saved searches<select id="saved-searches-list" size="6" aria-label="Saved searches"></select></label>
-        <div class="saved-searches-actions"><button type="button" class="ghost" id="saved-searches-reload">Reload list</button><button type="button" class="ghost" id="saved-searches-new">New</button></div>
+        <div class="saved-searches-lib-actions"><button type="button" class="ghost small" id="saved-searches-reload">Reload list</button><button type="button" class="ghost small" id="saved-searches-new">New</button></div>
       </div>
       <div class="saved-searches-editor">
         <!-- Name limits are code points; native maxlength counts UTF-16 units. -->
@@ -2874,13 +2878,13 @@
           <label class="check"><input type="checkbox" id="saved-searches-favorites">Starred</label>
           <label class="check"><input type="checkbox" id="saved-searches-all-models">All models</label>
         </div>
-        <button type="button" class="ghost" id="saved-searches-current">Use current filter</button>
+        <button type="button" class="ghost small" id="saved-searches-current">Use current filter</button>
       </div>
     </div>
   </div>
   <div class="saved-searches-actions dialog-actions">
     <button type="button" class="ghost" id="saved-searches-save" aria-disabled="true">Save</button>
-    <button type="button" class="ghost danger" id="saved-searches-delete" aria-disabled="true">Delete</button>
+    <button type="button" class="ghost danger-ghost" id="saved-searches-delete" aria-disabled="true">Delete</button>
     <button type="button" class="primary" id="saved-searches-apply">Apply to gallery</button>
   </div>
   <div class="saved-searches-feedback">
@@ -2892,12 +2896,12 @@
 <dialog class="snippets-dialog" id="snippets-dialog" aria-labelledby="snippets-title" aria-describedby="snippets-intro">
   <div class="snippets-head dialog-head">
     <h2 id="snippets-title">Prompt snippets</h2>
-    <button type="button" class="ghost" id="snippets-close">Close</button>
+    <button type="button" class="close dialog-close" id="snippets-close" aria-label="Close"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
   </div>
   <p class="hint" id="snippets-intro">Save your own reusable prompt text. Append or prepend it to a prompt or the grid's variables; Ctrl+Z restores the box.</p>
 <div class="snippets-portability">
-  <button type="button" class="ghost" id="snippets-export">Export…</button>
-  <button type="button" class="ghost" id="snippets-import" aria-haspopup="dialog" aria-controls="snippet-import-dialog">Import…</button>
+  <button type="button" class="ghost small" id="snippets-export"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-download"></use></svg>Export…</button>
+  <button type="button" class="ghost small" id="snippets-import" aria-haspopup="dialog" aria-controls="snippet-import-dialog"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-upload"></use></svg>Import…</button>
   <span class="hint">Export files contain personal prompt text.</span>
   <input type="file" id="snippets-import-file" accept="application/json,.json" hidden>
 </div>
@@ -2905,7 +2909,10 @@
     <div class="snippets-library">
       <label for="snippets-list">Saved snippets</label>
       <select id="snippets-list" size="6" aria-label="Saved snippets"></select>
-      <button type="button" class="ghost" id="snippets-reload">Reload list</button>
+      <div class="snippets-lib-actions">
+        <button type="button" class="ghost small" id="snippets-reload">Reload list</button>
+        <button type="button" class="ghost small" id="snippets-new">New</button>
+      </div>
     </div>
     <div class="snippets-editor">
       <label>Name<input type="text" id="snippets-name" maxlength="160" aria-description="Up to 80 characters." autocomplete="off" autofocus></label>
@@ -2917,9 +2924,8 @@
     </div>
   </div>
   <div class="snippets-actions dialog-actions">
-    <button type="button" class="ghost" id="snippets-new">New</button>
     <button type="button" class="ghost" id="snippets-save" aria-disabled="true">Save</button>
-    <button type="button" class="ghost danger" id="snippets-delete" aria-disabled="true">Delete</button>
+    <button type="button" class="ghost danger-ghost" id="snippets-delete" aria-disabled="true">Delete</button>
     <button type="button" class="primary" id="snippets-insert" aria-disabled="true">Insert</button>
   </div>
   <p id="snippets-status" role="status" aria-live="polite"></p>
@@ -2928,7 +2934,7 @@
 <dialog class="snippet-import-dialog" id="snippet-import-dialog" aria-labelledby="snippet-import-title" aria-describedby="snippet-import-intro">
   <div class="snippets-head dialog-head">
     <h2 id="snippet-import-title">Import prompt snippets</h2>
-    <button type="button" class="ghost" id="snippet-import-close">Cancel</button>
+    <button type="button" class="ghost small" id="snippet-import-close">Cancel</button>
   </div>
   <p class="hint" id="snippet-import-intro">Choose Add, Replace or Skip for each file item. Nothing is saved until Import; your prompt boxes and snippet editor stay unchanged.</p>
   <p class="import-filename"><span class="sr-only">Selected file: </span><span id="snippet-import-filename"></span></p>
@@ -2942,20 +2948,24 @@
 </dialog>
 
 <dialog class="setups-dialog" id="setups-dialog" aria-labelledby="setups-title" aria-describedby="setups-intro">
-  <div class="setups-head dialog-head"><h2 id="setups-title">Saved setups</h2><button type="button" class="ghost" id="setups-close">Close</button></div>
+  <div class="setups-head dialog-head"><h2 id="setups-title">Saved setups</h2><button type="button" class="close dialog-close" id="setups-close" aria-label="Close"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button></div>
   <p class="hint" id="setups-intro">Save a generation or grid draft for this checkpoint. Restore replaces the composer with Undo; it queues no work.</p>
+  <div class="snippets-portability setups-portability">
+    <button type="button" class="ghost small" id="setups-export"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-download"></use></svg>Export…</button>
+    <button type="button" class="ghost small" id="setups-import" aria-haspopup="dialog" aria-controls="setup-import-dialog"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-upload"></use></svg>Import…</button>
+    <input type="file" id="setups-import-file" accept="application/json,.json" hidden>
+  </div>
   <div class="setups-body">
     <div class="setups-layout">
       <div class="setups-library">
         <label>Saved setups<select id="setups-list" size="6" aria-label="Saved setups"></select></label>
         <label class="check"><input type="checkbox" id="setups-all">Show other checkpoints</label>
-        <div class="setups-actions"><button type="button" class="ghost" id="setups-reload">Reload list</button><button type="button" class="ghost" id="setups-new">New</button></div>
-        <div class="setups-actions setups-portability"><button type="button" class="ghost" id="setups-export">Export…</button><button type="button" class="ghost" id="setups-import" aria-haspopup="dialog" aria-controls="setup-import-dialog">Import…</button><input type="file" id="setups-import-file" accept="application/json,.json" hidden></div>
+        <div class="setups-lib-actions"><button type="button" class="ghost small" id="setups-reload">Reload list</button><button type="button" class="ghost small" id="setups-new">New</button></div>
       </div>
       <div class="setups-editor">
         <label>Name<input type="text" id="setups-name" maxlength="160" aria-description="Up to 80 characters." autocomplete="off" autofocus></label>
-        <pre id="setups-summary" role="group" aria-label="Saved and effective settings"></pre>
-        <button type="button" class="ghost" id="setups-models" hidden>Open Models</button>
+        <div class="setups-summary" id="setups-summary" role="group" aria-label="Saved and effective settings"></div>
+        <button type="button" class="ghost small" id="setups-models" hidden>Open Models</button>
       </div>
     </div>
   </div>
@@ -2963,14 +2973,14 @@
     <button type="button" class="ghost" id="setups-save">Save current</button>
     <button type="button" class="ghost" id="setups-update">Update from current</button>
     <button type="button" class="ghost" id="setups-rename">Rename</button>
-    <button type="button" class="ghost danger" id="setups-delete">Delete</button>
+    <button type="button" class="ghost danger-ghost" id="setups-delete">Delete</button>
     <button type="button" class="primary" id="setups-restore">Restore</button>
   </div>
   <p id="setups-status" role="status" aria-live="polite"></p>
 </dialog>
 
 <dialog class="setup-import-dialog" id="setup-import-dialog" aria-labelledby="setup-import-title" aria-describedby="setup-import-intro">
-  <div class="setups-head dialog-head"><h2 id="setup-import-title">Import saved setups</h2><button type="button" class="ghost" id="setup-import-close">Cancel</button></div>
+  <div class="setups-head dialog-head"><h2 id="setup-import-title">Import saved setups</h2><button type="button" class="ghost small" id="setup-import-close">Cancel</button></div>
   <p class="hint" id="setup-import-intro">Choose Skip, Add, Add as copy or Replace for each file item. Nothing is saved until Import; your composer, setup name and Undo stay unchanged, and no work is queued.</p>
   <p class="import-filename"><span class="sr-only">Selected file: </span><span id="setup-import-filename"></span></p>
   <p id="setup-import-summary" role="status" aria-live="polite">Nothing has been imported.</p>
@@ -3006,7 +3016,7 @@
   <div class="assistant-head">
     <h2 id="assistant-title">Prompt assistant</h2>
     <button type="button" class="ghost small" id="assistant-reset" title="Clear this conversation; the main prompt stays unchanged">New chat</button>
-    <button type="button" class="ghost small" id="assistant-close" title="Close the assistant and stop its current answer">Close</button>
+    <button type="button" class="close dialog-close" id="assistant-close" aria-label="Close" title="Close the assistant and stop its current answer"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
     <div class="assistant-tools">
       <label class="sr-only" for="assistant-mode">Task</label>
       <select id="assistant-mode"><option value="create">Create</option><option value="improve">Improve</option><option value="tags">Find tags</option></select>
@@ -3028,7 +3038,7 @@
     <p id="assistant-status" role="status" aria-live="polite" aria-label="Assistant status" tabindex="0">Describe your idea to get started.</p>
     <div class="assistant-input">
       <label class="sr-only" for="assistant-instruction">Message</label>
-      <textarea id="assistant-instruction" rows="3" maxlength="2000" placeholder="Describe your idea…" aria-describedby="assistant-context-note"></textarea>
+      <textarea id="assistant-instruction" rows="3" maxlength="2000" spellcheck="false" placeholder="Describe your idea…" aria-describedby="assistant-context-note"></textarea>
       <div class="assistant-actions">
         <span id="assistant-clock" aria-hidden="true"></span>
         <button type="button" class="ghost small" id="assistant-expand" aria-expanded="false" aria-controls="assistant-instruction">Expand</button>
@@ -3038,7 +3048,7 @@
       <p id="assistant-lookup" class="hint" hidden></p>
     </div>
     <div class="assistant-foot">
-      <details id="assistant-pins" class="assistant-about assistant-pins"><summary id="assistant-pins-label">Requirements</summary><div class="assistant-about-content"><label for="assistant-requirements">Keep in each draft</label><textarea id="assistant-requirements" rows="4" maxlength="1800" placeholder="Exact lettering, subject count, pose or exclusions…" aria-describedby="assistant-requirements-note"></textarea><p id="assistant-requirements-note" class="hint">One requirement per line, up to eight.</p></div></details>
+      <details id="assistant-pins" class="assistant-about assistant-pins"><summary id="assistant-pins-label">Requirements</summary><div class="assistant-about-content"><label for="assistant-requirements">Keep in each draft</label><textarea id="assistant-requirements" rows="4" maxlength="1800" spellcheck="false" placeholder="Exact lettering, subject count, pose or exclusions…" aria-describedby="assistant-requirements-note"></textarea><p id="assistant-requirements-note" class="hint">One requirement per line, up to eight.</p></div></details>
       <button type="button" class="ghost small" id="assistant-compare" hidden>Compare options</button>
       <details class="assistant-about"><summary><span class="assistant-about-short">About</span><span class="assistant-about-long">About the local assistant</span></summary>
         <div class="assistant-about-content">
@@ -3060,7 +3070,7 @@
   <details id="assistant-continuation-negative"><summary>Current negative prompt</summary><p class="assistant-draft-text" id="assistant-continuation-negative-text"></p></details>
   <label id="assistant-continuation-focus-row" class="check" hidden><input type="checkbox" id="assistant-continuation-focus-keep">Keep refining the chosen option</label>
   <details id="assistant-continuation-option" hidden><summary>Chosen option</summary><p class="assistant-draft-text" id="assistant-continuation-option-text"></p></details>
-  <label for="assistant-brief">Brief for the next replies</label><textarea id="assistant-brief" rows="5" maxlength="2000" aria-describedby="assistant-continuation-status"></textarea>
+  <label for="assistant-brief">Brief for the next replies</label><textarea id="assistant-brief" rows="5" maxlength="2000" spellcheck="false" aria-describedby="assistant-continuation-status"></textarea>
   <p id="assistant-continuation-status" role="status"></p>
   <button type="button" class="primary" id="assistant-continuation-apply">Continue with current prompt</button>
 </dialog>

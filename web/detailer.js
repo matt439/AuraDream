@@ -411,7 +411,11 @@ function renderDetailerRegions() {
     els.detailerRegions.append(row);
     const box = document.createElement('button');
     box.type = 'button'; box.className = 'detailer-box'; box.dataset.region = String(region.id);
-    box.textContent = String(index + 1); box.setAttribute('aria-label', `${name} region`);
+    const badge = document.createElement('span');
+    badge.className = 'detailer-box-badge';
+    badge.textContent = String(index + 1);
+    box.append(badge);
+    box.setAttribute('aria-label', `${name} region`);
     box.setAttribute('aria-pressed', String(selected));
     placeDetailerBox(box, region.mask_box ?? region.box, detailerPreview);
     els.detailerBoxes.append(box);

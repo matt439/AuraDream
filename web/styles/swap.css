@@ -16,8 +16,9 @@
 .swap-head {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
   column-gap: var(--sp-2); row-gap: var(--sp-1);
+  padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line);
 }
-.swap-head h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.swap-head h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
 .swap-head > .close { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; }
 #swap-scope { grid-column: 1 / -1; color: var(--text-readout); font-size: var(--fs-body-sm); overflow-wrap: anywhere; }
 
