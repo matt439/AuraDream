@@ -96,7 +96,7 @@
                     the lightbox's - at most, scrolling inside itself past it: an
                     85-word prompt is 8-11 lines there, a NewBie XML one 29
      --dock-w       520-760px the prompt check docked beside the viewer, from 1800 px
-     --result-w     300-420px the column beside the one image just made, from 1800 px
+     --result-w     356-420px the column beside the one image just made, from 1800 px
      --recent-w     280-420px this page's earlier results beside it, from 2000 px
      --recent-min   280px the least of it: docked beside the check it takes the
                     width the image leaves, and none under this
@@ -128,55 +128,106 @@
      (`:focus-visible` below) in the same change. */
   color-scheme: dark;
   accent-color: var(--accent);
-  --bg: #0b0b0e;
-  --panel: #131318;
-  --panel-2: #1a1a21;
-  --panel-tags: #242034;
-  --line-tags: #51476b;
-  --line: #26262f;
-  --line-strong: #666680;
-  --text: #e8e8ee;
-  --text-soft: #cfd0dc;
-  --text-2: #c8c8d4;
-  --text-readout: #b2b2c0;
-  --text-3: #a2a2b0;
-  --muted: #8b8b9a;
-  --accent: #7c5cff;
-  --accent-strong: #6a4cf0;
-  --accent-soft: #221c3d;
-  /* The accent as text: the brand's second half, 5.0:1 on --panel where
-     --accent was 4.26 (WCAG 1.4.3 asks 4.5 of bold 15-16 px). */
-  --accent-text: #8a6dff;
-  --accent-2: #4ad6c8;
-  --focus-ring: var(--accent-2);
-  --danger: #ff5c72;
-  --danger-strong: #b4233a;
-  --ok: #4ade80;
-  --warn: #fbbf24;
-  --star: #fbbf24;
-  --pill: #15151b;
-  --line-subtle-accent: #343244;
-  --hover-subtle: rgba(255, 255, 255, 0.04);
-  --hover-strong: rgba(255, 255, 255, 0.12);
-  --backdrop: rgba(0, 0, 0, 0.6);
-  --scrim-pill: rgba(0, 0, 0, 0.62);
-  --scrim-dark: rgba(0, 0, 0, 0.85);
-  --diff-del-bg: #4c242c;
-  --diff-del-text: #fecaca;
-  --diff-ins-bg: #163b30;
-  --diff-ins-text: #bbf7d0;
-  --shadow-pop: 0 10px 26px rgba(0, 0, 0, 0.5);
 
+  /* Studio Obsidian surface elevation ladder */
+  --surface-well: #09090c;
+  --bg: #0c0c0f;
+  --panel: #141419;
+  --surface-overlay: #18181f;
+  --panel-2: #1c1c23;
+  --panel-hover: #24242d;
+  --panel-active: #2a2a35;
+  --pill: #18181f;
+  --panel-tags: #1d1a2e;
+  --line-tags: #463f63;
+
+  /* Borders, hairlines and depth */
+  --line: #262630;
+  --line-strong: #636375;
+  --line-subtle: rgba(255, 255, 255, 0.07);
+  --line-subtle-accent: #35324a;
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  /* Neutral zinc text hierarchy (3 crisp tiers + legacy aliases) */
+  --text: #f0f0f5;
+  --text-2: #b8b8c6;
+  --text-soft: var(--text-2);
+  --text-readout: #9898aa;
+  --text-3: var(--text-readout);
+  --muted: #8a8a9c;
+
+  /* Restrained brand accent, decoupled focus ring and editorial status */
+  --accent: #7c6af6;
+  --accent-strong: #5e4ae3;
+  --accent-hover: #6c58ef;
+  --accent-active: #523fd1;
+  --accent-soft: #211e38;
+  --accent-tint: rgba(124, 106, 246, 0.16);
+  --accent-text: #a396ff;
+  --accent-2: #7dd3fc;
+  --focus-ring: #a5b4fc;
+  --danger: #f87171;
+  --danger-strong: #c82942;
+  --danger-hover: #d62e47;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --danger-line: rgba(248, 113, 113, 0.38);
+  --ok: #34d399;
+  --warn: #f5b841;
+  --star: #f5b841;
+
+  /* Interactive overlays, scrims and shadows */
+  --hover-subtle: rgba(255, 255, 255, 0.045);
+  --hover-strong: rgba(255, 255, 255, 0.11);
+  --backdrop: rgba(6, 6, 10, 0.76);
+  --scrim-soft: rgba(6, 6, 10, 0.48);
+  --scrim-pill: rgba(6, 6, 10, 0.68);
+  --scrim-dark: rgba(6, 6, 10, 0.86);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.4);
+
+  /* Semantic diff and tag validation tokens */
+  --diff-del-bg: #3b1c24;
+  --diff-del-text: #fecdd3;
+  --diff-ins-bg: #123329;
+  --diff-ins-text: #a7f3d0;
+  --tag-valid-bg: #15191d;
+  --tag-valid-border: #2e8b57;
+  --tag-valid-text: #edf2f7;
+  --tag-valid-mark: #4ade80;
+  --tag-unknown-bg: #221d15;
+  --tag-unknown-border: #8c6d3b;
+  --tag-unknown-text: #f2eadc;
+  --tag-unknown-mark: var(--warn);
+  --tag-active-bg: #122a33;
+  --tag-active-border: var(--accent-2);
+  --tag-active-text: #cffafe;
+  --tag-hover-bg: #2a2644;
+  --tag-editor-bg: #14161c;
+  --tag-line-strong: #6e6787;
+  --tag-cat-general: #60a5fa;
+  --tag-cat-character: #4ade80;
+  --tag-cat-copyright: #c084fc;
+  --tag-cat-artist: #fb7185;
+  --tag-cat-meta: #fbbf24;
+  --critic-kind-text: #c4b5fd;
+  --preset-rec-border: #2b7a53;
+
+  /* Typography */
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
   --fs-xs: 10px;
   --fs-sm: 11px;
   --fs-label: 12px;
   --fs-body-sm: 13px;
   --fs-md: 14px;
-  --fs-lg: 15px;
-  --fs-xl: 16px;
+  --fs-lg: 16px;
+  --fs-xl: 17px;
   --lh: 1.5;
   --lh-tight: 1.25;
 
+  /* Spacing, control heights and radii */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -197,7 +248,22 @@
   --r-sm: 6px;
   --r-md: 8px;
   --r-lg: 10px;
+  --r-xl: 12px;
+  --r-pill: 999px;
 
+  /* Named z-index layers */
+  --z-panel: 10;
+  --z-float: 15;
+  --z-scrim: 18;
+  --z-sidebar: 19;
+  --z-topbar: 20;
+  --z-popover: 30;
+  --z-suggest: 40;
+  --z-lightbox: 50;
+  --z-drop: 60;
+  --z-context: 70;
+
+  /* Layout geometry */
   --topbar-h: 58px;
   --sticky-top: calc(var(--topbar-h) + 10px);
   --panel-w: 330px;
@@ -210,7 +276,7 @@
   --lb-nav: 40px;
   --prompt-cap: 12lh;
   --dock-w: clamp(520px, 30vw, 760px);
-  --result-w: clamp(300px, 17vw, 420px);
+  --result-w: clamp(356px, 19vw, 420px);
   --recent-min: 280px;
   --recent-w: clamp(var(--recent-min), 16vw, 420px);
   --strip-min: 160px;
@@ -234,8 +300,8 @@
     --fs-label: min(13.5px, calc(12px + 1.5 * var(--ramp)));
     --fs-body-sm: min(14.5px, calc(13px + 1.5 * var(--ramp)));
     --fs-md: min(15.5px, calc(14px + 1.5 * var(--ramp)));
-    --fs-lg: min(17px, calc(15px + 2 * var(--ramp)));
-    --fs-xl: min(18px, calc(16px + 2 * var(--ramp)));
+    --fs-lg: min(18px, calc(16px + 2 * var(--ramp)));
+    --fs-xl: min(19px, calc(17px + 2 * var(--ramp)));
 
     --panel-pad: 20px;
     --h-xs: 30px;
@@ -290,7 +356,11 @@
   .panel { --panel-gap: 10px; --h-field: 37px; }
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #363644 transparent;
+}
 
 /* The `hidden` attribute only sets `display: none` from the UA stylesheet, so any
    author `display:` rule silently defeats it. .lightbox and .progress both set
@@ -314,11 +384,11 @@
   max-width: calc(100vw - 2 * var(--gutter));
   max-height: calc(100dvh - 2 * var(--gutter));
   padding: var(--panel-pad);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface-overlay);
   color: var(--text);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-overlay);
   overscroll-behavior: contain;
 }
 :where(dialog:not(.lightbox))::backdrop {
@@ -329,7 +399,13 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: var(--fs-md)/var(--lh) "Inter", "Segoe UI", system-ui, sans-serif;
+  font: var(--fs-md)/var(--lh) var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+code, kbd, pre, .mono {
+  font-family: var(--font-mono);
 }
 
 /* A file dragged over the page (app.js, png-settings.js): an outline over
@@ -351,39 +427,77 @@ body.png-drop::after {
 .topbar {
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   padding: 10px var(--gutter);
   height: var(--topbar-h);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--z-topbar);
 }
 
 /* The page's h1, drawn as the word mark it was as a div: one word, its
    second half in the accent, with no space between the two for a screen
    reader to read as two words. */
-.brand { margin: 0; font-weight: 700; letter-spacing: -0.02em; font-size: var(--fs-xl); }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-size: var(--fs-xl);
+}
+.brand-mark {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin-right: var(--sp-2);
+  border-radius: var(--r-xs);
+  flex: none;
+}
 .brand span { color: var(--accent-text); }
 
-.status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--fs-body-sm); }
+.status { display: flex; align-items: center; gap: 7px; color: var(--text-2); font-size: var(--fs-body-sm); }
+@media not (pointer: coarse) {
+  .topbar > .status {
+    padding: 4px 11px 4px 9px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--panel-2) 68%, transparent);
+    border: 1px solid var(--line);
+  }
+  .topbar-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--h-md);
+    height: var(--h-md);
+    padding: 0;
+    border-radius: var(--r-md);
+  }
+  .topbar > :is(#btn-models, #btn-load, #btn-prompt-assistant) {
+    padding-inline: var(--sp-3);
+  }
+}
 /* "· busy in another tab" (status.js) gives way in a phone-width bar, where
    beside it the checkpoint's name wrapped onto three lines: the held
    buttons' titles say it there. */
 @media (max-width: 600px) { #status-aside { display: none; } }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
-.dot.ready { background: var(--ok); }
+.dot.ready { background: var(--ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 22%, transparent); }
 .dot.loading { background: var(--warn); animation: pulse 1.2s ease-in-out infinite; }
 .dot.error { background: var(--danger); }
 @keyframes pulse { 50% { opacity: 0.25; } }
 
-.vram { margin-left: auto; color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
+.vram { margin-left: auto; color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .topbar > button { flex: none; }
 @media (max-width: 700px) {
   .topbar { gap: var(--sp-2); }
-  .topbar .status { min-width: 0; }
+  .topbar > .status { min-width: 0; padding: 0; background: transparent; border: none; }
   #status-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar > .vram { display: none; }
   #btn-models { margin-left: auto; }
@@ -425,6 +539,7 @@ main {
   gap: var(--gutter);
   padding: var(--gutter);
   align-items: start;
+  overflow-anchor: none;
 }
 
 /* The settings panel rests under the topbar at --sticky-top (its `top` below)
@@ -450,6 +565,7 @@ main {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
   padding: var(--panel-pad);
   display: flex;
   flex-direction: column;
@@ -462,7 +578,7 @@ main {
      painted straight over the help panels. The whole panel has to sit above the
      stage instead. Below the topbar's 20 and the lightbox's 50, which both
      legitimately cover it. */
-  z-index: 10;
+  z-index: var(--z-panel);
 }
 
 /* One column gives the panel nothing to stick against. After the rule above,
@@ -510,5 +626,11 @@ main {
   }
   html { scroll-behavior: auto !important; }
   /* The load pulses for minutes; a steady dot says the same thing. */
-  .dot.loading { animation: none; opacity: 0.8; }
+  .dot.loading { animation: none !important; opacity: 0.8; }
+  /* Still loading bar under reduced motion: full width, quiet opacity. */
+  .indeterminate .fill { animation: none !important; width: 100% !important; opacity: 0.35 !important; }
+  .box-flash { animation: none !important; }
+  .phone-dock.running.indeterminate { animation: none !important; }
+  .gallery-place { transition: none !important; }
+  .lightbox :is(.lbp-top, .lbp-foot, .lb-side) { transition: none !important; }
 }

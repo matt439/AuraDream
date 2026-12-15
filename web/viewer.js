@@ -195,10 +195,48 @@ function stripAtEnd() {
 
 function stripAppend(el) {
   const atEnd = stripAtEnd();
-  els.viewer.appendChild(el);
+  const slot = els.viewer.querySelector(':scope > .viewer-slot');
+  if (slot) els.viewer.insertBefore(el, slot);
+  else els.viewer.appendChild(el);
   settleStrip(atEnd);
   // A docked check's #recent, beside the box the image will take.
   fitRecent();
+}
+
+// Render subtle skeleton placeholders for pending slots during 2-4 image runs.
+function syncViewerSlots() {
+  const strip = els.viewer;
+  const fitted = busy && strip.classList.contains('fitted') && !strip.classList.contains('many');
+  const real = strip.querySelectorAll(':scope > figure').length;
+  const want = fitted ? Math.max(0, Math.min(4, viewerJob.expected) - real) : 0;
+  const slots = [...strip.querySelectorAll(':scope > .viewer-slot')];
+  while (slots.length > want) slots.pop().remove();
+  while (slots.length < want) {
+    const slot = document.createElement('div');
+    slot.className = 'viewer-slot';
+    slot.setAttribute('aria-hidden', 'true');
+    const frame = document.createElement('div');
+    frame.className = 'slot-frame';
+    const foot = document.createElement('div');
+    foot.className = 'slot-foot';
+    slot.append(frame, foot);
+    strip.append(slot);
+    slots.push(slot);
+  }
+}
+
+// After a cancelled or zero-image run clears the live preview, collapse the
+// viewer to a calm one-line placeholder instead of leaving a huge blank void.
+function collapseEmptyViewer() {
+  if (typeof isPhone === 'function' && isPhone()) return;
+  if (busy || viewerRecords.length || els.viewer.childElementCount || !els.viewerFailure.hidden) return;
+  Object.assign(viewerJob, { expected: 0, width: 0, height: 0 });
+  viewerTier();
+  syncViewerMoreSeeds();
+  const p = document.createElement('p');
+  p.className = 'placeholder post-cancel';
+  p.textContent = 'Nothing generated this run — press Generate or Ctrl+Enter to start a new one.';
+  els.viewer.append(p);
 }
 
 // After the strip's tiles changed: back to its end if it was there. And a
@@ -209,6 +247,7 @@ function stripAppend(el) {
 // a scrollbar coming or going does not change how many tiles a row holds.
 function settleStrip(atEnd) {
   const strip = els.viewer;
+  syncViewerSlots();
   strip.style.maxHeight = '';
   reserveStrip();
   if (getComputedStyle(strip).overflowY !== 'visible') {
@@ -218,6 +257,7 @@ function settleStrip(atEnd) {
     }
   }
   if (atEnd) strip.scrollTop = strip.scrollHeight;
+  if (!busy && !viewerRecords.length && !strip.childElementCount) queueMicrotask(collapseEmptyViewer);
 }
 
 // A long run's strip from 2000 px, where it has a cap of its own: every row
@@ -256,7 +296,9 @@ function appendResult(rec) {
   viewerRecords.push(rec);
   viewerTier();
   const figure = resultFigure(rec);
-  strip.appendChild(figure);
+  const slot = strip.querySelector(':scope > .viewer-slot');
+  if (slot) strip.insertBefore(figure, slot);
+  else strip.appendChild(figure);
   // The column beside the image only while it is the strip's one.
   strip.querySelectorAll('.result-side').forEach((side) => side.remove());
   if (viewerRecords.length === 1 && viewerJob.expected <= 1) figure.append(resultSide(rec, figure));
@@ -292,22 +334,22 @@ function resultFigure(rec) {
   figure.classList.toggle('fav', !!rec.favorite);
   const img = thumb(rec, viewerRecords, rec.url, () => openViewerImage(rec));
   img.onerror = () => { void forgetIfGone(rec.id); };
-  const star = tool('☆', '', () => setFavorite(rec, !rec.favorite), 'Star');
+  const star = tool('☆', '', () => setFavorite(rec, !rec.favorite), 'Star', 'ico-star');
   star.classList.add('star');
   syncStar(star, !!rec.favorite, rec.id);
-  const refine = tool('⤢', '', () => refineResult(rec, tile));
+  const refine = tool('⤢', '', () => refineResult(rec, tile), '', 'ico-refine');
   refine.classList.add('refine-tool');
   syncRefineTool(refine);
-  const inpaint = tool('✎', '', () => inpaintFromCard(rec, tile));
+  const inpaint = tool('✎', '', () => inpaintFromCard(rec, tile), '', 'ico-inpaint');
   inpaint.classList.add('inpaint-tool');
   syncInpaintTool(inpaint);
   // A card's ❐, where the checkpoint takes references (syncCardTools keeps
   // it to the status): on klein a reference had to come from a card.
-  const reference = tool('❐', '', () => toggleReference(tile, rec));
+  const reference = tool('❐', '', () => toggleReference(tile, rec), '', 'ico-layers');
   reference.classList.add('ref-tool');
   syncReferenceTool(reference, rec.id);
   reference.hidden = !referenceSupported;
-  const del = tool('⌦', `Move #${rec.id} to the recycle bin`, () => deleteImage(rec), 'Move to recycle bin');
+  const del = tool('⌦', `Move #${rec.id} to the recycle bin`, () => deleteImage(rec), 'Move to recycle bin', 'ico-trash');
   del.classList.add('del');
   syncBinWriteButton(del, [rec.id]);
   // A phone's row (styles/phone.css): Reuse, Refine and Star with their
@@ -359,17 +401,17 @@ function resultSide(rec, figure) {
   star.classList.add('star');
   star.dataset.word = 'Star';
   syncStar(star, !!rec.favorite, rec.id);
-  const refine = action(tool('⤢ Refine…', '', () => refineResult(rec, figure.querySelector('.tile'))));
+  const refine = action(tool('⤢ ', '', () => refineResult(rec, figure.querySelector('.tile')), '', 'ico-refine', 'Refine…'));
   refine.classList.add('refine-tool');
   syncRefineTool(refine);
-  const inpaint = action(tool('✎ Inpaint…', '', () => inpaintFromCard(rec, figure.querySelector('.tile'))));
+  const inpaint = action(tool('✎ ', '', () => inpaintFromCard(rec, figure.querySelector('.tile')), '', 'ico-inpaint', 'Inpaint…'));
   inpaint.classList.add('inpaint-tool');
   syncInpaintTool(inpaint);
   // Outpaint… beside it (outpaint.js), held the same way.
-  const outpaint = action(tool('⬚ Outpaint…', '', () => outpaintFromCard(rec, figure.querySelector('.tile'))));
+  const outpaint = action(tool('⬚ ', '', () => outpaintFromCard(rec, figure.querySelector('.tile')), '', 'ico-outpaint', 'Outpaint…'));
   outpaint.classList.add('outpaint-tool');
   syncOutpaintTool(outpaint);
-  const reference = action(tool('❐ Reference', '', () => toggleReference(figure.querySelector('.tile'), rec)));
+  const reference = action(tool('❐ ', '', () => toggleReference(figure.querySelector('.tile'), rec), '', 'ico-layers', 'Reference'));
   reference.classList.add('ref-tool');
   syncReferenceTool(reference, rec.id);
   reference.hidden = !referenceSupported;
@@ -449,16 +491,24 @@ function syncCompareResult(button, rec) {
 function passLineage(rec) {
   const line = document.createElement('p');
   line.className = 'lineage';
+  const badge = (iconId, glyph) => {
+    const sr = document.createElement('span');
+    sr.className = 'glyph-sr';
+    sr.setAttribute('aria-hidden', 'true');
+    sr.textContent = glyph;
+    return [workspaceIcon(iconId), sr];
+  };
   // An instruction edit: which image it changed, gone or not.
   if (rec.edit != null) {
-    line.append('✐ Instruction edit of ', editSourceLink(rec));
+    line.append(...badge('ico-edit', '✐ '), 'Instruction edit of ', editSourceLink(rec));
     return line;
   }
   if (rec.tiled_refine) {
     line.append('Tiled Refine of ', tiledSourceLink(rec));
     return line;
   }
-  line.append(rec.outpaint ? '⬚ Outpaint of ' : rec.mask ? '✎ Inpaint of ' : '⤢ Refine pass of ', sourceLink(rec),
+  line.append(...(rec.outpaint ? badge('ico-outpaint', '⬚ ') : rec.mask ? badge('ico-inpaint', '✎ ') : badge('ico-refine', '⤢ ')),
+    rec.outpaint ? 'Outpaint of ' : rec.mask ? 'Inpaint of ' : 'Refine pass of ', sourceLink(rec),
     rec.outpaint ? ` by ${outpaintSidesText(rec.outpaint)}` : '', ` at strength ${rec.strength}`);
   return line;
 }

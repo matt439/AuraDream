@@ -159,6 +159,7 @@ function syncPurgePicked() {
 function syncBinControls() {
   els.bin.setAttribute('aria-pressed', String(binMode));
   els.bin.classList.toggle('active', binMode);
+  els.library.classList.toggle('in-bin', binMode);
   els.galleryTitle.textContent = binMode ? 'Recycle bin' : 'Gallery';
   $('btn-gallery-import').hidden = binMode;
   els.emptyBin.hidden = els.binAge.hidden = els.restorePicked.hidden = els.purgePicked.hidden = !binMode;
@@ -265,10 +266,10 @@ function binnedAge(rec, now = Date.now()) {
 function binCard(div, img, rec) {
   div.classList.add('binned');
   img.removeAttribute('aria-keyshortcuts');
-  const restore = tool('↶', `Restore #${rec.id}`, () => { void restoreImages([rec.id]); }, 'Restore');
+  const restore = tool('↶', `Restore #${rec.id}`, () => { void restoreImages([rec.id]); }, 'Restore', 'ico-undo');
   restore.classList.add('restore');
   syncBinWriteButton(restore, [rec.id]);
-  const del = tool('⌦', `Delete #${rec.id} permanently`, () => deleteImage(rec), 'Delete permanently');
+  const del = tool('⌦', `Delete #${rec.id} permanently`, () => deleteImage(rec), 'Delete permanently', 'ico-trash');
   del.classList.add('del');
   syncBinWriteButton(del, [rec.id]);
   const tools = document.createElement('div');
@@ -614,6 +615,8 @@ function setupBin() {
     if (e.key !== 'Tab' && e.key !== 'Escape' && e.key !== 'Shift') refuseInBin(e);
   }, true);
   els.lbRestore.onclick = () => { const rec = lbList[lbIndex]; if (rec) void restoreImages([rec.id]); };
+  els.emptyBin.classList.add('danger-ghost');
+  els.purgePicked.classList.add('danger-ghost');
   syncBinControls();
   void syncBin();
 }

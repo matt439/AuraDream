@@ -178,20 +178,64 @@ function setupSummary(payload, checked = null) {
   if (els.lora.value || pendingLora) clears.push('LoRA');
   if (referenceIds.length) clears.push(`${referenceIds.length} reference image(s)`);
   if (els.gridLoraScale.value) clears.push('LoRA weight axis');
-  const lines = [`${payload.mode === 'grid' ? 'Grid' : 'Generate'} · ${payload.width} × ${payload.height}`,
-    payload.then_refine ? setupThenRefineSummary(payload.then_refine) : 'Then refine · Off',
-    `Restore clears ${clears.length ? clears.join(', ') : 'conditioning'}.`,
-    'Undo restores the previous whole draft. Restore queues no work.',
-    `Seed: ${payload.seed ?? 'random at submission'} · Batch: ${payload.num_images} · Repeat: ${payload.runs}`];
+
+  const parts = [];
+  const head = document.createElement('div');
+  head.className = 'setup-summary-head';
+  const mode = document.createElement('span');
+  mode.className = 'setup-summary-mode';
+  mode.textContent = `${payload.mode === 'grid' ? 'Grid' : 'Generate'} · ${payload.width} × ${payload.height}`;
+  const refine = document.createElement('span');
+  refine.className = 'setup-summary-refine';
+  refine.textContent = payload.then_refine ? setupThenRefineSummary(payload.then_refine) : 'Then refine · Off';
+  head.append(mode, ' ', refine);
+  parts.push(head);
+
+  const kv = document.createElement('dl');
+  kv.className = 'setup-summary-kv';
+  const addRow = (k, v) => {
+    const dt = document.createElement('dt');
+    dt.textContent = `${k}:`;
+    const dd = document.createElement('dd');
+    dd.textContent = v;
+    kv.append(dt, ' ', dd, '\n');
+  };
+  addRow('Run', `Seed ${payload.seed ?? 'random at submission'} · Batch ${payload.num_images} · Repeat ${payload.runs}`);
   for (const [key, label] of [['steps', 'Steps'], ['guidance_scale', 'CFG'], ['mu', 'Mu'], ['true_cfg', 'True CFG']]) {
-    lines.push(`${label}: saved ${payload[key] ?? 'profile default'}${checked ? `; effective ${checked.effective[key] ?? 'inactive'}` : ''}`);
+    addRow(label, `saved ${payload[key] ?? 'profile default'}${checked ? `; effective ${checked.effective[key] ?? 'inactive'}` : ''}`);
   }
-  lines.push(`Prompt:\n${payload.prompt}`, `Negative (kept even when inactive):\n${payload.negative_prompt || '(empty)'}`);
+  parts.push(kv);
+
+  const addBlock = (title, value) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'setup-summary-block';
+    const k = document.createElement('span');
+    k.className = 'setup-summary-k';
+    k.textContent = title;
+    const v = document.createElement('p');
+    v.className = 'setup-summary-v';
+    v.textContent = value;
+    wrap.append(k, '\n', v);
+    parts.push(wrap);
+  };
+  addBlock('Prompt', payload.prompt || '(empty)');
+  addBlock('Negative (kept even when inactive)', payload.negative_prompt || '(empty)');
   if (payload.grid) {
     const grid = payload.grid;
-    lines.push(`Variables (${grid.prompt_mode}):\n${grid.prompt_axis || '(none)'}`,
-      `Axes — Steps: ${grid.steps_axis || '(base)'}; CFG: ${grid.cfg_axis || '(base)'}; Mu: ${grid.mu_axis || '(base)'}; Size: ${grid.size_axis || '(base)'}`,
-      `Seeds: ${grid.seed_axis || grid.seeds}; Budget: ${grid.budget_minutes ?? 'none'} minutes. Request Repeat: 1; Resume: off.`);
+    addBlock(`Variables (${grid.prompt_mode})`, grid.prompt_axis || '(none)');
+    const gkv = document.createElement('dl');
+    gkv.className = 'setup-summary-kv';
+    const addGRow = (k, v) => {
+      const dt = document.createElement('dt'); dt.textContent = `${k}:`;
+      const dd = document.createElement('dd'); dd.textContent = v;
+      gkv.append(dt, ' ', dd, '\n');
+    };
+    addGRow('Axes', `Steps: ${grid.steps_axis || '(base)'}; CFG: ${grid.cfg_axis || '(base)'}; Mu: ${grid.mu_axis || '(base)'}; Size: ${grid.size_axis || '(base)'}`);
+    addGRow('Grid run', `Seeds: ${grid.seed_axis || grid.seeds}; Budget: ${grid.budget_minutes ?? 'none'} minutes. Request Repeat: 1; Resume: off.`);
+    const gwrap = document.createElement('div');
+    gwrap.className = 'setup-summary-block';
+    gwrap.append(gkv);
+    parts.push(gwrap);
   }
   if (checked) {
     const labels = { prompt: 'Prompt', negative_prompt: 'Negative', steps: 'Steps', guidance_scale: 'CFG',
@@ -199,12 +243,21 @@ function setupSummary(payload, checked = null) {
     const shown = (values) => Object.entries(values).filter(([key]) => key !== 'lora_scale')
       .map(([key, entries]) => `${labels[key] ?? key}: ${entries.map((value) => value ?? 'inactive').join(' | ') || '(base seed)'}`).join('\n');
     const passes = payload.then_refine ? `, plus ${checked.images} refine passes` : '';
-    lines.push(`Effective: ${checked.cells} cells, ${checked.images} images${passes}.`);
-    if (checked.inactive.length) lines.push(`Inactive in at least one cell: ${checked.inactive.map((key) => labels[key] ?? key).join(', ')}. Saved inputs are kept.`);
-    if (Object.keys(checked.values).length) lines.push(`Requested grid values:\n${shown(checked.values)}\n\nEffective grid values:\n${shown(checked.effective_values)}`);
-    if (checked.prompt_sample) lines.push('Random-grid prompts are examples only; no preview seed is adopted.');
+    const box = document.createElement('div');
+    box.className = 'setup-summary-checked';
+    const addLine = (text) => { const p = document.createElement('p'); p.textContent = text; box.append(p, '\n'); };
+    addLine(`Effective: ${checked.cells} cells, ${checked.images} images${passes}.`);
+    if (checked.inactive.length) addLine(`Inactive in at least one cell: ${checked.inactive.map((key) => labels[key] ?? key).join(', ')}. Saved inputs are kept.`);
+    if (Object.keys(checked.values).length) addLine(`Requested grid values:\n${shown(checked.values)}\n\nEffective grid values:\n${shown(checked.effective_values)}`);
+    if (checked.prompt_sample) addLine('Random-grid prompts are examples only; no preview seed is adopted.');
+    parts.push(box);
   }
-  els.setupsSummary.textContent = lines.join('\n\n');
+  const notes = document.createElement('p');
+  notes.className = 'setup-summary-notes';
+  notes.textContent = `Restore clears ${clears.length ? clears.join(', ') : 'conditioning'}. Undo restores the previous whole draft. Restore queues no work.`;
+  parts.push(notes);
+
+  els.setupsSummary.replaceChildren(...parts);
 }
 
 function setupValidationBody(item) {

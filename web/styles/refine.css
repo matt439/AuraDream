@@ -21,9 +21,10 @@
   overflow-y: auto;
   padding: var(--gutter);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--panel);
+  border-radius: var(--r-xl);
+  background: var(--surface-overlay);
   color: var(--text);
+  box-shadow: var(--shadow-overlay);
 }
 /* The wide tier's type grows with the window (--ramp) and the controls'
    column with it, as the panel's does: at 460 px, Strength's 14.5 px label,
@@ -41,7 +42,6 @@
    window shrank each item to its min-height, a hint's 15 px, and a two-line
    preview ran over the line under it. */
 .refine-dialog[open] > *, .rf-controls > * { flex-shrink: 0; }
-.refine-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 
 /* A delete's question (gallery.js, openAsk): the Refine dialog's dark box,
    placed beside what was pressed (placeAsk, inline) - centred by the UA where
@@ -52,23 +52,60 @@
   max-height: calc(100vh - 2 * var(--sp-4));
   overflow-y: auto;
   padding: var(--gutter);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface-overlay);
   color: var(--text);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-overlay);
 }
 .confirm-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
-.confirm-dialog h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.confirm-dialog::backdrop { background: var(--backdrop); }
+.confirm-dialog h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
 .confirm-text { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-body-sm); color: var(--text-2); }
 .confirm-text p { margin: 0; overflow-wrap: anywhere; }
 .confirm-text p:last-child { color: var(--text-readout); }
 .confirm-dialog .field span { font-size: var(--fs-body-sm); color: var(--text); text-transform: none; letter-spacing: 0; }
-.confirm-actions { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.confirm-actions {
+  display: flex; justify-content: space-between; gap: var(--sp-3);
+  padding-top: var(--sp-3); border-top: 1px solid var(--line);
+}
 .primary.destroy { background: var(--danger-strong); }
-.rf-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-.rf-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.rf-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line);
+}
+.rf-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
+/* Cohesive Studio Modal sentence-case labels and compact warning callouts across
+   all five image editors (.refine-dialog and .inpaint-dialog share .rf-* classes). */
+:is(.refine-dialog, .inpaint-dialog) .field > span,
+:is(.refine-dialog, .inpaint-dialog) .rf-more > summary {
+  text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-2);
+}
+:is(.refine-dialog, .inpaint-dialog) .sub i { color: var(--text-2); }
+:is(.refine-dialog, .inpaint-dialog) .ghost.square {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--h-md); height: var(--h-field); padding: 0; flex: none;
+}
+:is(#refine-unavailable, #inpaint-unavailable, #outpaint-unavailable, #edit-unavailable, #detailer-unavailable):not([hidden]) {
+  padding: var(--sp-2) var(--sp-3);
+  background: color-mix(in srgb, var(--warn) 8%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+  border-radius: var(--r-md);
+}
+@media not (pointer: coarse) {
+  :is(#refine-unavailable, #inpaint-unavailable, #outpaint-unavailable, #edit-unavailable, #detailer-unavailable) .ghost:not(:disabled):not([aria-disabled="true"]),
+  .rf-check .ghost.tiny:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--panel-2);
+    border-color: var(--line);
+    color: var(--text-2);
+  }
+  :is(#refine-unavailable, #inpaint-unavailable, #outpaint-unavailable, #edit-unavailable, #detailer-unavailable) .ghost:not(:disabled):not([aria-disabled="true"]):hover,
+  .rf-check .ghost.tiny:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--panel-hover);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+}
 .rf-source { display: flex; gap: var(--sp-3); align-items: flex-start; }
 /* The whole picture, letterboxed in its square: cover showed a 16:9 source's
    middle 56%, which is not the picture being refined. */
@@ -106,8 +143,8 @@
 }
 .rf-pass-list img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .refine-dialog select {
-  width: 100%; padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
+  width: 100%; height: var(--h-field); padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 /* The factors are the choice the dialog is opened for: as wide as the row,
    each with the size it lands on under it - a data attribute, so the
@@ -171,7 +208,15 @@
    controls they explain. Never a target, as no tip is (`.tip` above): one
    over the scale buttons took the clicks meant for them. */
 .refine-dialog .help.above .tip { top: auto; bottom: calc(100% + 7px); }
-.rf-check { display: flex; flex-direction: column; gap: var(--sp-1); }
+.rf-check {
+  display: flex; flex-direction: column; gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  background: color-mix(in srgb, var(--warn) 7%, var(--panel));
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--warn);
+  border-radius: var(--r-md);
+}
+.rf-check[hidden] { display: none; }
 .rf-check .hint { margin: 0; }
 /* Dimmed while the boxes hold other text than it checked, by the panel's
    check's own rule (the prompt check's section). */
@@ -192,8 +237,9 @@
 @media not (pointer: coarse) {
   .refine-dialog .rf-actions {
     position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
-    background: var(--panel);
-    padding-block: var(--sp-2) var(--gutter);
+    margin-top: auto;
+    background: var(--surface-overlay);
+    padding-block: var(--sp-3) var(--gutter);
     margin-bottom: calc(-1 * var(--gutter));
     border-top: 1px solid var(--line);
   }
@@ -221,7 +267,7 @@
   .rf-source { display: contents; }
   .rf-source-text { grid-column: 2; grid-row: 2; }
   .rf-controls {
-    grid-column: 2; grid-row: 3; align-self: start;
+    grid-column: 2; grid-row: 3; align-self: stretch;
     display: flex; flex-direction: column; gap: var(--panel-gap);
   }
   .rf-figure {

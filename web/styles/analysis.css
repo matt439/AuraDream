@@ -7,9 +7,10 @@
    them from 1800 px, at the end of this section - and a card under the
    prompt below 901 px, where the panel around it is already --panel. */
 .prompt-analysis {
-  display: flex; flex-direction: column; gap: var(--sp-3);
-  padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line);
-  border-radius: var(--r-lg); font-size: var(--fs-label); line-height: 1.45;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px var(--sp-4); background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: var(--r-lg); font-size: var(--fs-label); line-height: 1.48;
+  scrollbar-width: thin;
 }
 /* Above the results it is capped and scrolls inside itself: stacked over the
    viewer below 1800 px, the critic's answer took it past a thousand pixels
@@ -38,7 +39,7 @@
    cut in half. */
 .tag-validation-wide .analysis-head {
   position: sticky; top: 0; z-index: 1;
-  margin: 0 -12px; padding: 10px 48px var(--sp-2) 12px;
+  margin: 0 calc(-1 * var(--sp-4)); padding: 8px 48px 6px var(--sp-4);
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
 .analysis-head h2 { margin: 0; font-size: var(--fs-body-sm); font-weight: 600; }
@@ -67,12 +68,15 @@
    dropped to a line of its own under a long summary in the 614 px docked
    column at 125%, which wraps in the room left of it now. */
 .analysis-head .analysis-close {
-  position: absolute; top: -4px; right: -6px;
-  min-width: 28px; min-height: 28px; margin: 0; padding: var(--sp-1) var(--sp-2);
-  font-size: var(--fs-lg); color: var(--muted);
+  position: absolute; top: -2px; right: -4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; min-width: 28px; min-height: 28px; margin: 0; padding: 0;
+  border-radius: var(--r-sm); font-size: var(--fs-lg); color: var(--muted);
 }
-.tag-validation-wide .analysis-head .analysis-close { top: 6px; right: 8px; }
-.analysis-head .analysis-close:hover, .analysis-head .analysis-close:focus-visible { color: var(--text); }
+.tag-validation-wide .analysis-head .analysis-close { top: 6px; right: 10px; }
+.analysis-head .analysis-close:hover, .analysis-head .analysis-close:focus-visible {
+  background: var(--hover-subtle); color: var(--text);
+}
 /* The status slot under Ask the critic stays at full strength as well: what
    it says is mostly why the panel went stale, and its amber at 0.55 fell
    under 4.5:1. A child cannot undo an ancestor's opacity, so the dimming is
@@ -90,7 +94,7 @@
    rest runs the full width. */
 .analysis-body {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px 22px; align-items: start;
+  gap: 10px 20px; align-items: start;
 }
 /* Full width above the results, the panel is a thousand pixels and more:
    auto-fit made that seven 286 px tracks, one each for Encoders and Order and
@@ -108,7 +112,11 @@
   }
 }
 .analysis-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.analysis-section.full { grid-column: 1 / -1; }
+.analysis-section.full {
+  grid-column: 1 / -1;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-subtle);
+}
 .analysis-details.full { grid-column: 1 / -1; min-width: 0; }
 .analysis-details > summary { cursor: pointer; color: var(--muted); min-height: var(--h-sm); }
 .analysis-details-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 22px; padding-top: var(--sp-3); }
@@ -131,9 +139,11 @@
 /* For screen readers only (.analysis-sr shares .sr-only in style.css). */
 .analysis-link {
   padding: 0; border: 0; background: none; color: var(--accent-2);
-  font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 2px;
+  font: inherit; text-align: left;
+  text-decoration: underline 1px solid color-mix(in srgb, currentColor 42%, transparent);
+  text-underline-offset: 3px;
 }
-.analysis-link:hover, .analysis-link:focus-visible { color: var(--text); }
+.analysis-link:hover, .analysis-link:focus-visible { color: var(--text); text-decoration-color: currentColor; }
 /* A finding's words just selected: the box they are in is outlined for a
    moment (flashBox, 600 ms), over its own focus border - a box a column
    away from the finding, and a selection, are easy to miss. Not at all
@@ -143,10 +153,19 @@
   from { outline: 2px solid var(--accent-2); outline-offset: 3px; }
   to { outline: 2px solid transparent; outline-offset: 3px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .box-flash { animation: none; }
-}
 .analysis-action { padding: 4px 10px; font-size: var(--fs-label); flex: none; }
+@media not (pointer: coarse) {
+  .prompt-analysis :is(.analysis-action, .analysis-show):not(#critic-ask):not(#compare-run):not(:disabled):not([aria-disabled="true"]) {
+    background: var(--panel-2);
+    border-color: var(--line);
+    color: var(--text-2);
+  }
+  .prompt-analysis :is(.analysis-action, .analysis-show):not(#critic-ask):not(#compare-run):not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--panel-hover);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+}
 /* The two actions the panel builds towards, lit while they would act: as
    ghost buttons they read as tertiary, and enabled differed from disabled
    only by opacity. Not while dead either way - aria-disabled while the card
@@ -156,12 +175,16 @@
   color: var(--text); border-color: var(--accent); background: var(--accent-soft);
 }
 #critic-ask:not(:disabled):not([aria-disabled="true"]):hover,
-#compare-run:not(:disabled):not([aria-disabled="true"]):hover { filter: brightness(1.25); }
+#compare-run:not(:disabled):not([aria-disabled="true"]):hover {
+  background: color-mix(in srgb, var(--accent) 26%, var(--panel-2));
+  border-color: var(--accent-text);
+}
 /* A version sized to its text, up to about ten lines, then it scrolls. */
 .analysis-text { font-size: var(--fs-label); color: var(--text-soft); field-sizing: content; min-height: 3.2em; max-height: 220px; }
-/* About 140 characters a line at most: full width at QHD a version ran 400 a
-   line, and a finding's words ended a thousand pixels from what they rest on. */
-.analysis-list, .analysis-text, .critic-diff { max-width: 120ch; }
+/* Keep findings and critic diffs at a comfortable reading measure so source
+   badges stay anchored near the finding instead of drifting across empty space. */
+.analysis-list { max-width: 96ch; }
+.analysis-text, .critic-diff { max-width: 110ch; }
 
 /* One row per encoder: name, count against budget, and a bar whose red tail is
    the part the pipeline cuts off - amber where the encoder only contributes a
@@ -204,7 +227,7 @@
   position: relative;
   display: grid; grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: start; column-gap: var(--sp-2); row-gap: var(--sp-1);
-  padding: 5px 6px; border: 1px solid transparent; border-radius: var(--r-sm);
+  padding: 3px 6px; border: 1px solid transparent; border-radius: var(--r-sm);
 }
 .analysis-item.selectable { cursor: pointer; }
 .analysis-item.selectable:hover { background: var(--hover-subtle); }
@@ -274,7 +297,7 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
 .analysis-item.critic-issue { grid-template-columns: max-content minmax(0, 1fr) auto; }
 .critic-kind {
   padding: 0 6px; border: 1px solid var(--line-subtle-accent); border-radius: var(--r-xs); background: var(--accent-soft);
-  color: #c9bfff; font-size: var(--fs-sm);
+  color: var(--critic-kind-text); font-size: var(--fs-sm);
 }
 .critic-fix { display: block; margin-top: 2px; color: var(--muted); }
 .critic-variants { display: flex; flex-direction: column; gap: 10px; }
@@ -304,7 +327,7 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
 .compare-seeds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); }
 .compare-seeds label { display: flex; align-items: center; gap: 6px; }
 .compare-seeds select {
-  background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text);
+  background: var(--surface-well); border: 1px solid var(--line-strong); color: var(--text);
   border-radius: var(--r-sm); padding: 2px 6px; font: inherit;
 }
 .compare-note { font-size: var(--fs-sm); }
@@ -457,3 +480,32 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
 /* A preview that is a line of totals, a line of axes, and then the prompts a
    variable block resolved to, one per line. */
 .hint.pre { white-space: pre-line; }
+
+/* Soften unknown-tag chips: prose phrases or character names outside Danbooru
+   read as a gentle advisory rather than a screaming error state. */
+.tag-chip.unknown {
+  background: color-mix(in srgb, var(--warn) 8%, var(--panel-2));
+  border-color: color-mix(in srgb, var(--warn) 44%, var(--line-strong));
+  color: var(--text-2);
+}
+.tag-chip.unknown .tag-mark { color: var(--warn); }
+
+/* Keep the Prompting Guide ? popover off the Prompt/Negative/Size controls on
+   two-column desktop: open cleanly beside the badge into the open stage area. */
+@media (min-width: 901px) and (not (pointer: coarse)) {
+  .help:has(> #prompt-tip) > #prompt-tip {
+    top: -8px;
+    left: calc(100% + 10px);
+    width: min(400px, calc(100vw - var(--panel-w) - 3 * var(--gutter)));
+    max-height: min(320px, 48vh);
+    overflow-y: auto;
+    padding: var(--sp-3);
+    font-size: var(--fs-label);
+    line-height: 1.48;
+    color: var(--text-2);
+    background: var(--surface-overlay);
+    border-color: var(--line-strong);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-pop);
+  }
+}

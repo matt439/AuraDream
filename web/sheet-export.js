@@ -190,7 +190,16 @@ async function buildSheetCanvas(slices = null, { layout = exportLayout(), cellW 
   const canvas = document.createElement('canvas');
   canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0b0b0e';
+  const rootStyle = getComputedStyle(document.documentElement);
+  const cssToken = (name, fallback) => rootStyle.getPropertyValue(name).trim() || fallback;
+  const themeBg = cssToken('--bg', '#0c0c0f');
+  const themeLine = cssToken('--line', '#262630');
+  const themeAccentText = cssToken('--accent-text', '#a396ff');
+  const themeText = cssToken('--text', '#f0f0f5');
+  const themePanel2 = cssToken('--panel-2', '#1c1c23');
+  const themeStar = cssToken('--star', '#f5b841');
+  const themeMuted = cssToken('--muted', '#8a8a9c');
+  ctx.fillStyle = themeBg;
   ctx.fillRect(0, 0, width, height);
   ctx.font = typeface;
   ctx.textBaseline = 'middle';
@@ -208,14 +217,14 @@ async function buildSheetCanvas(slices = null, { layout = exportLayout(), cellW 
     // before.
     if (titled) {
       if (b) {
-        ctx.fillStyle = '#26262f';
+        ctx.fillStyle = themeLine;
         ctx.fillRect(gap, b * blockH, width - 2 * gap, 1);
       }
-      ctx.fillStyle = '#c4b5fd';
+      ctx.fillStyle = themeAccentText;
       ctx.textAlign = 'left';
       ctx.fillText(clipText(pinsText(block.pins, words), max), gap, b * blockH + titleH / 2 + 2);
     }
-    ctx.fillStyle = '#e8e8ee';
+    ctx.fillStyle = themeText;
     ctx.textAlign = 'center';
     if (block.source && !wrap) ctx.fillText(clipText(`Source #${block.source.id}`, cellWidth), headW + gap + cellWidth / 2, top + headH / 2);
     colValues.forEach((v, c) => {
@@ -235,10 +244,10 @@ async function buildSheetCanvas(slices = null, { layout = exportLayout(), cellW 
       const y = top + (item.span
         ? headH + gap + (rows * (cellH + gap) - gap - cellH) / 2
         : headH + gap + item.row * (cellH + labelH + gap));
-      ctx.fillStyle = '#1a1a21';
+      ctx.fillStyle = themePanel2;
       ctx.fillRect(x, y, cellWidth, cellH);
       if (item.label) {
-        ctx.fillStyle = '#e8e8ee';
+        ctx.fillStyle = themeText;
         ctx.textAlign = 'center';
         ctx.fillText(clipText(item.label, cellWidth), x + cellWidth / 2, y + cellH + labelH / 2);
       }
@@ -261,7 +270,7 @@ async function buildSheetCanvas(slices = null, { layout = exportLayout(), cellW 
           ctx.drawImage(img, x + (cellWidth - w) / 2, y + (cellH - h) / 2, w, h);
         }
         if (rec.favorite) {
-          ctx.fillStyle = '#fbbf24';
+          ctx.fillStyle = themeStar;
           ctx.textAlign = 'right';
           ctx.fillText('★', x + cellWidth - 6, y + 12);
         }
@@ -270,7 +279,7 @@ async function buildSheetCanvas(slices = null, { layout = exportLayout(), cellW 
   });
   await Promise.all(jobs);
 
-  ctx.fillStyle = '#8b8b9a';
+  ctx.fillStyle = themeMuted;
   ctx.textAlign = 'left';
   lines.forEach((line, i) => ctx.fillText(line, gap, gridH + 16 + i * 20));
   return canvas;

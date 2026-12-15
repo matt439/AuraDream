@@ -97,6 +97,10 @@ function setBusy(on) {
   if (finishTakesFocus) els.generate.focus({ preventScroll: true });
   busy = on;
   streamLost = false;
+  if (!on) {
+    syncViewerSlots();
+    if (!viewerRecords.length && !els.viewer.childElementCount) queueMicrotask(collapseEmptyViewer);
+  }
   // A job of this page's own: whatever another tab runs, this page now
   // watches the queue it is part of (followServerJobs).
   if (on) setElsewhereBusy(false, { quiet: true });

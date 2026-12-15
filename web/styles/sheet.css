@@ -11,31 +11,52 @@
 .sheet { display: flex; flex-direction: column; gap: var(--sp-2); }
 .sheet-controls {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2);
-  font-size: var(--fs-label); color: var(--muted);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md);
+  font-size: var(--fs-label); color: var(--text-2);
 }
 .sheet-pick { display: flex; align-items: center; gap: 6px; }
 .sheet-pick select {
-  background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text);
+  background: var(--surface-well); border: 1px solid var(--line); color: var(--text);
   border-radius: var(--r-sm); padding: 4px 6px; font: inherit;
 }
+.sheet-pick select:hover { border-color: var(--line-strong); }
 .sheet-export-menu { position: relative; }
-.sheet-export-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
+.sheet-export-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 .sheet-export-menu > summary::-webkit-details-marker { display: none; }
 .sheet-export-menu:not([open]) > .sheet-export-pop { display: none; }
 .sheet-export-pop {
   position: absolute; top: calc(100% + var(--sp-1)); left: 0; z-index: 6;
   display: flex; flex-direction: column; gap: var(--sp-1); min-width: max-content;
-  padding: var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
-  background: var(--panel); box-shadow: var(--shadow-pop);
+  padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface-overlay); box-shadow: var(--shadow-pop);
 }
 .sheet-export-pop button { text-align: left; white-space: nowrap; }
+@media not (pointer: coarse) {
+  .sheet-controls :is(button.ghost.small, summary.ghost.small) {
+    background: transparent; border-color: var(--line); color: var(--text-2); box-shadow: none;
+  }
+  .sheet-controls :is(button.ghost.small, summary.ghost.small):not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--hover-subtle); border-color: var(--line-strong); color: var(--text);
+  }
+  .sheet-controls button.ghost.small:is(.active, [aria-pressed="true"]),
+  .sheet-controls button.ghost.small:is(.active, [aria-pressed="true"]):hover {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text);
+  }
+  .sheet-controls .finish-run-tool[aria-disabled="true"],
+  .sheet-controls .finish-run-tool[aria-disabled="true"]:hover {
+    border-color: transparent; background: transparent; opacity: 0.42;
+  }
+}
 .sheet-help { margin-left: auto; }
 .sheet-help .tip { left: auto; right: 0; }
 /* The run bar's line (sheetRunStatus), a row of its own under the buttons,
    one line at most: its count changes while a job writes to the run, and
    nothing else moves for it. */
 .sheet-run-status {
-  flex: 1 1 100%; min-width: 0; color: var(--text-readout); font-variant-numeric: tabular-nums;
+  flex: 1 1 100%; min-width: 0; padding-top: var(--sp-1);
+  border-top: 1px solid var(--line);
+  color: var(--text-3); font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* The settings every image shares, a readout rather than a hint: under the
@@ -167,7 +188,7 @@
    source by design. Top left, clear of the star. */
 .card.refined::before, .sheet-cell.refined::before, .card.imported::before {
   content: "⤢ " attr(data-strength); position: absolute; top: 6px; left: 6px; z-index: 1;
-  padding: 2px 7px; border-radius: var(--r-lg); background: rgba(0, 0, 0, 0.62);
+  padding: 2px 7px; border-radius: var(--r-lg); background: var(--scrim-pill);
   color: #fff; font-size: var(--fs-label); pointer-events: none;
 }
 .card.tiled-refined::before, .sheet-cell.tiled-refined::before { content: "Tiled Refine"; }
@@ -182,18 +203,20 @@
 }
 /* Purple marks the selection's edge and surface; the small label stays as
    readable as other actions, including on a panel behind the control. */
-.ghost.small.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.ghost.small.active { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
 
 .card {
   position: relative;
   border-radius: var(--r-md);
   overflow: hidden;
-  background: var(--panel-2);
+  background: var(--surface-well);
   border: 1px solid var(--line);
   aspect-ratio: 1;
+  transition: border-color 0.14s ease;
   /* The arrow keys bring a card into view (moveCard): clear of the topbar. */
   scroll-margin-top: calc(var(--topbar-h) + var(--sp-2));
 }
+.card:hover { border-color: var(--line-strong); }
 /* The whole frame, letterboxed on the card's own grey as the sheet's cells
    are: `cover` cropped a 16:9 image to its middle 57%, and a portrait one to
    its middle 57% of the height - the edges, the placement of any lettering,
@@ -203,11 +226,14 @@
   position: absolute;
   inset: auto 0 0 0;
   display: flex;
-  gap: var(--sp-1);
-  padding: 6px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px;
+  background: color-mix(in srgb, var(--surface-well) 78%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s ease;
 }
 /* Revealed by keyboard focus and on a coarse pointer too: hover alone left 192
    invisible tab stops per page, the first of which overwrites the prompt and the
@@ -221,22 +247,41 @@
 .card .tools button {
   flex: 0 1 auto;
   min-width: 0;
-  background: rgba(0, 0, 0, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
   border: none;
-  color: #fff;
-  border-radius: 5px;
-  padding: 3px 7px;
+  color: rgba(244, 244, 248, 0.9);
+  border-radius: var(--r-sm);
+  padding: 4px 5px;
   font-size: var(--fs-label);
+  line-height: 1;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 .card .tools .del { margin-left: auto; }
-.card .tools button:hover { background: var(--accent); }
+.card .tools button:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
 /* Delete lights as the page's other destructive buttons do (#lb-delete,
    .ghost.danger): its glyph and an edge in the danger red on the dark fill,
    never the harmless tools' accent. */
-.card .tools .del:hover { background: rgba(0, 0, 0, 0.85); color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.card .tools .del:hover { background: color-mix(in srgb, var(--danger-strong) 28%, rgba(12, 12, 16, 0.72)); color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger-line); }
 .card .tools .reuse-settings.model-mismatch {
   color: #fff3c4;
   background: rgba(120, 84, 0, 0.82);
+}
+/* Replace compact Reuse's raw Unicode arrow with a crisp vector icon matching
+   #ico-reuse on desktop without touching reuse.js or button.textContent. */
+@media not (pointer: coarse) {
+  .tools .reuse-settings[data-reuse-compact="true"]:not(.model-mismatch) { font-size: 0; }
+  .tools .reuse-settings[data-reuse-compact="true"]:not(.model-mismatch)::before {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10a5.5 5.5 0 0 1 9.5-3.7L16 8.3'/%3E%3Cpath d='M16 4.5v3.8h-3.8'/%3E%3Cpath d='M15.5 10a5.5 5.5 0 0 1-9.5 3.7L4 11.7'/%3E%3Cpath d='M4 15.5v-3.8h3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10a5.5 5.5 0 0 1 9.5-3.7L16 8.3'/%3E%3Cpath d='M16 4.5v3.8h-3.8'/%3E%3Cpath d='M15.5 10a5.5 5.5 0 0 1-9.5 3.7L4 11.7'/%3E%3Cpath d='M4 15.5v-3.8h3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
 }
 /* Each tool's name, at once, on hover and on keyboard focus: the glyphs were
    named only by a native title, which came a second late or not at all.
@@ -248,7 +293,7 @@
   content: attr(data-tip);
   position: absolute; left: 6px; bottom: 100%;
   padding: 2px 6px; border-radius: var(--r-xs);
-  background: rgba(0, 0, 0, 0.85); color: #fff;
+  background: var(--scrim-dark); color: #fff;
   font-size: var(--fs-label); white-space: nowrap; pointer-events: none;
 }
 .card .tools .del:is(:hover, :focus-visible)::after { left: auto; right: 6px; }
@@ -263,9 +308,12 @@
 .card .tools::before {
   content: "#" attr(data-n) "\00a0· " attr(data-size) "\00a0· seed\00a0" attr(data-seed) / "";
   display: none; position: absolute; left: 6px; bottom: 100%; max-width: calc(100% - 12px);
-  padding: 2px 6px; border-radius: var(--r-xs);
-  background: rgba(0, 0, 0, 0.85); color: #fff;
-  font-size: var(--fs-label); font-variant-numeric: tabular-nums; pointer-events: none;
+  padding: 2px 7px; border-radius: var(--r-xs) var(--r-xs) 0 0;
+  background: color-mix(in srgb, var(--surface-well) 82%, transparent);
+  backdrop-filter: blur(6px);
+  color: rgba(244, 244, 248, 0.92);
+  font-size: var(--fs-xs); font-variant-numeric: tabular-nums; pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .card:is(:hover, :focus-within) .tools::before { display: block; }
 .card.imported .tools::before { content: "#" attr(data-n) "\00a0· " attr(data-size) "\00a0· Imported" / ""; }
@@ -274,32 +322,21 @@
    glyph dimmed and no lit hover, as the lightbox's Refine - aria-disabled, so
    it keeps its tab stop and a press still says why. The glyph's colour rather
    than the button's opacity, which would dim its name above the row too. */
-.card .tools button[aria-disabled="true"] { color: rgba(255, 255, 255, 0.45); cursor: not-allowed; }
-.card .tools button[aria-disabled="true"]:hover { background: rgba(0, 0, 0, 0.55); }
+.card .tools button[aria-disabled="true"] { color: rgba(244, 244, 248, 0.38); cursor: not-allowed; }
+.card .tools button[aria-disabled="true"]:hover { background: transparent; }
 /* ❐ on an image that is a reference already: pressed, and a press removes it. */
-.card .tools .ref-tool[aria-pressed="true"] { background: var(--accent-strong); }
+.card .tools .ref-tool[aria-pressed="true"] { background: var(--accent-strong); color: #fff; }
 /* From 1800 px a card's tools, and a long run's tiles' over their pictures,
    are --h-tool square at least (32 px): 25 x 26 px at QHD was 2 mm of glyph
    on a 27-inch screen. The tiles of two to four have a row of that height. */
 @media (min-width: 1800px) {
   .card .tools button, .viewer.many .tools button { min-height: var(--h-tool); min-width: var(--h-tool); }
 }
-/* A starred card has to be found at a glance across a page of thumbnails: an
-   amber ring round the card, and the star on a dark badge so it reads on a
-   white render as well as a black one. On a card the badge is the toggle
-   itself (`.fav-badge`, a button): it used to be a picture of one that a
-   click went through to the lightbox, while the real star sat in the tool
-   row 4 px from Delete. Always there on a starred card; on another, ☆ where
-   the tools show - hover, keyboard focus, a coarse pointer. A sheet cell
-   has the same button, out of the tab order (sheet.js's cellFor: tabindex
-   -1), since the cell's image is its stop and F there does the same. A
-   starred cell carries the ring and the badge a card does - these rules name
-   .sheet-cell beside .card so the two cannot drift - and where the keepers
-   cluster is visible on the sheet rather than only in the user's head: a
-   12 px glyph in a 690 px cell was not. The cell's `position: relative` (its
-   own rule, above) is what keeps 1024 badges from piling up at the top of
-   the page. */
-.card.fav, .sheet-cell.fav { border-color: var(--star); box-shadow: 0 0 0 1px var(--star); }
+/* Artwork-first star affordance: gallery cards use a refined gold star pill
+   and subtle warm edge rather than a loud full-perimeter bright amber ring;
+   contact-sheet cells keep a crisp gold border so keepers cluster at a glance. */
+.card.fav { border-color: color-mix(in srgb, var(--star) 38%, var(--line)); }
+.sheet-cell.fav { border-color: var(--star); }
 .card .fav-badge, .sheet-cell .fav-badge {
   position: absolute;
   top: 6px;
@@ -307,21 +344,28 @@
   z-index: 1;
   width: 28px;
   height: 28px;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.62);
+  background: var(--scrim-pill);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--star);
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
-  text-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
+  padding: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.14s ease, border-color 0.14s ease;
 }
-.card .fav-badge, .sheet-cell .fav-badge { border: none; padding: 0; opacity: 0; transition: opacity 0.15s; }
-.card:not(.fav) .fav-badge, .sheet-cell:not(.fav) .fav-badge { color: #fff; text-shadow: none; }
+.card.fav .fav-badge, .sheet-cell.fav .fav-badge {
+  border-color: color-mix(in srgb, var(--star) 50%, transparent);
+}
+.card:not(.fav) .fav-badge, .sheet-cell:not(.fav) .fav-badge { color: rgba(244, 244, 248, 0.9); }
 .card.fav .fav-badge, .card:hover .fav-badge, .card:focus-within .fav-badge,
 .sheet-cell.fav .fav-badge, .sheet-cell:hover .fav-badge, .sheet-cell:focus-within .fav-badge { opacity: 1; }
 @media (pointer: coarse) { .card .fav-badge, .sheet-cell .fav-badge { opacity: 1; } }
-.card .fav-badge:hover, .sheet-cell .fav-badge:hover { background: rgba(0, 0, 0, 0.85); }
+.card .fav-badge:hover, .sheet-cell .fav-badge:hover { background: var(--scrim-dark); }
 .card .fav-badge:focus-visible, .sheet-cell .fav-badge:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 1px; }
 /* A reference image in the panel: ringed in the accent - the border and its
    shadow are the star's - and numbered as its chip is, top left, a pass's
@@ -355,7 +399,7 @@
 .card:has(> .card-note) .tools::before { content: none; }
 /* A refusal is not the accent's: dark, as the tools are. */
 .card > .card-note.refused, .viewer .tile > .card-note.refused,
-.sheet-cell > .card-note.refused { background: rgba(0, 0, 0, 0.85); }
+.sheet-cell > .card-note.refused { background: var(--scrim-dark); }
 /* A deleted card keeps its slot as a tombstone until the gallery reloads:
    dashed and darker rather than faded, so its line keeps the muted text's
    contrast, and out of the pointer's way. */
@@ -364,7 +408,7 @@
 
 /* Recovery keeps controls stable while read-only plans arrive. */
 .review-runs { width: min(640px, calc(100vw - 32px)); max-height: 85vh; overflow: auto;
-  color: var(--text); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: var(--sp-4); }
+  color: var(--text); background: var(--surface-overlay); border: 1px solid var(--line); border-radius: var(--r-xl); padding: var(--sp-4); box-shadow: var(--shadow-overlay); }
 .review-runs .dialog-head, .review-actions, .review-runs .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 .review-runs .dialog-head h2 { flex: 1; margin: 0; }
 .review-runs p { color: var(--text-readout); overflow-wrap: anywhere; }

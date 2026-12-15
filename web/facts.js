@@ -417,8 +417,8 @@ async function drawMaskOutline(canvas, hash, k) {
   const inside = new Uint8Array(w * h);
   for (let i = 0; i < inside.length; i++) inside[i] = levels[4 * i] > 0 ? 1 : 0;
   const style = getComputedStyle(document.documentElement);
-  const tint = cssRgb(style.getPropertyValue('--accent').trim() || '#7c5cff');
-  const line = cssRgb(style.getPropertyValue('--accent-2').trim() || '#4ad6c8');
+  const tint = cssRgb(style.getPropertyValue('--accent').trim() || '#7c6af6');
+  const line = cssRgb(style.getPropertyValue('--accent-2').trim() || '#7dd3fc');
   const out = new ImageData(w, h);
   const px = out.data;
   const outside = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !inside[y * w + x];

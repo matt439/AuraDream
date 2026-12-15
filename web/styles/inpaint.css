@@ -17,9 +17,10 @@
   overflow-y: auto;
   padding: var(--gutter);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--panel);
+  border-radius: var(--r-xl);
+  background: var(--surface-overlay);
   color: var(--text);
+  box-shadow: var(--shadow-overlay);
 }
 /* Our display would beat the UA's `dialog:not([open]) { display: none }`.
    The two wrappers are the wide tier's panes; in one column their children
@@ -27,9 +28,11 @@
 .inpaint-dialog[open] { display: flex; flex-direction: column; gap: var(--panel-gap); }
 .ip-paint, .ip-controls { display: contents; }
 .inpaint-dialog[open] > *, .ip-paint > *, .ip-controls > * { flex-shrink: 0; }
-.inpaint-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
-.ip-head { display: flex; align-items: center; justify-content: space-between; }
-.ip-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.ip-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line);
+}
+.ip-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
 
 /* A fixed frame at the source's shape (--ip-ratio, set by inpaint.js).
    The source, mask and crop box share a box inside it, so zoom and pan
@@ -58,8 +61,8 @@
 .ip-stage canvas { touch-action: none; cursor: crosshair; }
 .ip-stage.pan-tool canvas { cursor: grab; }
 .ip-stage.panning canvas { cursor: grabbing; }
-.ip-stage > canvas:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
-.ip-stage:has(.ip-picture canvas:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+.ip-stage > canvas:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.ip-stage:has(.ip-picture canvas:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 /* The brush's ring, at its size as the picture is shown: light with a dark
    edge, so it reads on any picture. */
 .ip-brush {
@@ -72,17 +75,23 @@
 /* Wrap at the available dialog width. Painting or toggling the crop keeps
    the same tools and labels, so their positions only depend on the layout. */
 .ip-tools {
-  display: flex; flex-direction: column; gap: var(--sp-1);
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg);
 }
 .ip-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-height: var(--h-sm); white-space: nowrap; }
-.ip-group { display: flex; gap: var(--sp-1); }
+.ip-group {
+  display: flex; gap: 2px; padding: 2px;
+  background: var(--surface-well); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.ip-group .ghost.small { background: transparent; border-color: transparent; box-shadow: none; }
 /* The tool in use is pressed: an accent edge and surface, with a readable
    label rather than small purple text on the panel. */
-.ip-tools .ghost.small[aria-pressed="true"] { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
-.ip-show { margin-left: auto; font-size: var(--fs-label); }
+.ip-tools .ghost.small[aria-pressed="true"] { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+.ip-show { margin-left: auto; font-size: var(--fs-label); color: var(--text-2); }
 .ip-slider {
   display: flex; align-items: center; gap: var(--sp-2); flex: 1 1 0; min-width: 0;
-  font-size: var(--fs-label); color: var(--muted);
+  font-size: var(--fs-label); color: var(--text-2);
 }
 .ip-slider + .ip-slider { margin-left: var(--sp-3); }
 .ip-slider input { flex: 1; min-width: 0; }
@@ -97,8 +106,8 @@
 /* The controls under the picture are the Refine dialog's (refine.css's .rf-
    classes); what refine.css scopes to its own dialog, again here. */
 .inpaint-dialog select {
-  width: 100%; padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
+  width: 100%; height: var(--h-field); padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .inpaint-dialog .help.above .tip { top: auto; bottom: calc(100% + 7px); }
 .inpaint-dialog .sub i .ghost.tiny { margin-left: auto; }
@@ -107,12 +116,14 @@
 .ip-keys-help { flex: none; margin-left: var(--sp-1); }
 @media (pointer: coarse) {
   .ip-keys-help { display: none; }
+  .ip-tools { padding: 0; background: transparent; border: 0; border-radius: 0; }
 }
 @media not (pointer: coarse) {
   .inpaint-dialog .rf-actions {
     position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
-    background: var(--panel);
-    padding-block: var(--sp-2) var(--gutter);
+    margin-top: auto;
+    background: var(--surface-overlay);
+    padding-block: var(--sp-3) var(--gutter);
     margin-bottom: calc(-1 * var(--gutter));
     border-top: 1px solid var(--line);
   }
@@ -141,7 +152,7 @@
 .ip-crop-pad input {
   width: 8ch; height: var(--h-sm); padding: 0 6px; font: inherit; color: var(--text);
   font-variant-numeric: tabular-nums;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md);
 }
 .ip-crop.off .ip-crop-pad { opacity: 0.45; }
 /* The box the server works out, dashed over the picture as the Outpaint
@@ -163,8 +174,8 @@
 @media (min-width: 1200px) {
   .inpaint-dialog {
     --ip-side: min(460px, 38vw);
-    --ip-image-h: min(60vh, calc(100vh - var(--ip-top) - var(--sp-4) - 2 * var(--gutter) - 2 * var(--h-sm)
-      - var(--lh) * var(--fs-label) - 3 * var(--sp-2) - var(--sp-1) - 2px));
+    --ip-image-h: min(58vh, calc(100vh - var(--ip-top) - var(--sp-4) - 2 * var(--gutter) - 2 * var(--h-sm)
+      - var(--lh) * var(--fs-label) - 5 * var(--sp-2) - var(--sp-3) - 4px));
     width: min(1440px, calc(100vw - 4 * var(--sp-4)));
   }
   .inpaint-dialog[open] {
@@ -180,7 +191,7 @@
     display: flex; flex-direction: column; gap: var(--sp-2);
   }
   .ip-controls {
-    grid-column: 2; grid-row: 2; align-self: start;
+    grid-column: 2; grid-row: 2; align-self: stretch;
     display: flex; flex-direction: column; gap: var(--panel-gap);
   }
 }
@@ -188,7 +199,7 @@
   .inpaint-dialog {
     --ip-side: min(540px, calc(460px + 80 * var(--ramp)));
     --ip-image-h: calc(100vh - var(--ip-top) - var(--sp-4) - 2 * var(--gutter) - 2 * var(--h-sm)
-      - var(--lh) * var(--fs-label) - 3 * var(--sp-2) - var(--sp-1) - 2px);
+      - var(--lh) * var(--fs-label) - 5 * var(--sp-2) - var(--sp-3) - 4px);
     width: min(1800px, calc(100vw - 4 * var(--sp-4)));
   }
 }

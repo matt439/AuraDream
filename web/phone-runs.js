@@ -41,17 +41,15 @@ function syncPhoneRuns() {
   if (sheetRunActs(els.sheetControls).length || foot.hidden === phoneSheetFootUp()) placePhoneSheetFoot();
 }
 
-// The run's words for its row and chip: when it began, then how many
-// images ("6 Nov, 03:48 · 4 images"); a single image's second and seed. A
-// run of today is its time alone ("Today, 4:47 am"), as the chip says it,
-// so a list of mostly recent runs reads by the time.
+// The run's words for its row metadata and chip: when it began and how many
+// images ("Today, 4:47 am · 4 images"), without raw seconds or truncated
+// 16-digit seeds in the visual headline.
 function runWhen(run) {
-  const several = run.images !== 1 || run.jobs > 1;
   const at = Date.parse(run.started_at);
   const date = new Date(at);
-  const said = date.toDateString() !== new Date().toDateString() ? (several ? when(at) : whenExactly(at))
-    : `Today, ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...(several ? {} : { second: '2-digit' }) })}`;
-  return several ? `${said} · ${plural(run.images, 'image')}` : `${said} · seed ${run.seed}`;
+  const said = date.toDateString() !== new Date().toDateString() ? when(at)
+    : `Today, ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  return `${said} · ${plural(run.images, 'image')}`;
 }
 
 // ---------------------------------------------------------- the Runs row
@@ -162,15 +160,18 @@ function runRow(option, shown) {
   }
   const text = document.createElement('span');
   text.className = 'run-text';
+  const prompt = run ? promptGist(run.prompt ?? '') : '';
+  const axes = run ? runAxes(run) : '';
+  const meta = run ? [axes, runWhen(run), run.favorites ? `${run.favorites} starred` : ''].filter(Boolean).join(' · ') : '';
   const top = document.createElement('span');
-  top.className = 'run-when';
-  top.textContent = run ? runWhen(run) + (run.favorites ? ` · ${run.favorites}★` : '') : option.text;
+  top.className = 'run-prompt';
+  top.textContent = prompt || (run ? runWhen(run) : option.text);
   text.append(top);
   if (run) {
     const sub = document.createElement('span');
-    sub.className = 'run-what';
-    sub.textContent = [runAxes(run), promptGist(run.prompt ?? '')].filter(Boolean).join(' · ');
-    text.append(sub);
+    sub.className = 'run-when';
+    sub.textContent = prompt ? meta : axes;
+    if (sub.textContent) text.append(sub);
   }
   row.append(face, text);
   return row;
@@ -295,7 +296,6 @@ function syncSheetControlsToggle() {
   const open = els.sheet.hasAttribute('data-controls-open');
   toggle.hidden = !phoneSheetFootUp() || !hasControls;
   toggle.setAttribute('aria-expanded', String(open));
-  toggle.textContent = open ? 'Axes & info ▴' : 'Axes & info ▾';
 }
 
 function syncPhoneSheetFoot() {
@@ -365,7 +365,9 @@ function initPhoneRuns() {
     toggle.setAttribute('aria-controls', 'sheet-controls');
     toggle.setAttribute('aria-expanded', 'false');
     toggle.hidden = true;
-    toggle.textContent = 'Axes & info ▾';
+    const word = document.createElement('span');
+    word.textContent = 'Axes & info';
+    toggle.append(word, makePhoneSvg('ico-chevron-down', 'ico ico-sm sheet-controls-ico'));
     toggle.addEventListener('click', () => {
       els.sheet.toggleAttribute('data-controls-open');
       syncSheetControlsToggle();

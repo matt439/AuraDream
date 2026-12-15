@@ -1,6 +1,6 @@
 [
   {"log": "'A fresh FLUX.1 Krea [dev] fake: two batches of two keep the four-tile fit while the job progress makes the document scroll, then its scrollbar goes away.'"},
-  {"viewport": [2560, 1384, 1]},
+  {"viewport": [2560, 1290, 1]},
   {"navigate": "http://127.0.0.1:7960/"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; do { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } while (Date.now() < end); return false; };"},
   {"expect": "__until(() => !!lastHints && els.dot.classList.contains('ready') && !busy && !galleryPending && !els.galleryEmpty.hidden && total === 0)", "fatal": true},

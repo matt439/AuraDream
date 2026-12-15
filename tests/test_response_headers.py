@@ -83,22 +83,27 @@ def test_it_is_the_outermost_of_the_apps_own_layers():
 
 
 def test_the_pages_scripts_and_stylesheets_keep_their_types(client):
-    # nosniff refuses a script or a stylesheet served as anything else.
+    # nosniff refuses a script, stylesheet, font or SVG served as anything else.
     assert client.get("/static/app.js").headers["content-type"].startswith("text/javascript")
     assert client.get("/sw.js").headers["content-type"].startswith("text/javascript")
     assert client.get("/static/style.css").headers["content-type"].startswith("text/css")
+    assert client.get("/static/icons/icon.svg").headers["content-type"].startswith("image/svg+xml")
 
 
 def test_a_registry_naming_scripts_as_text_is_overruled():
     # What Windows' registry does on some machines: .js as text/plain.
     mimetypes.add_type("text/plain", ".js")
     mimetypes.add_type("text/plain", ".css")
+    mimetypes.add_type("text/plain", ".woff2")
+    mimetypes.add_type("text/plain", ".svg")
     try:
         assert mimetypes.guess_type("app.js")[0] == "text/plain"
     finally:
         response_headers.pin_page_types()
     assert mimetypes.guess_type("app.js")[0] == "text/javascript"
     assert mimetypes.guess_type("style.css")[0] == "text/css"
+    assert mimetypes.guess_type("font.woff2")[0] == "font/woff2"
+    assert mimetypes.guess_type("icon.svg")[0] == "image/svg+xml"
 
 
 def small_app() -> FastAPI:

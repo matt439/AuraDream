@@ -207,6 +207,12 @@ function syncGalleryEmpty() {
     return;
   }
   if (isPhone()) { phoneGalleryStart(elsewhere); return; }
+  // On a true empty install the viewer above already shows the hero prompt +
+  // Examples button; keep the gallery empty line concise without duplicating it.
+  if (els.viewer.classList.contains('empty-install') && !elsewhere) {
+    els.galleryEmpty.replaceChildren('Your gallery is empty — images you generate appear here.');
+    return;
+  }
   const examples = document.createElement('button');
   examples.type = 'button';
   examples.className = 'ghost tiny';
@@ -572,18 +578,18 @@ function card(rec) {
   star.onclick = () => setFavorite(rec, !rec.favorite);
   syncStar(star, !!rec.favorite, rec.id);
 
-  const refine = tool('⤢', '', () => refineFromCard(rec, div));
+  const refine = tool('⤢', '', () => refineFromCard(rec, div), '', 'ico-refine');
   refine.classList.add('refine-tool');
   syncRefineTool(refine);
   // Inpaint (inpaint.js): held with the reason where the checkpoint has none.
-  const inpaint = tool('✎', '', () => inpaintFromCard(rec, div));
+  const inpaint = tool('✎', '', () => inpaintFromCard(rec, div), '', 'ico-inpaint');
   inpaint.classList.add('inpaint-tool');
   syncInpaintTool(inpaint);
-  const reference = tool('❐', '', () => toggleReference(div, rec));
+  const reference = tool('❐', '', () => toggleReference(div, rec), '', 'ico-layers');
   reference.classList.add('ref-tool');
   syncReferenceTool(reference, rec.id);
   reference.hidden = !referenceSupported;
-  const del = tool('⌦', `Move #${rec.id} to the recycle bin`, () => deleteImage(rec), 'Move to recycle bin');
+  const del = tool('⌦', `Move #${rec.id} to the recycle bin`, () => deleteImage(rec), 'Move to recycle bin', 'ico-trash');
   del.classList.add('del');
   syncBinWriteButton(del, [rec.id]);
 
@@ -614,7 +620,7 @@ function card(rec) {
 
 function runSheetTool(rec) {
   const button = tool('⊞', rec.imported_name ? 'Imported images have no run' : 'Show this run as a sheet',
-    () => showRecordRun(rec), 'Sheet');
+    () => showRecordRun(rec), 'Sheet', 'ico-grid');
   if (rec.imported_name) button.setAttribute('aria-disabled', 'true');
   return button;
 }
@@ -641,12 +647,35 @@ function showRecordRun(rec) {
   showSheetScope(rec.run_id ? `run:${rec.run_id}` : `job:${rec.job_id}`);
 }
 
+const WORKSPACE_SVG_NS = 'http://www.w3.org/2000/svg';
+function workspaceIcon(id, size = 'ico-sm') {
+  const mk = (tag) => (document.createElementNS
+    ? document.createElementNS(WORKSPACE_SVG_NS, tag) : document.createElement(tag));
+  const svg = mk('svg');
+  svg.setAttribute('class', size ? `ico ${size}` : 'ico');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = mk('use');
+  use.setAttribute('href', `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+function setIconGlyph(el, id, glyph, suffix = '', size = 'ico-sm') {
+  const sr = document.createElement('span');
+  sr.className = 'glyph-sr';
+  sr.setAttribute('aria-hidden', 'true');
+  sr.textContent = glyph;
+  el.replaceChildren(...(suffix ? [workspaceIcon(id, size), sr, suffix] : [workspaceIcon(id, size), sr]));
+  return el;
+}
+
 // `tip` is the short name the row shows on hover and keyboard focus
 // (styles/gallery.css draws it from data-tip): the title is the long one, and a native
 // title came a second late or not at all.
-function tool(label, title, onClick, tip = '') {
+function tool(label, title, onClick, tip = '', iconId = '', iconSuffix = '', iconSize = 'ico-sm') {
   const b = document.createElement('button');
-  b.textContent = label;
+  if (iconId) setIconGlyph(b, iconId, label, iconSuffix, iconSize);
+  else b.textContent = label;
   b.title = title;
   // A button is named by its contents, and `title` is never exposed - so these
   // announced as their glyph, or as a bare "button" for a glyph the screen
@@ -664,7 +693,8 @@ function tool(label, title, onClick, tip = '') {
 // pressed" did on Pause, and the lightbox's star said the same state in
 // other words. The title (starTitle) is where the state is put in words.
 function syncStar(button, on, id) {
-  button.textContent = on ? '★' : '☆';
+  setIconGlyph(button, on ? 'ico-star-fill' : 'ico-star', on ? '★' : '☆', '',
+    button.classList.contains('fav-badge') ? 'ico-md' : 'ico-sm');
   button.setAttribute('aria-pressed', String(on));
   button.setAttribute('aria-label', 'Star');
   const held = favoriteWriteReason([id]);

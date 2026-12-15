@@ -1195,7 +1195,8 @@ paragraphs, never rewording.
   `notificationclick` focuses an open AuraDream tab or opens `/`.
   The stylesheet is
   `style.css` (tokens and base layout), followed by `styles/*.css` in the
-  explicit link order: `model-picker.css` the Models picker (first, at its
+  explicit link order: `primitives.css` the shared buttons, form controls,
+  dialog shell helpers, disclosures and icon utilities, `model-picker.css` the Models picker (at its
   old place in `style.css`), `fields.css` the panel's fields,
   `analysis.css` the prompt check, critic and comparison,
   `prompt-assistant.css` the writing assistant's sidebar and drafts, `generation.css`

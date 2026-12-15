@@ -30,12 +30,12 @@
 .op-bottom { grid-column: 2; grid-row: 3; justify-self: center; }
 .op-side {
   display: flex; align-items: center; gap: var(--sp-2); height: var(--h-sm);
-  font-size: var(--fs-label); color: var(--muted); white-space: nowrap;
+  font-size: var(--fs-label); font-weight: 500; color: var(--text-2); white-space: nowrap;
 }
 .op-side input, .op-band-row > input {
   width: var(--op-box-w); height: var(--h-sm); padding: 0 6px; font: inherit; color: var(--text);
   font-variant-numeric: tabular-nums;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md);
 }
 
 /* The frame and the canvas letterboxed in it (sized by outpaint.js): the
@@ -44,7 +44,7 @@
 .op-frame {
   width: var(--op-frame-w); height: var(--op-frame-h);
   display: flex; align-items: center; justify-content: center;
-  background: var(--bg); outline: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--surface-well); outline: 1px solid var(--line); border-radius: var(--r-md);
   overflow: hidden;
 }
 .op-canvas {
@@ -62,7 +62,13 @@
 /* What a commit rounded, a preset gave or held, as a warning where it holds. */
 #outpaint-status.warn { color: var(--warn); }
 
-/* The presets: one fixed row; a preset replaces the four sides. */
+/* The presets and band toolbar: matches Inpaint's floating dark pill bar while
+   keeping .op-presets and .op-band-row at their exact single-row desktop heights. */
+.op-toolbar {
+  display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg);
+}
 .op-presets { display: flex; align-items: center; gap: var(--sp-2); height: var(--h-sm); white-space: nowrap; }
 .outpaint-dialog .op-presets select {
   width: auto; min-width: 0; height: var(--h-sm); padding: 0 6px; font-size: var(--fs-label);

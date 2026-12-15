@@ -542,13 +542,41 @@ function syncLightboxBinWriteHold(rec = lbList[lbIndex]) {
   syncBinWriteButton(els.lbDelete, [rec.id], rec.binned_at ? 'Delete permanently (Del)' : 'Move to the recycle bin (Del)');
 }
 
+function lbSvgIcon(id, cls = 'ico ico-sm') {
+  const ns = 'http://www.w3.org/2000/svg';
+  const mk = (tag) => (document.createElementNS ? document.createElementNS(ns, tag) : document.createElement(tag));
+  const svg = mk('svg');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('aria-hidden', 'true');
+  const use = mk('use');
+  use.setAttribute('href', `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+function lbEnhanceFacts(root) {
+  for (const btn of root.querySelectorAll('.lb-search')) {
+    btn.replaceChildren(lbSvgIcon('ico-search'));
+  }
+  const promptBtn = root.querySelector('.lb-prompt-search button');
+  if (promptBtn) {
+    promptBtn.replaceChildren(lbSvgIcon('ico-search'), 'Search for this prompt');
+  }
+  for (const btn of root.querySelectorAll('button.lb-link')) {
+    if (btn.textContent.startsWith('\u229e ')) {
+      btn.replaceChildren(lbSvgIcon('ico-grid'), btn.textContent.slice(2));
+    }
+  }
+}
+
 function syncLightboxPick(rec = lbList[lbIndex]) {
   const btn = $('lb-pick');
   if (!btn || !rec) return;
   if (!btn.onclick) btn.onclick = () => { const cur = lbList[lbIndex]; if (cur) pickFromLightbox(cur); };
   const picked = selection.has(rec.id);
   const held = lightboxPickHeld(rec);
-  btn.textContent = picked ? '✓ Picked' : 'Pick';
+  if (picked) btn.replaceChildren(lbSvgIcon('ico-check'), 'Picked');
+  else btn.textContent = 'Pick';
   btn.setAttribute('aria-pressed', String(picked));
   btn.setAttribute('aria-disabled', String(!!held));
   btn.classList.toggle('active', picked);
@@ -566,10 +594,11 @@ function lightboxQuickCopy(rec) {
       showError(`Could not copy ${label.toLowerCase()}.`, false, { slot: els.lbError, mirror: false });
     }
   };
-  row.append(
-    factButton('Copy prompt', 'Copy the prompt as text', () => { void copyText(rec.prompt, 'Prompt'); }),
-    factButton('Copy seed', `Copy seed ${rec.seed}`, () => { void copyText(String(rec.seed), `Seed ${rec.seed}`); }),
-  );
+  const promptCopy = factButton('Copy prompt', 'Copy the prompt as text', () => { void copyText(rec.prompt, 'Prompt'); });
+  promptCopy.replaceChildren(lbSvgIcon('ico-copy'), 'Copy prompt');
+  const seedCopy = factButton('Copy seed', `Copy seed ${rec.seed}`, () => { void copyText(String(rec.seed), `Seed ${rec.seed}`); });
+  seedCopy.replaceChildren(lbSvgIcon('ico-copy'), 'Copy seed');
+  row.append(promptCopy, seedCopy);
   return row;
 }
 
@@ -620,6 +649,7 @@ function renderLightbox() {
       els.lbSettings.append(bar);
     }
     els.lbSettings.append(factsList(rec, { useSeed: true, search: true, megapixels: true }), passesLine(rec));
+    lbEnhanceFacts(els.lbSettings);
   }
   // A live region, written only when its words change: a star, a status or
   // a delete elsewhere re-renders the same image, and each rewrite said the
@@ -640,7 +670,9 @@ function renderLightbox() {
   // Star and Refine held until it is restored - their presses say why.
   const binned = !!rec.binned_at;
   els.lbRestore.hidden = !binned;
-  els.lbDelete.textContent = binned ? '⌦ Delete permanently' : '⌦ Delete';
+  const delLabel = document.createElement('span');
+  delLabel.textContent = binned ? 'Delete permanently' : 'Delete';
+  els.lbDelete.replaceChildren(lbSvgIcon('ico-trash'), delLabel);
   els.lbDelete.title = binned ? 'Delete permanently (Del)' : 'Move to the recycle bin (Del)';
   syncLightboxFavoriteHold(rec);
   syncLightboxBinWriteHold(rec);
@@ -742,8 +774,10 @@ function passesLine(rec) {
   line.hidden = true;
   const draw = (count) => {
     if (!count) return;
-    line.replaceChildren(factButton(`⤢ Passes made from #${rec.id} (${count})`,
-      `Show the refine passes made from #${rec.id} in the gallery (refine:${rec.id})`, () => showPasses(rec)));
+    const btn = factButton(`Passes made from #${rec.id} (${count})`,
+      `Show the refine passes made from #${rec.id} in the gallery (refine:${rec.id})`, () => showPasses(rec));
+    btn.prepend(lbSvgIcon('ico-refine'));
+    line.replaceChildren(btn);
     line.hidden = false;
   };
   clearTimeout(lbPassesTimer);

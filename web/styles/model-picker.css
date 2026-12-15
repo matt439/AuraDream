@@ -11,9 +11,23 @@
   position: absolute; top: calc(100% + var(--sp-2)); right: var(--gutter);
   width: min(calc(var(--model-table-w) + var(--model-shots-w)), calc(100vw - 2 * var(--gutter)));
   max-height: calc(100dvh - var(--topbar-h) - 2 * var(--sp-2));
-  background: var(--panel); border: 1px solid var(--line-strong);
-  border-radius: var(--r-md); box-shadow: var(--shadow-pop);
+  background: var(--surface-overlay); border: 1px solid var(--line);
+  border-radius: var(--r-xl); box-shadow: var(--shadow-overlay);
   display: flex; flex-direction: column; color: var(--text); font-size: var(--fs-md);
+}
+/* Dim and blur the composer and stage behind the open desktop picker so the
+   left prompt column never bleeds out harshly behind its left edge. Keep
+   pointer-events none so outside clicks still dismiss the picker normally. */
+@media not (pointer: coarse) {
+  .model-picker:not([hidden])::before {
+    content: "";
+    position: fixed;
+    inset: var(--topbar-h) 0 0 0;
+    z-index: -1;
+    background: var(--backdrop);
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
 }
 /* The wide tier's type grows; the picker grows with it, so the Speed basis
    keeps to two lines. */
@@ -46,7 +60,7 @@
 .model-filter-empty[hidden] { display: none; }
 .model-picker select {
   width: 100%; min-width: 0; height: var(--h-field); padding: 0 var(--sp-2);
-  color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong);
+  color: var(--text); background: var(--surface-well); border: 1px solid var(--line-strong);
   border-radius: var(--r-sm); font: inherit; font-weight: 400;
 }
 /* The lists draw inside the page (Chromium 135+). The native Windows popup is
@@ -57,7 +71,7 @@
 .model-picker select::picker-icon { color: var(--text-3); margin-left: auto; }
 .model-picker select::picker(select) {
   max-height: min(60dvh, 480px); overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--sp-1); background: var(--panel); color: var(--text);
+  padding: var(--sp-1); background: var(--surface-overlay); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop);
 }
 .model-picker option { padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); }
@@ -142,7 +156,7 @@
    radio's description. A press still chooses the row. */
 .model-fact[title], .model-access[title], .model-fit[title], .model-state[title], .model-download[title] { cursor: help; }
 .model-row:is(:hover, :focus-within) :is(.model-fact[title] > small, .model-access[title], .model-fit[title], .model-download[title]) {
-  text-decoration: underline dotted var(--text-3); text-underline-offset: 2px;
+  text-decoration: underline 1px solid color-mix(in srgb, var(--text-3) 55%, transparent); text-underline-offset: 2px;
 }
 /* A timing from another setup (Reference, Unmeasured) reads as background. */
 .model-fact-muted { color: var(--text-3); }
@@ -176,8 +190,11 @@
 .model-toggle[aria-disabled="true"] { color: var(--text-3); }
 /* One colour whatever the browser's history: visited/unvisited would read
    as a state the picker does not mean. */
-.model-link, .model-link:visited { color: var(--text-readout); text-decoration: none; text-align: center; }
-.model-link:hover, .model-link:focus-visible { color: var(--accent); }
+.model-link, .model-link:visited {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-readout); text-decoration: none; text-align: center;
+}
+.model-link:hover, .model-link:focus-visible { color: var(--accent-text); }
 @media (max-width: 700px) {
   .model-row:not(.model-row-removed) {
     grid-template-columns: repeat(4, minmax(0, 1fr)) 20px var(--h-sm);
@@ -200,6 +217,17 @@
 }
 .model-loader-options { display: grid; gap: var(--sp-3); }
 .model-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+@media (min-width: 601px) and (not (pointer: coarse)) {
+  .model-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
+  #btn-model-continue {
+    order: -1; margin-right: auto;
+    background: var(--panel-2); border-color: var(--line); color: var(--text-2);
+  }
+  #btn-model-continue:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--panel-hover); border-color: var(--line-strong); color: var(--text);
+  }
+  .model-actions > #btn-model-save, .model-actions > #btn-model-switch { flex: none; padding-inline: var(--sp-4); }
+}
 .model-browse-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .model-browse-actions[hidden] { display: none; }
 .model-browse-summary { color: var(--text-readout); font-size: var(--fs-body-sm); }
@@ -248,52 +276,70 @@
 /* On disk (model-storage.js): collapsed, last in the body, read on its
    opening. Each entry's row ends in its Delete…; a deleted one keeps its
    row as the result line, so nothing below it moves. */
-.model-storage { min-width: 0; border-top: 1px solid var(--line); padding-top: var(--sp-2); }
+.model-storage { min-width: 0; border-top: 1px solid var(--line); padding-top: var(--sp-1); }
 .model-storage > summary { cursor: pointer; font-weight: 600; border-radius: var(--r-xs); width: fit-content; }
 .model-storage > summary:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; }
-.model-storage-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-2); }
+.model-storage-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-1); }
 .model-storage-status { margin: 0; min-width: 0; color: var(--text-readout); font-size: var(--fs-body-sm); }
 .model-storage-head > button { flex: none; }
-.model-storage-body { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); font-size: var(--fs-body-sm); }
+.model-storage-body { display: grid; gap: var(--sp-2); margin-top: var(--sp-1); font-size: var(--fs-body-sm); }
 .model-storage-body p { margin: 0; }
 .model-storage-facts {
-  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); margin: 0;
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--sp-4); margin: 0;
+  padding: 6px var(--sp-3);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md);
 }
 .model-storage-facts > dt { color: var(--text-readout); }
-.model-storage-facts > dd { margin: 0; overflow-wrap: anywhere; }
+.model-storage-facts > dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: var(--text); }
 .model-storage-facts > dd[title] { cursor: help; }
-.model-storage-table { width: 100%; border-collapse: collapse; }
-.model-storage-table caption, .model-storage-heading { text-align: left; font-weight: 600; padding-bottom: var(--sp-1); }
-.model-storage-table th, .model-storage-table td {
-  padding: var(--sp-1) var(--sp-2); border-top: 1px solid var(--line); text-align: right; overflow-wrap: anywhere;
+.model-storage-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden;
 }
-.model-storage-table th:first-child { width: 100%; text-align: left; font-weight: 400; }
+.model-storage-table caption, .model-storage-heading {
+  text-align: left; font-weight: 600; color: var(--text); padding-bottom: 2px;
+}
+.model-storage-table th, .model-storage-table td {
+  padding: 4px var(--sp-2); border-top: 1px solid var(--line); text-align: right; overflow-wrap: anywhere;
+}
+.model-storage-table th:first-child { width: 100%; text-align: left; font-weight: 500; }
 /* Only a checkpoint's name wraps; the sizes and column names keep whole. */
-.model-storage-table :is(td, thead th:not(:first-child)) { white-space: nowrap; overflow-wrap: normal; }
-.model-storage-table thead th { color: var(--text-readout); font-weight: 600; border-top: 0; }
+.model-storage-table :is(td, thead th:not(:first-child)) { white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+.model-storage-table thead th { background: var(--panel-2); color: var(--text-readout); font-weight: 600; border-top: 0; }
 .model-storage-table [title] { cursor: help; }
 /* A Nunchaku lite id's line under its entry's row: indented, no rule between. */
-.model-storage-table .model-storage-variant > * { border-top: 0; color: var(--text-readout); }
-.model-storage-table .model-storage-variant > th:first-child { padding-left: var(--sp-4); }
-.model-storage-table .model-storage-action { padding-right: 0; }
+.model-storage-table .model-storage-variant > * { border-top: 0; padding-top: 2px; padding-bottom: 2px; color: var(--text-readout); }
+.model-storage-table .model-storage-variant > th:first-child { padding-left: var(--sp-4); font-weight: 400; }
+.model-storage-table .model-storage-action { padding-right: var(--sp-2); }
 .model-storage-delete { display: block; white-space: nowrap; }
+.model-storage-delete.danger-ghost {
+  padding: calc((var(--h-xs) - var(--lh) * var(--fs-xs) - 2px) / 2) 8px;
+  font-size: var(--fs-xs); line-height: var(--lh); border-radius: var(--r-sm);
+}
 /* A deleted entry's result, in the row's own place: it may wrap. */
 .model-storage-table .model-storage-result {
   text-align: left; white-space: normal; overflow-wrap: anywhere; color: var(--text-readout);
   /* As tall as a row's Delete…, so the rows below stay where they were. */
   height: var(--h-xs);
 }
-.model-storage-others { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.model-storage-others {
+  display: grid; gap: 2px; margin: 0; padding: 6px var(--sp-3); list-style: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md);
+}
 .model-storage-others > li { display: flex; justify-content: space-between; gap: var(--sp-3); min-width: 0; }
 .model-storage-repo { min-width: 0; overflow-wrap: anywhere; }
-.model-storage-size { flex: none; color: var(--text-readout); }
+.model-storage-size { flex: none; color: var(--text-readout); font-variant-numeric: tabular-nums; }
 .model-storage-warning { color: var(--warn); }
-.model-storage-note, .model-storage-empty { color: var(--text-readout); }
+.model-storage-note {
+  padding: 6px var(--sp-3); border-radius: var(--r-sm);
+  background: var(--surface-well); border: 1px solid var(--line); color: var(--text-readout);
+}
+.model-storage-empty { color: var(--text-readout); }
 .model-picker .model-startup { color: var(--text); font-weight: 400; font-size: var(--fs-md); }
 .model-startup > input { flex: none; }
 .model-picker-footer {
   flex: none; display: grid; gap: var(--sp-2); padding: var(--panel-pad);
-  border-top: 1px solid var(--line); background: var(--panel); border-radius: 0 0 var(--r-md) var(--r-md);
+  border-top: 1px solid var(--line); background: var(--surface-overlay); border-radius: 0 0 var(--r-xl) var(--r-xl);
 }
 .model-actions > button { min-width: 0; padding-inline: var(--sp-2); white-space: normal; overflow-wrap: anywhere; }
 /* The chosen checkpoint's images (model-shots.js, drawModelShots). Under
@@ -357,14 +403,19 @@
     width: min(calc(var(--model-table-w) + var(--model-shots-w)), calc(100vw - 2 * var(--gutter) - 17px));
     padding-left: var(--model-shots-w);
   }
-  .model-picker-footer { border-radius: 0 0 var(--r-md) 0; }
+  .model-picker-footer { border-radius: 0 0 var(--r-xl) 0; }
   .model-shots {
     --model-shot: var(--model-shot-side);
     position: absolute; top: 0; bottom: 0; left: 0; width: var(--model-shots-w);
     grid-template-rows: var(--h-xs) minmax(0, 1fr); padding: var(--panel-pad);
+    background: var(--panel); border-radius: var(--r-xl) 0 0 var(--r-xl);
     border-right: 1px solid var(--line); overflow: hidden;
   }
-  .model-shots-list { grid-template-columns: repeat(var(--model-shots-cols), var(--model-shot)); height: 100%; }
+  .model-shots-list {
+    grid-template-columns: repeat(var(--model-shots-cols), var(--model-shot));
+    align-content: start;
+    height: 100%;
+  }
   .model-picker .model-shots-empty { align-self: start; }
 }
 /* Three columns from 1800 px: the picker is 900 + 499-507 px at 1800 (the
@@ -389,7 +440,7 @@
 .model-picker.model-picker-no-shots .model-shots-empty {
   flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.model-picker.model-picker-no-shots .model-picker-footer { border-radius: 0 0 var(--r-md) var(--r-md); }
+.model-picker.model-picker-no-shots .model-picker-footer { border-radius: 0 0 var(--r-xl) var(--r-xl); }
 /* While the picker is open the page's own pictures - the gallery (its
    column with Gallery beside, the contact sheet) and the last run's strip -
    are hidden beside it, so the picker's pictures are the only ones in view

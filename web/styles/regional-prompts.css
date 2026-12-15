@@ -2,9 +2,9 @@
   position: relative;
   inline-size: min(100%, 12rem);
   aspect-ratio: 1;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: var(--r-sm);
-  background: var(--panel-2);
+  background: var(--surface-well);
 }
 
 #regional-prompts-map span {
@@ -21,8 +21,9 @@
   min-inline-size: 0;
   margin: var(--sp-2) 0 0;
   padding: var(--sp-2);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--surface-well) 45%, var(--panel));
 }
 
 .regional-prompt-row legend { padding-inline: var(--sp-1); }

@@ -315,20 +315,32 @@ function openPhoneNegative(text = null) {
 // button is held, titled with why, and a press says it.
 const phoneSteppers = [];
 
+function makePhoneSvg(iconId, className = 'ico ico-lg') {
+  const ns = 'http://www.w3.org/2000/svg';
+  const mk = (tag) => (document.createElementNS ? document.createElementNS(ns, tag) : document.createElement(tag));
+  const svg = mk('svg');
+  svg.setAttribute('class', className);
+  svg.setAttribute('aria-hidden', 'true');
+  const use = mk('use');
+  use.setAttribute('href', `#${iconId}`);
+  svg.append(use);
+  return svg;
+}
+
 function makePhoneStepper(input, name) {
   const s = { input, name };
-  const button = (dir, glyph, label) => {
+  const button = (dir, iconId, label) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'ghost phone-step';
-    b.textContent = glyph;
+    b.append(makePhoneSvg(iconId));
     b.dataset.label = label;
     b.setAttribute('aria-label', label);
     b.addEventListener('click', () => stepPhoneNumber(s, dir, b));
     return b;
   };
-  s.minus = button(-1, '−', `${name}: one fewer`);
-  s.plus = button(1, '+', `${name}: one more`);
+  s.minus = button(-1, 'ico-minus', `${name}: one fewer`);
+  s.plus = button(1, 'ico-plus', `${name}: one more`);
   phoneSteppers.push(s);
 }
 
@@ -496,6 +508,7 @@ function initPhone() {
   $('phone-queue').addEventListener('click', openQueueSheet);
   $('queue-sheet-close').addEventListener('click', () => $('queue-sheet').close());
   $('queue-sheet').addEventListener('close', queueSheetClosed);
+  $('queue-sheet').addEventListener('click', gallerySheetBackdrop);
   const dockWatch = new MutationObserver(syncPhoneDock);
   dockWatch.observe(els.viewer, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   dockWatch.observe(els.recent, { childList: true, subtree: true });

@@ -108,23 +108,34 @@ function compareDisclosureAvailable(rec) {
     || ladderOf(LADDER_AXES.steps, rec).length > 1;
 }
 
-// The wide column starts with one Compare button for a lone image. Late
-// neighbours reveal its controls only after the pointer and focus leave it.
-// Once revealed, including an explicit press, it stays open for that image.
+// On desktop the Compare controls stay collapsed behind one Compare button at
+// rest so the sidebar stays calm; clicking Compare or activating any comparison
+// (S, Compare picked, Swipe CFG/steps) expands them cleanly. On phones the
+// details drawer keeps its previous availability-driven disclosure.
 function syncCompareDisclosure(rec) {
   const box = els.lbCompare;
   const before = box.classList.contains('collapsed');
+  const available = compareDisclosureAvailable(rec);
+  box.dataset.available = String(available);
+  const openBtn = $('lb-compare-open');
+  if (openBtn) {
+    openBtn.title = available
+      ? 'Compare this image against its source or other CFG/step versions (S)'
+      : 'Show comparison options (S)';
+  }
   if (box.dataset.image !== String(rec.id)) {
     box.dataset.image = rec.id;
-    box.classList.toggle('collapsed', !compareDisclosureAvailable(rec));
-  } else if (before && compareDisclosureAvailable(rec)
+    box.classList.toggle('collapsed', isPhone() ? !available : lbCompare.id !== rec.id);
+  } else if (isPhone() && before && available
       && !box.matches(':hover') && !box.contains(document.activeElement)) {
     box.classList.remove('collapsed');
   }
   if (lbCompare.id === rec.id) box.classList.remove('collapsed');
   const collapsed = box.classList.contains('collapsed');
-  $('lb-compare-open').hidden = !collapsed;
-  $('lb-compare-open').setAttribute('aria-expanded', String(!collapsed));
+  if (openBtn) {
+    openBtn.hidden = isPhone() && !collapsed;
+    openBtn.setAttribute('aria-expanded', String(!collapsed));
+  }
   return before !== collapsed;
 }
 

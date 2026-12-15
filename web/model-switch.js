@@ -528,7 +528,7 @@ function modelTableRow(entry, { index = 0 } = {}) {
     link.href = info.url;
     link.target = '_blank';
     link.rel = 'noopener';
-    link.textContent = '↗';
+    link.innerHTML = '<svg class="ico ico-sm" aria-hidden="true"><use href="#ico-external"></use></svg>';
     link.title = `Open ${entry.label}'s model page in a new tab`;
     link.setAttribute('aria-label', `${entry.label} model page (opens in a new tab)`);
     row.append(link);
@@ -541,7 +541,7 @@ function modelTableRow(entry, { index = 0 } = {}) {
     action.setAttribute('aria-label', `Include ${entry.label} in your models`);
   } else {
     action.className = 'ghost model-remove';
-    action.textContent = '×';
+    action.innerHTML = '<svg class="ico ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg>';
     action.setAttribute('aria-label', `Remove ${entry.label} from your models`);
   }
   row.append(action);
@@ -723,10 +723,9 @@ function syncModelPickerChrome() {
   els.modelPicker.dataset.mode = modelPickerMode;
   if (els.modelPickerLabel) els.modelPickerLabel.textContent = browse ? 'Add models' : 'Your models';
   if (els.btnModelBrowse) {
-    els.btnModelBrowse.textContent = browse ? 'Done' : 'Add models';
-    els.btnModelBrowse.title = browse
-      ? 'Return to your models list'
-      : 'Browse all supported checkpoints to add or remove models from your list';
+    els.btnModelBrowse.hidden = browse;
+    els.btnModelBrowse.textContent = 'Add models';
+    els.btnModelBrowse.title = 'Browse all supported checkpoints to add or remove models from your list';
   }
   const filter = $('model-filter');
   if (filter) {
@@ -751,6 +750,7 @@ function setModelPickerMode(mode, { focus = true } = {}) {
     syncModelPickerChrome();
     if (modelCatalogueLoaded) renderModelOptions(modelListDraftChoice);
     syncModelSwitch();
+    requestAnimationFrame(refitModelShots);
     if (focus) {
       const target = isPhone()
         ? (els.modelTable.querySelector('.model-toggle') ?? els.modelPickerBody)
@@ -777,6 +777,7 @@ function setModelPickerMode(mode, { focus = true } = {}) {
   syncModelPickerChrome();
   if (modelCatalogueLoaded) renderModelOptions(targetChoice);
   syncModelSwitch();
+  requestAnimationFrame(refitModelShots);
   if (focus) {
     const checked = modelRadios().find((radio) => radio.checked) ?? modelRadios()[0] ?? els.modelPickerBody;
     checked.focus({ preventScroll: true });
@@ -1102,11 +1103,10 @@ function syncModelSwitch() {
     const continueLabel = continueReady ? 'Continue to prompt' : 'Close Models';
     const close = $('btn-model-continue');
     if (close.textContent !== continueLabel) close.textContent = continueLabel;
-    const promoteContinue = continueReady && !!why;
-    close.classList.toggle('primary', promoteContinue);
-    close.classList.toggle('ghost', !promoteContinue);
-    els.modelSwitch.classList.toggle('primary', !promoteContinue);
-    els.modelSwitch.classList.toggle('ghost', promoteContinue);
+    close.classList.remove('primary');
+    close.classList.add('ghost', 'btn-quiet');
+    els.modelSwitch.classList.add('primary');
+    els.modelSwitch.classList.remove('ghost');
     if (els.modelPickerNoteText.textContent !== text) els.modelPickerNoteText.textContent = text;
     const noteBody = els.modelPickerNote.querySelector('.model-picker-note-body') ?? els.modelPickerNote;
     let progress = els.modelPickerNote.querySelector('.model-download-progress');

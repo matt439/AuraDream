@@ -28,32 +28,57 @@
 .saved-searches-dialog {
   width: min(820px, calc(100vw - 2 * var(--gutter)));
   max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad); border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg); background: var(--panel); color: var(--text);
-  box-shadow: var(--shadow-pop); overflow: hidden;
+  padding: var(--panel-pad); border: 1px solid var(--line);
+  border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text);
+  box-shadow: var(--shadow-overlay); overflow: hidden;
 }
 .saved-searches-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.saved-searches-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
-.saved-searches-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex: none; }
-.saved-searches-head h2 { margin: 0; font-size: var(--fs-lg); }
-#saved-searches-intro { margin: 0; flex: none; }
+.saved-searches-head {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex: none;
+  padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line);
+}
+.saved-searches-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
+#saved-searches-intro { margin: 0; flex: none; font-size: var(--fs-body-sm); }
 .saved-searches-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .saved-searches-layout {
-  display: grid; grid-template-columns: minmax(170px, 2fr) minmax(0, 3fr); gap: var(--sp-4);
+  display: grid; grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr); gap: var(--sp-4);
 }
 .saved-searches-library, .saved-searches-editor, .saved-searches-library > label, .saved-searches-editor > label {
   display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0;
 }
-.saved-searches-library > label, .saved-searches-editor > label { font-size: var(--fs-label); color: var(--text-2); }
+.saved-searches-library > label, .saved-searches-editor > label { gap: var(--sp-1); font-size: var(--fs-label); color: var(--text-2); }
+.saved-searches-lib-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+#saved-searches-current { align-self: flex-start; }
 #saved-searches-list {
-  width: 100%; min-height: 9lh; padding: var(--sp-1);
-  background: var(--panel-2); color: var(--text);
-  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  width: 100%; min-height: 10lh; overflow-y: auto; scrollbar-width: thin;
+  padding: var(--sp-1); background: var(--surface-well); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: var(--r-md);
   font: inherit; font-size: var(--fs-body-sm);
 }
-#saved-searches-list option { padding: 4px 6px; border-radius: var(--r-xs); overflow: hidden; text-overflow: ellipsis; }
+#saved-searches-list option {
+  padding: 5px 8px; border-radius: var(--r-xs);
+  color: var(--text-2); background: var(--surface-well);
+  overflow: hidden; text-overflow: ellipsis;
+}
+#saved-searches-list option:checked {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft));
+  color: var(--accent-text); -webkit-text-fill-color: var(--accent-text);
+  font-weight: 600;
+}
+#saved-searches-list:focus option:checked {
+  background: linear-gradient(color-mix(in srgb, var(--accent) 26%, var(--surface-well)), color-mix(in srgb, var(--accent) 26%, var(--surface-well)));
+  color: var(--text); -webkit-text-fill-color: var(--text);
+}
+@media (forced-colors: active) {
+  #saved-searches-list option, #saved-searches-list option:checked, #saved-searches-list:focus option:checked {
+    background: unset; color: unset; -webkit-text-fill-color: unset;
+  }
+}
 .saved-searches-ticks { display: flex; gap: var(--sp-4); }
-.saved-searches-actions { display: flex; gap: var(--sp-2); flex: none; flex-wrap: wrap; }
+.saved-searches-actions {
+  display: flex; gap: var(--sp-2); flex: none; flex-wrap: wrap;
+  padding-top: var(--sp-3); border-top: 1px solid var(--line);
+}
 #saved-searches-apply { margin-left: auto; }
 .saved-searches-feedback { height: 5lh; overflow-y: auto; flex: none; }
 #saved-searches-status { margin: 0; font-size: var(--fs-body-sm); white-space: pre-wrap; overflow-wrap: anywhere; }

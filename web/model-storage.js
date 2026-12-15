@@ -142,7 +142,7 @@ function modelStorageDeleteHeld(row) {
 }
 
 function modelStorageDeleteButton(row) {
-  const button = modelStorageCell('button', 'Delete…', 'ghost tiny model-storage-delete');
+  const button = modelStorageCell('button', 'Delete…', 'danger-ghost model-storage-delete');
   button.type = 'button';
   button.dataset.entry = row.entry ?? row.model_id;
   button.setAttribute('aria-label', `Delete ${modelStorageRowLabel(row)}…`);
@@ -362,8 +362,10 @@ function refreshModelStorage() {
 function toggleModelStorage() {
   if (els.modelStorage.open) {
     void loadModelStorage();
+    requestAnimationFrame(refitModelShots);
     return;
   }
+  requestAnimationFrame(refitModelShots);
   if (!modelStorageDeleted.size || modelStorageDeleting) return;
   modelStorageDeleted.clear();
   if (modelStorageBody) {

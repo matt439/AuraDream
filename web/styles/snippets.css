@@ -5,28 +5,58 @@
 .snippets-dialog {
   width: min(800px, calc(100vw - 2 * var(--gutter)));
   max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad); border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg); background: var(--panel); color: var(--text);
-  box-shadow: var(--shadow-pop); overflow: hidden;
+  padding: var(--panel-pad); border: 1px solid var(--line);
+  border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text);
+  box-shadow: var(--shadow-overlay); overflow: hidden;
 }
 .snippets-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.snippets-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
-.snippets-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex: none; }
-.snippets-head h2 { margin: 0; font-size: var(--fs-lg); }
-#snippets-intro { margin: 0; flex: none; }
+.snippets-head {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex: none;
+  padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line);
+}
+.snippets-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
+#snippets-intro { margin: 0; flex: none; font-size: var(--fs-body-sm); }
 .snippets-layout {
-  display: grid; grid-template-columns: minmax(160px, 2fr) minmax(0, 3fr);
+  display: grid; grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr);
   gap: var(--sp-4); min-height: 0; overflow-y: auto; overscroll-behavior: contain;
 }
 .snippets-library, .snippets-editor > label {
   display: flex; flex-direction: column; gap: var(--sp-1);
   font-size: var(--fs-label); color: var(--text-2); min-width: 0;
 }
+.snippets-library { gap: var(--sp-2); }
+.snippets-lib-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .snippets-editor { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
-#snippets-list { width: 100%; min-height: 9lh; white-space: normal; }
-#snippets-reload { align-self: flex-start; max-width: 100%; }
-#snippets-list option { overflow: hidden; text-overflow: ellipsis; }
-.snippets-actions { display: flex; gap: var(--sp-2); flex: none; }
+#snippets-list {
+  width: 100%; min-height: 10lh; overflow-y: auto; scrollbar-width: thin;
+  padding: var(--sp-1); background: var(--surface-well); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  font: inherit; font-size: var(--fs-body-sm); white-space: normal;
+}
+#snippets-reload { max-width: 100%; }
+#snippets-list option {
+  padding: 5px 8px; border-radius: var(--r-xs);
+  color: var(--text-2); background: var(--surface-well);
+  overflow: hidden; text-overflow: ellipsis;
+}
+#snippets-list option:checked {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft));
+  color: var(--accent-text); -webkit-text-fill-color: var(--accent-text);
+  font-weight: 600;
+}
+#snippets-list:focus option:checked {
+  background: linear-gradient(color-mix(in srgb, var(--accent) 26%, var(--surface-well)), color-mix(in srgb, var(--accent) 26%, var(--surface-well)));
+  color: var(--text); -webkit-text-fill-color: var(--text);
+}
+@media (forced-colors: active) {
+  #snippets-list option, #snippets-list option:checked, #snippets-list:focus option:checked {
+    background: unset; color: unset; -webkit-text-fill-color: unset;
+  }
+}
+.snippets-actions {
+  display: flex; gap: var(--sp-2); flex: none; flex-wrap: wrap;
+  padding-top: var(--sp-3); border-top: 1px solid var(--line);
+}
 #snippets-insert { margin-left: auto; }
 #snippets-status {
   flex: none; min-height: 3lh; max-height: 3lh; overflow-y: auto;
@@ -40,6 +70,7 @@
 .snippets-portability {
   display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; flex: none;
 }
+.snippets-portability button { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .snippets-portability .hint { flex: 1 1 180px; }
 /* The two file-index merge dialogs - this one and Saved setups' import
    (setups.css, which loads next and keeps only what differs: its width, its
@@ -47,13 +78,12 @@
    shared .import-row and .import-choice beside their prefixed classes. */
 .snippet-import-dialog, .setup-import-dialog {
   max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad); border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg); background: var(--panel); color: var(--text);
-  box-shadow: var(--shadow-pop); overflow: hidden;
+  padding: var(--panel-pad); border: 1px solid var(--line);
+  border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text);
+  box-shadow: var(--shadow-overlay); overflow: hidden;
 }
 .snippet-import-dialog { width: min(880px, calc(100vw - 2 * var(--gutter))); }
 .snippet-import-dialog[open], .setup-import-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.snippet-import-dialog::backdrop, .setup-import-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .snippet-import-dialog > :not(#snippet-import-rows), .setup-import-dialog > :not(#setup-import-rows) { flex: none; }
 .snippet-import-dialog p, .setup-import-dialog p { margin: 0; }
 .snippet-import-dialog .import-filename, .setup-import-dialog .import-filename {
@@ -83,10 +113,13 @@
 .import-choice label[hidden] { display: none; }
 .import-choice input, .import-choice select { width: 100%; min-width: 0; height: var(--h-field); }
 .import-choice select {
-  padding: 0 var(--sp-2); font: inherit; color: var(--text); background: var(--panel-2);
+  padding: 0 var(--sp-2); font: inherit; color: var(--text); background: var(--surface-well);
   border: 1px solid var(--line-strong); border-radius: var(--r-md);
 }
-.snippet-import-actions, .setup-import-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+.snippet-import-actions, .setup-import-actions {
+  display: flex; justify-content: flex-end; gap: var(--sp-2);
+  padding-top: var(--sp-3); border-top: 1px solid var(--line);
+}
 @media (max-width: 640px) {
   .import-choice label { flex-basis: 100%; }
 }

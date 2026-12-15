@@ -426,6 +426,7 @@ function syncCfg() {
         ? `(runs at CFG > ${cfgThreshold}, no extra cost)`
         : !off ? TRUE_CFG_LIVE_NOTE
           : `(needs ${knob} > ${cfgThreshold} — ~2× slower)`;
+  els.negNote.title = els.negNote.textContent;
   // The way to the box that wakes it, which on FLUX sits a field's height
   // below and is named only in the note.
   els.negEnable.hidden = !(off && negativeSupported);
