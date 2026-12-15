@@ -71,7 +71,7 @@
 .lb-split::after {
   content: '‹›' / ''; position: absolute; left: -4px; top: 50%; width: 32px; height: 32px;
   margin-top: -16px; display: grid; place-items: center; border-radius: 50%;
-  background: rgba(0, 0, 0, 0.62); border: 2px solid #fff; color: #fff; font-size: var(--fs-md); line-height: 1;
+  background: var(--scrim-pill); border: 2px solid #fff; color: #fff; font-size: var(--fs-md); line-height: 1;
 }
 .lb-split:focus-visible { outline: none; }
 .lb-split:focus-visible::after {
@@ -84,7 +84,7 @@
 }
 .lb-tag {
   position: absolute; z-index: 1; pointer-events: none; white-space: nowrap;
-  padding: 2px 8px; border-radius: var(--r-lg); background: rgba(0, 0, 0, 0.62);
+  padding: 2px 8px; border-radius: var(--r-lg); background: var(--scrim-pill);
   color: #fff; font-size: var(--fs-label);
 }
 .lb-tag.end { transform: translateX(-100%); }
@@ -137,9 +137,11 @@
 .facts dd.text { white-space: pre-wrap; }
 .lb-link {
   padding: 0; border: 0; background: none; color: var(--accent-2);
-  font: inherit; text-align: left; text-decoration: underline dotted; text-underline-offset: 2px;
+  font: inherit; text-align: left;
+  text-decoration: underline 1px solid color-mix(in srgb, currentColor 42%, transparent);
+  text-underline-offset: 3px;
 }
-.lb-link:hover { color: var(--text); }
+.lb-link:hover { color: var(--text); text-decoration-color: currentColor; }
 /* A render's references, as the panel's chips number them. */
 .lb-refs { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
 .lb-ref-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
@@ -216,7 +218,7 @@
    30 px buttons. Held, it dims as they do. */
 .lb-against select {
   flex: 1 1 auto; min-width: 0; height: var(--h-sm); padding: 0 6px; font: inherit;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .lb-against select[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .lb-keys { margin: 0; min-height: 0; }

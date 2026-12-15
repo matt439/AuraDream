@@ -73,7 +73,7 @@
     width: 9px; height: 9px; margin-top: -5px;
     border: solid var(--muted); border-width: 0 2px 2px 0; rotate: -45deg;
   }
-  .more-options:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .more-options:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
   /* Its sheet: the screen across, as every dialog on the phone (styles/
      touch.css), Done in its title row; the panel's own fields in its body
@@ -122,7 +122,7 @@
     flex: 1 1 0; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     font-size: var(--fs-body-sm); font-weight: 400; color: var(--text-3);
   }
-  .neg-fold:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .neg-fold:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   #negative-field[data-fold="shut"] > :not(.neg-fold) { display: none; }
   #negative-field[data-fold="open"] > .neg-fold > .neg-fold-summary { display: none; }
   #negative-field[data-fold="open"] > span { margin-bottom: var(--sp-2); }
@@ -228,7 +228,7 @@
   }
   .phone-dock.live .dock-img { opacity: 0.85; }
   .phone-dock:active:not([aria-disabled="true"]) .dock-face { filter: brightness(0.75); }
-  .phone-dock:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .phone-dock:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
   /* The queue (#phone-queue): a list glyph, the accent's soft fill and edge
      while a job runs, the count of those waiting behind it in a 22 px
@@ -516,7 +516,7 @@
     width: 8px; height: 8px; margin-top: -4px;
     border: solid var(--muted); border-width: 0 2px 2px 0; rotate: -45deg;
   }
-  .check-chip:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .check-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
   /* The check's sheet: the screen across, as every dialog on the phone
      (styles/touch.css); the check's own head its title row, sticky, its
@@ -635,7 +635,7 @@
   }
   /* A docked menu's chosen row (a ratio, a size) ticked at its end. */
   .context-menu li.checked::after { content: "✓"; margin-left: auto; padding-left: var(--sp-3); color: var(--accent-2); font-weight: 700; }
-  .phone-shape > button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+  .phone-shape > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
   /* A glyph of the shape before its name, where the segment has the room
      (at 360 px and up): a 12 px square, a 10x14 and a 14x10 frame. */
   @media (width >= 360px) {
@@ -646,10 +646,6 @@
     .phone-shape [data-shape="portrait"] .shape-name::before { width: 8px; height: 12px; vertical-align: -2px; }
     .phone-shape [data-shape="landscape"] .shape-name::before { width: 13px; height: 8px; vertical-align: 0; }
   }
-}
-
-@media (pointer: coarse) and ((width < 700px) or (max-height: 500px)) and (prefers-reduced-motion: reduce) {
-  .phone-dock.running.indeterminate { animation: none; }
 }
 
 /* On its side the bar is 53 px, its controls 44, and its row at most 560 px

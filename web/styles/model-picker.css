@@ -11,8 +11,8 @@
   position: absolute; top: calc(100% + var(--sp-2)); right: var(--gutter);
   width: min(calc(var(--model-table-w) + var(--model-shots-w)), calc(100vw - 2 * var(--gutter)));
   max-height: calc(100dvh - var(--topbar-h) - 2 * var(--sp-2));
-  background: var(--panel); border: 1px solid var(--line-strong);
-  border-radius: var(--r-md); box-shadow: var(--shadow-pop);
+  background: var(--surface-overlay); border: 1px solid var(--line);
+  border-radius: var(--r-xl); box-shadow: var(--shadow-overlay);
   display: flex; flex-direction: column; color: var(--text); font-size: var(--fs-md);
 }
 /* The wide tier's type grows; the picker grows with it, so the Speed basis
@@ -46,7 +46,7 @@
 .model-filter-empty[hidden] { display: none; }
 .model-picker select {
   width: 100%; min-width: 0; height: var(--h-field); padding: 0 var(--sp-2);
-  color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong);
+  color: var(--text); background: var(--surface-well); border: 1px solid var(--line-strong);
   border-radius: var(--r-sm); font: inherit; font-weight: 400;
 }
 /* The lists draw inside the page (Chromium 135+). The native Windows popup is
@@ -57,7 +57,7 @@
 .model-picker select::picker-icon { color: var(--text-3); margin-left: auto; }
 .model-picker select::picker(select) {
   max-height: min(60dvh, 480px); overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--sp-1); background: var(--panel); color: var(--text);
+  padding: var(--sp-1); background: var(--surface-overlay); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop);
 }
 .model-picker option { padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); }
@@ -142,7 +142,7 @@
    radio's description. A press still chooses the row. */
 .model-fact[title], .model-access[title], .model-fit[title], .model-state[title], .model-download[title] { cursor: help; }
 .model-row:is(:hover, :focus-within) :is(.model-fact[title] > small, .model-access[title], .model-fit[title], .model-download[title]) {
-  text-decoration: underline dotted var(--text-3); text-underline-offset: 2px;
+  text-decoration: underline 1px solid color-mix(in srgb, var(--text-3) 55%, transparent); text-underline-offset: 2px;
 }
 /* A timing from another setup (Reference, Unmeasured) reads as background. */
 .model-fact-muted { color: var(--text-3); }
@@ -293,7 +293,7 @@
 .model-startup > input { flex: none; }
 .model-picker-footer {
   flex: none; display: grid; gap: var(--sp-2); padding: var(--panel-pad);
-  border-top: 1px solid var(--line); background: var(--panel); border-radius: 0 0 var(--r-md) var(--r-md);
+  border-top: 1px solid var(--line); background: var(--surface-overlay); border-radius: 0 0 var(--r-xl) var(--r-xl);
 }
 .model-actions > button { min-width: 0; padding-inline: var(--sp-2); white-space: normal; overflow-wrap: anywhere; }
 /* The chosen checkpoint's images (model-shots.js, drawModelShots). Under
@@ -357,7 +357,7 @@
     width: min(calc(var(--model-table-w) + var(--model-shots-w)), calc(100vw - 2 * var(--gutter) - 17px));
     padding-left: var(--model-shots-w);
   }
-  .model-picker-footer { border-radius: 0 0 var(--r-md) 0; }
+  .model-picker-footer { border-radius: 0 0 var(--r-xl) 0; }
   .model-shots {
     --model-shot: var(--model-shot-side);
     position: absolute; top: 0; bottom: 0; left: 0; width: var(--model-shots-w);
@@ -389,7 +389,7 @@
 .model-picker.model-picker-no-shots .model-shots-empty {
   flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.model-picker.model-picker-no-shots .model-picker-footer { border-radius: 0 0 var(--r-md) var(--r-md); }
+.model-picker.model-picker-no-shots .model-picker-footer { border-radius: 0 0 var(--r-xl) var(--r-xl); }
 /* While the picker is open the page's own pictures - the gallery (its
    column with Gallery beside, the contact sheet) and the last run's strip -
    are hidden beside it, so the picker's pictures are the only ones in view

@@ -212,8 +212,8 @@ function drawMask() {
   ctx.clearRect(0, 0, maskWidth, maskHeight);
   if (!maskLayer || !els.inpaintShow.checked) return;
   const style = getComputedStyle(els.inpaintDialog);
-  const tint = style.getPropertyValue('--accent').trim() || '#7c5cff';
-  const line = style.getPropertyValue('--accent-2').trim() || '#4ad6c8';
+  const tint = style.getPropertyValue('--accent').trim() || '#7c6af6';
+  const line = style.getPropertyValue('--accent-2').trim() || '#7dd3fc';
   ctx.save();
   featheredDraw(ctx);
   ctx.globalCompositeOperation = 'source-in';

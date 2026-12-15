@@ -1,10 +1,10 @@
 /* The conversation scrolls above the composer while both fit in the pane. */
 :root { --assistant-w: 600px; }
 .prompt-assistant-sidebar {
-  position: fixed; z-index: 19; inset: var(--topbar-h) 0 0 auto;
+  position: fixed; z-index: var(--z-sidebar); inset: var(--topbar-h) 0 0 auto;
   width: min(var(--assistant-w), 100%); padding: var(--panel-pad);
-  border-left: 1px solid var(--line-strong); background: var(--panel); color: var(--text);
-  box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: var(--sp-3);
+  border-left: 1px solid var(--line); background: var(--panel); color: var(--text);
+  box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; gap: var(--sp-3);
   container: prompt-assistant / size; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
 }
 .prompt-assistant-sidebar[hidden] { display: none; }
@@ -22,7 +22,7 @@
 .assistant-requirement-checks summary { min-height: var(--h-sm); cursor: pointer; }
 .assistant-requirement-checks p + p { margin-top: var(--sp-1); }
 .assistant-tools { min-width: 0; flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--sp-2); }
-.assistant-tools select { width: 100%; min-width: 0; min-height: var(--h-md); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel-2); color: var(--text); font: inherit; }
+.assistant-tools select { width: 100%; min-width: 0; min-height: var(--h-md); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-well); color: var(--text); font: inherit; }
 .assistant-about { font-size: var(--fs-label); color: var(--text-3); }
 .assistant-about summary { cursor: pointer; min-height: var(--h-sm); }
 /* Anchored to .assistant-compose (above .assistant-input) so popovers open
@@ -83,9 +83,9 @@
 #assistant-latest { position: absolute; bottom: calc(100% + var(--sp-2)); right: 0; z-index: 3; background: var(--panel-2); box-shadow: var(--shadow-pop); }
 #assistant-latest[hidden] { display: none; }
 .assistant-compose p { margin: 0; }
-.assistant-input { padding: var(--sp-1); border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel-2); }
-.assistant-input:focus-within { border-color: var(--accent-2); }
-.assistant-input:has(#assistant-instruction:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.assistant-input { padding: var(--sp-1); border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface-well); }
+.assistant-input:focus-within { border-color: var(--accent); }
+.assistant-input:has(#assistant-instruction:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 #assistant-instruction { display: block; height: 2lh; min-height: 2lh; max-height: 8lh; padding: var(--sp-1); border: 0; border-radius: var(--r-xs); background: transparent; resize: none; }
 #assistant-instruction:focus { outline: none; box-shadow: none; }
 .assistant-input.expanded #assistant-instruction { height: min(8lh, 28dvh); }
@@ -127,8 +127,7 @@
 .assistant-draft-tag-results { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-label); overflow-wrap: anywhere; }
 .assistant-draft-tag-verdict.unknown { color: var(--danger); }
 .assistant-draft-tag-verdict.alias { color: var(--warn); }
-.assistant-tools-dialog { width: min(760px, calc(100vw - 2 * var(--panel-pad))); margin-top: max(var(--sp-4), 8vh); margin-bottom: auto; max-height: calc(100dvh - max(var(--sp-4), 8vh) - var(--panel-pad)); padding: var(--panel-pad); border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--panel); color: var(--text); box-shadow: var(--shadow-pop); overflow-y: auto; }
-.assistant-tools-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.assistant-tools-dialog { width: min(760px, calc(100vw - 2 * var(--panel-pad))); margin-top: max(var(--sp-4), 8vh); margin-bottom: auto; max-height: calc(100dvh - max(var(--sp-4), 8vh) - var(--panel-pad)); padding: var(--panel-pad); border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text); box-shadow: var(--shadow-overlay); overflow-y: auto; }
 .assistant-tools-dialog > * + * { margin-top: var(--sp-3); }
 .assistant-tools-dialog .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .assistant-tools-dialog h2 { font-size: var(--fs-lg); margin: 0; }

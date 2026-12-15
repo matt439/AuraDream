@@ -29,7 +29,7 @@
    moved over for a reference's number as that one is. */
 .card.edited::before {
   content: "✐ edit"; position: absolute; top: 6px; left: 6px; z-index: 1;
-  padding: 2px 7px; border-radius: var(--r-lg); background: rgba(0, 0, 0, 0.62);
+  padding: 2px 7px; border-radius: var(--r-lg); background: var(--scrim-pill);
   color: #fff; font-size: var(--fs-label); pointer-events: none;
 }
 .card.ref.edited::before { left: 36px; }

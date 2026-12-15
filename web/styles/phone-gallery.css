@@ -74,7 +74,7 @@
     content: ""; width: 20px; height: 14px; border-block: 2px solid currentColor;
     background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
   }
-  .gallery-filters:focus-visible, .gallery-more:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .gallery-filters:focus-visible, .gallery-more:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .gallery-badge {
     position: absolute; top: -6px; right: -6px;
     min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
@@ -270,7 +270,7 @@
     background-color: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
   }
   .gallery-filter-chips > .check:has(> input:checked)::before { content: "✓" / ""; color: var(--accent-2); font-weight: 700; }
-  .gallery-filter-chips > .check:has(> input:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  .gallery-filter-chips > .check:has(> input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .gallery-filter-chips > .check:has(> input[aria-disabled="true"]) {
     border-color: var(--line); background-color: transparent; color: var(--muted); box-shadow: none; cursor: not-allowed;
   }
@@ -290,7 +290,7 @@
     border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg;
   }
   .search-help-fold[open] > summary::after { margin-top: -2px; rotate: -135deg; }
-  .search-help-fold > summary:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+  .search-help-fold > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   /* The ? badge's tip, as text in the fold: the badge's glyph not drawn
      (font-size 0 on the badge, its tip's own size back), no press round
      it, the tip in the flow whatever placeTip writes. */
@@ -343,7 +343,7 @@
     z-index: 1; background-color: var(--accent-soft); border-color: var(--accent); color: var(--text);
     box-shadow: inset 0 0 0 1px var(--accent);
   }
-  #gallery-more-view .view-pick button:focus-visible { z-index: 2; outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  #gallery-more-view .view-pick button:focus-visible { z-index: 2; outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
   /* ---------------------------------------------------------- the runs */
 
@@ -370,7 +370,7 @@
   }
   #btn-phone-runs[aria-disabled="true"] { color: var(--muted); opacity: 1; }
   #btn-phone-runs[aria-disabled="true"] > .runs-row-line { color: var(--muted); }
-  #btn-phone-runs:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+  #btn-phone-runs:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
   /* The runs' sheet: as tall as Filters' may be, a group's name over its
      rows; a row 56 px at least - its first image a 44 px square (an empty
@@ -391,7 +391,7 @@
     color: var(--text); text-align: left; white-space: normal;
   }
   .run-row.active { background-color: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
-  .run-row:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+  .run-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   .run-face {
     flex: none; width: var(--h-md); height: var(--h-md); overflow: hidden;
     border-radius: var(--r-sm); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line);
@@ -434,7 +434,7 @@
     border: none; border-radius: 0 var(--r-md) var(--r-md) 0; background: transparent; box-shadow: none;
     color: var(--text-2); font-size: 18px;
   }
-  :is(.run-chip-open, .run-chip-clear):focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+  :is(.run-chip-open, .run-chip-clear):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
   /* A run's sheet (sheet-render.js) on the phone: Columns and Rows (and a
      pinned axis's picker) two to a row, each its name over a 44 px select
@@ -496,7 +496,7 @@
   .sheet-foot.alone > .sheet-foot-more { flex: 1 1 0; border-color: var(--line-strong); background: var(--panel-2); }
   .sheet-foot.alone .sheet-foot-word { display: inline; }
   .sheet-foot-more[aria-disabled="true"] { color: var(--muted); }
-  .sheet-foot-more:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+  .sheet-foot-more:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   /* The gallery's line, while the foot is up: a card 8 px over it, as over
      the selection bar. */
   #sheet-foot > #gallery-error:not([hidden]) {
@@ -530,7 +530,7 @@
     border: none; border-radius: var(--r-md); background: transparent; box-shadow: none; color: var(--accent-2);
   }
   .bin-back > svg { width: 26px; height: 26px; fill: currentColor; }
-  .bin-back:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+  .bin-back:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   .gallery-head[data-bin] > .bin-back:not([hidden]) + h2 { flex: 1 0 calc(100% - var(--h-md)); min-width: 0; line-height: var(--h-md); }
   #gallery .card.binned .tools {
     inset: auto auto 0 0; display: block; padding: 0; background: none; opacity: 1; pointer-events: none;
@@ -606,7 +606,7 @@
   #select-done { margin-left: calc(-1 * var(--sp-3)); border: none; background-color: transparent; color: var(--accent-2); }
   #phone-select-bar #btn-select-clear { border: none; background-color: transparent; color: var(--text-2); }
   #select-all { border: 1px solid var(--line-strong); background-color: var(--panel-2); color: var(--text); }
-  :is(#select-done, #select-all, #phone-select-bar #btn-select-clear):focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+  :is(#select-done, #select-all, #phone-select-bar #btn-select-clear):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   #phone-select-bar .select-count {
     flex: 1 1 0; min-width: 0; display: flex; overflow: hidden; white-space: nowrap;
     color: var(--text); font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums;
@@ -630,7 +630,7 @@
   #select-bar-acts > button[hidden] { display: none; }
   #select-bar-acts > button[aria-disabled="true"] { color: var(--muted); opacity: 1; }
   #select-bar-acts > button.danger:not([aria-disabled="true"]) { color: var(--danger); }
-  #select-bar-acts > button:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+  #select-bar-acts > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
   #select-bar-acts > button > .row-sub { display: none; }
   .select-glyph { flex: none; width: 24px; height: 24px; fill: currentColor; }
   #select-star .select-glyph path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
@@ -720,7 +720,6 @@
   /* A crossing day heading must be readable immediately, without the
      pill's fade sitting over its words (syncGalleryPlace). */
   .gallery-place[data-crossing] { visibility: hidden; transition: none; }
-  @media (prefers-reduced-motion: reduce) { .gallery-place { transition: none; } }
 
   /* Back to the top: a 44 px round ↑ at the screen's foot on the left, over
      the bars, where it was a 54x36 pill at the right over the right-hand

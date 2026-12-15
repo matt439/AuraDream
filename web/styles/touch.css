@@ -180,7 +180,7 @@
     box-sizing: border-box; width: 28px; height: 28px; border-radius: 50%;
     background: var(--text); border: 2px solid var(--accent);
   }
-  input[type="range"]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  input[type="range"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .detailer-recipe > summary { min-height: var(--h-md); align-content: center; }
   .help .tip::before { content: none; }
 
@@ -872,7 +872,7 @@
     border-color: var(--accent); background-color: var(--accent);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8h8' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
   }
-  input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   input[type="checkbox"]:is(:disabled, [aria-disabled="true"]) { border-color: var(--line-strong); cursor: not-allowed; }
   input[type="checkbox"]:is(:disabled, [aria-disabled="true"]):is(:checked, :indeterminate) {
     border-color: transparent; background-color: color-mix(in srgb, var(--accent) 45%, var(--panel));
@@ -890,7 +890,7 @@
     border-color: var(--accent);
     background: radial-gradient(circle, var(--accent) 0 5px, transparent 5.5px);
   }
-  input[type="radio"]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  input[type="radio"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   input[type="radio"]:is(:disabled, [aria-disabled="true"]) { border-color: var(--line-strong); cursor: not-allowed; }
   input[type="radio"]:is(:disabled, [aria-disabled="true"]):checked {
     border-color: color-mix(in srgb, var(--accent) 45%, var(--panel));

@@ -5,12 +5,11 @@
 .setups-dialog {
   width: min(900px, calc(100vw - 2 * var(--gutter)));
   max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad); border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg); background: var(--panel); color: var(--text);
-  box-shadow: var(--shadow-pop); overflow: hidden;
+  padding: var(--panel-pad); border: 1px solid var(--line);
+  border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text);
+  box-shadow: var(--shadow-overlay); overflow: hidden;
 }
 .setups-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.setups-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .setups-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
 .setups-head h2, #setups-intro { margin: 0; }
 .setups-head h2 { font-size: var(--fs-lg); }

@@ -45,9 +45,6 @@
 
   .lightbox :is(.lbp-top, .lbp-foot, .lb-side) { transition: opacity 0.15s, visibility 0.15s; }
   .lightbox[data-bare] :is(.lbp-top, .lbp-foot, .lb-side) { opacity: 0; visibility: hidden; }
-  @media (prefers-reduced-motion: reduce) {
-    .lightbox :is(.lbp-top, .lbp-foot, .lb-side) { transition: none; }
-  }
 
   /* The top bar: ‹ at the left, the place in the walk across its middle,
      Share at the right, over a shade that fades into the picture. */

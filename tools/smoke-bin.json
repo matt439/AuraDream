@@ -114,7 +114,7 @@
   {"expect": "__until(() => !galleryPending && total === 1 && __binCount() === '2' && galleryRecords[0].id === __eight[0].id)"},
   {"eval": "askConfirm = confirmDialog; els.emptyBin.focus(); els.emptyBin.click();"},
   {"expect": "__until(() => els.confirmDialog.open && document.activeElement === els.confirmCancel)"},
-  {"expect": "/^Permanently delete all 2 images in the recycle bin \\(\\d+\\.\\d (B|KiB|MiB)\\)\\?$/.test(els.confirmTitle.textContent) && [...els.confirmText.children].map((p) => p.textContent).join('|') === 'That is every one of them, not only those this search shows.|This cannot be undone.' && els.confirmOk.textContent === 'Empty bin' && getComputedStyle(els.confirmOk).backgroundColor === 'rgb(180, 35, 58)'"},
+  {"expect": "/^Permanently delete all 2 images in the recycle bin \\(\\d+\\.\\d (B|KiB|MiB)\\)\\?$/.test(els.confirmTitle.textContent) && [...els.confirmText.children].map((p) => p.textContent).join('|') === 'That is every one of them, not only those this search shows.|This cannot be undone.' && els.confirmOk.textContent === 'Empty bin' && getComputedStyle(els.confirmOk).backgroundColor === (() => { const p = document.createElement('span'); p.style.color = 'var(--danger-strong)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.confirmDialog.open && document.activeElement === els.emptyBin)"},
   {"expect": "api('/api/gallery/bin/summary').then((s) => s.records === 2)"},

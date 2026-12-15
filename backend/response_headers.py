@@ -28,12 +28,18 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
 }
 
-# Under nosniff a browser refuses a script not served as JavaScript and a
-# stylesheet not served as text/css. StaticFiles asks `mimetypes`, which on
-# Windows reads the registry over its own table, and some programs register
-# .js as text/plain there: without these two lines such a machine would get
-# a page with no scripts.
-PAGE_TYPES = {".js": "text/javascript", ".css": "text/css"}
+# Under nosniff a browser refuses a script not served as JavaScript, a
+# stylesheet not served as text/css, a bundled font not served as font/woff2,
+# or an SVG asset not served as image/svg+xml. StaticFiles asks `mimetypes`,
+# which on Windows reads the registry over its own table, and some programs
+# register .js as text/plain there: without these lines such a machine would
+# get a broken page.
+PAGE_TYPES = {
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".woff2": "font/woff2",
+    ".svg": "image/svg+xml",
+}
 
 
 def pin_page_types() -> None:

@@ -15,7 +15,7 @@
 }
 .sheet-pick { display: flex; align-items: center; gap: 6px; }
 .sheet-pick select {
-  background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text);
+  background: var(--surface-well); border: 1px solid var(--line-strong); color: var(--text);
   border-radius: var(--r-sm); padding: 4px 6px; font: inherit;
 }
 .sheet-export-menu { position: relative; }
@@ -167,7 +167,7 @@
    source by design. Top left, clear of the star. */
 .card.refined::before, .sheet-cell.refined::before, .card.imported::before {
   content: "⤢ " attr(data-strength); position: absolute; top: 6px; left: 6px; z-index: 1;
-  padding: 2px 7px; border-radius: var(--r-lg); background: rgba(0, 0, 0, 0.62);
+  padding: 2px 7px; border-radius: var(--r-lg); background: var(--scrim-pill);
   color: #fff; font-size: var(--fs-label); pointer-events: none;
 }
 .card.tiled-refined::before, .sheet-cell.tiled-refined::before { content: "Tiled Refine"; }
@@ -233,7 +233,7 @@
 /* Delete lights as the page's other destructive buttons do (#lb-delete,
    .ghost.danger): its glyph and an edge in the danger red on the dark fill,
    never the harmless tools' accent. */
-.card .tools .del:hover { background: rgba(0, 0, 0, 0.85); color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.card .tools .del:hover { background: var(--scrim-dark); color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 .card .tools .reuse-settings.model-mismatch {
   color: #fff3c4;
   background: rgba(120, 84, 0, 0.82);
@@ -248,7 +248,7 @@
   content: attr(data-tip);
   position: absolute; left: 6px; bottom: 100%;
   padding: 2px 6px; border-radius: var(--r-xs);
-  background: rgba(0, 0, 0, 0.85); color: #fff;
+  background: var(--scrim-dark); color: #fff;
   font-size: var(--fs-label); white-space: nowrap; pointer-events: none;
 }
 .card .tools .del:is(:hover, :focus-visible)::after { left: auto; right: 6px; }
@@ -264,7 +264,7 @@
   content: "#" attr(data-n) "\00a0· " attr(data-size) "\00a0· seed\00a0" attr(data-seed) / "";
   display: none; position: absolute; left: 6px; bottom: 100%; max-width: calc(100% - 12px);
   padding: 2px 6px; border-radius: var(--r-xs);
-  background: rgba(0, 0, 0, 0.85); color: #fff;
+  background: var(--scrim-dark); color: #fff;
   font-size: var(--fs-label); font-variant-numeric: tabular-nums; pointer-events: none;
 }
 .card:is(:hover, :focus-within) .tools::before { display: block; }
@@ -310,7 +310,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.62);
+  background: var(--scrim-pill);
   color: var(--star);
   font-size: 18px;
   line-height: 1;
@@ -321,7 +321,7 @@
 .card.fav .fav-badge, .card:hover .fav-badge, .card:focus-within .fav-badge,
 .sheet-cell.fav .fav-badge, .sheet-cell:hover .fav-badge, .sheet-cell:focus-within .fav-badge { opacity: 1; }
 @media (pointer: coarse) { .card .fav-badge, .sheet-cell .fav-badge { opacity: 1; } }
-.card .fav-badge:hover, .sheet-cell .fav-badge:hover { background: rgba(0, 0, 0, 0.85); }
+.card .fav-badge:hover, .sheet-cell .fav-badge:hover { background: var(--scrim-dark); }
 .card .fav-badge:focus-visible, .sheet-cell .fav-badge:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 1px; }
 /* A reference image in the panel: ringed in the accent - the border and its
    shadow are the star's - and numbered as its chip is, top left, a pass's
@@ -355,7 +355,7 @@
 .card:has(> .card-note) .tools::before { content: none; }
 /* A refusal is not the accent's: dark, as the tools are. */
 .card > .card-note.refused, .viewer .tile > .card-note.refused,
-.sheet-cell > .card-note.refused { background: rgba(0, 0, 0, 0.85); }
+.sheet-cell > .card-note.refused { background: var(--scrim-dark); }
 /* A deleted card keeps its slot as a tombstone until the gallery reloads:
    dashed and darker rather than faded, so its line keeps the muted text's
    contrast, and out of the pointer's way. */
@@ -364,7 +364,7 @@
 
 /* Recovery keeps controls stable while read-only plans arrive. */
 .review-runs { width: min(640px, calc(100vw - 32px)); max-height: 85vh; overflow: auto;
-  color: var(--text); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: var(--sp-4); }
+  color: var(--text); background: var(--surface-overlay); border: 1px solid var(--line); border-radius: var(--r-xl); padding: var(--sp-4); box-shadow: var(--shadow-overlay); }
 .review-runs .dialog-head, .review-actions, .review-runs .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 .review-runs .dialog-head h2 { flex: 1; margin: 0; }
 .review-runs p { color: var(--text-readout); overflow-wrap: anywhere; }

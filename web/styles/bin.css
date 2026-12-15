@@ -36,7 +36,7 @@
   color: var(--muted); font-size: var(--fs-label); white-space: nowrap;
 }
 .gallery-head .bin-age {
-  background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text);
+  background: var(--surface-well); border: 1px solid var(--line-strong); color: var(--text);
   border-radius: var(--r-sm); padding: 5px 6px; font: inherit; font-size: var(--fs-label);
   flex: 0 1 auto; min-width: 0;
 }

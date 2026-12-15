@@ -35,7 +35,7 @@
 .op-side input, .op-band-row > input {
   width: var(--op-box-w); height: var(--h-sm); padding: 0 6px; font: inherit; color: var(--text);
   font-variant-numeric: tabular-nums;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md);
 }
 
 /* The frame and the canvas letterboxed in it (sized by outpaint.js): the

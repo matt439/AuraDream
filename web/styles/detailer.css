@@ -18,7 +18,7 @@
 }
 .detailer-box[aria-pressed="true"] { border-style: solid; border-color: #fff; background: rgba(106, 76, 240, 0.24); }
 .detailer-box[aria-pressed="false"] { opacity: 0.65; }
-.detailer-box:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; }
+.detailer-box:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 .detailer-detector-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .detailer-detector-actions button { min-width: 12ch; }
 .detailer-detector-actions button.detailer-action-ready:not([aria-disabled="true"]) {

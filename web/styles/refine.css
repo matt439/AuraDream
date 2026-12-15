@@ -21,9 +21,10 @@
   overflow-y: auto;
   padding: var(--gutter);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--panel);
+  border-radius: var(--r-xl);
+  background: var(--surface-overlay);
   color: var(--text);
+  box-shadow: var(--shadow-overlay);
 }
 /* The wide tier's type grows with the window (--ramp) and the controls'
    column with it, as the panel's does: at 460 px, Strength's 14.5 px label,
@@ -41,7 +42,6 @@
    window shrank each item to its min-height, a hint's 15 px, and a two-line
    preview ran over the line under it. */
 .refine-dialog[open] > *, .rf-controls > * { flex-shrink: 0; }
-.refine-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 
 /* A delete's question (gallery.js, openAsk): the Refine dialog's dark box,
    placed beside what was pressed (placeAsk, inline) - centred by the UA where
@@ -52,14 +52,14 @@
   max-height: calc(100vh - 2 * var(--sp-4));
   overflow-y: auto;
   padding: var(--gutter);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface-overlay);
   color: var(--text);
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-overlay);
 }
 .confirm-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.confirm-dialog::backdrop { background: var(--scrim-soft); backdrop-filter: blur(4px); }
 .confirm-dialog h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
 .confirm-text { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-body-sm); color: var(--text-2); }
 .confirm-text p { margin: 0; overflow-wrap: anywhere; }
@@ -107,7 +107,7 @@
 .rf-pass-list img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .refine-dialog select {
   width: 100%; padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 /* The factors are the choice the dialog is opened for: as wide as the row,
    each with the size it lands on under it - a data attribute, so the
@@ -192,7 +192,7 @@
 @media not (pointer: coarse) {
   .refine-dialog .rf-actions {
     position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
-    background: var(--panel);
+    background: var(--surface-overlay);
     padding-block: var(--sp-2) var(--gutter);
     margin-bottom: calc(-1 * var(--gutter));
     border-top: 1px solid var(--line);

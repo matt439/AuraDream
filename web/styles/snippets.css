@@ -5,12 +5,11 @@
 .snippets-dialog {
   width: min(800px, calc(100vw - 2 * var(--gutter)));
   max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad); border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg); background: var(--panel); color: var(--text);
-  box-shadow: var(--shadow-pop); overflow: hidden;
+  padding: var(--panel-pad); border: 1px solid var(--line);
+  border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text);
+  box-shadow: var(--shadow-overlay); overflow: hidden;
 }
 .snippets-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.snippets-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .snippets-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex: none; }
 .snippets-head h2 { margin: 0; font-size: var(--fs-lg); }
 #snippets-intro { margin: 0; flex: none; }
@@ -47,13 +46,12 @@
    shared .import-row and .import-choice beside their prefixed classes. */
 .snippet-import-dialog, .setup-import-dialog {
   max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad); border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg); background: var(--panel); color: var(--text);
-  box-shadow: var(--shadow-pop); overflow: hidden;
+  padding: var(--panel-pad); border: 1px solid var(--line);
+  border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text);
+  box-shadow: var(--shadow-overlay); overflow: hidden;
 }
 .snippet-import-dialog { width: min(880px, calc(100vw - 2 * var(--gutter))); }
 .snippet-import-dialog[open], .setup-import-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.snippet-import-dialog::backdrop, .setup-import-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .snippet-import-dialog > :not(#snippet-import-rows), .setup-import-dialog > :not(#setup-import-rows) { flex: none; }
 .snippet-import-dialog p, .setup-import-dialog p { margin: 0; }
 .snippet-import-dialog .import-filename, .setup-import-dialog .import-filename {
@@ -83,7 +81,7 @@
 .import-choice label[hidden] { display: none; }
 .import-choice input, .import-choice select { width: 100%; min-width: 0; height: var(--h-field); }
 .import-choice select {
-  padding: 0 var(--sp-2); font: inherit; color: var(--text); background: var(--panel-2);
+  padding: 0 var(--sp-2); font: inherit; color: var(--text); background: var(--surface-well);
   border: 1px solid var(--line-strong); border-radius: var(--r-md);
 }
 .snippet-import-actions, .setup-import-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }

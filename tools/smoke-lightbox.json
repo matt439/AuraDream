@@ -267,7 +267,7 @@
   {"log": "'nothing of a strip is painted - no tint on hover, no ring round the strip on keyboard focus, which rings the circle instead - and the stage has no tooltip over the picture: its mouse help is the zoom readout\\'s title'"},
   {"expect": "__when(() => !els.lbStage.hasAttribute('title') && els.lbZoom.title === 'Scroll to zoom, drag to pan, double-click for 1:1' && !els.lbImg.title)"},
   {"hover": [100, 450]},
-  {"expect": "els.lbPrev.matches(':hover') && getComputedStyle(els.lbPrev).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(els.lbPrev).borderStyle === 'none' && getComputedStyle(els.lbPrev.querySelector('span')).backgroundColor === 'rgb(124, 92, 255)'"},
+  {"expect": "els.lbPrev.matches(':hover') && getComputedStyle(els.lbPrev).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(els.lbPrev).borderStyle === 'none' && getComputedStyle(els.lbPrev.querySelector('span')).backgroundColor === (() => { const p = document.createElement('span'); p.style.color = 'var(--accent)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()"},
   {"key": "0"},
   {"eval": "els.lbPrev.focus({focusVisible: true})"},
   {"expect": "els.lbPrev.matches(':focus-visible') && getComputedStyle(els.lbPrev).outlineStyle === 'none' && getComputedStyle(els.lbPrev.querySelector('span')).outlineStyle === 'solid' && getComputedStyle(els.lbPrev).backgroundColor === 'rgba(0, 0, 0, 0)'"},

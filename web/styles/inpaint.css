@@ -17,9 +17,10 @@
   overflow-y: auto;
   padding: var(--gutter);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--panel);
+  border-radius: var(--r-xl);
+  background: var(--surface-overlay);
   color: var(--text);
+  box-shadow: var(--shadow-overlay);
 }
 /* Our display would beat the UA's `dialog:not([open]) { display: none }`.
    The two wrappers are the wide tier's panes; in one column their children
@@ -27,7 +28,6 @@
 .inpaint-dialog[open] { display: flex; flex-direction: column; gap: var(--panel-gap); }
 .ip-paint, .ip-controls { display: contents; }
 .inpaint-dialog[open] > *, .ip-paint > *, .ip-controls > * { flex-shrink: 0; }
-.inpaint-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .ip-head { display: flex; align-items: center; justify-content: space-between; }
 .ip-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
 
@@ -58,8 +58,8 @@
 .ip-stage canvas { touch-action: none; cursor: crosshair; }
 .ip-stage.pan-tool canvas { cursor: grab; }
 .ip-stage.panning canvas { cursor: grabbing; }
-.ip-stage > canvas:focus-visible { outline: 2px solid var(--accent-2); outline-offset: -2px; }
-.ip-stage:has(.ip-picture canvas:focus-visible) { outline: 2px solid var(--accent-2); outline-offset: -2px; }
+.ip-stage > canvas:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.ip-stage:has(.ip-picture canvas:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 /* The brush's ring, at its size as the picture is shown: light with a dark
    edge, so it reads on any picture. */
 .ip-brush {
@@ -98,7 +98,7 @@
    classes); what refine.css scopes to its own dialog, again here. */
 .inpaint-dialog select {
   width: 100%; padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .inpaint-dialog .help.above .tip { top: auto; bottom: calc(100% + 7px); }
 .inpaint-dialog .sub i .ghost.tiny { margin-left: auto; }
@@ -111,7 +111,7 @@
 @media not (pointer: coarse) {
   .inpaint-dialog .rf-actions {
     position: sticky; bottom: calc(-1 * var(--gutter)); z-index: 4;
-    background: var(--panel);
+    background: var(--surface-overlay);
     padding-block: var(--sp-2) var(--gutter);
     margin-bottom: calc(-1 * var(--gutter));
     border-top: 1px solid var(--line);
@@ -141,7 +141,7 @@
 .ip-crop-pad input {
   width: 8ch; height: var(--h-sm); padding: 0 6px; font: inherit; color: var(--text);
   font-variant-numeric: tabular-nums;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md);
 }
 .ip-crop.off .ip-crop-pad { opacity: 0.45; }
 /* The box the server works out, dashed over the picture as the Outpaint

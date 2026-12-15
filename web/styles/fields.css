@@ -43,7 +43,7 @@
 }
 
 textarea, input[type="number"], input[type="search"], input[type="text"], input[type="password"] {
-  background: var(--panel-2);
+  background: var(--surface-well);
   border: 1px solid var(--line-strong);
   color: var(--text);
   border-radius: var(--r-md);
@@ -51,6 +51,7 @@ textarea, input[type="number"], input[type="search"], input[type="text"], input[
   font: inherit;
   width: 100%;
   resize: vertical;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 /* A text box's focus is its border, two pixels of the accent: one pixel of it
@@ -96,32 +97,13 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
   .stage > .translation textarea:not([style*="height"]) { field-sizing: content; min-height: calc(2lh + var(--h-field)); max-height: 40vh; }
 }
 
-/* Shared dark-theme baseline for every <select>. Zero specificity keeps each
-   component's own select rule (.runs, .lb-against select, .model-picker select,
-   etc.) intact while unstyled selects match the panel's fields. Keyboard focus
-   keeps the global :focus-visible ring. */
-:where(select) {
-  background: var(--panel-2);
-  border: 1px solid var(--line-strong);
-  color: var(--text);
-  border-radius: var(--r-md);
-  padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px;
-  font: inherit;
-  max-width: 100%;
-}
-:where(select[size]:not([size="1"])) {
-  height: auto;
-  padding: var(--sp-1);
-}
-:where(select):focus { border-color: var(--accent); }
-:where(select):focus:not(:focus-visible) { outline: none; box-shadow: 0 0 0 1px var(--accent); }
-
-/* The adapter list fills its column and matches the text box beside it. */
+/* The adapter list fills its column and matches the text box beside it.
+   The shared :where(select) dark baseline lives in styles/primitives.css. */
 #lora {
   width: 100%;
   padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px;
   font: inherit;
-  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md);
   color: var(--text);
 }
 #lora:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -197,7 +179,7 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
 .execution-cache-row > span:not(.sr-only) { flex-basis: 100%; color: var(--warn); overflow-wrap: anywhere; }
 .execution-cache-row select {
   flex: 1; min-width: 0; height: var(--h-sm); padding: 0 var(--sp-2);
-  color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong);
+  color: var(--text); background: var(--surface-well); border: 1px solid var(--line-strong);
   border-radius: var(--r-sm); font: inherit;
 }
 /* The seed's dice, in the Seed name's line rather than the row: there it was
@@ -266,9 +248,9 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
    1.25x, 1.5x and 2x buttons and swallowed the clicks meant for them. */
 .tip {
   display: none;
-  position: absolute; top: calc(100% + 7px); left: -6px; z-index: 30;
+  position: absolute; top: calc(100% + 7px); left: -6px; z-index: var(--z-popover);
   width: var(--tip-w); padding: 8px 10px;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface-overlay); border: 1px solid var(--line); border-radius: var(--r-md);
   box-shadow: var(--shadow-pop);
   color: var(--text); font-size: var(--fs-sm); line-height: 1.45; text-align: left; cursor: auto;
   pointer-events: none;
@@ -325,7 +307,6 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
    examples show it, and the authors' own examples are the shortest way to
    learn a checkpoint's voice. */
 .examples, .tag-helper { position: relative; display: inline-block; margin-left: var(--sp-2); }
-.ghost.tiny { padding: calc((var(--h-xs) - var(--lh) * var(--fs-xs) - 2px) / 2) 7px; font-size: var(--fs-xs); line-height: var(--lh); flex: none; }
 /* Frequently used prompt tools need more than the badge-sized tiny target.
    Keep their compact caption row and secondary tone; the wide tier already
    has its own larger caption targets. */
@@ -350,10 +331,10 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
   input[type="checkbox"] { width: 18px; height: 18px; }
 }
 .menu {
-  position: absolute; top: calc(100% + 6px); left: 0; z-index: 30;
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover);
   width: var(--menu-w); max-height: 320px; overflow-y: auto;
   margin: 0; padding: var(--sp-1); list-style: none;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface-overlay); border: 1px solid var(--line); border-radius: var(--r-md);
   box-shadow: var(--shadow-pop);
 }
 .menu li {
@@ -383,7 +364,7 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
 .prompt-note {
   position: absolute; top: calc(100% + 4px); right: 0; z-index: 25;
   display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: 3px 4px 3px 10px;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface-overlay); border: 1px solid var(--line); border-radius: var(--r-md);
   box-shadow: var(--shadow-pop); color: var(--text-2); font-size: var(--fs-sm);
 }
 /* On one column the chips come straight under the box, and the note lay over
@@ -436,7 +417,7 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
    Animagine's, is 573 px at that size and outgrew the 520 px it had, hiding
    its closing note behind a scrollbar; from a 900 px window up it is whole. */
 /* Keep transparent controls' outlines readable on the lighter tag surface. */
-.tag-menu, .tag-validation-wide .tag-validation { --line-strong: #746c89; }
+.tag-menu, .tag-validation-wide .tag-validation { --line-strong: var(--tag-line-strong); }
 .tag-menu {
   position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
   max-height: 70vh; overflow-y: auto;
@@ -462,7 +443,7 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
   background: var(--pill); color: var(--text-2); font: inherit; cursor: pointer;
 }
 .tag-option:hover { border-color: var(--accent); color: var(--text); }
-.tag-option.active { border-color: var(--accent-2); background: #10312e; color: #b9fff8; }
+.tag-option.active { border-color: var(--tag-active-border); background: var(--tag-active-bg); color: var(--tag-active-text); }
 .tag-year { display: flex; gap: 6px; }
 .tag-year input { width: 82px; padding: 4px 7px; font-size: var(--fs-label); }
 .tag-actions { display: flex; flex-direction: column; gap: 6px; margin-top: var(--sp-3); }
@@ -500,7 +481,7 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
 .tag-suggestions, .tag-editor-suggestions {
   max-height: 250px; overflow-y: auto;
   margin: 0; padding: var(--sp-1); list-style: none;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface-overlay); border: 1px solid var(--line); border-radius: var(--r-md);
   box-shadow: var(--shadow-pop);
 }
 .tag-suggestions {
@@ -516,7 +497,7 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
   color: var(--text); font-size: var(--fs-label);
 }
 .tag-suggestions li:hover, .tag-suggestions li.active,
-.tag-editor-suggestions li:hover, .tag-editor-suggestions li.active { background: #30294d; }
+.tag-editor-suggestions li:hover, .tag-editor-suggestions li.active { background: var(--tag-hover-bg); }
 .tag-suggestions .tag-kind, .tag-editor-suggestions .tag-kind { color: var(--accent-2); min-width: 58px; font-size: var(--fs-xs); text-transform: uppercase; }
 .tag-suggestions .tag-name, .tag-editor-suggestions .tag-name { flex: 1; overflow-wrap: anywhere; }
 .tag-suggestions .tag-count, .tag-editor-suggestions .tag-count { color: var(--text-readout); font-variant-numeric: tabular-nums; }
@@ -571,8 +552,8 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
 /* One tip for every unknown chip, placed under it as it is hovered or
    focused: why the index did not take it, and that nothing is blocked. */
 .tag-tip {
-  position: fixed; z-index: 40; max-width: var(--tip-w-wide); padding: 8px 10px;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md);
+  position: fixed; z-index: var(--z-suggest); max-width: var(--tip-w-wide); padding: 8px 10px;
+  background: var(--surface-overlay); border: 1px solid var(--line); border-radius: var(--r-md);
   box-shadow: var(--shadow-pop); pointer-events: none;
   color: var(--text); font-size: var(--fs-sm); line-height: 1.45; white-space: pre-line;
 }
@@ -591,10 +572,10 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
   white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; cursor: text;
 }
 .prompt-prose .prose-past-cut { color: var(--muted); text-decoration: underline dotted var(--warn); text-underline-offset: 3px; }
-.tag-check.valid { border-color: #31985a; color: #f2f4f7; background: #17191c; }
-.tag-check.valid .tag-check-mark { color: #63e894; font-weight: 700; }
-.tag-check.unknown { border-color: var(--danger); color: #ffe1e6; background: #211619; }
-.tag-check.unknown .tag-check-mark { color: #ff7185; font-weight: 700; }
+.tag-check.valid { border-color: var(--tag-valid-border); color: var(--tag-valid-text); background: var(--tag-valid-bg); }
+.tag-check.valid .tag-check-mark { color: var(--tag-valid-mark); font-weight: 700; }
+.tag-check.unknown { border-color: var(--tag-unknown-border); color: var(--tag-unknown-text); background: var(--tag-unknown-bg); }
+.tag-check.unknown .tag-check-mark { color: var(--tag-unknown-mark); font-weight: 700; }
 .tag-check.unchecked { border-style: dashed; }
 /* A grid's `{name}`: no tag, so neither verdict's colour - the grid's own. */
 .tag-check.grid-variable { border-style: dotted; border-color: var(--line-strong); color: var(--muted); }
@@ -604,11 +585,11 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
    the checkpoint guide's own tags: what a tag is. Where it goes is the
    caption below. */
 .tag-check.valid[data-category] { border-left-width: 3px; }
-.tag-check.valid[data-category="general"] { border-left-color: #4ba4ff; }
-.tag-check.valid[data-category="character"] { border-left-color: #35c64a; }
-.tag-check.valid[data-category="copyright"] { border-left-color: #c797ff; }
-.tag-check.valid[data-category="artist"] { border-left-color: #ff8a8b; }
-.tag-check.valid[data-category="meta"] { border-left-color: #ead084; }
+.tag-check.valid[data-category="general"] { border-left-color: var(--tag-cat-general); }
+.tag-check.valid[data-category="character"] { border-left-color: var(--tag-cat-character); }
+.tag-check.valid[data-category="copyright"] { border-left-color: var(--tag-cat-copyright); }
+.tag-check.valid[data-category="artist"] { border-left-color: var(--tag-cat-artist); }
+.tag-check.valid[data-category="meta"] { border-left-color: var(--tag-cat-meta); }
 .tag-check.valid[data-category="guide"] { border-left-color: var(--accent-2); }
 /* Where the guide's documented order puts the item, as the server's order
    rule placed it (data-slot, POST /api/tags/validate): a caption at the
@@ -672,8 +653,8 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
 }
 .tag-editor {
   display: inline-flex; align-items: center; gap: 3px; position: relative;
-  padding: 3px 4px 3px 7px; border: 1px solid var(--accent-2); border-radius: 999px;
-  background: #17191f; cursor: default;
+  padding: 3px 4px 3px 7px; border: 1px solid var(--accent-2); border-radius: var(--r-pill);
+  background: var(--tag-editor-bg); cursor: default;
 }
 .tag-editor input {
   width: 170px; padding: 1px 5px; border: 0; border-radius: 999px;
