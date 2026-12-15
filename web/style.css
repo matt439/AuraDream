@@ -178,7 +178,7 @@
   /* Interactive overlays, scrims and shadows */
   --hover-subtle: rgba(255, 255, 255, 0.045);
   --hover-strong: rgba(255, 255, 255, 0.11);
-  --backdrop: rgba(6, 6, 10, 0.72);
+  --backdrop: rgba(6, 6, 10, 0.76);
   --scrim-soft: rgba(6, 6, 10, 0.48);
   --scrim-pill: rgba(6, 6, 10, 0.68);
   --scrim-dark: rgba(6, 6, 10, 0.86);
@@ -215,7 +215,7 @@
   --preset-rec-border: #2b7a53;
 
   /* Typography */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
   --fs-xs: 10px;
   --fs-sm: 11px;
@@ -393,7 +393,6 @@
 }
 :where(dialog:not(.lightbox))::backdrop {
   background: var(--backdrop);
-  backdrop-filter: blur(6px);
 }
 
 body {

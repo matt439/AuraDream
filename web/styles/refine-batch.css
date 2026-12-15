@@ -32,7 +32,7 @@
 /* Drawn as the single dialog's Versions (`.refine-dialog select`): the
    boxes' height, border and fill, not the UA's 19 px white control. */
 .rb-versions select {
-  width: 4.5em; padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
+  width: 4.5em; height: var(--h-field); padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
   background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .rb-versions select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

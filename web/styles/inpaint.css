@@ -106,7 +106,7 @@
 /* The controls under the picture are the Refine dialog's (refine.css's .rf-
    classes); what refine.css scopes to its own dialog, again here. */
 .inpaint-dialog select {
-  width: 100%; padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
+  width: 100%; height: var(--h-field); padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px; font: inherit;
   background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .inpaint-dialog .help.above .tip { top: auto; bottom: calc(100% + 7px); }

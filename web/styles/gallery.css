@@ -924,7 +924,7 @@
 @media (min-width: 2000px) {
   .gallery-head .beside-tick { display: flex; }
   html:has(.stage.beside) { scrollbar-gutter: stable; }
-  .stage.beside { margin-right: calc(var(--library-w) + var(--gutter)); }
+  .stage.beside { margin-right: calc(var(--library-w) + var(--gutter)); --result-w: clamp(300px, 17vw, 420px); }
   /* The column's box: the gallery's, or the open prompt check's (below). */
   .stage.beside > .library,
   .stage.beside:has(> #tag-validation-wide > #prompt-analysis:not([hidden])) #prompt-analysis {

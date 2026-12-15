@@ -126,6 +126,7 @@ input:where(:not([type]), [type="number"], [type="search"], [type="text"], [type
    The shared :where(select) dark baseline lives in styles/primitives.css. */
 #lora {
   width: 100%;
+  height: var(--h-field);
   padding: calc((var(--h-field) - var(--lh) * var(--fs-md) - 2px) / 2) 6px;
   font: inherit;
   background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md);

@@ -9,7 +9,7 @@
   box-shadow: var(--shadow-overlay);
   scrollbar-gutter: stable;
 }
-.blind-compare::backdrop { background: var(--backdrop); backdrop-filter: blur(6px); }
+.blind-compare::backdrop { background: var(--backdrop); }
 .blind-compare :is(h2, h3, h4, p) { margin: 0; }
 .blind-compare-row {
   display: flex;
