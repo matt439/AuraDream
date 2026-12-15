@@ -452,7 +452,7 @@
   {"log": "'another tab\\'s job queued behind this one waits for a pointer resting on the panel under the queue - at 2560x1305 the Grid search summary went 138 px down from under it, and the new row\\'s × was what lay under the pointer - and comes in once the pointer leaves'"},
   {"viewport": [2560, 1305]},
   {"eval": "resetPanel(); showError(''); scrollTo(0, 0); els.prompt.value = 'a long one of this tab'; els.steps.value = '60'; els.runs.value = '1'; syncRuns(); void startJob('/api/generate', collect());"},
-  {"expect": "__until(() => busy && !!currentJob && !submitting && jobFraction > 0)"},
+  {"expect": "__until(() => busy && !!currentJob && !submitting && jobFraction > 0 && els.cellNote.textContent.includes('elapsed'))"},
   {"eval": "window.__sum = () => JSON.stringify(els.gridSection.querySelector('summary').getBoundingClientRect()); window.__sum0 = __sum();"},
   {"hover": "#grid-section > summary"},
   {"expect": "queuePointer && queuedIds.length === 0"},
