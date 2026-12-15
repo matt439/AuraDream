@@ -95,23 +95,32 @@ def _tiny_pipeline(quant_mode: str = "fp32") -> MossYumePipeline:
 def test_pipeline_runs_cleanly_under_bf16_fp8_and_int8(quant_mode):
     pipe = _tiny_pipeline(quant_mode)
     # On CPU-only Windows CI runners, heterogeneous Azure VM CPUs can trap with
-    # 0xc000001d (STATUS_ILLEGAL_INSTRUCTION) inside bf16 flash_attention_for_cpu;
-    # keep the math SDPA backend there while GPU/Linux use the default dispatch.
+    # 0xc000001d (STATUS_ILLEGAL_INSTRUCTION) inside bf16 flash_attention_for_cpu
+    # or oneDNN brg_matmul; keep math SDPA and disable mkldnn there while
+    # GPU/Linux use the default dispatch.
+    win_cpu = sys.platform == "win32" and not torch.cuda.is_available()
     sdpa_ctx = (
         torch.nn.attention.sdpa_kernel(torch.nn.attention.SDPBackend.MATH)
-        if sys.platform == "win32" and not torch.cuda.is_available()
+        if win_cpu
         else nullcontext()
     )
-    with sdpa_ctx:
-        result = pipe(
-            "1girl, anime illustration",
-            height=32,
-            width=32,
-            num_inference_steps=2,
-            guidance_scale=4.0,
-            negative_prompt="blurry",
-            generator=torch.Generator("cpu").manual_seed(42),
-        )
+    prev_mkldnn = torch.backends.mkldnn.enabled
+    if win_cpu:
+        torch.backends.mkldnn.enabled = False
+    try:
+        with sdpa_ctx:
+            result = pipe(
+                "1girl, anime illustration",
+                height=32,
+                width=32,
+                num_inference_steps=2,
+                guidance_scale=4.0,
+                negative_prompt="blurry",
+                generator=torch.Generator("cpu").manual_seed(42),
+            )
+    finally:
+        if win_cpu:
+            torch.backends.mkldnn.enabled = prev_mkldnn
     assert len(result.images) == 1
     assert isinstance(result.images[0], Image.Image)
     assert result.images[0].size == (32, 32)
