@@ -317,10 +317,11 @@ const phoneSteppers = [];
 
 function makePhoneSvg(iconId, className = 'ico ico-lg') {
   const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
+  const mk = (tag) => (document.createElementNS ? document.createElementNS(ns, tag) : document.createElement(tag));
+  const svg = mk('svg');
   svg.setAttribute('class', className);
   svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(ns, 'use');
+  const use = mk('use');
   use.setAttribute('href', `#${iconId}`);
   svg.append(use);
   return svg;

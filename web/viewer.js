@@ -228,6 +228,7 @@ function syncViewerSlots() {
 // After a cancelled or zero-image run clears the live preview, collapse the
 // viewer to a calm one-line placeholder instead of leaving a huge blank void.
 function collapseEmptyViewer() {
+  if (typeof isPhone === 'function' && isPhone()) return;
   if (busy || viewerRecords.length || els.viewer.childElementCount || !els.viewerFailure.hidden) return;
   Object.assign(viewerJob, { expected: 0, width: 0, height: 0 });
   viewerTier();

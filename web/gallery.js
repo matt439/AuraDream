@@ -649,10 +649,12 @@ function showRecordRun(rec) {
 
 const WORKSPACE_SVG_NS = 'http://www.w3.org/2000/svg';
 function workspaceIcon(id, size = 'ico-sm') {
-  const svg = document.createElementNS(WORKSPACE_SVG_NS, 'svg');
+  const mk = (tag) => (document.createElementNS
+    ? document.createElementNS(WORKSPACE_SVG_NS, tag) : document.createElement(tag));
+  const svg = mk('svg');
   svg.setAttribute('class', size ? `ico ${size}` : 'ico');
   svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(WORKSPACE_SVG_NS, 'use');
+  const use = mk('use');
   use.setAttribute('href', `#${id}`);
   svg.append(use);
   return svg;

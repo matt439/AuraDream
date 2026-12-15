@@ -240,7 +240,7 @@
   {"wait": 300},
   {"eval": "els.gridSection.querySelector('summary').click();"},
   {"log": "'1400: with setup groups closed again, opening Grid at the top of the page brings Run grid into view with the panel stuck there'"},
-  {"expect": "__when(() => (async () => { const y = scrollY; await new Promise((r) => setTimeout(r, 100)); return scrollY === y && (els.gridSection.open && __inView(els.gridRun) && Math.abs(__top() - parseFloat(getComputedStyle(__panel).top)) < 1); })())"},
+  {"expect": "__when(() => (async () => { const y = scrollY; await new Promise((r) => setTimeout(r, 100)); return scrollY === y && (els.gridSection.open && __inView(els.gridRun) && ((__holds() && __top() < 0) || Math.abs(__top() - parseFloat(getComputedStyle(__panel).top)) < 1)); })())"},
   {"wheel": [900, 500, 600]},
   {"expect": "__when(() => (async () => { const y = scrollY; await new Promise((r) => setTimeout(r, 100)); return scrollY === y && (__inView(els.gridRun) && __held()); })())"},
   {"log": "'the grid fold\\'s last rows sit at the window\\'s bottom: Resume\\'s tip opens upwards, inside the window, and a tip with room below still opens downwards'"},

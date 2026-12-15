@@ -544,10 +544,11 @@ function syncLightboxBinWriteHold(rec = lbList[lbIndex]) {
 
 function lbSvgIcon(id, cls = 'ico ico-sm') {
   const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
+  const mk = (tag) => (document.createElementNS ? document.createElementNS(ns, tag) : document.createElement(tag));
+  const svg = mk('svg');
   svg.setAttribute('class', cls);
   svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(ns, 'use');
+  const use = mk('use');
   use.setAttribute('href', `#${id}`);
   svg.append(use);
   return svg;
@@ -594,9 +595,9 @@ function lightboxQuickCopy(rec) {
     }
   };
   const promptCopy = factButton('Copy prompt', 'Copy the prompt as text', () => { void copyText(rec.prompt, 'Prompt'); });
-  promptCopy.prepend(lbSvgIcon('ico-copy'));
+  promptCopy.replaceChildren(lbSvgIcon('ico-copy'), 'Copy prompt');
   const seedCopy = factButton('Copy seed', `Copy seed ${rec.seed}`, () => { void copyText(String(rec.seed), `Seed ${rec.seed}`); });
-  seedCopy.prepend(lbSvgIcon('ico-copy'));
+  seedCopy.replaceChildren(lbSvgIcon('ico-copy'), 'Copy seed');
   row.append(promptCopy, seedCopy);
   return row;
 }

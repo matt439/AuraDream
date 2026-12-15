@@ -540,6 +540,7 @@ main {
   gap: var(--gutter);
   padding: var(--gutter);
   align-items: start;
+  overflow-anchor: none;
 }
 
 /* The settings panel rests under the topbar at --sticky-top (its `top` below)

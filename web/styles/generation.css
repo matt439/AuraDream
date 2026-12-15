@@ -12,18 +12,18 @@
    ellipsizes, as it does already - and its dialog's three controls in a
    row, the hint the pass's size or why it cannot run. */
 .notification-choice > .tr-open {
-  flex: 0 0 auto; margin-left: auto; padding: 1px 6px; border: 1px solid transparent;
+  flex: 0 0 auto; margin-left: auto; padding: 0 4px; border: 0;
   border-radius: var(--r-xs); background: none;
   font: inherit; font-size: var(--fs-label); line-height: inherit; color: var(--text-3);
   text-decoration: none; cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 .notification-choice > .tr-open:hover {
-  background: var(--hover-subtle); border-color: var(--line); color: var(--text);
+  background: var(--hover-subtle); color: var(--text);
 }
 .notification-choice > .tr-open.on {
   color: var(--accent-text); background: var(--accent-soft);
-  border-color: var(--line-subtle-accent); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--line-subtle-accent); font-weight: 600;
 }
 .tr-dialog { width: min(520px, calc(100vw - 2 * var(--sp-4))); }
 .tr-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3) var(--sp-4); }
@@ -102,12 +102,12 @@
    line end, sized as the line's text so the fold grows no taller - the
    panel has no spare row at 1400x900 - and drawn as Then refine's opener. */
 .sub i > .grid-size-add {
-  flex: 0 0 auto; margin-left: auto; padding: 0 5px; border: 1px solid transparent;
+  flex: 0 0 auto; margin-left: auto; padding: 0 4px; border: 0;
   border-radius: var(--r-xs); background: none;
   font: inherit; line-height: inherit; color: var(--text-3);
   text-decoration: none; cursor: pointer;
 }
-.sub i > .grid-size-add:hover { background: var(--hover-subtle); border-color: var(--line); color: var(--text); }
+.sub i > .grid-size-add:hover { background: var(--hover-subtle); color: var(--text); }
 /* The count, the time and the disk are what decide whether to start a night:
    the preview's first line reads at body size, the axes and notes under it
    stay hint text. Amber with the rest under .warn. */
@@ -158,14 +158,14 @@
   color: var(--text);
 }
 @media not (pointer: coarse) {
-  #negative-field.disabled:has(#negative:placeholder-shown) {
+  #negative-field.disabled:has(#negative:disabled:placeholder-shown) {
     gap: 0;
     padding: 5px 8px;
     background: color-mix(in srgb, var(--surface-well) 65%, var(--panel));
     border: 1px solid var(--line);
     border-radius: var(--r-md);
   }
-  #negative-field.disabled:has(#negative:placeholder-shown) > span {
+  #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span {
     display: flex;
     align-items: center;
     gap: var(--sp-1);
@@ -173,13 +173,13 @@
     text-transform: none;
     letter-spacing: 0;
   }
-  #negative-field.disabled:has(#negative:placeholder-shown) > span > label {
+  #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span > label {
     flex: none;
     color: var(--text-readout);
     font-weight: 600;
     white-space: nowrap;
   }
-  #negative-field.disabled:has(#negative:placeholder-shown) > span > #neg-note {
+  #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span > #neg-note {
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -187,12 +187,12 @@
     white-space: nowrap;
     font-size: var(--fs-sm);
   }
-  #negative-field.disabled:has(#negative:placeholder-shown) > span > #neg-enable {
+  #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span > #neg-enable {
     flex: none;
     margin-left: auto;
     white-space: nowrap;
   }
-  #negative-field.disabled:has(#negative:placeholder-shown) .neg-editor { display: none; }
+  #negative-field.disabled:has(#negative:disabled:placeholder-shown) .neg-editor { display: none; }
 }
 /* Nor any box where the checkpoint takes no negative prompt at all (klein):
    the caption says so, and the box is back, with its text, on one that does.
