@@ -13,7 +13,9 @@ const phoneViewScroll = { create: 0, gallery: 0 };
 
 const phoneQuery = matchMedia(PHONE_MEDIA);
 const touchQuery = matchMedia(TOUCH_MEDIA);
+const tabletColumnsQuery = matchMedia(TABLET_COLUMNS_MEDIA);
 const isPhone = () => phoneQuery.matches;
+const isTabletPortrait = () => tabletColumnsQuery.matches;
 
 // The tier, as `body[data-tier]`: 'phone' (PHONE_MEDIA), 'tablet' (the rest
 // of the touch tier: the iPad's two columns either way up) or none (a PC,
@@ -23,17 +25,20 @@ const isPhone = () => phoneQuery.matches;
 // screen's pointer changing - so the page never keeps the tier it opened in.
 // Undefined until boot's sync.
 let pageTier;
+let pageTabletPortrait;
 const pageTierNow = () => (isPhone() ? 'phone' : touchQuery.matches ? 'tablet' : null);
 // The search's placeholder as index.html has it, "/ to focus" and all.
 let searchPlaceholder = '';
 
 function syncTier() {
   const was = pageTier;
+  const wasTabletPortrait = pageTabletPortrait;
   pageTier = pageTierNow();
+  pageTabletPortrait = isTabletPortrait();
   if (pageTier) document.body.dataset.tier = pageTier;
   else delete document.body.dataset.tier;
   syncSearchPlaceholder();
-  if (was === pageTier) return;
+  if (was === pageTier && wasTabletPortrait === pageTabletPortrait) return;
   if (pageTier !== 'phone') els.error.classList.remove('at-generate');
   // The phone's hosts (phone.js): Generate into the action bar and the
   // results under the settings, or home again and the queue's sheet shut.
@@ -366,9 +371,13 @@ function initTouchLayout() {
   syncTier();
   phoneQuery.addEventListener('change', syncTier);
   touchQuery.addEventListener('change', syncTier);
+  tabletColumnsQuery.addEventListener('change', syncTier);
   // Pointer and viewport updates can coalesce without delivering an MQL
   // change, leaving phone hosts in a desktop layout. Reconcile from the
   // live predicates on resize too; same-tier keyboard resizes move nothing.
-  addEventListener('resize', () => { if (pageTierNow() !== pageTier) syncTier(); });
+  addEventListener('resize', () => {
+    if (pageTierNow() !== pageTier || isTabletPortrait() !== pageTabletPortrait) syncTier();
+    else if (isPhone()) syncSearchPlaceholder();
+  });
   initBackLayers();
 }

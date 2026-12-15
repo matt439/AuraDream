@@ -51,6 +51,20 @@ const gallerySubRows = () => [
   els.emptyBin, els.deleteUnstarred, els.sheetBtn, $('btn-review-runs'),
 ];
 
+const galleryTabletFilterPlaces = () => [
+  ['gallery-filter-chips', [$('all-models-label')]],
+  ['gallery-filter-run', [$('btn-review-runs')]],
+  ['search-help-fold', [phoneSearchHelp]],
+];
+const galleryTabletMorePlaces = () => [
+  ['gallery-more-act', [els.rerender, els.swap, els.refineBatch, els.moreSeeds]],
+  ['gallery-more-library', [els.savedSearches, $('btn-gallery-import'), els.bundles, els.bin]],
+  ['phone-fit-row', [$('card-fit')]],
+  ['gallery-more-bin', [els.restorePicked, els.purgePicked, els.binAge, els.emptyBin]],
+  ['gallery-more-danger', [els.deleteUnstarred]],
+];
+const usesGallerySheets = () => isPhone() || isTabletPortrait();
+
 // From syncPhoneHosts: at boot and at every change of tier.
 function syncPhoneGallery() {
   const head = els.search.closest('.gallery-head');
@@ -59,7 +73,17 @@ function syncPhoneGallery() {
       const host = $(id);
       for (const node of nodes) phoneMove(node, host);
     }
-    phoneMove(els.select, head, $('btn-gallery-more'));
+    phoneMove(els.select, head, $('btn-gallery-more').nextSibling);
+  } else if (isTabletPortrait()) {
+    for (const sheet of gallerySheets()) if (sheet.open) sheet.close();
+    for (const node of [els.galleryError, ...phoneGalleryMoved()]) phoneHome(node);
+    for (const [id, nodes] of [...galleryTabletFilterPlaces(), ...galleryTabletMorePlaces()]) {
+      const host = $(id);
+      for (const node of nodes) phoneMove(node, host);
+    }
+    phoneMove(els.select, head);
+    syncPhoneRuns();
+    delete $('gallery-place').dataset.on;
   } else {
     for (const sheet of gallerySheets()) if (sheet.open) sheet.close();
     for (const node of [els.galleryError, ...phoneGalleryMoved()]) phoneHome(node);
@@ -102,7 +126,7 @@ function phoneGalleryStart(elsewhere) {
   const glyph = document.createElement('span');
   glyph.className = 'gallery-start-glyph';
   glyph.setAttribute('aria-hidden', 'true');
-  glyph.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/></svg>';
+  glyph.append(makePhoneSvg('ico-sparkles', 'ico'));
   const nodes = [
     glyph,
     piece('span', 'gallery-start-title', 'No images yet'),
@@ -262,19 +286,20 @@ function syncPhoneGalleryHead() {
   // sheets, and the bin's rows are placed after it.
   syncPhoneSelectBar();
   syncPhoneGalleryDays();
-  if (!isPhone()) return;
-  syncSearchPlaceholder();
+  if (!usesGallerySheets()) return;
+  const phone = isPhone();
+  if (phone) syncSearchPlaceholder();
   const head = els.search.closest('.gallery-head');
   head.toggleAttribute('data-bin', binMode);
-  // The bin's own screen: its name under a ‹ back, the sheets holding only
+  // The bin's own screen: its name under a back chevron, the sheets holding only
   // its own rows (styles/phone-gallery.css, `[data-bin]`).
   for (const sheet of gallerySheets()) sheet.toggleAttribute('data-bin', binMode);
   const moreTitle = binMode ? 'Bin actions' : 'Gallery actions';
   if ($('gallery-more-title').textContent !== moreTitle) $('gallery-more-title').textContent = moreTitle;
   $('btn-bin-back').hidden = !binMode;
   placeBinGroup();
-  syncPhoneRuns();
-  const on = [els.favOnly.checked && !binMode ? 'Starred' : '', els.allModels.checked && !binMode ? 'all models' : ''].filter(Boolean);
+  if (phone) syncPhoneRuns();
+  const on = [phone && els.favOnly.checked && !binMode ? 'Starred' : '', els.allModels.checked && !binMode ? 'all models' : ''].filter(Boolean);
   const filters = $('btn-gallery-filters');
   badge($('gallery-filters-count'), on.length);
   filters.classList.toggle('on', on.length > 0);
@@ -290,7 +315,10 @@ function syncPhoneGalleryHead() {
   const said = target.scope ? `On ${target.words}` : phoneWords(target.why);
   if (scope.textContent !== said) scope.textContent = said;
   scope.classList.toggle('held', !target.scope);
-  for (const row of gallerySubRows()) syncGallerySub(row, target);
+  for (const row of gallerySubRows()) {
+    if (row.closest('.gallery-sheet')) syncGallerySub(row, target);
+    else row.querySelector(':scope > .row-sub')?.remove();
+  }
   // The card size and Fit or Crop are the cards': a run's sheet draws its
   // cells its own way (as #card-view is hidden there off the phone).
   $('gallery-more-view').hidden = sheetMode;
@@ -332,13 +360,13 @@ function galleryShown() {
   return binMode ? `${plural(total, 'image')} in the bin` : plural(total, 'image');
 }
 
-// The search's placeholder on the phone: what it searches, the count the
-// head's title would say ("Search 160"); the accessible name says gallery.
-// Omit the unit so three-digit counts fit at 320 px. The touch tier's words
-// elsewhere (touch.js, syncTier).
+// The search's placeholder on the phone: spell out the noun ("Search 12 images")
+// wherever width allows, and fall back to "Search gallery" on narrow 320-360 px
+// viewports or an empty gallery so the placeholder never truncates.
 function phoneSearchWords() {
   if (binMode) return 'Search the bin';
-  return total > 0 ? `Search ${total}` : 'Search prompts';
+  if (total <= 0 || innerWidth < 380) return 'Search gallery';
+  return `Search ${plural(total, 'image')}`;
 }
 
 // A row's second line: the held reason (its title, the press's own words),
@@ -409,7 +437,7 @@ function gallerySubText(row, target) {
 // after it (a refusal, a sweep's outcome) is the gallery's to show.
 let gallerySheetSaid = null;
 function openGallerySheet(sheet) {
-  if (!isPhone() || sheet.open) return;
+  if (!usesGallerySheets() || sheet.open) return;
   gallerySheetSaid = els.galleryError.hidden ? '' : els.galleryError.textContent;
   syncPhoneGalleryHead();
   sheet.showModal();

@@ -31,7 +31,7 @@
   .phone-preview-foot p { flex: 1; margin: 0; font-size: var(--fs-body-sm); }
   .lightbox {
     --lbp-top-h: 52px;
-    --lbp-bar-h: 60px;
+    --lbp-bar-h: 62px;
     display: block; padding: 0; gap: 0;
     /* Black, not lightbox.css's 0.97 over a clear backdrop, through which
        the tab bar's names and the cards' glyphs showed. */
@@ -56,9 +56,14 @@
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.4) 70%, transparent);
   }
   #lb-close { justify-self: start; color: #fff; font-size: 0; }
-  #lb-close::before { content: "‹" / ""; font-size: 36px; line-height: 1; padding-bottom: 4px; }
+  #lbp-top #lb-close > svg { display: none; }
+  #lb-close::before {
+    content: ""; display: block; width: 24px; height: 24px; background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 5.5L8 10l4.5 4.5'/%3E%3C/svg%3E") center / 24px 24px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 5.5L8 10l4.5 4.5'/%3E%3C/svg%3E") center / 24px 24px no-repeat;
+  }
   .lbp-top .lb-count { color: #fff; font-size: var(--fs-md); text-align: center; white-space: nowrap; }
-  .lbp-share { justify-self: end; border: 0; background: none; color: #fff; }
+  .lbp-share { justify-self: end; border: 0; background: none; box-shadow: none; color: #fff; font-weight: 600; }
 
   /* The zoom's readout: a chip under the top bar while it changes. */
   .lb-main > .lb-zoom {
@@ -79,17 +84,21 @@
   .lbp-foot .error { margin: 0; padding: var(--sp-2) var(--sp-3) 0; min-height: 0; }
   .lbp-foot .star-said { margin: 0; padding: 0 var(--sp-3); }
   .lbp-foot .star-said:empty { display: none; }
-  /* Five equal columns, each a 44 px press with its glyph and one word;
-     Edit's place is Restore's for an image in the recycle bin. */
+  /* Five equal columns, vertical icon-over-label tiles matching the tab bar
+     and Select bar; Edit's place is Restore's for an image in the recycle bin. */
   .lbp-bar {
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px;
-    align-items: center; height: var(--lbp-bar-h);
+    align-items: stretch; height: var(--lbp-bar-h);
   }
   .lbp-bar > button {
-    width: auto; min-width: 0; min-height: var(--h-md); padding: 0 2px;
-    border: 0; background: none; font-size: var(--fs-sm);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+    width: auto; min-width: 0; min-height: var(--h-md); padding: 8px 2px 4px;
+    border: 0; border-radius: var(--r-md); background: none; box-shadow: none;
+    font-size: var(--fs-sm); font-weight: 600; line-height: 1.15;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .lbp-bar .lbp-ico { width: 22px; height: 22px; flex: none; }
+  .lbp-bar .lbp-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lbp-bar > [hidden] { display: none; }
   .lbp-bar > button:not([aria-disabled="true"]) { color: #fff; }
   .lbp-bar > #lb-fav.active { color: var(--star); }
@@ -114,7 +123,7 @@
     top: max(calc(var(--lbp-top-h) + var(--safe-t)), 25dvh);
     overflow-y: auto; overscroll-behavior: contain;
     background: var(--bg);
-    border-top: 1px solid var(--line-strong); border-radius: var(--r-lg) var(--r-lg) 0 0;
+    border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
   }
   .lbp-handle {
     display: flex; align-items: center; gap: var(--sp-3); flex: none;
@@ -123,8 +132,9 @@
   }
   /* The grabber: a sheet's own sign that it pulls up. */
   .lbp-handle::before {
-    content: ""; position: absolute; top: 4px; left: 50%; translate: -50% 0;
-    width: 36px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.45);
+    content: ""; position: absolute; top: 6px; left: 50%; translate: -50% 0;
+    width: 36px; height: 4px; border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 28%, transparent);
   }
   .lbp-peek { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-body-sm); }
   .lbp-word { flex: none; color: var(--accent-2); font-size: var(--fs-sm); }
@@ -132,7 +142,7 @@
      once raised. */
   .lbp-word::after {
     content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 2px 0 8px;
-    border: solid currentColor; border-width: 0 2px 2px 0; rotate: -135deg; translate: 0 2px;
+    border: solid currentColor; border-width: 0 1.75px 1.75px 0; rotate: -135deg; translate: 0 2px;
   }
   .lightbox[data-facts] .lbp-handle {
     position: sticky; top: 0; z-index: 1; background: var(--bg);
@@ -162,10 +172,14 @@
   .lightbox .facts dd.text { display: block; }
   .lightbox :is(.facts, .lb-prompt-search, .lb-passes) :is(.lb-search, .lb-link) {
     display: inline-flex; align-items: center; min-height: var(--h-md); margin-top: 0; padding-top: 0;
+    text-decoration: none;
   }
   .lightbox .facts .lb-search {
     position: absolute; right: 0; top: 50%; translate: 0 -50%;
-    min-width: var(--h-md); justify-content: center; font-size: var(--fs-lg);
+    min-width: var(--h-md); justify-content: center;
+  }
+  .lightbox .facts .lb-search:not(:has(svg))::after {
+    width: 18px; height: 18px; -webkit-mask-size: 18px 18px; mask-size: 18px 18px;
   }
   .lightbox .facts .lb-search::before { content: none; }
   .lightbox .lb-prompt-search { margin: 0; }
@@ -180,7 +194,8 @@
       display: flex; flex-direction: column; justify-content: center;
       padding: var(--safe-t) var(--safe-r) var(--safe-b) 0;
     }
-    .lbp-bar { grid-auto-flow: row; grid-auto-rows: var(--h-md); height: auto; gap: 4px; }
+    .lbp-bar { grid-auto-flow: row; grid-auto-rows: 52px; height: auto; gap: 4px; }
+    .lbp-bar > button { justify-content: center; padding: 4px 2px; }
     /* Its line beside the rail, over the picture's foot. */
     .lbp-foot :is(.error, .star-said) {
       position: absolute; right: 100%; bottom: calc(var(--safe-b) + 8px);
@@ -190,7 +205,7 @@
     .lb-side { right: calc(var(--lbp-rail-w) + var(--safe-r)); bottom: 0; padding-bottom: calc(var(--safe-b) + var(--sp-2)); }
     .lightbox[data-facts] .lb-side {
       left: auto; width: min(380px, 60vw); top: calc(var(--lbp-top-h) + var(--safe-t));
-      border-radius: var(--r-lg) 0 0 0; border-left: 1px solid var(--line-strong);
+      border-radius: 18px 0 0 0; border-left: 1px solid var(--line);
     }
   }
 

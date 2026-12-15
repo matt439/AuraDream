@@ -33,9 +33,9 @@
     top: calc(var(--safe-t) + 4px); right: max(4px, calc(var(--sheet-r) - 12px));
   }
 
-  /* Size the sheet, rather than lifting only its foot: the head and the
-     focused field also need the space above the software keyboard. */
-  dialog:not(.lightbox):not(.confirm-dialog):not(.gallery-sheet) {
+  /* Size full-screen form sheets to the visual viewport above the software
+     keyboard; compact bottom sheets (confirm, gallery, queue) size to content. */
+  dialog:not(.lightbox):not(.confirm-dialog):not(.gallery-sheet):not(.queue-sheet) {
     top: var(--sheet-viewport-top, 0px); bottom: auto;
     height: var(--sheet-viewport-height, 100dvh); scroll-padding-bottom: 96px;
   }
@@ -56,12 +56,12 @@
   /* Other forms have several actions, which cannot share a 48 px keyboard
      viewport with the field. Let those rows scroll normally while editing;
      dismissing the keyboard restores their usual sticky positions. */
-  :root[data-short-sheet] dialog:not(:is(.lightbox, .confirm-dialog, .gallery-sheet, .refine-dialog, .inpaint-dialog)) {
+  :root[data-short-sheet] dialog:not(:is(.lightbox, .confirm-dialog, .gallery-sheet, .queue-sheet, .refine-dialog, .inpaint-dialog)) {
     scroll-padding-block: 2px;
   }
-  :root[data-short-sheet] dialog:not(:is(.lightbox, .confirm-dialog, .gallery-sheet, .refine-dialog, .inpaint-dialog)) > .dialog-head,
+  :root[data-short-sheet] dialog:not(:is(.lightbox, .confirm-dialog, .gallery-sheet, .queue-sheet, .refine-dialog, .inpaint-dialog)) > .dialog-head,
   :root[data-short-sheet] .check-sheet .analysis-head,
-  :root[data-short-sheet] dialog:not(:is(.lightbox, .confirm-dialog, .gallery-sheet, .refine-dialog, .inpaint-dialog)) .dialog-actions {
+  :root[data-short-sheet] dialog:not(:is(.lightbox, .confirm-dialog, .gallery-sheet, .queue-sheet, .refine-dialog, .inpaint-dialog)) .dialog-actions {
     position: static;
   }
   /* A count question keeps its bottom anchor and ordinary scroll. Its old
@@ -70,7 +70,18 @@
     max-height: var(--sheet-viewport-height, 100dvh);
     padding-block: 0; scroll-padding-block: 2px;
   }
+  :root[data-short-sheet] dialog.confirm-dialog::before { display: none; }
   :root[data-short-sheet] dialog.confirm-dialog > * { flex-shrink: 0; }
+
+  /* Balanced full-width footer buttons on 1-2 button form sheets (Refine,
+     Inpaint, Outpaint, Edit, Detailer, Swap tags, Mass refine, More seeds,
+     Then refine) instead of awkward right-aligned partial rows. */
+  :is(.rf-actions, .swap-actions, .rb-actions, .ms-actions, .tr-actions) {
+    display: flex; justify-content: stretch; gap: var(--sp-2);
+  }
+  :is(.rf-actions, .swap-actions, .rb-actions, .ms-actions, .tr-actions) > button:not([hidden]) {
+    flex: 1 1 0; min-width: 0; min-height: 46px;
+  }
 
   /* The delete question's buttons (P51) were the screen's width apart, at
      its two edges: stacked across it, 48 px each, the destructive one over
@@ -248,15 +259,15 @@
   .model-table { border: 0; gap: var(--sp-2); }
   .model-row-head { display: none; }
   .model-row:not(.model-row-head, .model-row-removed) {
-    border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-2) var(--sp-3);
+    border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3) var(--sp-3);
+    row-gap: var(--sp-2);
     grid-template-columns: repeat(2, minmax(0, 1fr)) var(--h-md) var(--h-md);
-    /* Its areas the narrow ones whatever the width: on its side (852 px)
-       the PC's seven areas in four columns made a card 500 px tall. */
-    grid-template-areas: "name name link action" "style refine . ." "max speed . .";
+    /* Span all 4 columns across rows 2-3 so no ~90 px blank right void remains. */
+    grid-template-areas: "name name link action" "style style refine refine" "max max speed speed";
   }
   .model-picker[data-mode="browse"] .model-row:not(.model-row-head, .model-row-removed) {
     grid-template-columns: repeat(2, minmax(0, 1fr)) var(--h-md) max-content;
-    grid-template-areas: "name name link action" "style refine . ." "max speed . .";
+    grid-template-areas: "name name link action" "style style refine refine" "max max speed speed";
   }
   .model-row.model-row-removed { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-2); }
   /* Its pictures a finger's size: a short window's 40 px were under 44. */
@@ -270,8 +281,15 @@
   #model-picker .model-row :is(.model-fact[title], .model-fact[title] > small, .model-access[title], .model-fit[title], .model-state[title], .model-download[title]) {
     text-decoration: none;
   }
-  #model-picker .model-fact[data-refine="yes"]::before { content: "Refine · ✓" / ""; width: auto; margin-right: var(--sp-1); }
-  #model-picker .model-fact[data-refine="no"]::before { content: "Refine · ✕" / ""; width: auto; margin-right: var(--sp-1); }
+  /* Drop redundant "Yes"/"No" beside "Refine · ✓"/"Refine · ✕" while keeping
+     any <small> detail line (e.g. "1024 only") at readable size. */
+  #model-picker .model-fact[data-refine] { font-size: 0; }
+  #model-picker .model-fact[data-refine="yes"]::before {
+    content: "Refine · ✓" / ""; font-size: var(--fs-body-sm); width: auto; margin-right: 0; color: var(--ok);
+  }
+  #model-picker .model-fact[data-refine="no"]::before {
+    content: "Refine · ✕" / ""; font-size: var(--fs-body-sm); width: auto; margin-right: 0; color: var(--text-3);
+  }
 }
 
 /* On a short phone the note and actions can fill the entire sheet. Keep

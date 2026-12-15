@@ -108,6 +108,8 @@ function syncSelectBarButtons() {
   const records = selectedRecords();
   const unstar = records.length > 0 && records.every((r) => r.favorite);
   mirrorPickedItem($('select-star'), unstar ? 'unstar' : 'star', unstar ? 'Unstar' : 'Star');
+  const starUse = $('select-star').querySelector('svg use');
+  if (starUse) starUse.setAttribute('href', unstar ? '#ico-star-fill' : '#ico-star');
   mirrorPickedItem($('select-bin'), 'bin', 'Bin');
   for (const id of ['select-star', 'select-bin', 'select-more']) $(id).hidden = binMode;
 }

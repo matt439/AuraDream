@@ -31,6 +31,16 @@ const PHONE_NUDGE_KEY = 'auradream.viewer.nudge.v1';
 // the facts lowered; the zoom's readout and its said copy over the picture.
 const viewerMoved = () => [els.lbClose, els.lbCount, els.lbFav, els.lbReuse, els.lbRefine, els.lbRestore,
   els.lbError, els.lbStarSaid, els.lbZoom, els.lbZoomSaid];
+let lbRefineHomeNodes = null;
+let lbRestoreHomeNodes = null;
+
+function setPhoneBarButton(button, iconId, word, { fill = false } = {}) {
+  const ico = makePhoneSvg(iconId, fill ? 'ico ico-lg lbp-ico ico-fill' : 'ico ico-lg lbp-ico');
+  const label = document.createElement('span');
+  label.className = 'lbp-label';
+  label.textContent = word;
+  button.replaceChildren(ico, label);
+}
 
 // Share where the browser shares a file (a secure context: 127.0.0.1, or
 // HTTPS); on plain http to a LAN address it downloads instead, and says so.
@@ -54,6 +64,12 @@ function syncPhoneViewer() {
     setPhoneFacts(false);
     setPhoneBare(false);
     els.lbReuse.removeAttribute('aria-label');
+    if (lbRefineHomeNodes && els.lbRefine.querySelector('.lbp-ico')) {
+      els.lbRefine.replaceChildren(...lbRefineHomeNodes.map((n) => n.cloneNode(true)));
+    }
+    if (lbRestoreHomeNodes && els.lbRestore.querySelector('.lbp-ico')) {
+      els.lbRestore.replaceChildren(...lbRestoreHomeNodes.map((n) => n.cloneNode(true)));
+    }
   }
   const share = $('lbp-share');
   share.textContent = phoneCanShare() ? 'Share' : 'Download';
@@ -74,13 +90,16 @@ function syncPhoneViewerImage(opening = false) {
   const words = rec.imported_name ? `Imported · ${rec.imported_name}` : `${rec.prompt.split('\n')[0]} · seed ${rec.seed}`;
   if (peek.textContent !== words) peek.textContent = words;
   if (!isPhone()) return;
-  // One word in a fifth of the bar: "Reuse settings" is its title's, and
-  // the name kept whole for a screen reader (syncReuseButton writes it).
-  const long = els.lbReuse.textContent;
-  if (long !== '↻ Reuse') {
-    els.lbReuse.setAttribute('aria-label', long);
-    els.lbReuse.textContent = '↻ Reuse';
+  // Vertical icon-over-label tiles matching the tab bar and Select bar:
+  // "Reuse settings" / "Reuse pass…" stays in aria-label for screen readers.
+  setPhoneBarButton(els.lbFav, rec.favorite ? 'ico-star-fill' : 'ico-star', 'Star', { fill: !!rec.favorite });
+  if (!els.lbReuse.querySelector('.lbp-ico')) {
+    const long = els.lbReuse.textContent.trim();
+    if (long) els.lbReuse.setAttribute('aria-label', long);
   }
+  setPhoneBarButton(els.lbReuse, 'ico-reuse', 'Reuse');
+  setPhoneBarButton(els.lbRefine, 'ico-refine', 'Refine');
+  setPhoneBarButton(els.lbRestore, 'ico-undo', 'Restore');
   if (opening) nudgePhoneViewer();
 }
 
@@ -307,6 +326,8 @@ function openPhoneLivePreview() {
 }
 
 function initPhoneViewer() {
+  lbRefineHomeNodes = [...els.lbRefine.childNodes].map((n) => n.cloneNode(true));
+  lbRestoreHomeNodes = [...els.lbRestore.childNodes].map((n) => n.cloneNode(true));
   const preview = $('phone-preview-viewer');
   $('phone-preview-close').addEventListener('click', () => preview.close());
   preview.addEventListener('close', () => {
