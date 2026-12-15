@@ -96,7 +96,7 @@
                     the lightbox's - at most, scrolling inside itself past it: an
                     85-word prompt is 8-11 lines there, a NewBie XML one 29
      --dock-w       520-760px the prompt check docked beside the viewer, from 1800 px
-     --result-w     300-420px the column beside the one image just made, from 1800 px
+     --result-w     356-420px the column beside the one image just made, from 1800 px
      --recent-w     280-420px this page's earlier results beside it, from 2000 px
      --recent-min   280px the least of it: docked beside the check it takes the
                     width the image leaves, and none under this
@@ -196,10 +196,10 @@
   --tag-valid-border: #2e8b57;
   --tag-valid-text: #edf2f7;
   --tag-valid-mark: #4ade80;
-  --tag-unknown-bg: #231519;
-  --tag-unknown-border: var(--danger);
-  --tag-unknown-text: #ffe4e8;
-  --tag-unknown-mark: #fb7185;
+  --tag-unknown-bg: #221d15;
+  --tag-unknown-border: #8c6d3b;
+  --tag-unknown-text: #f2eadc;
+  --tag-unknown-mark: var(--warn);
   --tag-active-bg: #122a33;
   --tag-active-border: var(--accent-2);
   --tag-active-text: #cffafe;
@@ -276,7 +276,7 @@
   --lb-nav: 40px;
   --prompt-cap: 12lh;
   --dock-w: clamp(520px, 30vw, 760px);
-  --result-w: clamp(300px, 17vw, 420px);
+  --result-w: clamp(356px, 19vw, 420px);
   --recent-min: 280px;
   --recent-w: clamp(var(--recent-min), 16vw, 420px);
   --strip-min: 160px;

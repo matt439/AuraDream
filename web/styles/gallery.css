@@ -57,7 +57,7 @@
 }
 .viewer-slot .slot-frame {
   flex: 1 1 auto; min-height: 0; border-radius: var(--r-md);
-  border: 1px dashed var(--line);
+  border: 1px solid var(--line);
   background: linear-gradient(110deg, var(--surface-well) 30%, var(--panel-2) 50%, var(--surface-well) 70%);
   background-size: 220% 100%;
   animation: viewer-slot-shimmer 2.2s ease-in-out infinite;
@@ -294,10 +294,10 @@
   }
 }
 .result-side .lineage { margin: 0; color: var(--text-readout); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.result-actions { display: flex; flex-wrap: wrap; gap: 4px 5px; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .result-actions > button {
   display: inline-flex; align-items: center; gap: 4px;
-  padding-inline: 6px;
+  padding-inline: 5px;
   background: transparent; border-color: var(--line); color: var(--text-2); box-shadow: none;
 }
 .result-actions > button:not(:disabled):not([aria-disabled="true"]):hover {
@@ -473,19 +473,19 @@
 @media not (pointer: coarse) {
   /* Quiet borderless-at-rest tertiary toolbar buttons in the gallery footer
      eliminate wireframe clutter without shifting button boxes or hiding
-     direct actions. #btn-more-seeds keeps its hairline edge in more-seeds.css. */
-  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
+     direct actions. */
+  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
     background: transparent;
     border-color: transparent;
     color: var(--text-2);
     box-shadow: none;
   }
-  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import):not(:disabled):not([aria-disabled="true"]):not(.active):not([aria-pressed="true"]):hover {
+  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import):not(:disabled):not([aria-disabled="true"]):not(.active):not([aria-pressed="true"]):hover {
     background: var(--hover-subtle);
     border-color: var(--line);
     color: var(--text);
   }
-  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import):is(:disabled, [aria-disabled="true"]) {
+  .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import):is(:disabled, [aria-disabled="true"]) {
     background: transparent;
     border-color: transparent;
     opacity: 0.42;
@@ -790,6 +790,14 @@
    head, in the readout grey rather than a hint's, since it is all there is. */
 .gallery-empty { margin: 0; font-size: var(--fs-body-sm); color: var(--text-readout); }
 .gallery-empty button { margin: 0 2px; }
+@media not (pointer: coarse) {
+  .gallery-empty .ghost.tiny:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--panel-2); border-color: var(--line); color: var(--text-2);
+  }
+  .gallery-empty .ghost.tiny:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--panel-hover); border-color: var(--line-strong); color: var(--text);
+  }
+}
 
 .review-picked {
   width: min(640px, calc(100vw - 2 * var(--gutter))); max-height: calc(100dvh - 2 * var(--gutter));

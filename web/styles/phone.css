@@ -160,9 +160,13 @@
   }
   .more-sheet .sub:has(> #seed) > i { grid-column: 1 / -1; font-size: var(--fs-label); font-weight: 600; color: var(--text-readout); }
   .more-sheet #btn-dice {
+    display: inline-flex; align-items: center; justify-content: center;
     width: var(--h-md); min-width: var(--h-md); height: var(--h-md); min-height: var(--h-md);
     padding: 0;
+    background-color: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md);
+    box-shadow: var(--highlight-inset); color: var(--text-2);
   }
+  .more-sheet #btn-dice > .ico { width: 20px; height: 20px; }
   .more-sheet #btn-dice:not(:has(svg))::before { width: 20px; height: 20px; -webkit-mask-size: 20px 20px; mask-size: 20px 20px; }
   .more-sheet #btn-dice::after { content: none; }
 

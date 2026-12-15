@@ -90,7 +90,8 @@
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px;
     align-items: stretch; height: var(--lbp-bar-h);
   }
-  .lbp-bar > button {
+  #lbp-bar > button,
+  #lbp-bar > button:hover {
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
     width: auto; min-width: 0; min-height: var(--h-md); padding: 8px 2px 4px;
     border: 0; border-radius: var(--r-md); background: none; box-shadow: none;
@@ -100,9 +101,12 @@
   .lbp-bar .lbp-ico { width: 22px; height: 22px; flex: none; }
   .lbp-bar .lbp-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lbp-bar > [hidden] { display: none; }
-  .lbp-bar > button:not([aria-disabled="true"]) { color: #fff; }
-  .lbp-bar > #lb-fav.active { color: var(--star); }
-  .lbp-bar > #lb-reuse.model-mismatch { color: var(--warn); }
+  #lbp-bar > button:not([aria-disabled="true"]),
+  #lbp-bar > button:not([aria-disabled="true"]):hover { color: #fff; }
+  #lbp-bar > #lb-fav.active,
+  #lbp-bar > #lb-fav.active:hover { background: none; border: 0; box-shadow: none; color: var(--star); }
+  #lbp-bar > #lb-reuse.model-mismatch,
+  #lbp-bar > #lb-reuse.model-mismatch:hover { background: none; border: 0; box-shadow: none; color: var(--warn); }
 
   /* The facts: a peek over the foot - the prompt's first line and the
      seed, and the word that raises them - then, raised, a sheet from under
@@ -115,6 +119,7 @@
     width: auto; flex: none; min-height: 0;
     display: flex; flex-direction: column; gap: var(--sp-3);
     padding: 0 max(16px, var(--safe-r)) var(--sp-3) max(16px, var(--safe-l));
+    border: 0; border-radius: 0; box-shadow: none;
     background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.6) 70%, transparent);
   }
   .lightbox:not([data-facts]) .lb-side > :not(.lbp-handle) { display: none; }
@@ -195,7 +200,8 @@
       padding: var(--safe-t) var(--safe-r) var(--safe-b) 0;
     }
     .lbp-bar { grid-auto-flow: row; grid-auto-rows: 52px; height: auto; gap: 4px; }
-    .lbp-bar > button { justify-content: center; padding: 4px 2px; }
+    #lbp-bar > button,
+    #lbp-bar > button:hover { justify-content: center; padding: 4px 2px; }
     /* Its line beside the rail, over the picture's foot. */
     .lbp-foot :is(.error, .star-said) {
       position: absolute; right: 100%; bottom: calc(var(--safe-b) + 8px);

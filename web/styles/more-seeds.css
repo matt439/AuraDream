@@ -113,4 +113,3 @@
   background: var(--hover-subtle); border-color: var(--line-strong); color: var(--text);
 }
 .result-seeds > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-readout); }
-#btn-more-seeds:not([aria-disabled="true"]) { color: var(--text-2); border-color: var(--line); }

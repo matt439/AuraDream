@@ -7,8 +7,8 @@
    them from 1800 px, at the end of this section - and a card under the
    prompt below 901 px, where the panel around it is already --panel. */
 .prompt-analysis {
-  display: flex; flex-direction: column; gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4); background: var(--panel-2); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 10px var(--sp-4); background: var(--panel-2); border: 1px solid var(--line);
   border-radius: var(--r-lg); font-size: var(--fs-label); line-height: 1.48;
   scrollbar-width: thin;
 }
@@ -39,7 +39,7 @@
    cut in half. */
 .tag-validation-wide .analysis-head {
   position: sticky; top: 0; z-index: 1;
-  margin: 0 calc(-1 * var(--sp-4)); padding: 10px 48px var(--sp-2) var(--sp-4);
+  margin: 0 calc(-1 * var(--sp-4)); padding: 8px 48px 6px var(--sp-4);
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
 .analysis-head h2 { margin: 0; font-size: var(--fs-body-sm); font-weight: 600; }
@@ -94,7 +94,7 @@
    rest runs the full width. */
 .analysis-body {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px 22px; align-items: start;
+  gap: 10px 20px; align-items: start;
 }
 /* Full width above the results, the panel is a thousand pixels and more:
    auto-fit made that seven 286 px tracks, one each for Encoders and Order and
@@ -114,7 +114,7 @@
 .analysis-section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .analysis-section.full {
   grid-column: 1 / -1;
-  padding-top: var(--sp-2);
+  padding-top: 6px;
   border-top: 1px solid var(--line-subtle);
 }
 .analysis-details.full { grid-column: 1 / -1; min-width: 0; }
@@ -154,6 +154,18 @@
   to { outline: 2px solid transparent; outline-offset: 3px; }
 }
 .analysis-action { padding: 4px 10px; font-size: var(--fs-label); flex: none; }
+@media not (pointer: coarse) {
+  .prompt-analysis :is(.analysis-action, .analysis-show):not(#critic-ask):not(#compare-run):not(:disabled):not([aria-disabled="true"]) {
+    background: var(--panel-2);
+    border-color: var(--line);
+    color: var(--text-2);
+  }
+  .prompt-analysis :is(.analysis-action, .analysis-show):not(#critic-ask):not(#compare-run):not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--panel-hover);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+}
 /* The two actions the panel builds towards, lit while they would act: as
    ghost buttons they read as tertiary, and enabled differed from disabled
    only by opacity. Not while dead either way - aria-disabled while the card
@@ -215,7 +227,7 @@
   position: relative;
   display: grid; grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: start; column-gap: var(--sp-2); row-gap: var(--sp-1);
-  padding: 5px 6px; border: 1px solid transparent; border-radius: var(--r-sm);
+  padding: 3px 6px; border: 1px solid transparent; border-radius: var(--r-sm);
 }
 .analysis-item.selectable { cursor: pointer; }
 .analysis-item.selectable:hover { background: var(--hover-subtle); }

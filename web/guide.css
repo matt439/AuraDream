@@ -24,13 +24,17 @@
   box-shadow: var(--shadow-sm);
 }
 .guide-page nav a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
   margin-left: max(0px, calc((100% - 820px) / 2));
   font-size: var(--fs-lg);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--text);
   text-decoration: none;
 }
+.guide-page nav a.guide-brand span { color: var(--accent-text); }
 .guide-page nav a:not(:first-child) {
   font-size: var(--fs-body-sm);
   color: var(--text-2);

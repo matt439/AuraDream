@@ -110,7 +110,7 @@
 .bundle-feedback { min-height: 3lh; overflow-wrap: anywhere; }
 #bundle-status.failed { color: var(--danger); }
 #bundle-progress { font-variant-numeric: tabular-nums; }
-.bundles-dialog a { color: var(--accent-2); }
+.bundles-dialog a { color: var(--accent-text); }
 #bundle-directory { overflow-wrap: anywhere; }
 .bundle-automatic { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
 .bundle-automatic > summary { cursor: pointer; font-size: var(--fs-body-sm); }

@@ -160,37 +160,44 @@
 @media not (pointer: coarse) {
   #negative-field.disabled:has(#negative:disabled:placeholder-shown) {
     gap: 0;
-    padding: 5px 8px;
+    padding: 6px 9px;
     background: color-mix(in srgb, var(--surface-well) 65%, var(--panel));
     border: 1px solid var(--line);
     border-radius: var(--r-md);
   }
   #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--sp-1);
+    column-gap: var(--sp-2);
+    row-gap: 1px;
     min-width: 0;
     text-transform: none;
     letter-spacing: 0;
   }
   #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span > label {
-    flex: none;
+    grid-row: 1;
+    grid-column: 1;
     color: var(--text-readout);
     font-weight: 600;
     white-space: nowrap;
   }
+  #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span > #neg-enable {
+    grid-row: 1;
+    grid-column: 2;
+    white-space: nowrap;
+  }
   #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span > #neg-note {
-    flex: 1 1 auto;
+    grid-row: 2;
+    grid-column: 1 / -1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--fs-sm);
+    line-height: 1.35;
+    color: var(--text-3);
   }
-  #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span > #neg-enable {
-    flex: none;
-    margin-left: auto;
-    white-space: nowrap;
+  #negative-field.disabled:has(#negative:disabled:placeholder-shown) > span > #neg-note:empty {
+    display: none;
   }
   #negative-field.disabled:has(#negative:disabled:placeholder-shown) .neg-editor { display: none; }
 }
@@ -282,7 +289,7 @@
    A preset inside the checkpoint's documented range takes a subtle sage tint
    and quiet corner dot; all-guided strips drop the per-pill dot. */
 .presets { display: flex; flex-wrap: wrap; gap: 4px; }
-.presets > button, .presets > .pair { flex: 1 1 auto; }
+.presets > button, .presets > .pair { flex: 0 1 auto; }
 .presets button {
   position: relative;
   background: var(--panel-2);
@@ -316,7 +323,7 @@
 /* A portrait framing and its landscape inverse share one segmented box: the
    two pills are joined on a common border, and whichever is lit draws it. */
 .presets .pair { display: flex; }
-.presets .pair button { flex: 1 1 0; text-align: center; }
+.presets .pair button { flex: 1 1 auto; text-align: center; }
 .presets .pair button:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
 .presets .pair button:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-left: -1px; }
 .presets .pair button.recommended { z-index: 1; }
@@ -352,17 +359,20 @@
   background: transparent; border-color: transparent; color: var(--text-readout); box-shadow: none;
 }
 /* Inline non-warning megapixel readout onto the closed Custom dimensions
-   summary row so it does not spend an extra vertical row above Generate. */
-.field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
-}
-.field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > :not(#custom-size):not(#size-hint) {
-  grid-column: 1 / -1;
-}
-.field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > #custom-size { grid-column: 1; }
-.field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > #size-hint {
-  grid-column: 2; margin: 0; padding-left: var(--sp-2); border-top: 1px solid var(--line);
-  align-self: stretch; display: flex; align-items: center; white-space: nowrap;
+   summary row on desktop so it does not spend an extra vertical row above
+   Generate; touch keeps its right-aligned disclosure chevron uncluttered. */
+@media not (pointer: coarse) {
+  .field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  }
+  .field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > :not(#custom-size):not(#size-hint) {
+    grid-column: 1 / -1;
+  }
+  .field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > #custom-size { grid-column: 1; }
+  .field:has(> #custom-size:not([open])):has(> #size-hint:not(.warn)) > #size-hint {
+    grid-column: 2; margin: 0; padding-left: var(--sp-2); border-top: 1px solid var(--line);
+    align-self: stretch; display: flex; align-items: center; white-space: nowrap;
+  }
 }
 .panel .translation textarea:not([style*="height"]) { max-height: 76px; }
 @media not (pointer: coarse) {
@@ -434,6 +444,14 @@
 #cell-note .skipped { color: var(--danger); }
 /* What to do next, in the finished job's line: Use seed, Show sheet, Retry. */
 #finish-note button { font-size: var(--fs-label); margin-left: 0; vertical-align: baseline; }
+@media not (pointer: coarse) {
+  #finish-note .ghost.tiny:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--panel-2); border-color: var(--line); color: var(--text-2);
+  }
+  #finish-note .ghost.tiny:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--panel-hover); border-color: var(--line-strong); color: var(--text);
+  }
+}
 /* "Previous job:" while another runs, so the line is not read as its. */
 #finish-note .lead { color: var(--text-readout); }
 #finish-note .lead:empty { display: none; }

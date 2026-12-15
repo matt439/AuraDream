@@ -219,7 +219,13 @@
 .model-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 @media (min-width: 601px) and (not (pointer: coarse)) {
   .model-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
-  #btn-model-continue { order: -1; margin-right: auto; }
+  #btn-model-continue {
+    order: -1; margin-right: auto;
+    background: var(--panel-2); border-color: var(--line); color: var(--text-2);
+  }
+  #btn-model-continue:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--panel-hover); border-color: var(--line-strong); color: var(--text);
+  }
   .model-actions > #btn-model-save, .model-actions > #btn-model-switch { flex: none; padding-inline: var(--sp-4); }
 }
 .model-browse-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }

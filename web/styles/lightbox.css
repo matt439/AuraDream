@@ -227,8 +227,25 @@
   width: 100%; justify-content: flex-start;
   font-size: var(--fs-label);
 }
-.lb-compare-toggle .lb-compare-chevron { margin-left: auto; color: var(--muted); }
-.lb-compare[data-available="true"] > .lb-compare-toggle {
+.lb-compare-toggle .lb-compare-chevron { margin-left: auto; color: var(--muted); transition: transform 0.14s ease, color 0.14s ease; }
+.lb-compare:not(.collapsed) > .lb-compare-toggle {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  padding: 2px 4px;
+  min-height: 24px;
+  color: var(--text-2);
+}
+.lb-compare:not(.collapsed) > .lb-compare-toggle:hover {
+  background: var(--hover-subtle);
+  border-color: var(--line);
+  color: var(--text);
+}
+.lb-compare:not(.collapsed) > .lb-compare-toggle .lb-compare-chevron {
+  transform: rotate(90deg);
+  color: var(--text-2);
+}
+.lb-compare.collapsed[data-available="true"] > .lb-compare-toggle {
   border-color: var(--line-subtle-accent);
   color: var(--text);
 }
@@ -289,6 +306,8 @@
 .lb-pair { display: flex; gap: var(--sp-1); }
 .lb-pair .ghost { flex: 1 1 0; min-width: 0; width: auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; font-size: var(--fs-label); }
 .lb-edit-pair { padding-top: var(--sp-2); border-top: 1px solid var(--line); }
+.lb-edit-pair .ghost { flex: 1 1 auto; gap: 3px; padding-inline: 5px; }
+.lb-edit-pair .ico-sm { width: 13px; height: 13px; }
 .lightbox:has(.lb-prompt.instruction) .lb-reuse-pair { flex-wrap: wrap; }
 .lightbox:has(.lb-prompt.instruction) .lb-reuse-pair .ghost { flex-basis: max-content; }
 #lb-refine::after { content: 'R' / ''; margin-left: 2px; font-size: var(--fs-sm); font-weight: 400; color: var(--muted); }
@@ -400,6 +419,7 @@
   .lb-prompt { max-height: 4lh; }
   .lightbox .error { flex: 1 1 100%; }
   .lb-compare { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .lb-compare:not(.collapsed) > .lb-compare-toggle { width: auto; flex: none; padding: 2px 6px; }
   /* No room for a legend here, and the buttons' titles name their keys. */
   .lb-keys { display: none; }
   .lb-actions { flex-direction: row; }

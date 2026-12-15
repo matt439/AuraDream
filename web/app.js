@@ -596,10 +596,20 @@ els.lightbox.addEventListener('close', () => { if (!els.lightbox.open) closeLigh
 els.lbImg.onerror = () => { void lbImageFailed(); };
 els.lbImg.onload = lbImageLoaded;
 $('lb-compare-open').addEventListener('click', () => {
-  els.lbCompare.classList.remove('collapsed');
-  $('lb-compare-open').hidden = true;
-  $('lb-compare-open').setAttribute('aria-expanded', 'true');
-  els.lbCompareCfg.focus({ preventScroll: true });
+  const openBtn = $('lb-compare-open');
+  const collapsing = !els.lbCompare.classList.contains('collapsed');
+  if (collapsing) {
+    const rec = lbList[lbIndex];
+    if (rec && lbCompare.id === rec.id) setCompare(null);
+    els.lbCompare.classList.add('collapsed');
+    openBtn.setAttribute('aria-expanded', 'false');
+    openBtn.hidden = false;
+  } else {
+    els.lbCompare.classList.remove('collapsed');
+    openBtn.hidden = isPhone();
+    openBtn.setAttribute('aria-expanded', 'true');
+    els.lbCompareCfg.focus({ preventScroll: true });
+  }
   layoutLightbox();
 });
 els.lbCompare.addEventListener('pointerleave', reconcileCompareDisclosure);

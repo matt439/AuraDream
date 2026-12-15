@@ -92,6 +92,20 @@
   border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
   border-radius: var(--r-md);
 }
+@media not (pointer: coarse) {
+  :is(#refine-unavailable, #inpaint-unavailable, #outpaint-unavailable, #edit-unavailable, #detailer-unavailable) .ghost:not(:disabled):not([aria-disabled="true"]),
+  .rf-check .ghost.tiny:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--panel-2);
+    border-color: var(--line);
+    color: var(--text-2);
+  }
+  :is(#refine-unavailable, #inpaint-unavailable, #outpaint-unavailable, #edit-unavailable, #detailer-unavailable) .ghost:not(:disabled):not([aria-disabled="true"]):hover,
+  .rf-check .ghost.tiny:not(:disabled):not([aria-disabled="true"]):hover {
+    background: var(--panel-hover);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+}
 .rf-source { display: flex; gap: var(--sp-3); align-items: flex-start; }
 /* The whole picture, letterboxed in its square: cover showed a 16:9 source's
    middle 56%, which is not the picture being refined. */

@@ -266,10 +266,10 @@ function binnedAge(rec, now = Date.now()) {
 function binCard(div, img, rec) {
   div.classList.add('binned');
   img.removeAttribute('aria-keyshortcuts');
-  const restore = tool('↶', `Restore #${rec.id}`, () => { void restoreImages([rec.id]); }, 'Restore');
+  const restore = tool('↶', `Restore #${rec.id}`, () => { void restoreImages([rec.id]); }, 'Restore', 'ico-undo');
   restore.classList.add('restore');
   syncBinWriteButton(restore, [rec.id]);
-  const del = tool('⌦', `Delete #${rec.id} permanently`, () => deleteImage(rec), 'Delete permanently');
+  const del = tool('⌦', `Delete #${rec.id} permanently`, () => deleteImage(rec), 'Delete permanently', 'ico-trash');
   del.classList.add('del');
   syncBinWriteButton(del, [rec.id]);
   const tools = document.createElement('div');

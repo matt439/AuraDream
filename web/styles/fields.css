@@ -5,7 +5,7 @@
 .glyph-sr { display: none; }
 
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field > span { font-size: var(--fs-label); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.field > span { font-size: var(--fs-label); font-weight: 600; color: var(--text-2); letter-spacing: 0; }
 /* A colour, not an opacity: #a2a2b0 on the panel is 5.9:1, where the muted
    token at 0.65 alpha composited to 3.0:1 - and to 1.55:1 once the field's own
    dimming multiplied in, on the one line that explains why the field is off. */

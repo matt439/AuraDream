@@ -133,7 +133,7 @@ function syncCompareDisclosure(rec) {
   if (lbCompare.id === rec.id) box.classList.remove('collapsed');
   const collapsed = box.classList.contains('collapsed');
   if (openBtn) {
-    openBtn.hidden = !collapsed;
+    openBtn.hidden = isPhone() && !collapsed;
     openBtn.setAttribute('aria-expanded', String(!collapsed));
   }
   return before !== collapsed;

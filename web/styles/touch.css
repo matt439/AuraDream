@@ -385,6 +385,7 @@
   .gallery-footer #gallery-error { flex: 1 0 100%; }
   .gallery-footer #gallery-error[hidden] { display: none !important; }
   .gallery-footer .select-count:empty { display: none; }
+  .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])) { margin-right: 0; }
   .gallery-footer #btn-bundles { margin-left: 0; }
   .gallery-footer .picked .word, .gallery-footer #btn-select-clear .word {
     position: static; width: auto; height: auto; overflow: visible; clip: auto;
@@ -402,6 +403,7 @@
      still reveals unstarred stars). */
   :is(.card, .sheet-cell) .fav-badge {
     top: 0; right: 0; width: var(--h-md); height: var(--h-md);
+    border: 0; backdrop-filter: none; -webkit-backdrop-filter: none;
     background: radial-gradient(circle, rgba(0, 0, 0, 0.56) 13px, transparent 13.5px);
   }
   :is(.card, .sheet-cell):not(.fav) .fav-badge {
@@ -594,10 +596,10 @@
     box-shadow: inset 0 0 0 1px var(--accent);
   }
   .gallery-head .gallery-badge {
-    position: absolute; top: -5px; right: -5px;
-    min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
-    background: var(--accent-2); color: #08080c; box-shadow: 0 0 0 2px var(--bg);
-    font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center;
+    position: absolute; top: 2px; right: 2px;
+    min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+    background: var(--accent-2); color: #08080c; box-shadow: 0 0 0 1.5px var(--panel-2);
+    font-size: var(--fs-xs); font-weight: 700; line-height: 17px; text-align: center;
     font-variant-numeric: tabular-nums;
   }
   .gallery-head > label:has(> #fav-only) {

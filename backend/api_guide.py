@@ -77,7 +77,7 @@ def render_guide(markdown: str) -> str:
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/guide.css">
 </head><body class="guide-page">
-<nav aria-label="Guide navigation"><a href="/">AuraDream</a><a href="#using-auradream">Top</a></nav>
+<nav aria-label="Guide navigation"><a href="/" class="guide-brand"><img class="brand-mark" src="/static/icons/icon.svg" alt="" width="20" height="20">Aura<span>Dream</span></a><a href="#using-auradream">Top</a></nav>
 <main>""" + body + "</main></body></html>"
 
 
