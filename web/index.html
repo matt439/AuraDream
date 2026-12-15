@@ -74,7 +74,7 @@
        its dot and its name, that opens Models; the word is then said, not
        drawn. -->
   <button class="ghost" id="btn-models" aria-expanded="false" aria-controls="model-picker"><span class="models-word">Models</span></button>
-  <section class="model-picker" id="model-picker" aria-label="Models" hidden>
+  <section class="model-picker" id="model-picker" aria-label="Models" data-mode="list" hidden>
     <!-- tabindex -1: a press on the picker's empty space or its heading keeps
          the focus inside it, where the focusout check leaves the picker open. -->
     <div class="model-picker-body" id="model-picker-body" tabindex="-1">
@@ -105,26 +105,30 @@
         </div>
       </details>
       <!-- The one-time offer to import the stars this browser kept before
-           the server held them (model-favourites.js, syncModelFavouriteOffer):
+           the server held them (model-list.js, syncModelListOffer):
            decided as the picker opens, never while it stays open. tabindex
            -1: a press's outcome takes the focus from the button it hides. -->
-      <p class="model-favourites-offer" id="model-favourites-offer" tabindex="-1" hidden><span id="model-favourites-offer-text"></span><button class="ghost tiny" id="btn-model-favourites-import" type="button" title="Add this browser's earlier favourites to this gallery's">Import</button><button class="ghost tiny" id="btn-model-favourites-dismiss" type="button" title="Keep this gallery's favourites as they are; this browser won't ask again">Don't import</button></p>
-      <!-- The filter and grouping choice sit on the heading's line, outside the label
-           that names the radio group. -->
+      <p class="model-list-offer" id="model-list-offer" tabindex="-1" hidden><span id="model-list-offer-text"></span><button class="ghost tiny" id="btn-model-list-import" type="button" title="Add this browser's earlier model favourites to this gallery's model list">Import</button><button class="ghost tiny" id="btn-model-list-dismiss" type="button" title="Keep this gallery's model list as it is; this browser won't ask again">Don't import</button></p>
+      <!-- The filter, grouping choice and Add models toggle sit on the heading's
+           line, outside the label that names the radio group. -->
       <div class="model-picker-heading-row">
-        <div class="model-picker-heading" id="model-picker-label">Checkpoint</div>
-        <input type="search" id="model-filter" class="model-filter" placeholder="Filter checkpoints…" aria-label="Filter checkpoints" autocomplete="off">
-        <label class="check model-grouping" title="After your favourites, list the models under their Style (Anime, General and so on), in this browser"><input type="checkbox" id="model-group-by-type"> Group by type</label>
+        <div class="model-picker-heading-group">
+          <div class="model-picker-heading" id="model-picker-label">Your models</div>
+          <span class="model-list-count" id="model-list-count" hidden></span>
+        </div>
+        <input type="search" id="model-filter" class="model-filter" placeholder="Filter your models…" aria-label="Filter models" autocomplete="off">
+        <label class="check model-grouping" title="Group models under their Style (Anime, General and so on), in this browser"><input type="checkbox" id="model-group-by-type"> Group by type</label>
+        <button type="button" class="ghost small model-browse-btn" id="btn-model-browse" title="Browse all supported checkpoints to add or remove models from your list">Add models</button>
       </div>
-      <!-- Every model with its facts, so they compare without choosing each in
-           turn. One radio per row (arrow keys move the choice); stars and model
-           pages sit beside, outside the label, tabbable in one row at a time.
+      <!-- Your models (or the full catalogue in Add models mode) with their facts
+           side by side. One radio per row in list mode (arrow keys move the
+           choice); model pages and Remove/Add controls sit on the right.
            model-switch.js fills the rows after the heading; speeds follow the
            loading options above. The heading row stays in view. -->
       <div class="model-table" id="model-table" role="radiogroup" aria-labelledby="model-picker-label"
            aria-describedby="model-picker-help">
         <div class="model-row model-row-head" id="model-table-head" aria-hidden="true">
-          <span></span><span>Model</span><span>Style</span><span title="Whether this app can run a second image-to-image pass on this checkpoint">Refine</span><span title="Largest size the authors document or show; 1 MP is about 1024x1024">Size</span><span title="Timed on an RTX 5080. Fast, Medium or Slow only for a timing with these loading options; otherwise Reference or Unmeasured, from another setup">Speed</span><span></span>
+          <span>Model</span><span>Style</span><span title="Whether this app can run a second image-to-image pass on this checkpoint">Refine</span><span title="Largest size the authors document or show; 1 MP is about 1024x1024">Size</span><span title="Timed on an RTX 5080. Fast, Medium or Slow only for a timing with these loading options; otherwise Reference or Unmeasured, from another setup">Speed</span><span></span><span></span>
         </div>
       </div>
       <p class="model-filter-empty" id="model-filter-empty" role="status" hidden></p>
@@ -181,6 +185,10 @@
         <button class="ghost" id="btn-model-save" aria-disabled="true" title="The checkpoint list is still loading">Apply &amp; save</button>
         <button class="primary" id="btn-model-switch" aria-disabled="true" title="The checkpoint list is still loading">Switch &amp; load</button>
         <button class="ghost" id="btn-model-continue" type="button">Close Models</button>
+      </div>
+      <div class="model-browse-actions" id="model-browse-actions" hidden>
+        <span class="model-browse-summary" id="model-browse-summary"></span>
+        <button type="button" class="primary" id="btn-model-browse-done">Done</button>
       </div>
       <div class="model-picker-note" id="model-picker-note">
         <div class="model-picker-note-actions"><button class="ghost tiny model-revert" id="btn-model-revert" type="button" title="Put back the server's checkpoint and loading options" hidden>Revert</button><button class="ghost tiny" id="model-continue-edit" type="button" hidden></button></div>
@@ -2887,7 +2895,7 @@
 <script src="/static/model-switch.js"></script>
 <script src="/static/model-shots.js"></script>
 <script src="/static/model-storage.js"></script>
-<script src="/static/model-favourites.js"></script>
+<script src="/static/model-list.js"></script>
 <script src="/static/regional-prompts.js"></script>
 <script src="/static/generation.js"></script>
 <script src="/static/controlnet.js"></script>

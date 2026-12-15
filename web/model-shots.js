@@ -71,7 +71,7 @@ function modelShotsSearch(id) {
 // shows.
 function syncModelShots({ fresh = false, polled = false } = {}) {
   if (els.modelPicker.hidden) return;
-  const id = modelChoice();
+  const id = modelInspectedId();
   if (!fresh && id === modelShots.id) return;
   const changed = id !== modelShots.id;
   clearTimeout(modelShotsTimer);
@@ -206,7 +206,7 @@ function moveModelShotFocus(event) {
 function drawModelShots() {
   const { id, records, total, state, reason } = modelShots;
   if (state === 'ready' && total > 0) modelShotsColumnShown = true;
-  const collapse = !modelShotsColumnShown && (state === 'none' || (state === 'ready' && total === 0));
+  const collapse = !modelShotsColumnShown && (state === 'none' || state === 'pending' || (state === 'ready' && total === 0));
   if (els.modelPicker.classList.contains('model-picker-no-shots') !== collapse) {
     els.modelPicker.classList.toggle('model-picker-no-shots', collapse);
     if (collapse && !els.modelPickerBody.matches(':hover')) {

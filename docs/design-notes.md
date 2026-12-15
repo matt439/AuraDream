@@ -1045,13 +1045,17 @@ its answer is remembered in `auradream.model-favourites-import.v1`. The offer
 is decided as the picker opens, never while it stays open, and a press keeps
 its line's height until the next opening, so nothing moves under the pointer.
 
-Group by type (2026-10-31) lists the non-favourite rows under their Style
-column's word (Photorealism, General, Anime, Stylised anime…) instead of
-one Other models list; favourites still come first. The groups are the
-server's own Style words, not a new taxonomy, so a heading always matches
-the column. Unlike a star, the checkbox regroups at once: it sits above the
-table, so nothing moves under the pointer, and the rows rebuilt keep the
-choice and any unsaved loader edits. Download state needed no grouping:
+Group by type (2026-10-31) lists rows under their Style column's word
+(Photorealism, General, Anime, Stylised anime…) in catalogue order.
+On 2026-12-15, as the supported catalogue grew past 30 checkpoints, the Models
+panel replaced Favourites with a curated **Your models** list backed by
+`backend/model_list.py` (`/api/models/list`, `auradream.model-list-<db>.json`)
+and an inline **Add models** catalogue mode (`data-mode="browse"`). Existing
+`auradream.model-favourites-<db>.json` files carry over read-only until the
+first list write; removing a row in Your models is list-only (never deleting
+cached weights), held on the active checkpoint, and keeps its row height with
+an inline **Undo** until Models closes so nothing below shifts under the
+pointer. Download state needed no grouping:
 each row's third line already says On disk, Part cached or Not cached.
 
 These details require no weights or tokenizer load. Unsaved picker edits

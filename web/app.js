@@ -266,12 +266,14 @@ els.gridSeedList.addEventListener('input', () => {
   els.gridSeeds.disabled = els.gridSeedList.value.trim() !== '';
 });
 els.load.onclick = loadModel;
-// The gallery's stars, read once at the start and again as Models opens.
-void refreshModelFavourites();
+// The gallery's curated model list, read once at the start and again as Models opens.
+void refreshModelList();
 restoreModelGrouping();
 els.modelGroupByType.onchange = () => setModelGrouping(els.modelGroupByType.checked);
-els.btnModelFavouritesImport.onclick = () => void importModelFavourites();
-els.btnModelFavouritesDismiss.onclick = dismissModelFavouriteOffer;
+els.btnModelListImport.onclick = () => void importModelList();
+els.btnModelListDismiss.onclick = dismissModelListOffer;
+els.btnModelBrowse.onclick = () => setModelPickerMode(modelPickerMode === 'browse' ? 'list' : 'browse');
+els.btnModelBrowseDone.onclick = () => setModelPickerMode('list');
 els.modelStorage.addEventListener('toggle', toggleModelStorage);
 els.btnModelStorageRefresh.onclick = refreshModelStorage;
 // Each entry's Delete… (model-storage.js); a held one says why.
@@ -283,14 +285,63 @@ els.models.onclick = () => showModelPicker(els.modelPicker.hidden);
 els.modelTable.addEventListener('change', (event) => {
   if (event.target.name === 'model-choice') modelPickerEdited('model_id');
 });
-// A row keeps its star and link tabbable while it holds the focus.
+// A row keeps its remove button and link tabbable while it holds the focus.
 els.modelTable.addEventListener('focusout', () => setTimeout(syncModelTabStops, 0));
+els.modelTable.addEventListener('focusin', (event) => {
+  if (modelPickerMode !== 'browse') return;
+  const row = event.target.closest?.('.model-row[data-model]');
+  if (row) {
+    inspectBrowseModel(row.dataset.model);
+    syncModelTabStops();
+  }
+});
+els.modelTable.addEventListener('keydown', (event) => {
+  if (modelPickerMode !== 'browse') return;
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  const toggle = event.target.closest?.('.model-toggle');
+  if (!toggle) return;
+  const toggles = [...els.modelTable.querySelectorAll('.model-row[data-model]:not([hidden]) .model-toggle')];
+  const at = toggles.indexOf(toggle);
+  if (at < 0) return;
+  const next = toggles[at + (event.key === 'ArrowDown' ? 1 : -1)];
+  if (!next) return;
+  event.preventDefault();
+  next.focus({ preventScroll: true });
+  revealModelControl(next);
+});
 els.modelTable.addEventListener('click', (event) => {
-  const star = event.target.closest('.model-star');
-  if (star) toggleModelFavourite(star.closest('.model-row').dataset.model);
+  const remove = event.target.closest('.model-remove');
+  if (remove) {
+    const row = remove.closest('.model-row');
+    if (row?.dataset.model) void setModelListed(row.dataset.model, false, { inPlace: true, row });
+    return;
+  }
+  const undo = event.target.closest('.model-undo');
+  if (undo) {
+    const row = undo.closest('.model-row');
+    if (row?.dataset.model) void setModelListed(row.dataset.model, true, { inPlace: true, row });
+    return;
+  }
+  const toggle = event.target.closest('.model-toggle');
+  if (toggle) {
+    const row = toggle.closest('.model-row');
+    if (row?.dataset.model) {
+      inspectBrowseModel(row.dataset.model);
+      void setModelListed(row.dataset.model, toggle.getAttribute('aria-pressed') !== 'true');
+    }
+    return;
+  }
+  if (modelPickerMode === 'browse') {
+    if (event.target.closest('a, button')) return;
+    const row = event.target.closest('.model-row[data-model]');
+    if (row) inspectBrowseModel(row.dataset.model);
+    return;
+  }
   // The gaps between a row's cells belong to the row, not its label: a press
   // there chooses the row too, as its hover promises.
-  else if (event.target.matches('.model-row:not(.model-row-head)')) event.target.querySelector('input')?.click();
+  if (event.target.matches('.model-row:not(.model-row-head, .model-row-removed)')) {
+    event.target.querySelector('input')?.click();
+  }
 });
 els.modelOffload.onchange = () => modelPickerEdited('offload', { catalogue: true });
 els.modelCompilation.onchange = () => modelPickerEdited('compilation', { catalogue: true });
@@ -863,7 +914,12 @@ document.addEventListener('keydown', (e) => {
   const plainEscape = e.key === 'Escape' && !keyboardCommandModifier(e) && !e.shiftKey && !e.repeat;
   if (plainEscape && els.lightbox.open) { dismissLightbox(); return; }
   if (!modal && plainEscape) {
-    if (!els.modelPicker.hidden) { e.preventDefault(); showModelPicker(false); return; }
+    if (!els.modelPicker.hidden) {
+      e.preventDefault();
+      if (modelPickerMode === 'browse') setModelPickerMode('list');
+      else showModelPicker(false);
+      return;
+    }
     if (!els.examplesMenu.hidden) { showExamples(false); return; }
     if (!els.tagsMenu.hidden) { showTagHelper(false); return; }
     if (!els.tagFinderMenu.hidden) { showTagFinder(false); return; }

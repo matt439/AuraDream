@@ -6,7 +6,7 @@
   {"eval": "__a11yWatch()"},
   {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
   {
-    "eval": "(async () => { window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 60)); } return false; }; window.__model = async (id, state = 'ready') => __until(async () => { await refreshStatus(); return loadedModel === id && modelState === state && !modelSwitching && !modelSwitchSending; }); window.__flux = 'black-forest-labs/FLUX.1-Krea-dev'; window.__anime = 'cagliostrolab/animagine-xl-4.0'; window.__knob = (key, value) => { els[key].value = value; els[key].dispatchEvent(new Event('input', {bubbles: true})); }; window.__helpers = () => { window.__rows = () => [...els.modelTable.querySelectorAll('.model-row:not(.model-row-head)')]; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__radio = (id) => __row(id)?.querySelector('input[name=\"model-choice\"]'); window.__star = (id) => __row(id)?.querySelector('.model-star'); window.__pick = (id) => { __radio(id).click(); return modelChoice() === id; }; window.__cells = (id) => [...__row(id).querySelectorAll('.model-fact')]; window.__value = (cell) => [...cell.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''); window.__small = (cell) => cell.querySelector('small')?.textContent ?? ''; window.__shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility === 'visible'; }; window.__factsMatch = (id) => { const d = modelCatalogueDetails[id] ?? {}; const row = __row(id); const entry = modelCatalogueEntries.find((e) => e.model_id === id); const [style, refine, size, speed] = __cells(id); const label = (cell) => cell.querySelector('.sr-only')?.textContent; const link = row.querySelector('a.model-link'); return __cells(id).length === 4 && __value(row.querySelector('.model-title')) === entry.label && __star(id).getAttribute('aria-label') === `Star ${entry.label}` && label(style) === 'Style: ' && __value(style) === (d.style || '—') && label(refine) === 'Refine: ' && __value(refine) === (d.refine || '—') && refine.title === modelRefineNote(d) && d.capabilities_note.startsWith('Inpaint ') && label(size) === 'Size: ' && __value(size) === (d.megapixels || '—') && __small(size) === (d.megapixels_label || '') && size.title === (d.megapixels_note || '') && label(speed) === 'Speed: ' && __value(speed) === (d.speed_label || 'Unmeasured') && __small(speed) === [d.speed_summary, d.speed_basis].filter(Boolean).join(' · ') && speed.title === modelSpeedNote(d) && (d.url ? link?.href === d.url && link.target === '_blank' && link.getAttribute('aria-label') === `${entry.label} model page (opens in a new tab)` : !link) && [row.querySelector('.model-name'), ...__cells(id)].every(__shown); }; window.__allRows = () => modelCatalogueEntries.length > 10 && __rows().length === modelCatalogueEntries.length && new Set(__rows().map((r) => r.dataset.model)).size === modelCatalogueEntries.length && modelCatalogueEntries.every((e) => __row(e.model_id) && __factsMatch(e.model_id)); window.__order = () => __rows().map((r) => r.dataset.model).join('|'); window.__groups = () => [...els.modelTable.children].filter((e) => !e.classList.contains('model-row-head')).reduce((out, e) => { if (e.classList.contains('model-group')) out.push([e.textContent, 0]); else if (out.length) out[out.length - 1][1] += 1; return out; }, []); window.__modelLayout = () => { const picker = els.modelPicker.getBoundingClientRect(), actions = els.modelSwitch.getBoundingClientRect(); return picker.left >= 0 && picker.right <= innerWidth && picker.bottom <= innerHeight && actions.bottom <= innerHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth && els.modelTable.scrollWidth <= els.modelTable.clientWidth + 2 && [...els.modelTable.querySelectorAll('.model-fact, .model-fact > small, .model-name, .model-row-head > span')].every((e) => e.scrollWidth <= e.clientWidth); }; window.__loaderFits = () => { const ctx = document.createElement('canvas').getContext('2d'); return [els.modelQuantization, els.modelOffload].every((el) => { const css = getComputedStyle(el); ctx.font = `${css.fontSize} ${css.fontFamily}`; return [...el.options].every((option) => ctx.measureText(option.textContent).width < el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 24); }); }; }; __helpers(); })()"
+    "eval": "(async () => { window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 60)); } return false; }; window.__model = async (id, state = 'ready') => __until(async () => { await refreshStatus(); return loadedModel === id && modelState === state && !modelSwitching && !modelSwitchSending; }); window.__flux = 'black-forest-labs/FLUX.1-Krea-dev'; window.__anime = 'cagliostrolab/animagine-xl-4.0'; window.__knob = (key, value) => { els[key].value = value; els[key].dispatchEvent(new Event('input', {bubbles: true})); }; window.__helpers = () => { window.__rows = () => [...els.modelTable.querySelectorAll('.model-row:not(.model-row-head)')]; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__radio = (id) => __row(id)?.querySelector('input[name=\"model-choice\"]'); window.__remove = (id) => __row(id)?.querySelector('.model-remove'); window.__toggle = (id) => __row(id)?.querySelector('.model-toggle'); window.__pick = (id) => { __radio(id).click(); return modelChoice() === id; }; window.__cells = (id) => [...__row(id).querySelectorAll('.model-fact')]; window.__value = (cell) => [...cell.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''); window.__small = (cell) => cell.querySelector('small')?.textContent ?? ''; window.__shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility === 'visible'; }; window.__factsMatch = (id) => { const d = modelCatalogueDetails[id] ?? {}; const row = __row(id); const entry = modelCatalogueEntries.find((e) => e.model_id === id); const [style, refine, size, speed] = __cells(id); const label = (cell) => cell.querySelector('.sr-only')?.textContent; const link = row.querySelector('a.model-link'); const actionOk = modelPickerMode === 'browse' ? __toggle(id)?.getAttribute('aria-label') === `Include ${entry.label} in your models` : __remove(id)?.getAttribute('aria-label') === `Remove ${entry.label} from your models`; return __cells(id).length === 4 && __value(row.querySelector('.model-title')) === entry.label && actionOk && label(style) === 'Style: ' && __value(style) === (d.style || '—') && label(refine) === 'Refine: ' && __value(refine) === (d.refine || '—') && refine.title === modelRefineNote(d) && d.capabilities_note.startsWith('Inpaint ') && label(size) === 'Size: ' && __value(size) === (d.megapixels || '—') && __small(size) === (d.megapixels_label || '') && size.title === (d.megapixels_note || '') && label(speed) === 'Speed: ' && __value(speed) === (d.speed_label || 'Unmeasured') && __small(speed) === [d.speed_summary, d.speed_basis].filter(Boolean).join(' · ') && speed.title === modelSpeedNote(d) && (d.url ? link?.href === d.url && link.target === '_blank' && link.getAttribute('aria-label') === `${entry.label} model page (opens in a new tab)` : !link) && [row.querySelector('.model-name'), ...__cells(id)].every(__shown); }; window.__allRows = (expected = modelDisplayedEntries()) => expected.length >= 1 && __rows().length === expected.length && new Set(__rows().map((r) => r.dataset.model)).size === expected.length && expected.every((e) => __row(e.model_id) && __factsMatch(e.model_id)); window.__order = () => __rows().map((r) => r.dataset.model).join('|'); window.__groups = () => [...els.modelTable.children].filter((e) => !e.classList.contains('model-row-head')).reduce((out, e) => { if (e.classList.contains('model-group')) out.push([e.textContent, 0]); else if (out.length) out[out.length - 1][1] += 1; return out; }, []); window.__modelLayout = () => { const picker = els.modelPicker.getBoundingClientRect(), actions = (modelPickerMode === 'browse' ? els.btnModelBrowseDone : els.modelSwitch).getBoundingClientRect(); return picker.left >= 0 && picker.right <= innerWidth && picker.bottom <= innerHeight && actions.bottom <= innerHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth && els.modelTable.scrollWidth <= els.modelTable.clientWidth + 2 && [...els.modelTable.querySelectorAll('.model-fact, .model-fact > small, .model-name, .model-row-head > span')].every((e) => e.scrollWidth <= e.clientWidth); }; window.__loaderFits = () => { const ctx = document.createElement('canvas').getContext('2d'); return [els.modelQuantization, els.modelOffload].every((el) => { const css = getComputedStyle(el); ctx.font = `${css.fontSize} ${css.fontFamily}`; return [...el.options].every((option) => ctx.measureText(option.textContent).width < el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 24); }); }; }; __helpers(); })()"
   },
   {"log": "'The fake answers timings for the platform it runs on, the one the browser runs on here: on Linux a Windows timing is from another setup and says so'"},
   {
@@ -19,28 +19,47 @@
     "click": "#btn-models"
   },
   {
-    "expect": "__until(() => modelCatalogueLoaded && !!__radio(__anime))"
+    "expect": "__until(() => modelCatalogueLoaded && !!__radio(__flux))"
   },
   {
     "expect": "__until(() => document.activeElement === __radio(__flux))"
   },
   {
-    "expect": "els.models.getAttribute('aria-expanded') === 'true' && modelChoice() === __flux && __radio(__flux).checked && modelRadios().filter((r) => r.checked).length === 1 && els.modelSwitch.getAttribute('aria-disabled') === 'true' && !els.modelSwitch.disabled && !document.getElementById('model-select') && !document.getElementById('btn-model-favourite') && !document.getElementById('model-info') && els.modelTable.getAttribute('role') === 'radiogroup'"
+    "expect": "els.models.getAttribute('aria-expanded') === 'true' && modelPickerMode === 'list' && __rows().length === 1 && modelChoice() === __flux && __radio(__flux).checked && modelRadios().filter((r) => r.checked).length === 1 && __remove(__flux).getAttribute('aria-disabled') === 'true' && els.modelSwitch.getAttribute('aria-disabled') === 'true' && !els.modelSwitch.disabled && !document.getElementById('model-select') && !document.getElementById('btn-model-favourite') && !document.getElementById('model-info') && els.modelTable.getAttribute('role') === 'radiogroup'"
   },
+  {"shot": "model-list-compact.png"},
+  {"log": "'Trying to remove the currently selected checkpoint is held and says why in the note'"},
+  {"click": "[data-model=\"black-forest-labs/FLUX.1-Krea-dev\"] .model-remove"},
+  {"expect": "els.modelPickerNoteText.textContent.includes('It is the selected checkpoint.') && __rows().length === 1 && !__row(__flux).classList.contains('model-row-removed')"},
+  {"log": "'Add models opens the full searchable catalogue with every checkpoint and its facts; pressing Add adds models immediately and Done returns to Your models'"},
+  {"eval": "els.btnModelBrowse.scrollIntoView({block: 'nearest'});"},
+  {"click": "#btn-model-browse"},
+  {"expect": "__until(() => modelPickerMode === 'browse' && __rows().length === modelCatalogueEntries.length && modelCatalogueEntries.length > 10)", "fatal": true},
+  {"expect": "__allRows(modelCatalogueEntries) && els.modelTable.getAttribute('role') === 'list' && __toggle(__flux).textContent === 'Current' && __toggle(__flux).getAttribute('aria-disabled') === 'true' && __toggle(__anime).textContent === 'Add' && __toggle(__anime).getAttribute('aria-pressed') === 'false'"},
+  {"shot": "model-browse-catalogue.png"},
+  {"log": "'Scrolling the browse table keeps its column names in view'"},
+  {"eval": "els.modelPickerBody.scrollTop = 600"},
+  {"expect": "(() => { const head = els.modelTableHead.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(); return els.modelPickerBody.scrollTop > 300 && head.top >= body.top - 1 && head.top <= body.top + 1 && document.elementFromPoint(head.left + head.width / 2, head.top + head.height / 2)?.closest('#model-table-head') === els.modelTableHead; })()"},
+  {"eval": "els.modelPickerBody.scrollTop = 0;"},
+  {"click": "[data-model=\"cagliostrolab/animagine-xl-4.0\"] .model-toggle"},
+  {"expect": "__until(() => __toggle(__anime).getAttribute('aria-pressed') === 'true' && __toggle(__anime).textContent === 'Added' && !modelListChanges.size)"},
+  {"log": "'Escape in Add models returns to Your models without closing the picker'"},
+  {"key": "Escape"},
+  {"expect": "__until(() => !els.modelPicker.hidden && modelPickerMode === 'list' && __rows().length === 2 && !!__radio(__anime) && modelChoice() === __flux)"},
   {
     "expect": "els.modelSave.getAttribute('aria-disabled') === 'false' && !els.modelSave.disabled && els.modelQuantization.value === modelRuntimeSettings.quantization && els.modelOffload.value === modelRuntimeSettings.offload && els.modelFormatField.hidden && !els.modelFormatHelp.closest('label') && els.modelFormat.getAttribute('aria-describedby') === 'model-format-help' && document.querySelector('label[for=\"model-format\"]').textContent === 'Nunchaku format'"
   },
   {
-    "log": "'Every catalogue model has a row with its facts visible without choosing it, and loader choices stay readable'"
+    "log": "'Every displayed model has a row with its facts visible without choosing it, and loader choices stay readable'"
   },
   {
     "expect": "__allRows() && modelChoice() === __flux && !(modelPickerEditedKeys.size > 0) && !els.modelTable.querySelector('details, p, select, optgroup') && !__groups().length"
   },
   {
-    "log": "'Every checkpoint shows its offline cache state or full download reference; the notes distinguish full cost from bytes still missing'"
+    "log": "'Every displayed checkpoint shows its offline cache state or full download reference; the notes distinguish full cost from bytes still missing'"
   },
   {
-    "expect": "modelCatalogueEntries.every((e) => { const d = modelCatalogueDetails[e.model_id], badge = __row(e.model_id).querySelector('.model-download'), notes = document.getElementById(__radio(e.model_id).getAttribute('aria-describedby')).textContent; return ['complete', 'partial', 'absent', 'unknown'].includes(d.cache_state) && badge.textContent === modelDownloadWord(d) && badge.dataset.cache === d.cache_state && badge.title.includes(d.download_note) && badge.title.includes(d.cache_note) && notes.includes(d.download_note) && notes.includes(d.cache_note) && (d.download === 'Unknown' || d.download_note.includes('not the amount still missing')); }) && modelCatalogueCacheRevision === modelCacheRevision"
+    "expect": "modelDisplayedEntries().every((e) => { const d = modelCatalogueDetails[e.model_id], badge = __row(e.model_id).querySelector('.model-download'), notes = document.getElementById(__radio(e.model_id).getAttribute('aria-describedby')).textContent; return ['complete', 'partial', 'absent', 'unknown'].includes(d.cache_state) && badge.textContent === modelDownloadWord(d) && badge.dataset.cache === d.cache_state && badge.title.includes(d.download_note) && badge.title.includes(d.cache_note) && notes.includes(d.download_note) && notes.includes(d.cache_note) && (d.download === 'Unknown' || d.download_note.includes('not the amount still missing')); }) && modelCatalogueCacheRevision === modelCacheRevision"
   },
   {
     "log": "'Changing cache facts refreshes text in place, preserving the row, radio, focus and all control positions'"
@@ -58,29 +77,24 @@
     "expect": "(() => { const [style, refine, size, speed] = __cells(__flux); return __value(style) === 'Photorealism' && __value(refine) === 'Yes' && __small(size) === 'Max recommended' && __value(size) === '1.64 MP' && size.title.includes('recommends') && __row(__flux).querySelector('a.model-link').href.startsWith('https://huggingface.co/') && __value(__cells(__anime)[0]) === 'Anime' && parseFloat(getComputedStyle(style).fontSize) >= 13; })()"
   },
   {
-    "expect": "modelCatalogueEntries.every((e) => { const d = modelCatalogueDetails[e.model_id]; const speed = __cells(e.model_id)[3]; return ['Fast', 'Medium', 'Slow', 'Reference', 'Unmeasured'].includes(__value(speed)) && (d.speed_basis.startsWith('timed ') ? ['Reference', 'Unmeasured'].includes(d.speed_label) : !d.speed_note.includes('no matching timing')) && ['Open', 'Accept licence', 'Needs approval'].includes(d.access) && !!d.access_note && __value(speed) === d.speed_label && __small(speed).includes(d.speed_summary) && __small(speed).endsWith(d.speed_basis) && !!speed.title; })"
+    "expect": "modelDisplayedEntries().every((e) => { const d = modelCatalogueDetails[e.model_id]; const speed = __cells(e.model_id)[3]; return ['Fast', 'Medium', 'Slow', 'Reference', 'Unmeasured'].includes(__value(speed)) && (d.speed_basis.startsWith('timed ') ? ['Reference', 'Unmeasured'].includes(d.speed_label) : !d.speed_note.includes('no matching timing')) && ['Open', 'Accept licence', 'Needs approval'].includes(d.access) && !!d.access_note && __value(speed) === d.speed_label && __small(speed).includes(d.speed_summary) && __small(speed).endsWith(d.speed_basis) && !!speed.title; })"
   },
   {"log": "'The Nunchaku formats say which card each is for; the loaded checkpoint wears a badge, every row names its access, each radio is described by its notes, a timing from another setup is muted, and the header names Size with titles'"},
-  {"expect": "(() => { const live = [...els.modelTable.querySelectorAll('.model-row[data-state]')]; const desc = (id) => document.getElementById(__radio(id).getAttribute('aria-describedby') ?? '')?.textContent ?? ''; const head = [...els.modelTableHead.children]; return live.length === 1 && live[0] === __row(__flux) && live[0].dataset.state === 'ready' && live[0].querySelector('.model-state-word').textContent === 'Loaded' && __shown(live[0].querySelector('.model-state')) && !__shown(__row(__anime).querySelector('.model-state')) && __row(__flux).querySelector('.model-title').getBoundingClientRect().height === __row(__anime).querySelector('.model-title').getBoundingClientRect().height && __row(__flux).querySelector('.model-access').textContent === 'Accept licence' && modelCatalogueEntries.every((e) => { const d = modelCatalogueDetails[e.model_id]; const access = __row(e.model_id).querySelector('.model-access'); const speed = __cells(e.model_id)[3]; return access?.textContent === d.access && access.title === d.access_note && desc(e.model_id).includes(d.access_note) && (!d.speed_note || desc(e.model_id).includes(d.speed_note)) && (!d.megapixels_note || desc(e.model_id).includes(d.megapixels_note)) && speed.classList.contains('model-fact-muted') === !['Fast', 'Medium', 'Slow'].includes(d.speed_label); }) && els.modelPicker.getAttribute('aria-label') === 'Models' && els.modelTable.getAttribute('aria-labelledby') === 'model-picker-label' && head.map((span) => span.textContent).join('|') === '|Model|Style|Refine|Size|Speed|' && head.slice(3, 6).every((span) => !!span.title) && !els.modelTable.querySelector('.model-title .sr-only') && els.modelFormat.getAttribute('aria-describedby') === 'model-format-help' && els.modelFormatHelp.textContent === 'NVFP4: RTX 50 (Blackwell); INT4: RTX 20 to 40'; })()"},
-  {"log": "'One row at a time puts its star and model page in the tab order: Tab from the chosen radio reaches its page link, then the On disk fold, then the startup checkbox'"},
-  {"expect": "(() => { const stops = [...els.modelTable.querySelectorAll('.model-star, .model-link')].filter((e) => e.tabIndex === 0); return stops.length === 2 && stops.every((e) => e.closest('.model-row') === __row(__flux)) && __star(__anime).tabIndex === -1; })()"},
+  {"expect": "(() => { const live = [...els.modelTable.querySelectorAll('.model-row[data-state]')]; const desc = (id) => document.getElementById(__radio(id).getAttribute('aria-describedby') ?? '')?.textContent ?? ''; const head = [...els.modelTableHead.children]; return live.length === 1 && live[0] === __row(__flux) && live[0].dataset.state === 'ready' && live[0].querySelector('.model-state-word').textContent === 'Loaded' && __shown(live[0].querySelector('.model-state')) && !__shown(__row(__anime).querySelector('.model-state')) && __row(__flux).querySelector('.model-title').getBoundingClientRect().height === __row(__anime).querySelector('.model-title').getBoundingClientRect().height && __row(__flux).querySelector('.model-access').textContent === 'Accept licence' && modelDisplayedEntries().every((e) => { const d = modelCatalogueDetails[e.model_id]; const access = __row(e.model_id).querySelector('.model-access'); const speed = __cells(e.model_id)[3]; return access?.textContent === d.access && access.title === d.access_note && desc(e.model_id).includes(d.access_note) && (!d.speed_note || desc(e.model_id).includes(d.speed_note)) && (!d.megapixels_note || desc(e.model_id).includes(d.megapixels_note)) && speed.classList.contains('model-fact-muted') === !['Fast', 'Medium', 'Slow'].includes(d.speed_label); }) && els.modelPicker.getAttribute('aria-label') === 'Models' && els.modelTable.getAttribute('aria-labelledby') === 'model-picker-label' && head.map((span) => span.textContent).join('|') === 'Model|Style|Refine|Size|Speed||' && head.slice(2, 5).every((span) => !!span.title) && els.modelFormat.getAttribute('aria-describedby') === 'model-format-help' && els.modelFormatHelp.textContent === 'NVFP4: RTX 50 (Blackwell); INT4: RTX 20 to 40'; })()"},
+  {"log": "'One row at a time puts its link and remove button in the tab order: Tab from the chosen radio reaches its page link, then Remove, then the On disk fold, then the startup checkbox'"},
+  {"expect": "(() => { const stops = [...els.modelTable.querySelectorAll('.model-remove, .model-link')].filter((e) => e.tabIndex === 0); return stops.length === 2 && stops.every((e) => e.closest('.model-row') === __row(__flux)) && __remove(__anime).tabIndex === -1; })()"},
   {"log": "'The strip under the table has nothing of FLUX s on this fresh gallery, so it adds no tab stop here (smoke-model-gallery covers its stops)'"},
   {"expect": "__until(() => modelShots.id === __flux && modelShots.state === 'ready' && modelShots.total === 0 && els.modelShotsAll.hidden && !els.modelShotsList.children.length)"},
   {"eval": "__radio(__flux).focus()"},
   {"key": "Tab"},
   {"expect": "document.activeElement === __row(__flux).querySelector('.model-link')"},
   {"key": "Tab"},
+  {"expect": "document.activeElement === __remove(__flux)"},
+  {"key": "Tab"},
   {"expect": "document.activeElement === els.modelStorage.querySelector('summary') && !els.modelStorage.open"},
   {"key": "Tab"},
   {"expect": "document.activeElement === els.modelLoadOnStartup && !els.modelPicker.hidden"},
   {"eval": "__radio(__flux).focus()"},
-  {"log": "'Scrolling the table keeps its column names in view'"},
-  {"eval": "els.modelPickerBody.scrollTop = 600"},
-  {"expect": "(() => { const head = els.modelTableHead.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(); return els.modelPickerBody.scrollTop > 300 && head.top >= body.top - 1 && head.top <= body.top + 1 && document.elementFromPoint(head.left + head.width / 2, head.top + head.height / 2)?.closest('#model-table-head') === els.modelTableHead; })()"},
-  {"log": "'A row half under the sticky heading row scrolls fully below it when its radio takes the focus'"},
-  {"eval": "(() => { window.__prevFocus = document.activeElement; const find = () => { const head = els.modelTableHead.getBoundingClientRect(); return __rows().find((r) => { const b = r.getBoundingClientRect(), radio = r.querySelector('input').getBoundingClientRect(); return b.top < head.bottom - 4 && b.bottom > head.bottom + 4 && radio.bottom <= head.bottom; }); }; let row = find(); for (let i = 0; !row && i < 8; i++) { els.modelPickerBody.scrollTop += 11; row = find(); } window.__hidRow = row; __hidRow?.querySelector('input').focus(); })()"},
-  {"expect": "!!__hidRow && __hidRow.getBoundingClientRect().top >= els.modelTableHead.getBoundingClientRect().bottom - 1"},
-  {"eval": "__prevFocus?.focus({preventScroll: true})"},
   {"eval": "els.modelPickerBody.scrollTop = 0; $('model-loader').open = true;"},
   {
     "expect": "[[els.modelQuantization, els.modelQuantizationHelp], [els.modelOffload, els.modelOffloadHelp]].every(([select, help]) => help.textContent === select.selectedOptions[0].dataset.description && !!help.textContent && select.getAttribute('aria-describedby') === help.id && parseFloat(getComputedStyle(help).fontSize) >= 13 && help.scrollHeight <= help.clientHeight)"
@@ -98,13 +112,13 @@
     "expect": "__allRows() && document.activeElement === __radio(__flux) && document.activeElement.isConnected && modelChoice() === __flux"
   },
   {
-    "eval": "__star(__anime).focus(); els.modelOffload.value = 'model'; els.modelOffload.dispatchEvent(new Event('change'));"
+    "eval": "__remove(__anime).focus(); els.modelOffload.value = 'model'; els.modelOffload.dispatchEvent(new Event('change'));"
   },
   {
     "expect": "__until(() => !modelCataloguePending && __small(__cells(__flux)[3]) === __speedBasis)"
   },
   {
-    "expect": "__allRows() && document.activeElement === __star(__anime) && document.activeElement.isConnected && !els.modelPicker.hidden"
+    "expect": "__allRows() && document.activeElement === __remove(__anime) && document.activeElement.isConnected && !els.modelPicker.hidden"
   },
   {
     "log": "'Choosing any row keeps the actions fixed and all facts fitting; a press on a fact cell chooses its row'"
@@ -113,7 +127,7 @@
     "eval": "window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
   },
   {
-    "expect": "modelCatalogueEntries.every((e) => __pick(e.model_id) && (modelPickerEditedKeys.size > 0) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __factsMatch(e.model_id) && __modelLayout()) && __loaderFits()"
+    "expect": "modelDisplayedEntries().every((e) => __pick(e.model_id) && (modelPickerEditedKeys.size > 0) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __factsMatch(e.model_id) && __modelLayout()) && __loaderFits()"
   },
   {
     "eval": "__pick(__flux); __cells(__anime)[0].scrollIntoView({block: 'nearest'});"
@@ -125,40 +139,32 @@
     "expect": "modelChoice() === __anime && __radio(__anime).checked && !__radio(__flux).checked && els.modelSwitch.getBoundingClientRect().top === __actionsY"
   },
   {
-    "eval": "__pick(__flux); __star(__flux).scrollIntoView({block: 'nearest'});"
+    "eval": "__pick(__flux);"
   },
   {
-    "log": "'Stars toggle in place without moving rows, preserve unsaved settings and keep their accessible name'"
+    "log": "'Removing a non-current model replaces its row in place with Undo (keeping its height and actions fixed), and Undo restores it'"
   },
   {
-    "eval": "__pick(__anime); els.modelOffload.value = 'sequential'; els.modelOffload.dispatchEvent(new Event('change')); els.modelLoadOnStartup.checked = true; els.modelLoadOnStartup.dispatchEvent(new Event('change')); window.__rowOrder = __order(); window.__starName = __star(__anime).getAttribute('aria-label'); __star(__anime).scrollIntoView({block: 'nearest'});"
+    "eval": "window.__animeHeight = __row(__anime).offsetHeight; window.__rowOrder = __order();"
   },
   {
-    "expect": "__until(() => !modelCataloguePending)"
+    "click": "[data-model=\"cagliostrolab/animagine-xl-4.0\"] .model-remove"
   },
   {
-    "click": "[data-model=\"cagliostrolab/animagine-xl-4.0\"] .model-star"
+    "expect": "__until(() => __row(__anime)?.classList.contains('model-row-removed') && !modelList.has(__anime) && !modelListChanges.size)"
   },
+  {"shot": "model-remove-undo.png"},
   {
-    "expect": "__star(__anime).getAttribute('aria-pressed') === 'true' && __star(__anime).textContent === '★' && __star(__anime).getAttribute('aria-label') === __starName && __star(__anime).title.includes('favourite') && modelFavourites.has(__anime) && __order() === __rowOrder && !__groups().length && !__row(__anime).querySelector('.model-title .sr-only') && modelChoice() === __anime && els.modelOffload.value === 'sequential' && els.modelLoadOnStartup.checked && (modelPickerEditedKeys.size > 0) && els.modelSwitch.getBoundingClientRect().top === __actionsY && document.activeElement === __star(__anime) && __rows().filter((r) => r.querySelector('.model-star').getAttribute('aria-pressed') === 'true').length === 1"
+    "expect": "__row(__anime).offsetHeight >= __animeHeight - 1 && document.activeElement === __row(__anime).querySelector('.model-undo') && __order() === __rowOrder && els.modelSwitch.getBoundingClientRect().top === __actionsY"
   },
   {
     "key": "Enter", "native": true
   },
   {
-    "expect": "__star(__anime).getAttribute('aria-pressed') === 'false' && __star(__anime).textContent === '☆' && __star(__anime).getAttribute('aria-label') === __starName && !modelFavourites.has(__anime) && __order() === __rowOrder && modelChoice() === __anime && els.modelOffload.value === 'sequential' && els.modelSwitch.getBoundingClientRect().top === __actionsY"
+    "expect": "__until(() => !__row(__anime)?.classList.contains('model-row-removed') && modelList.has(__anime) && !modelListChanges.size)"
   },
   {
-    "click": "[data-model=\"cagliostrolab/animagine-xl-4.0\"] .model-star"
-  },
-  {
-    "expect": "__star(__anime).getAttribute('aria-pressed') === 'true' && __order() === __rowOrder && !__groups().length"
-  },
-  {
-    "eval": "__pick(__flux); els.modelOffload.value = modelRuntimeSettings.offload; els.modelOffload.dispatchEvent(new Event('change')); els.modelLoadOnStartup.checked = false; els.modelLoadOnStartup.dispatchEvent(new Event('change'));"
-  },
-  {
-    "expect": "__until(() => !modelCataloguePending)"
+    "expect": "document.activeElement === __remove(__anime) && __order() === __rowOrder && els.modelSwitch.getBoundingClientRect().top === __actionsY"
   },
   {
     "log": "'Saving only the startup checkbox keeps the loaded weights and revision, and ordinary status polls keep unsaved edits'"
@@ -188,7 +194,7 @@
     "expect": "els.modelPicker.hidden && document.activeElement === els.models"
   },
   {
-    "log": "'The next opening groups the starred model first, without duplicates, and focuses the chosen row'"
+    "log": "'The next opening shows the curated models without duplicates, and focuses the chosen row'"
   },
   {
     "click": "#btn-models"
@@ -197,7 +203,7 @@
     "expect": "__until(() => !els.modelPicker.hidden && !modelCataloguePending)"
   },
   {
-    "expect": "JSON.stringify(__groups()) === JSON.stringify([['Favourites', 1], ['Other models', modelCatalogueEntries.length - 1]]) && __rows()[0].dataset.model === __anime && __allRows() && modelChoice() === __flux && document.activeElement === __radio(__flux) && __star(__anime).getAttribute('aria-pressed') === 'true' && __row(__anime).querySelector('.model-title .sr-only')?.textContent === 'Favourite, ' && !__row(__flux).querySelector('.model-title .sr-only')"
+    "expect": "!__groups().length && __rows().length === 2 && __allRows() && modelChoice() === __flux && document.activeElement === __radio(__flux)"
   },
   {
     "key": "Escape"
@@ -263,7 +269,7 @@
     "expect": "__until(() => !modelCacheFactsPending && modelCatalogueCacheRevision === modelCacheRevision)"
   },
   {
-    "expect": "modelChoice() === __anime && __radio(__anime).checked && __value(__cells(__anime)[0]) === 'Anime' && __value(__cells(__anime)[1]) === 'Yes' && __factsMatch(__anime) && __star(__anime).getAttribute('aria-pressed') === 'true' && __row(__anime).dataset.state === 'ready' && __row(__anime).querySelector('.model-state-word').textContent === 'Loaded' && els.modelTable.querySelectorAll('.model-row[data-state]').length === 1"
+    "expect": "modelChoice() === __anime && __radio(__anime).checked && __value(__cells(__anime)[0]) === 'Anime' && __value(__cells(__anime)[1]) === 'Yes' && __factsMatch(__anime) && __remove(__anime).getAttribute('aria-disabled') === 'true' && __row(__anime).dataset.state === 'ready' && __row(__anime).querySelector('.model-state-word').textContent === 'Loaded' && els.modelTable.querySelectorAll('.model-row[data-state]').length === 1"
   },
   {
     "eval": "__releaseLoras(); __releaseRuns(); api = __realApi;"
@@ -424,7 +430,7 @@
     "eval": "window.__h = (id) => [...els.modelTable.querySelectorAll('.model-row')].find((r) => r.dataset.model === id);"
   },
   {
-    "expect": "document.documentElement.scrollWidth <= document.documentElement.clientWidth && els.modelPicker.getBoundingClientRect().right <= innerWidth && els.modelPicker.getBoundingClientRect().left >= 0 && document.querySelector('.topbar').getBoundingClientRect().height === parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) && modelFavourites.has('cagliostrolab/animagine-xl-4.0') && __h('cagliostrolab/animagine-xl-4.0').querySelector('.model-star').getAttribute('aria-pressed') === 'true' && els.modelTable.querySelector('.model-row[data-model]').dataset.model === 'cagliostrolab/animagine-xl-4.0' && els.modelTable.querySelector('.model-group').textContent === 'Favourites' && modelChoice() === 'cagliostrolab/animagine-xl-4.0'"
+    "expect": "document.documentElement.scrollWidth <= document.documentElement.clientWidth && els.modelPicker.getBoundingClientRect().right <= innerWidth && els.modelPicker.getBoundingClientRect().left >= 0 && document.querySelector('.topbar').getBoundingClientRect().height === parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) && modelList.has('cagliostrolab/animagine-xl-4.0') && modelChoice() === 'cagliostrolab/animagine-xl-4.0'"
   },
   {
     "viewport": [
@@ -463,7 +469,7 @@
     "expect": "__until(() => modelCatalogueLoaded && !modelCataloguePending && els.modelLoadOnStartup.checked)"
   },
   {
-    "eval": "(() => { window.__rows = () => [...els.modelTable.querySelectorAll('.model-row:not(.model-row-head)')]; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__radio = (id) => __row(id)?.querySelector('input[name=\"model-choice\"]'); window.__star = (id) => __row(id)?.querySelector('.model-star'); window.__pick = (id) => { __radio(id).click(); return modelChoice() === id; }; window.__cells = (id) => [...__row(id).querySelectorAll('.model-fact')]; window.__value = (cell) => [...cell.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''); window.__small = (cell) => cell.querySelector('small')?.textContent ?? ''; window.__shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility === 'visible'; }; window.__factsMatch = (id) => { const d = modelCatalogueDetails[id] ?? {}; const row = __row(id); const entry = modelCatalogueEntries.find((e) => e.model_id === id); const [style, refine, size, speed] = __cells(id); const label = (cell) => cell.querySelector('.sr-only')?.textContent; const link = row.querySelector('a.model-link'); return __cells(id).length === 4 && __value(row.querySelector('.model-title')) === entry.label && __star(id).getAttribute('aria-label') === `Star ${entry.label}` && label(style) === 'Style: ' && __value(style) === (d.style || '—') && label(refine) === 'Refine: ' && __value(refine) === (d.refine || '—') && refine.title === modelRefineNote(d) && d.capabilities_note.startsWith('Inpaint ') && label(size) === 'Size: ' && __value(size) === (d.megapixels || '—') && __small(size) === (d.megapixels_label || '') && size.title === (d.megapixels_note || '') && label(speed) === 'Speed: ' && __value(speed) === (d.speed_label || 'Unmeasured') && __small(speed) === [d.speed_summary, d.speed_basis].filter(Boolean).join(' · ') && speed.title === modelSpeedNote(d) && (d.url ? link?.href === d.url && link.target === '_blank' && link.getAttribute('aria-label') === `${entry.label} model page (opens in a new tab)` : !link) && [row.querySelector('.model-name'), ...__cells(id)].every(__shown); }; window.__allRows = () => modelCatalogueEntries.length > 10 && __rows().length === modelCatalogueEntries.length && new Set(__rows().map((r) => r.dataset.model)).size === modelCatalogueEntries.length && modelCatalogueEntries.every((e) => __row(e.model_id) && __factsMatch(e.model_id)); window.__order = () => __rows().map((r) => r.dataset.model).join('|'); window.__groups = () => [...els.modelTable.children].filter((e) => !e.classList.contains('model-row-head')).reduce((out, e) => { if (e.classList.contains('model-group')) out.push([e.textContent, 0]); else if (out.length) out[out.length - 1][1] += 1; return out; }, []); window.__modelLayout = () => { const picker = els.modelPicker.getBoundingClientRect(), actions = els.modelSwitch.getBoundingClientRect(); return picker.left >= 0 && picker.right <= innerWidth && picker.bottom <= innerHeight && actions.bottom <= innerHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth && els.modelTable.scrollWidth <= els.modelTable.clientWidth + 2 && [...els.modelTable.querySelectorAll('.model-fact, .model-fact > small, .model-name, .model-row-head > span')].every((e) => e.scrollWidth <= e.clientWidth); }; window.__loaderFits = () => { const ctx = document.createElement('canvas').getContext('2d'); return [els.modelQuantization, els.modelOffload].every((el) => { const css = getComputedStyle(el); ctx.font = `${css.fontSize} ${css.fontFamily}`; return [...el.options].every((option) => ctx.measureText(option.textContent).width < el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 24); }); }; })()"
+    "eval": "(() => { window.__rows = () => [...els.modelTable.querySelectorAll('.model-row:not(.model-row-head)')]; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__radio = (id) => __row(id)?.querySelector('input[name=\"model-choice\"]'); window.__remove = (id) => __row(id)?.querySelector('.model-remove'); window.__toggle = (id) => __row(id)?.querySelector('.model-toggle'); window.__pick = (id) => { __radio(id).click(); return modelChoice() === id; }; window.__cells = (id) => [...__row(id).querySelectorAll('.model-fact')]; window.__value = (cell) => [...cell.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''); window.__small = (cell) => cell.querySelector('small')?.textContent ?? ''; window.__shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility === 'visible'; }; window.__factsMatch = (id) => { const d = modelCatalogueDetails[id] ?? {}; const row = __row(id); const entry = modelCatalogueEntries.find((e) => e.model_id === id); const [style, refine, size, speed] = __cells(id); const label = (cell) => cell.querySelector('.sr-only')?.textContent; const link = row.querySelector('a.model-link'); const actionOk = modelPickerMode === 'browse' ? __toggle(id)?.getAttribute('aria-label') === `Include ${entry.label} in your models` : __remove(id)?.getAttribute('aria-label') === `Remove ${entry.label} from your models`; return __cells(id).length === 4 && __value(row.querySelector('.model-title')) === entry.label && actionOk && label(style) === 'Style: ' && __value(style) === (d.style || '—') && label(refine) === 'Refine: ' && __value(refine) === (d.refine || '—') && refine.title === modelRefineNote(d) && d.capabilities_note.startsWith('Inpaint ') && label(size) === 'Size: ' && __value(size) === (d.megapixels || '—') && __small(size) === (d.megapixels_label || '') && size.title === (d.megapixels_note || '') && label(speed) === 'Speed: ' && __value(speed) === (d.speed_label || 'Unmeasured') && __small(speed) === [d.speed_summary, d.speed_basis].filter(Boolean).join(' · ') && speed.title === modelSpeedNote(d) && (d.url ? link?.href === d.url && link.target === '_blank' && link.getAttribute('aria-label') === `${entry.label} model page (opens in a new tab)` : !link) && [row.querySelector('.model-name'), ...__cells(id)].every(__shown); }; window.__allRows = (expected = modelDisplayedEntries()) => expected.length >= 1 && __rows().length === expected.length && new Set(__rows().map((r) => r.dataset.model)).size === expected.length && expected.every((e) => __row(e.model_id) && __factsMatch(e.model_id)); window.__order = () => __rows().map((r) => r.dataset.model).join('|'); window.__groups = () => [...els.modelTable.children].filter((e) => !e.classList.contains('model-row-head')).reduce((out, e) => { if (e.classList.contains('model-group')) out.push([e.textContent, 0]); else if (out.length) out[out.length - 1][1] += 1; return out; }, []); window.__modelLayout = () => { const picker = els.modelPicker.getBoundingClientRect(), actions = (modelPickerMode === 'browse' ? els.btnModelBrowseDone : els.modelSwitch).getBoundingClientRect(); return picker.left >= 0 && picker.right <= innerWidth && picker.bottom <= innerHeight && actions.bottom <= innerHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth && els.modelTable.scrollWidth <= els.modelTable.clientWidth + 2 && [...els.modelTable.querySelectorAll('.model-fact, .model-fact > small, .model-name, .model-row-head > span')].every((e) => e.scrollWidth <= e.clientWidth); }; window.__loaderFits = () => { const ctx = document.createElement('canvas').getContext('2d'); return [els.modelQuantization, els.modelOffload].every((el) => { const css = getComputedStyle(el); ctx.font = `${css.fontSize} ${css.fontFamily}`; return [...el.options].every((option) => ctx.measureText(option.textContent).width < el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 24); }); }; })()"
   },
   {
     "expect": "__allRows() && modelChoice() === __flux"
@@ -541,7 +547,7 @@
     "eval": "$('model-loader').open = true; window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
   },
   {
-    "expect": "__allRows() && __modelLayout() && modelCatalogueEntries.every((e) => __pick(e.model_id) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __modelLayout()) && __loaderFits()"
+    "expect": "__allRows() && __modelLayout() && modelDisplayedEntries().every((e) => __pick(e.model_id) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __modelLayout()) && __loaderFits()"
   },
   {
     "eval": "window.__loaderHelpFits = () => { const saved = [els.modelQuantization.value, els.modelOffload.value]; const fits = [[els.modelQuantization, els.modelQuantizationHelp], [els.modelOffload, els.modelOffloadHelp]].every(([select, help]) => [...select.options].every(option => { select.value = option.value; syncModelSwitch(); return help.textContent === option.dataset.description && help.scrollHeight <= help.clientHeight && help.scrollWidth <= help.clientWidth && els.modelSwitch.getBoundingClientRect().top === __actionsY; })); [els.modelQuantization.value, els.modelOffload.value] = saved; syncModelSwitch(); return fits; };"
@@ -550,7 +556,22 @@
     "expect": "__loaderHelpFits()"
   },
   {
-    "expect": "__small(__cells('LyliaEngine/waiIllustriousSDXL_v170')[2]) === 'Reference size' && __small(__cells('NewBie-AI/NewBie-image-Exp0.1')[2]) === 'Largest example' && __small(__cells(__flux)[2]) === 'Max recommended' && __value(__cells(__flux)[2]) === '1.64 MP' && [__flux, 'LyliaEngine/waiIllustriousSDXL_v170', 'NewBie-AI/NewBie-image-Exp0.1'].every((id) => [...__cells(id)].every(__shown)) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __modelLayout()"
+    "eval": "els.btnModelBrowse.scrollIntoView({block: 'nearest'});"
+  },
+  {
+    "click": "#btn-model-browse"
+  },
+  {
+    "expect": "__until(() => modelPickerMode === 'browse' && __rows().length === modelCatalogueEntries.length)"
+  },
+  {
+    "expect": "__small(__cells('LyliaEngine/waiIllustriousSDXL_v170')[2]) === 'Reference size' && __small(__cells('NewBie-AI/NewBie-image-Exp0.1')[2]) === 'Largest example' && __small(__cells(__flux)[2]) === 'Max recommended' && __value(__cells(__flux)[2]) === '1.64 MP' && [__flux, 'LyliaEngine/waiIllustriousSDXL_v170', 'NewBie-AI/NewBie-image-Exp0.1'].every((id) => [...__cells(id)].every(__shown)) && __modelLayout()"
+  },
+  {
+    "click": "#btn-model-browse-done"
+  },
+  {
+    "expect": "__until(() => modelPickerMode === 'list')"
   },
   {
     "eval": "__pick(__flux);"
@@ -571,7 +592,7 @@
     "eval": "$('model-loader').open = true; els.modelPickerBody.scrollTop = 0; window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
   },
   {
-    "expect": "__allRows() && modelCatalogueEntries.every((e) => __pick(e.model_id) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __modelLayout()) && __loaderFits() && parseFloat(getComputedStyle(__cells(__flux)[0]).fontSize) >= 14"
+    "expect": "__allRows() && modelDisplayedEntries().every((e) => __pick(e.model_id) && els.modelSwitch.getBoundingClientRect().top === __actionsY && __modelLayout()) && __loaderFits() && parseFloat(getComputedStyle(__cells(__flux)[0]).fontSize) >= 14"
   },
   {
     "eval": "__pick(__flux);"
@@ -591,59 +612,57 @@
   {
     "expect": "__until(() => !modelSwitchSending && modelState === 'ready' && modelRuntimeSettings.quantization === __originalLoader.quantization && modelRuntimeSettings.offload === __originalLoader.offload && !modelRuntimeSettings.load_on_startup)"
   },
-  {"log": "'Favourites live on the server: a star is saved there, a refused write keeps the press for this page and says so, another device’s star shows at the next read, an older answer never undoes a newer one, and a failed read says so; open stars change in place'"},
-  {"eval": "window.__rowOrder = __order(); window.__realApi = api; window.__serverStars = async () => (await __realApi('/api/models/favourites')).items; window.__starOn = (id, on) => __realApi('/api/models/favourites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: id, favourite: on})}); __star(__flux).scrollIntoView({block: 'nearest'});"},
-  {"expect": "__until(async () => JSON.stringify(await __serverStars()) === JSON.stringify([__anime]) && modelFavourites.size === 1)"},
-  {"click": "[data-model=\"black-forest-labs/FLUX.1-Krea-dev\"] .model-star"},
-  {"expect": "modelFavourites.size === 2 && modelFavourites.has(__anime) && modelFavourites.has(__flux) && __star(__flux).getAttribute('aria-pressed') === 'true' && __star(__anime).getAttribute('aria-pressed') === 'true' && __rows().filter((r) => r.querySelector('.model-star').getAttribute('aria-pressed') === 'true').length === 2 && __order() === __rowOrder && modelChoice() === __flux"},
-  {"expect": "__until(async () => !modelFavouriteChanges.size && (await __serverStars()).includes(__flux) && modelFavouritesRevision >= 1)"},
-  {"eval": "window.api = async (path, ...rest) => { if (path === '/api/models/favourites' && rest[0]?.method === 'POST') throw Object.assign(new Error('The model favourites could not be saved. The previous set has been kept.'), {status: 503}); return __realApi(path, ...rest); };"},
-  {"click": "[data-model=\"black-forest-labs/FLUX.1-Krea-dev\"] .model-star"},
-  {"expect": "__until(() => __star(__flux).getAttribute('aria-pressed') === 'false' && els.modelPickerNote.textContent.includes('could not save') && modelChoice() === __flux && modelFavourites.has(__anime) && els.modelSave.getAttribute('aria-disabled') === 'false')"},
-  {"expect": "(async () => (await __serverStars()).includes(__flux))()"},
-  {"eval": "(async () => { await __starOn('SeeSee21/Z-Anime', true); await refreshModelFavourites(); })()"},
-  {"expect": "__until(() => modelFavourites.has('SeeSee21/Z-Anime') && !modelFavourites.has(__flux) && __star(__flux).getAttribute('aria-pressed') === 'false' && __star('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && els.modelPickerNote.textContent.includes('could not save') && __order() === __rowOrder)"},
+  {"log": "'Model list lives on the server: Add/Remove is saved there, a refused write keeps the change for this page and says so, another device’s change shows at the next read, an older answer never undoes a newer one, and a failed read says so'"},
+  {"eval": "els.btnModelBrowse.scrollIntoView({block: 'nearest'});"},
+  {"click": "#btn-model-browse"},
+  {"expect": "__until(() => modelPickerMode === 'browse' && __rows().length === modelCatalogueEntries.length)"},
+  {"eval": "window.__rowOrder = __order(); window.__realApi = api; window.__serverList = async () => (await __realApi('/api/models/list')).items; window.__listOn = (id, on) => __realApi('/api/models/list', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: id, listed: on})});"},
+  {"expect": "__until(async () => (await __serverList()).includes(__anime) && (await __serverList()).includes(__flux) && modelList.size === 2)"},
+  {"eval": "__toggle('SeeSee21/Z-Anime').scrollIntoView({block: 'center'});"},
+  {"click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"},
+  {"expect": "modelList.size === 3 && modelList.has('SeeSee21/Z-Anime') && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && __order() === __rowOrder"},
+  {"expect": "__until(async () => !modelListChanges.size && (await __serverList()).includes('SeeSee21/Z-Anime') && modelListRevision >= 1)"},
+  {"eval": "window.api = async (path, ...rest) => { if (path === '/api/models/list' && rest[0]?.method === 'POST') throw Object.assign(new Error('The model list could not be saved. The previous list has been kept.'), {status: 503}); return __realApi(path, ...rest); };"},
+  {"click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"},
+  {"expect": "__until(() => __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'false' && els.modelPickerNote.textContent.includes('could not save') && !modelList.has('SeeSee21/Z-Anime'))"},
+  {"expect": "(async () => (await __serverList()).includes('SeeSee21/Z-Anime'))()"},
   {"eval": "window.api = __realApi"},
-  {"click": "[data-model=\"black-forest-labs/FLUX.1-Krea-dev\"] .model-star"},
-  {"expect": "__until(() => __star(__flux).getAttribute('aria-pressed') === 'true' && !els.modelPickerNote.textContent.includes('could not save') && modelFavourites.size === 3 && !modelFavouriteChanges.size)"},
-  {"log": "'Two quick presses of one star reach the server in order: the second waits for the first write’s answer, so a delayed first write never lands last'"},
-  {"eval": "window.__favPosts = []; window.__favDone = 0; window.api = async (path, ...rest) => { const post = path === '/api/models/favourites' && rest[0]?.method === 'POST'; if (post && __favPosts.push(JSON.parse(rest[0].body).favourite) === 1) await new Promise((r) => setTimeout(r, 600)); try { return await __realApi(path, ...rest); } finally { if (post) __favDone += 1; } }; __star(__flux).click(); __star(__flux).click();"},
-  {"expect": "__until(async () => __favDone === 2 && !modelFavouriteSending.size && !modelFavouriteChanges.size && JSON.stringify(__favPosts) === '[false,true]' && (await __serverStars()).includes(__flux) && modelFavourites.has(__flux) && __star(__flux).getAttribute('aria-pressed') === 'true' && modelFavourites.size === 3)"},
+  {"click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"},
+  {"expect": "__until(() => __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && !els.modelPickerNote.textContent.includes('could not save') && modelList.size === 3 && !modelListChanges.size)"},
+  {"log": "'Two quick presses of one toggle reach the server in order: the second waits for the first write’s answer'"},
+  {"eval": "window.__listPosts = []; window.__listDone = 0; window.api = async (path, ...rest) => { const post = path === '/api/models/list' && rest[0]?.method === 'POST'; if (post && __listPosts.push(JSON.parse(rest[0].body).listed) === 1) await new Promise((r) => setTimeout(r, 600)); try { return await __realApi(path, ...rest); } finally { if (post) __listDone += 1; } }; __toggle('SeeSee21/Z-Anime').click(); __toggle('SeeSee21/Z-Anime').click();"},
+  {"expect": "__until(async () => __listDone === 2 && !modelListSending.size && !modelListChanges.size && JSON.stringify(__listPosts) === '[false,true]' && (await __serverList()).includes('SeeSee21/Z-Anime') && modelList.has('SeeSee21/Z-Anime') && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && modelList.size === 3)"},
   {"eval": "window.api = __realApi"},
-  {"log": "'The page’s first set read while Models is open (a slow or refused start read) changes the stars in place and leaves the grouping to the next opening, even with the pointer off the table'"},
-  {"hover": "#btn-models"},
-  {"expect": "!els.modelPickerBody.matches(':hover') && __order() === __rowOrder"},
-  {"eval": "(async () => { modelFavouritesRevision = -1; await refreshModelFavourites(); })()"},
-  {"expect": "__until(() => modelFavouritesRevision >= 0 && modelFavourites.size === 3)"},
-  {"expect": "__order() === __rowOrder && __star(__flux).getAttribute('aria-pressed') === 'true'"},
-  {"eval": "receiveModelFavouriteSet({items: [], revision: 0}); syncModelStars();"},
-  {"expect": "modelFavourites.size === 3 && __star(__flux).getAttribute('aria-pressed') === 'true' && modelFavourites.has('SeeSee21/Z-Anime') && __rows().filter((r) => r.querySelector('.model-star').getAttribute('aria-pressed') === 'true').length === 3 && __order() === __rowOrder"},
-  {"eval": "(async () => { window.api = async (path, ...rest) => { if (path === '/api/models/favourites') throw Object.assign(new Error('Model favourites could not be read.'), {status: 503}); return __realApi(path, ...rest); }; await refreshModelFavourites(); window.api = __realApi; })()"},
-  {"expect": "__until(() => els.modelPickerNote.textContent.includes('The favourites could not be read') && modelFavourites.size === 3)"},
-  {"eval": "refreshModelFavourites()"},
-  {"expect": "__until(() => !els.modelPickerNote.textContent.includes('could not be read') && modelFavourites.size === 3)"},
-  {"log": "'The earlier per-browser set is offered once, as the picker opens and never while it stays open: Import adds what the gallery lacks and the line keeps its height; Don’t import adds nothing; neither asks again'"},
+  {"eval": "receiveModelList({items: [], revision: 0, initialized: false}); syncModelListControls();"},
+  {"expect": "modelList.size === 3 && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true'"},
+  {"eval": "(async () => { window.api = async (path, ...rest) => { if (path === '/api/models/list') throw Object.assign(new Error('The model list could not be read.'), {status: 503}); return __realApi(path, ...rest); }; await refreshModelList(); window.api = __realApi; })()"},
+  {"expect": "__until(() => els.modelPickerNote.textContent.includes('The model list could not be read') && modelList.size === 3)"},
+  {"eval": "refreshModelList()"},
+  {"expect": "__until(() => !els.modelPickerNote.textContent.includes('could not be read') && modelList.size === 3)"},
+  {"click": "#btn-model-browse-done"},
+  {"expect": "__until(() => modelPickerMode === 'list' && __rows().length === 3)"},
+  {"log": "'The earlier per-browser favourites set is offered once, as the picker opens and never while it stays open: Import adds what the gallery lacks and the line keeps its height; Don’t import adds nothing; neither asks again'"},
   {"eval": "try { localStorage.setItem(MODEL_FAVOURITES_KEY, JSON.stringify(['SeeSee21/Z-Anime', 'KBlueLeaf/Kohaku-XL-Zeta', null, 7, '', 'bad\\u0007id'])); localStorage.removeItem(MODEL_FAVOURITES_IMPORT_KEY); } catch {}"},
-  {"expect": "els.modelFavouritesOffer.hidden"},
+  {"expect": "els.modelListOffer.hidden"},
   {"eval": "showModelPicker(false); showModelPicker(true)"},
-  {"expect": "__until(() => !modelCataloguePending && !els.modelFavouritesOffer.hidden && els.modelFavouritesOfferText.textContent.startsWith('This browser kept one model favourite') && !els.btnModelFavouritesImport.hidden && !els.btnModelFavouritesDismiss.hidden)"},
-  {"elshot": ["#model-picker", "model-favourites-offer.png"]},
-  {"eval": "window.__offerHeight = els.modelFavouritesOffer.offsetHeight; window.__rowOrder = __order(); window.__tableTop = Math.round(els.modelTable.getBoundingClientRect().top);"},
-  {"click": "#btn-model-favourites-import"},
-  {"expect": "__until(() => els.modelFavouritesOfferText.textContent === 'Imported one favourite. It is listed first the next time Models opens.')"},
-  {"expect": "els.btnModelFavouritesImport.hidden && els.btnModelFavouritesDismiss.hidden && document.activeElement === els.modelFavouritesOffer && els.modelFavouritesOffer.offsetHeight === __offerHeight && Math.round(els.modelTable.getBoundingClientRect().top) === __tableTop && __star('KBlueLeaf/Kohaku-XL-Zeta').getAttribute('aria-pressed') === 'true' && __order() === __rowOrder && localStorage.getItem(MODEL_FAVOURITES_IMPORT_KEY) === 'imported'"},
-  {"expect": "(async () => { const stars = await __serverStars(); return stars.length === 4 && stars.includes('KBlueLeaf/Kohaku-XL-Zeta') && !stars.includes('bad\\u0007id'); })()"},
+  {"expect": "__until(() => !modelCataloguePending && !els.modelListOffer.hidden && els.modelListOfferText.textContent.startsWith('This browser kept one earlier model favourite') && !els.btnModelListImport.hidden && !els.btnModelListDismiss.hidden)"},
+  {"elshot": ["#model-picker", "model-list-offer.png"]},
+  {"eval": "window.__offerHeight = els.modelListOffer.offsetHeight; window.__rowOrder = __order(); window.__tableTop = Math.round(els.modelTable.getBoundingClientRect().top);"},
+  {"click": "#btn-model-list-import"},
+  {"expect": "__until(() => els.modelListOfferText.textContent === 'Imported one model. It appears the next time Models opens.')"},
+  {"expect": "els.btnModelListImport.hidden && els.btnModelListDismiss.hidden && document.activeElement === els.modelListOffer && els.modelListOffer.offsetHeight === __offerHeight && Math.round(els.modelTable.getBoundingClientRect().top) === __tableTop && __order() === __rowOrder && localStorage.getItem(MODEL_FAVOURITES_IMPORT_KEY) === 'imported'"},
+  {"expect": "(async () => { const items = await __serverList(); return items.length === 4 && items.includes('KBlueLeaf/Kohaku-XL-Zeta') && !items.includes('bad\\u0007id'); })()"},
   {"eval": "showModelPicker(false); showModelPicker(true)"},
-  {"expect": "__until(() => !modelCataloguePending && els.modelFavouritesOffer.hidden)"},
-  {"eval": "try { localStorage.setItem(MODEL_FAVOURITES_KEY, JSON.stringify(['Minthy/RouWei-0.8'])); localStorage.removeItem(MODEL_FAVOURITES_IMPORT_KEY); } catch {} modelFavouriteOfferAnswered = false; showModelPicker(false); showModelPicker(true)"},
-  {"expect": "__until(() => !modelCataloguePending && !els.modelFavouritesOffer.hidden && els.modelFavouritesOfferText.textContent.startsWith('This browser kept one model favourite'))"},
-  {"click": "#btn-model-favourites-dismiss"},
-  {"expect": "els.modelFavouritesOfferText.textContent === \"Not imported. This browser won't ask again.\" && els.btnModelFavouritesImport.hidden && localStorage.getItem(MODEL_FAVOURITES_IMPORT_KEY) === 'declined' && !modelFavourites.has('Minthy/RouWei-0.8')"},
-  {"expect": "(async () => !(await __serverStars()).includes('Minthy/RouWei-0.8'))()"},
+  {"expect": "__until(() => !modelCataloguePending && els.modelListOffer.hidden && __rows().length === 4)"},
+  {"eval": "try { localStorage.setItem(MODEL_FAVOURITES_KEY, JSON.stringify(['Minthy/RouWei-0.8'])); localStorage.removeItem(MODEL_FAVOURITES_IMPORT_KEY); } catch {} modelListOfferAnswered = false; showModelPicker(false); showModelPicker(true)"},
+  {"expect": "__until(() => !modelCataloguePending && !els.modelListOffer.hidden && els.modelListOfferText.textContent.startsWith('This browser kept one earlier model favourite'))"},
+  {"click": "#btn-model-list-dismiss"},
+  {"expect": "els.modelListOfferText.textContent === \"Not imported. This browser won't ask again.\" && els.btnModelListImport.hidden && localStorage.getItem(MODEL_FAVOURITES_IMPORT_KEY) === 'declined' && !modelList.has('Minthy/RouWei-0.8')"},
+  {"expect": "(async () => !(await __serverList()).includes('Minthy/RouWei-0.8'))()"},
   {"eval": "showModelPicker(false); showModelPicker(true)"},
-  {"expect": "__until(() => !modelCataloguePending && els.modelFavouritesOffer.hidden)"},
-  {"eval": "(async () => { await __starOn('KBlueLeaf/Kohaku-XL-Zeta', false); await refreshModelFavourites(); try { localStorage.removeItem(MODEL_FAVOURITES_KEY); } catch {} })()"},
-  {"expect": "__until(() => modelFavourites.size === 3 && __star('KBlueLeaf/Kohaku-XL-Zeta').getAttribute('aria-pressed') === 'false')"},
+  {"expect": "__until(() => !modelCataloguePending && els.modelListOffer.hidden)"},
+  {"eval": "(async () => { await __listOn('KBlueLeaf/Kohaku-XL-Zeta', false); await refreshModelList(); try { localStorage.removeItem(MODEL_FAVOURITES_KEY); } catch {} })()"},
+  {"expect": "__until(() => modelList.size === 3)"},
   {"expect": "__a11yCheck()"},
   {
     "navigate": "http://127.0.0.1:7896/"
@@ -661,7 +680,7 @@
     "eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 60)); } return false; }; window.__rows = () => [...els.modelTable.querySelectorAll('.model-row:not(.model-row-head)')]; window.__groups = () => [...els.modelTable.children].filter((e) => !e.classList.contains('model-row-head')).reduce((out, e) => { if (e.classList.contains('model-group')) out.push([e.textContent, 0]); else if (out.length) out[out.length - 1][1] += 1; return out; }, []);"
   },
   {
-    "expect": "__when(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelFavourites.size === 3 && JSON.stringify(__groups()) === JSON.stringify([['Favourites', 3], ['Other models', modelCatalogueEntries.length - 3]]) && JSON.stringify(__rows().slice(0, 3).map((r) => r.dataset.model).sort()) === JSON.stringify(['SeeSee21/Z-Anime', 'black-forest-labs/FLUX.1-Krea-dev', 'cagliostrolab/animagine-xl-4.0']) && __rows().slice(0, 3).every((r) => r.querySelector('.model-star').getAttribute('aria-pressed') === 'true') && new Set(__rows().map((r) => r.dataset.model)).size === modelCatalogueEntries.length)"
+    "expect": "__when(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelList.size === 3 && __rows().length === 3 && JSON.stringify(__rows().map((r) => r.dataset.model).sort()) === JSON.stringify(['SeeSee21/Z-Anime', 'black-forest-labs/FLUX.1-Krea-dev', 'cagliostrolab/animagine-xl-4.0']))"
   },
   {
     "key": "Escape"
@@ -673,7 +692,7 @@
     "expect": "__until(() => !els.modelPicker.hidden && !modelCataloguePending)"
   },
   {
-    "expect": "JSON.stringify(__groups()) === JSON.stringify([['Favourites', 3], ['Other models', modelCatalogueEntries.length - 3]]) && modelChoice() === 'black-forest-labs/FLUX.1-Krea-dev' && document.activeElement === __rows().find((r) => r.dataset.model === 'black-forest-labs/FLUX.1-Krea-dev').querySelector('input')"
+    "expect": "__rows().length === 3 && modelChoice() === 'black-forest-labs/FLUX.1-Krea-dev' && document.activeElement === __rows().find((r) => r.dataset.model === 'black-forest-labs/FLUX.1-Krea-dev').querySelector('input')"
   },
   {
     "key": "Escape"
@@ -705,8 +724,8 @@
   {"expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith(__q0 + '|') && modelChoice() === __anime && els.modelOffload.value === 'sequential')"},
   {"eval": "window.api = __realApi"},
   {"key": "Escape"},
-  {"log": "'A chosen checkpoint low in the table takes the focus, scrolled into the picker body (not the page), on the first and a later opening'"},
-  {"eval": "(async () => { window.__editor = 'black-forest-labs/FLUX.1-Kontext-dev'; window.__bottom = __rows().filter((r) => r.dataset.model !== __editor && !modelFavourites.has(modelFavouriteId(r.dataset.model))).at(-1).dataset.model; await __other({model_id: __bottom, load: true}); })()"},
+  {"log": "'A chosen checkpoint low in a long list takes the focus, scrolled into the picker body (not the page), on the first and a later opening'"},
+  {"eval": "(async () => { window.__editor = 'black-forest-labs/FLUX.1-Kontext-dev'; const many = modelCatalogueEntries.filter((e) => e.model_id !== __editor).slice(0, 14).map((e) => e.model_id); await fetch('/api/models/list/import', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_ids: many})}); window.__bottom = many.at(-1); await __other({model_id: __bottom, load: true}); })()"},
   {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __bottom && modelState === 'ready' && !modelSwitching; }, 20000)"},
   {"expect": "__a11yCheck()"},
   {"navigate": "http://127.0.0.1:7896/"},
@@ -799,7 +818,9 @@
   {"click": "#btn-model-switch"},
   {"expect": "__until(() => !modelSwitchSending && __note().includes('is not on Hugging Face, or is private to this sign-in') && __note().includes(`${__fluxName()} is still selected.`) && loadedModel === __flux)"},
   {"eval": "(async () => { await __fake('/api/fake/model', {}); showError(''); })()"},
-  {"log": "'The editor is listed as an edit-only row, and its Switch & load says the closed gate in the note and the error line, before anything is saved or unloaded: FLUX stays loaded and selected'"},
+  {"log": "'The editor is listed via showModelPickerAt even when not in your list, and its Switch & load says the closed gate in the note and the error line, before anything is saved or unloaded: FLUX stays loaded and selected'"},
+  {"eval": "showModelPicker(false); showModelPickerAt(__editor)"},
+  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelChoice() === __editor && !!__row(__editor))"},
   {"expect": "__rows().at(-1).dataset.model === __editor && modelLabel(__editor) === 'FLUX.1 Kontext [dev]' && modelCatalogueDetails[__editor]?.style === 'Instruction editor' && modelCatalogueDetails[__editor]?.instruction_edit === 'Held'"},
   {"eval": "window.__editRevision = modelRevision; __radio(__editor).click()"},
   {"click": "#btn-model-switch"},
@@ -869,7 +890,9 @@
   {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __kohaku && !modelSwitching; }, 20000)"},
   {"expect": "__note() === `${modelLabel(__kohaku)} was selected in another tab or window; your unsaved choice (${__animeName()}) was dropped.` && els.modelRevert.hidden && modelChoice() === __kohaku"},
   {"log": "'Qwen-Image says in its row and, chosen, in the note that its FP8, INT8 and BF16 builds are larger than the card; no other row does, but the editor names the one size it is qualified at'"},
-  {"eval": "window.__qwen = 'Qwen/Qwen-Image'; __radio(__qwen).click()"},
+  {"eval": "(async () => { window.__qwen = 'Qwen/Qwen-Image'; await fetch('/api/models/list/import', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_ids: [__qwen, __editor]})}); await refreshModelList(); showModelPicker(false); showModelPicker(true); })()"},
+  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__qwen) && !!__radio(__editor))"},
+  {"eval": "__radio(__qwen).click()"},
   {"expect": "(() => { const fit = __row(__qwen).querySelector('.model-name small .model-fit'); return els.modelQuantization.value !== 'nunchaku' && els.modelTable.querySelectorAll('.model-fit').length === 2 && __row(__editor).querySelector('.model-name small .model-fit')?.textContent === '512×512 only' && fit?.textContent === 'Over 16 GB' && fit.title === modelCatalogueDetails[__qwen].fit_note && fit.getClientRects().length === 1 && document.getElementById(__radio(__qwen).getAttribute('aria-describedby')).textContent.includes(`Memory: ${modelCatalogueDetails[__qwen].fit_note}`) && __note().startsWith(`Qwen-Image: ${modelCatalogueDetails[__qwen].fit_note}`) && __note().includes('Unsaved changes.') && els.modelSwitch.getAttribute('aria-disabled') === 'false'; })()"},
   {"log": "'On an 8 GB card the FLUX-size rows say so from its size, on one line, and Animagine does not; with no card again every row is as it was'"},
   {"eval": "(async () => { await __fake('/api/fake/card', {total_memory: 8589934592, capability: [8, 6]}); await refreshModelCatalogue(); })()"},
@@ -886,7 +909,7 @@
   {"log": "'Animagine loaded again, as the smokes that follow on this fake expect'"},
   {"eval": "void fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: __anime, load: true})});"},
   {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __anime && modelState === 'ready' && !modelSwitching && !modelSwitchSending; }, 20000)"},
-  {"log": "'No stars left on the server for the smokes that follow on this fake'"},
-  {"expect": "(async () => { for (const id of (await api('/api/models/favourites')).items) await api('/api/models/favourites', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: id, favourite: false})}); return (await api('/api/models/favourites')).items.length === 0; })()"},
+  {"log": "'No custom models left on the server for the smokes that follow on this fake'"},
+  {"expect": "(async () => { for (const id of (await api('/api/models/list')).items) await api('/api/models/list', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: id, listed: false})}); return (await api('/api/models/list')).items.length === 0; })()"},
   {"expect": "__a11yCheck()"}
 ]

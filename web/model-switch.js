@@ -1,6 +1,6 @@
 // Checkpoint selection and the state that belongs to one model selection.
 // The picker's strip of the chosen checkpoint's images is model-shots.js,
-// loaded right after this file, and the table's stars model-favourites.js.
+// loaded right after this file, and the curated model list model-list.js.
 // Declarations only; app.js wires the controls after every script has loaded.
 'use strict';
 
@@ -78,13 +78,24 @@ let modelCatalogueFailedAt = 0;
 // status poll asks again once it ends (afterGalleryMaintenance).
 let modelCatalogueMaintenance = false;
 const modelOptionKeys = new WeakMap();
-// The favourites the table is grouped by. A star toggles in place while the
-// picker is open (moving its row would move a control under the pointer);
-// the next opening groups by the stars as they are then.
-let modelTableGrouping = null;
-// Group by type: after the favourites, the rows sit under their Style
-// (Anime, General…) instead of one Other models list. A browser preference
-// like the stars; another tab's change waits for the next opening.
+// The picker's two modes: 'list' (Your models, default) and 'browse' (Add
+// models: the full supported catalogue).
+let modelPickerMode = 'list';
+// The canonical ids displayed in 'list' mode for the current opening. Another
+// device's change waits for the next opening (or returning from Add models),
+// so rows never jump under a resting pointer.
+let modelTableDisplayed = null;
+// The radio choice preserved across a trip into Add models mode.
+let modelListDraftChoice = '';
+// The checkpoint inspected for Capabilities and Made with… while in Add models.
+let modelBrowseInspected = '';
+// A checkpoint pointed at via showModelPickerAt (e.g. Open Models… from Edit
+// by instruction), shown in 'list' mode for this opening even if not listed.
+let modelPickerPinnedId = null;
+// The most recently added checkpoint in Add models mode, revealed on Done.
+let modelLastAddedId = null;
+// Group by type: rows sit under their Style (Anime, General…) in catalogue
+// order. A browser preference; another tab's change waits for the next opening.
 const MODEL_GROUPING_KEY = 'auradream.model-grouping.v1';
 let modelGroupByType = false;
 // Set while a write was refused, so a later read does not undo this page's choice.
@@ -103,10 +114,10 @@ function ensureModelFilter() {
       input.value = '';
       applyModelFilter();
     } else if (event.key === 'ArrowDown') {
-      const first = [...els.modelTable.querySelectorAll('.model-row[data-model]')].find((row) => !row.hidden);
+      const first = [...els.modelTable.querySelectorAll('.model-row[data-model]:not(.model-row-removed)')].find((row) => !row.hidden);
       if (first) {
         event.preventDefault();
-        first.querySelector('input[name="model-choice"]')?.focus();
+        (first.querySelector('input[name="model-choice"]') ?? first.querySelector('.model-toggle'))?.focus();
       }
     }
   });
@@ -118,7 +129,9 @@ function applyModelFilter() {
   const raw = input.value.trim();
   const tokens = raw ? raw.toLowerCase().split(/\s+/).filter(Boolean) : [];
   let shown = 0;
+  let totalRows = 0;
   for (const row of els.modelTable.querySelectorAll('.model-row[data-model]')) {
+    totalRows += 1;
     if (!tokens.length) {
       if (row.hidden) row.hidden = false;
       shown += 1;
@@ -126,10 +139,10 @@ function applyModelFilter() {
     }
     const id = row.dataset.model;
     const info = modelCatalogueDetails[id] ?? {};
-    const starred = row.querySelector('.model-star')?.getAttribute('aria-pressed') === 'true';
+    const listed = modelEffectiveListSet().has(modelCanonicalId(id));
     const hay = [
       modelLabel(id), id, info.style, info.access, info.refine === 'Yes' ? 'refine' : '',
-      modelDownloadWord(info), starred ? 'favourite starred' : '',
+      modelDownloadWord(info), listed ? 'added listed' : '',
     ].filter(Boolean).join(' ').toLowerCase();
     const match = tokens.every((tok) => hay.includes(tok));
     if (row.hidden !== !match) row.hidden = !match;
@@ -144,9 +157,17 @@ function applyModelFilter() {
   }
   const empty = $('model-filter-empty');
   if (empty) {
-    const none = tokens.length > 0 && shown === 0;
+    const filterEmpty = tokens.length > 0 && shown === 0;
+    const listEmpty = !tokens.length && totalRows === 0 && modelCatalogueLoaded && modelPickerMode === 'list';
+    const none = filterEmpty || listEmpty;
     if (empty.hidden !== !none) empty.hidden = !none;
-    const msg = none ? `No checkpoints match “${raw}”.` : '';
+    const msg = filterEmpty
+      ? (modelPickerMode === 'list'
+        ? `No models in your list match “${raw}”. Choose Add models to search the full catalogue.`
+        : `No checkpoints match “${raw}”.`)
+      : listEmpty
+        ? 'None of your models support these loader options. Choose Add models to browse compatible checkpoints.'
+        : '';
     if (empty.textContent !== msg) empty.textContent = msg;
   }
 }
@@ -224,14 +245,15 @@ function restoreModelGrouping() {
 }
 
 // The checkbox sits above the table, so regrouping never moves a control
-// under the pointer; the stars starred since the opening group now too.
+// under the pointer.
 function setModelGrouping(byType) {
   modelGroupByType = byType;
   try {
-    localStorage.setItem(MODEL_GROUPING_KEY, byType ? 'type' : 'favourites');
+    localStorage.setItem(MODEL_GROUPING_KEY, byType ? 'type' : 'list');
     modelGroupingUnsaved = false;
   } catch { modelGroupingUnsaved = true; }
-  modelTableGrouping = new Set(modelFavourites);
+  modelListRemovedInPlace.clear();
+  if (modelPickerMode === 'list') modelTableDisplayed = new Set(modelEffectiveListSet());
   if (modelCatalogueLoaded) renderModelOptions(modelChoice());
 }
 
@@ -275,10 +297,32 @@ function modelRadios() {
 }
 
 function modelChoice() {
+  if (modelPickerMode === 'browse') return modelListDraftChoice;
   return modelRadios().find((radio) => radio.checked)?.value ?? '';
 }
 
+function modelInspectedId() {
+  if (modelPickerMode === 'browse') {
+    return modelBrowseInspected || modelListDraftChoice || modelRuntimeSettings?.model_id || loadedModel || '';
+  }
+  return modelChoice();
+}
+
+function inspectBrowseModel(modelId) {
+  if (modelPickerMode !== 'browse' || !modelId) return;
+  if (modelBrowseInspected === modelId) return;
+  modelBrowseInspected = modelId;
+  for (const row of els.modelTable.querySelectorAll('.model-row[data-model]')) {
+    row.classList.toggle('model-row-inspected', row.dataset.model === modelId);
+  }
+  syncModelSwitch();
+}
+
 function chooseModel(id) {
+  if (modelPickerMode === 'browse') {
+    modelListDraftChoice = id || '';
+    return;
+  }
   for (const radio of modelRadios()) {
     const on = radio.value === id;
     if (radio.checked !== on) radio.checked = on;
@@ -287,7 +331,7 @@ function chooseModel(id) {
 }
 
 function rememberModelChoice(id) {
-  if (id) modelChoiceIntent = { id, canonical: modelFavouriteId(id) };
+  if (id) modelChoiceIntent = { id, canonical: modelCanonicalId(id) };
 }
 
 // Reveal the choice in the picker's own scroller. On a phone the sheet
@@ -331,23 +375,18 @@ function modelFactCell(label, value, detail, note, { muted = false } = {}) {
 // a state badge that only the server's current checkpoint fills
 // (syncModelRowStates). The line is always there, so a badge never makes a
 // row taller.
-function modelNameCell(entry, info, favourite) {
+function modelNameCell(entry, info, { radio: withRadio = true } = {}) {
   const name = document.createElement('span');
   name.className = 'model-name';
-  const radio = document.createElement('input');
-  radio.type = 'radio';
-  radio.name = 'model-choice';
-  radio.value = entry.model_id;
+  if (withRadio) {
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'model-choice';
+    radio.value = entry.model_id;
+    name.append(radio);
+  }
   const title = document.createElement('span');
   title.className = 'model-title';
-  if (favourite) {
-    // From the grouping, as the rows are drawn: a star toggled in an open
-    // picker does not rename the radio under the user.
-    const hidden = document.createElement('span');
-    hidden.className = 'sr-only';
-    hidden.textContent = 'Favourite, ';
-    title.append(hidden);
-  }
   title.append(entry.label);
   const line = document.createElement('small');
   if (info.access) {
@@ -380,7 +419,7 @@ function modelNameCell(entry, info, favourite) {
   const download = document.createElement('small');
   download.className = 'model-download';
   title.append(download);
-  name.append(radio, title);
+  name.append(title);
   return name;
 }
 
@@ -440,26 +479,33 @@ function syncModelDownloadFacts() {
       if (speedNote) speed.title = speedNote;
       else speed.removeAttribute('title');
     }
-    const noteId = row.querySelector('input')?.getAttribute('aria-describedby');
+    const control = row.querySelector('input, .model-toggle');
+    const noteId = control?.getAttribute('aria-describedby');
     const notes = noteId ? document.getElementById(noteId) : null;
     const text = modelNotes(info);
     if (notes && notes.textContent !== text) notes.textContent = text;
   }
 }
 
-function modelTableRow(entry, { favourite = false, index = 0 } = {}) {
+function modelTableRow(entry, { index = 0 } = {}) {
   const id = entry.model_id;
+  const canonical = modelCanonicalId(id);
+  const browse = modelPickerMode === 'browse';
+  if (!browse && modelListRemovedInPlace.has(canonical)) {
+    const removed = modelListRemovedInPlace.get(canonical);
+    return buildRemovedModelRow(id, removed.label || entry.label, removed.height || 0);
+  }
   const info = modelCatalogueDetails[id] ?? {};
   const row = document.createElement('div');
   row.className = 'model-row';
   row.dataset.model = id;
-  const star = document.createElement('button');
-  star.type = 'button';
-  star.className = 'ghost model-star';
-  star.setAttribute('aria-label', `Star ${entry.label}`);
-  const choice = document.createElement('label');
+  if (browse) {
+    row.setAttribute('role', 'listitem');
+    if (id === modelBrowseInspected) row.classList.add('model-row-inspected');
+  }
+  const choice = document.createElement(browse ? 'div' : 'label');
   choice.className = 'model-row-choice';
-  const name = modelNameCell(entry, info, favourite);
+  const name = modelNameCell(entry, info, { radio: !browse });
   const speedDetail = [info.speed_summary, info.speed_basis].filter(Boolean).join(' · ');
   // Only a category timed with these options reads at full strength.
   const speed = modelFactCell('Speed', info.speed_label || 'Unmeasured', speedDetail, modelSpeedNote(info),
@@ -475,7 +521,7 @@ function modelTableRow(entry, { favourite = false, index = 0 } = {}) {
     modelFactCell('Size', info.megapixels, info.megapixels_label, info.megapixels_note),
     speed,
   );
-  row.append(star, choice);
+  row.append(choice);
   if (info.url) {
     const link = document.createElement('a');
     link.className = 'model-link';
@@ -487,30 +533,70 @@ function modelTableRow(entry, { favourite = false, index = 0 } = {}) {
     link.setAttribute('aria-label', `${entry.label} model page (opens in a new tab)`);
     row.append(link);
   }
-  // The cells' title notes, for a keyboard or a screen reader too: the radio
-  // is described by them (a title on a span inside its label is not).
+  const action = document.createElement('button');
+  action.type = 'button';
+  if (browse) {
+    action.className = 'ghost tiny model-toggle';
+    action.textContent = 'Add';
+    action.setAttribute('aria-label', `Include ${entry.label} in your models`);
+  } else {
+    action.className = 'ghost model-remove';
+    action.textContent = '×';
+    action.setAttribute('aria-label', `Remove ${entry.label} from your models`);
+  }
+  row.append(action);
+  // The cells' title notes, for a keyboard or a screen reader too: the row's
+  // main control (radio in list mode, toggle in browse mode) is described by them.
   const notes = modelNotes(info);
   if (notes) {
     const described = document.createElement('span');
     described.className = 'sr-only';
     described.id = `model-notes-${index}`;
     described.textContent = notes;
-    name.querySelector('input').setAttribute('aria-describedby', described.id);
+    (browse ? action : name.querySelector('input')).setAttribute('aria-describedby', described.id);
     row.append(described);
   }
   return row;
 }
 
-// One tab stop for the table's stars and links, as for its radios: the
-// chosen row's (the first row's while none is), and the row holding the
-// focus until it leaves, so a star pressed by keyboard stays reachable.
+function restoreRemovedModelRow(canonicalId, modelId) {
+  const existing = [...els.modelTable.querySelectorAll('.model-row.model-row-removed')]
+    .find((r) => r.dataset.model === modelId || modelCanonicalId(r.dataset.model) === canonicalId);
+  if (!existing) return;
+  const entry = modelCatalogueEntries.find((e) => e.model_id === existing.dataset.model);
+  if (!entry) return;
+  const rows = [...els.modelTable.querySelectorAll('.model-row[data-model]')];
+  const index = Math.max(0, rows.indexOf(existing));
+  const restored = modelTableRow(entry, { index });
+  existing.replaceWith(restored);
+  syncModelListControls();
+  syncModelRowStates();
+  syncModelDownloadFacts();
+  syncModelTabStops();
+  restored.querySelector('.model-remove')?.focus({ preventScroll: true });
+}
+
+// One tab stop for the table's links and remove buttons in list mode, as for
+// its radios: the chosen row's (the first row's while none is), and the row
+// holding focus until it leaves. In browse mode, every Add/Added button is
+// tabbable and only the model-page links rove on the inspected/focused row.
 function syncModelTabStops() {
   const rows = [...els.modelTable.querySelectorAll('.model-row[data-model]')];
-  const home = rows.find((row) => row.querySelector('input')?.checked) ?? rows[0];
   const focused = els.modelTable.contains(document.activeElement) ? document.activeElement.closest('.model-row') : null;
+  if (modelPickerMode === 'browse') {
+    const home = rows.find((row) => row.dataset.model === modelBrowseInspected) ?? rows[0];
+    for (const row of rows) {
+      const linkStop = row === home || row === focused ? '0' : '-1';
+      for (const link of row.querySelectorAll('.model-link')) setModelAttribute(link, 'tabindex', linkStop);
+      for (const toggle of row.querySelectorAll('.model-toggle')) setModelAttribute(toggle, 'tabindex', '0');
+    }
+    return;
+  }
+  const activeRows = rows.filter((row) => !row.classList.contains('model-row-removed'));
+  const home = activeRows.find((row) => row.querySelector('input')?.checked) ?? activeRows[0];
   for (const row of rows) {
     const stop = row === home || row === focused ? '0' : '-1';
-    for (const control of row.querySelectorAll('.model-star, .model-link')) setModelAttribute(control, 'tabindex', stop);
+    for (const control of row.querySelectorAll('.model-remove, .model-link')) setModelAttribute(control, 'tabindex', stop);
   }
 }
 
@@ -542,59 +628,80 @@ function syncModelRowStates() {
   }
 }
 
+function modelDisplayedEntries() {
+  if (modelPickerMode === 'browse') return modelCatalogueEntries;
+  if (els.modelPicker.hidden || !modelTableDisplayed) modelTableDisplayed = new Set(modelEffectiveListSet());
+  const want = new Set(modelTableDisplayed);
+  const current = modelCurrentCanonicalId();
+  if (current) want.add(current);
+  if (modelPickerPinnedId) want.add(modelCanonicalId(modelPickerPinnedId));
+  if (modelPickerPointAt) want.add(modelCanonicalId(modelPickerPointAt));
+  if (modelPickerEditedKeys.has('model_id') && modelChoiceIntent?.canonical
+      && !modelListRemovedInPlace.has(modelChoiceIntent.canonical)) {
+    want.add(modelChoiceIntent.canonical);
+  }
+  if (modelOpenSuggestion) {
+    const suggested = modelCanonicalId(modelOpenSuggestion);
+    if (!modelListRemovedInPlace.has(suggested)) want.add(suggested);
+  }
+  for (const removedId of modelListRemovedInPlace.keys()) want.add(removedId);
+  return modelCatalogueEntries.filter((entry) => want.has(modelCanonicalId(entry.model_id)));
+}
+
 function renderModelOptions(wanted) {
-  if (els.modelPicker.hidden || !modelTableGrouping) modelTableGrouping = new Set(modelFavourites);
-  const grouped = (id) => modelTableGrouping.has(modelFavouriteId(id));
-  const favourites = modelCatalogueEntries.filter((entry) => grouped(entry.model_id));
-  const others = modelCatalogueEntries.filter((entry) => !grouped(entry.model_id));
+  const entries = modelDisplayedEntries();
   // By type, the groups follow the catalogue's order of each Style's first row.
-  const sections = favourites.length ? [['Favourites', favourites]] : [];
+  const sections = [];
   if (modelGroupByType) {
     const styles = new Map();
-    for (const entry of others) {
+    for (const entry of entries) {
       const style = modelCatalogueDetails[entry.model_id]?.style || 'Other';
       if (!styles.has(style)) styles.set(style, []);
       styles.get(style).push(entry);
     }
     sections.push(...styles);
-  } else sections.push([favourites.length ? 'Other models' : '', others]);
+  } else {
+    sections.push(['', entries]);
+  }
   const key = JSON.stringify([
-    modelGroupByType, favourites.map((entry) => entry.model_id), modelCatalogueEntries,
-    modelCatalogueEntries.map((entry) => Object.fromEntries(Object.entries(modelCatalogueDetails[entry.model_id] ?? {})
+    modelPickerMode, modelGroupByType, entries,
+    entries.map((entry) => Object.fromEntries(Object.entries(modelCatalogueDetails[entry.model_id] ?? {})
       // Gallery timing changes after a render; it is written in place too.
       .filter(([name]) => !name.startsWith('cache') && !name.startsWith('download') && name !== 'gallery_timing'))),
   ]);
   if (modelOptionKeys.get(els.modelTable) !== key) {
-    // A rebuild (new loading options, a regrouped opening) keeps the keyboard
+    // A rebuild (mode change, new loading options, regrouping) keeps keyboard
     // focus on the same model's control: losing it would close the picker.
     // The body holds it on a first opening, before any row exists.
     const focused = els.modelTable.contains(document.activeElement)
       || document.activeElement === els.modelPickerBody ? document.activeElement : null;
     const focusModel = focused?.closest('.model-row')?.dataset.model;
-    const focusKind = focused?.classList.contains('model-star') ? '.model-star'
+    const focusKind = focused?.classList.contains('model-remove') ? '.model-remove'
+      : focused?.classList.contains('model-undo') ? '.model-undo'
+      : focused?.classList.contains('model-toggle') ? '.model-toggle'
       : focused?.classList.contains('model-link') ? '.model-link' : 'input';
     const children = [els.modelTableHead];
     let index = 0;
-    for (const [label, entries] of sections) {
-      if (!entries.length) continue;
+    for (const [label, groupEntries] of sections) {
+      if (!groupEntries.length) continue;
       if (label) {
         const heading = document.createElement('div');
         heading.className = 'model-group';
         heading.textContent = label;
         children.push(heading);
       }
-      const favourite = label === 'Favourites';
-      children.push(...entries.map((entry) => modelTableRow(entry, { favourite, index: index++ })));
+      children.push(...groupEntries.map((entry) => modelTableRow(entry, { index: index++ })));
     }
     els.modelTable.replaceChildren(...children);
     modelOptionKeys.set(els.modelTable, key);
-    // Checked before the focus lands: on a first opening the body held it,
-    // and the chosen row, not the first, takes it.
-    chooseModel(wanted);
+    if (modelPickerMode === 'list') chooseModel(wanted);
     if (focused) {
       const row = [...els.modelTable.querySelectorAll('.model-row')].find((r) => r.dataset.model === focusModel);
-      const target = row?.querySelector(focusKind) ?? row?.querySelector('input')
-        ?? modelRadios().find((radio) => radio.checked) ?? modelRadios()[0] ?? els.modelPickerBody;
+      const target = row?.querySelector(focusKind)
+        ?? (modelPickerMode === 'browse'
+          ? row?.querySelector('.model-toggle') ?? els.modelTable.querySelector('.model-toggle')
+          : row?.querySelector('input') ?? modelRadios().find((radio) => radio.checked) ?? modelRadios()[0])
+        ?? els.modelPickerBody;
       target.focus({ preventScroll: true });
       // A pointer resting on the body keeps its rows where they are.
       if (!els.modelPickerBody.matches(':hover')) revealModelControl(target);
@@ -603,11 +710,82 @@ function renderModelOptions(wanted) {
   // A different weight format can expose a different set of model ids. Then
   // no row is chosen, and the actions say to choose one, rather than silently
   // selecting the head of the list.
-  chooseModel(wanted);
-  syncModelStars();
+  if (modelPickerMode === 'list') chooseModel(wanted);
+  syncModelListControls();
   syncModelRowStates();
   syncModelDownloadFacts();
-  if ($('model-filter')?.value) applyModelFilter();
+  syncModelTabStops();
+  applyModelFilter();
+}
+
+function syncModelPickerChrome() {
+  const browse = modelPickerMode === 'browse';
+  els.modelPicker.dataset.mode = modelPickerMode;
+  if (els.modelPickerLabel) els.modelPickerLabel.textContent = browse ? 'Add models' : 'Your models';
+  if (els.btnModelBrowse) {
+    els.btnModelBrowse.textContent = browse ? 'Done' : 'Add models';
+    els.btnModelBrowse.title = browse
+      ? 'Return to your models list'
+      : 'Browse all supported checkpoints to add or remove models from your list';
+  }
+  const filter = $('model-filter');
+  if (filter) {
+    filter.placeholder = browse ? 'Filter all checkpoints…' : 'Filter your models…';
+  }
+  if (els.modelBrowseActions) els.modelBrowseActions.hidden = !browse;
+  setModelAttribute(els.modelTable, 'role', browse ? 'list' : 'radiogroup');
+}
+
+function setModelPickerMode(mode, { focus = true } = {}) {
+  if (mode !== 'list' && mode !== 'browse') return;
+  if (mode === modelPickerMode) return;
+  const filter = $('model-filter');
+  if (filter && filter.value) filter.value = '';
+  modelPressReason = null;
+  if (mode === 'browse') {
+    modelListDraftChoice = modelChoice() || modelRuntimeSettings?.model_id || loadedModel || '';
+    modelBrowseInspected = modelListDraftChoice;
+    modelLastAddedId = null;
+    modelListRemovedInPlace.clear();
+    modelPickerMode = 'browse';
+    syncModelPickerChrome();
+    if (modelCatalogueLoaded) renderModelOptions(modelListDraftChoice);
+    syncModelSwitch();
+    if (focus) {
+      const target = isPhone()
+        ? (els.modelTable.querySelector('.model-toggle') ?? els.modelPickerBody)
+        : (filter ?? els.modelTable.querySelector('.model-toggle') ?? els.modelPickerBody);
+      target.focus({ preventScroll: true });
+    }
+    return;
+  }
+  // Returning from Add models to Your models.
+  modelPickerMode = 'list';
+  modelTableDisplayed = new Set(modelEffectiveListSet());
+  const effective = modelEffectiveListSet();
+  let targetChoice = modelListDraftChoice || modelRuntimeSettings?.model_id || loadedModel || '';
+  const pinnedCanonical = modelPickerPinnedId ? modelCanonicalId(modelPickerPinnedId) : '';
+  if (targetChoice && !effective.has(modelCanonicalId(targetChoice))
+      && modelCanonicalId(targetChoice) !== pinnedCanonical) {
+    targetChoice = modelRuntimeSettings?.model_id ?? loadedModel ?? '';
+    modelPickerEditedKeys.delete('model_id');
+    if (modelPickerSuggested && !effective.has(modelCanonicalId(modelPickerSuggested))) {
+      modelPickerSuggested = null;
+    }
+    rememberModelChoice(targetChoice);
+  }
+  syncModelPickerChrome();
+  if (modelCatalogueLoaded) renderModelOptions(targetChoice);
+  syncModelSwitch();
+  if (focus) {
+    const checked = modelRadios().find((radio) => radio.checked) ?? modelRadios()[0] ?? els.modelPickerBody;
+    checked.focus({ preventScroll: true });
+    const revealRow = modelLastAddedId
+      ? [...els.modelTable.querySelectorAll('.model-row[data-model]')].find((r) => r.dataset.model === modelLastAddedId)
+      : null;
+    revealModelControl(revealRow ?? checked);
+  }
+  modelLastAddedId = null;
 }
 
 function modelChangeHold() {
@@ -793,7 +971,14 @@ function modelPickerNote() {
   const lead = modelSwitchError || (modelPressReason ? `${modelPressReason.why}.` : '')
     || modelServerSwitchError
     || (modelState === 'error' && modelLoadDetail ? `Couldn't load ${current}: ${modelLoadDetail}` : '')
-    || modelFavouriteMessage || modelPickerMessage || executionLoadHold() || '';
+    || modelListMessage || modelPickerMessage || executionLoadHold() || '';
+  if (modelPickerMode === 'browse') {
+    const inspected = modelInspectedId();
+    const fitNote = modelCatalogueDetails[inspected]?.fit_note;
+    const fit = fitNote ? `${modelLabel(inspected)}: ${fitNote}` : '';
+    const guidance = 'Choose models to keep in your list. Removing a model keeps its downloaded files on disk.';
+    return { text: [lead, fit, guidance].filter(Boolean).join(' '), unsaved: false };
+  }
   const chosen = modelChoice();
   const info = modelCatalogueDetails[modelState === 'loading' ? runtime : chosen] ?? {};
   const firstLoad = info.cache_state === 'complete' ? info.cache_note
@@ -835,7 +1020,10 @@ function modelPickerNote() {
 
 function syncModelSwitch() {
   // A refusal goes once its action's reason changes.
-  if (modelPressReason && modelSwitchHold({ load: modelPressReason.load }) !== modelPressReason.why) modelPressReason = null;
+  if (modelPressReason && modelPressReason.load !== null
+      && modelSwitchHold({ load: modelPressReason.load }) !== modelPressReason.why) {
+    modelPressReason = null;
+  }
   const why = modelSwitchHold();
   const saveWhy = modelSwitchHold({ load: false });
   const configuration = !!modelPickerSettings().execution;
@@ -844,6 +1032,7 @@ function syncModelSwitch() {
     ? `Switch & load ${modelLabel(modelChoice())}` : 'Switch & load';
   if (els.modelSwitch.textContent !== switchWords) els.modelSwitch.textContent = switchWords;
   syncExecutionControls();
+  syncModelListControls();
   syncModelRowStates();
   syncModelTabStops();
   // Every poll runs this more than once; write only what changed.
@@ -905,9 +1094,10 @@ function syncModelSwitch() {
   if (!els.modelPicker.hidden) {
     const { text, unsaved } = modelPickerNote();
     const chosen = modelChoice();
-    const info = modelCatalogueDetails[chosen];
+    const inspected = modelInspectedId();
+    const info = modelCatalogueDetails[inspected];
     const facts = $('model-capabilities-text');
-    renderModelCapabilities(facts, chosen, info, { stale, pending: modelCataloguePending });
+    renderModelCapabilities(facts, inspected, info, { stale, pending: modelCataloguePending });
     const continueReady = canContinueToPrompt(chosen, unsaved);
     const continueLabel = continueReady ? 'Continue to prompt' : 'Close Models';
     const close = $('btn-model-continue');
@@ -963,6 +1153,7 @@ function modelPickerEdited(key, { catalogue = false } = {}) {
     rememberExecutionDraft();
   }
   if (key === 'model_id') rememberModelChoice(modelChoice());
+  if (modelPressReason?.load === null) modelPressReason = null;
   modelSwitchError = null;
   modelPickerMessage = null;
   syncModelSwitch();
@@ -1150,6 +1341,11 @@ function showModelPicker(on, { focus = true, offered = false } = {}) {
   modelPickerStartupSeen = true;
   modelPickerOffered = on && offered;
   modelPickerPointAt = null;
+  modelPickerPinnedId = null;
+  modelLastAddedId = null;
+  modelListRemovedInPlace.clear();
+  modelPickerMode = 'list';
+  syncModelPickerChrome();
   els.modelPicker.hidden = !on;
   els.models.setAttribute('aria-expanded', String(on));
   if (on) {
@@ -1158,12 +1354,12 @@ function showModelPicker(on, { focus = true, offered = false } = {}) {
     // An opening starts from the state, not an earlier press's words.
     modelPressReason = null;
     modelPickerMessage = null;
-    // Each opening groups the table by the stars, and the grouping choice, as they are now.
-    modelTableGrouping = new Set(modelFavourites);
+    // Each opening snapshots the gallery's model list and grouping as they are now.
+    modelTableDisplayed = new Set(modelEffectiveListSet());
     restoreModelGrouping();
-    syncModelFavouriteOffer();
-    // Another device's stars since the last read show in place.
-    void refreshModelFavourites();
+    syncModelListOffer();
+    // Another device's list changes since the last read show in place.
+    void refreshModelList();
     if (modelCatalogueLoaded) renderModelOptions(modelChoice() || modelRuntimeSettings?.model_id);
     syncModelSwitch();
     syncModelLoaderDisclosure({ opening: true });
@@ -1215,7 +1411,9 @@ function suggestOpenModel() {
 // a list without the row leaves the choice as it was.
 function showModelPickerAt(modelId) {
   showModelPicker(true);
+  modelPickerPinnedId = modelId;
   modelPickerPointAt = modelId;
+  if (modelCatalogueLoaded) renderModelOptions(modelChoice() || modelRuntimeSettings?.model_id);
   pointModelPicker();
 }
 
@@ -1293,6 +1491,10 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
     // `polled`: the timed retry after a failure (receiveModelSettings).
     const body = await api(`/api/models${query.size ? `?${query}` : ''}`, polled ? polledRead() : undefined);
     if (epoch !== modelCatalogueEpoch) return;
+    if (modelListRevision < 0) {
+      await ensureModelListLoaded();
+      if (epoch !== modelCatalogueEpoch) return;
+    }
     if (modelListOpen()) {
       await whenModelListsClosed();
       if (epoch !== modelCatalogueEpoch) return;
@@ -1313,6 +1515,9 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
     }
     modelCatalogueEntries = body.models ?? [];
     modelCatalogueDetails = body.details ?? {};
+    if (!modelTableDisplayed || !modelTableDisplayed.size) {
+      modelTableDisplayed = new Set(modelEffectiveListSet());
+    }
     modelExecutionOptions = body.execution_options ?? null;
     modelCatalogueCacheRevision = body.cache_revision ?? modelCacheRevision;
     const wantedModel = wanted.model_id ?? loadedModel;
@@ -1324,7 +1529,7 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
     if (!current && !listed(chosen) && modelChoiceIntent) {
       const { id, canonical } = modelChoiceIntent;
       chosen = listed(id) ? id
-        : modelCatalogueEntries.find((entry) => modelFavouriteId(entry.model_id) === canonical)?.model_id ?? chosen;
+        : modelCatalogueEntries.find((entry) => modelCanonicalId(entry.model_id) === canonical)?.model_id ?? chosen;
       if (chosen !== wantedModel) modelPickerEditedKeys.add('model_id');
     }
     renderModelOptions(chosen);
@@ -1428,6 +1633,7 @@ async function switchModel({ load = true } = {}) {
     const newer = [...modelPickerEditedKeys];
     forgetExecutionDraft(selected);
     rememberModelChoice(newer.includes('model_id') ? draft.model_id : selected.model_id);
+    ensureModelInList(selected.model_id);
     modelPickerOffered = false;
     receiveStatus(status, Date.now());
     // No switch in the background: no revision of its own will come.

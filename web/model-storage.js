@@ -422,7 +422,7 @@ function modelDeleteQuestion(plan) {
     lines.push(`${plan.gallery_images} gallery ${plan.gallery_images === 1 ? 'image' : 'images'} used it; Re-render `
       + 'downloads it again.');
   }
-  lines.push('Gallery images, setups and favourites stay. Using it again downloads it again, which needs your '
+  lines.push('Gallery images, setups and your model list stay. Using it again downloads it again, which needs your '
     + 'Hugging Face access to its licence.');
   lines.push('Other apps using this Hugging Face cache lose these files too.');
   lines.push('This cannot be undone.');
