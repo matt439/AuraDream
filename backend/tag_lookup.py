@@ -116,7 +116,7 @@ def lookup_tags(helper: dict, tags: list[str], *, vocabulary: TagVocabulary | No
 
     asked = [artist_tag_name(helper, tag) or tag for tag in tags if asks(tag)]
     answers = iter(
-        (vocabulary or active_vocabulary()).validate(asked, special, helper["vocabulary_cutoff"], year)
+        (vocabulary or active_vocabulary()).validate(asked, special, helper.get("vocabulary_cutoff"), year)
         if asked else []
     )
     results = []

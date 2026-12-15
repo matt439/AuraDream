@@ -30,6 +30,9 @@ def test_nova_shares_pinned_anima_tokenizers_and_sources_only_its_prefix_order()
     assert prompt_order.documented_order(NOVA_MODEL_ID) is None
     guide = guide_for(NOVA_MODEL_ID)
     assert guide["tag_helper"]["recommended_prefix"] == prefix["text"].split(", ")
+    assert guide["tag_helper"]["vocabulary"] == "danbooru"
+    assert "vocabulary_cutoff" in guide["tag_helper"]
+    assert guide["tag_helper"]["vocabulary_cutoff"] is None
     [example] = guide["examples"]
     assert "neon hydroelectric turbine engineer" in example
     assert guide["pixels_word"] == "example"

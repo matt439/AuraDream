@@ -601,3 +601,68 @@ def test_the_negative_box_asks_for_suggestions_without_the_demotion(client, monk
     assert [item["text"] for item in plain.json()["suggestions"]][0] == "long hair"
     assert [item["text"] for item in negative.json()["suggestions"]] == ["lowres", "long hair", "low quality"]
     assert client.get("/api/tags/suggest?q=lo&field=refine").status_code == 422
+
+
+def test_every_danbooru_checkpoint_serves_tag_routes_and_analysis(client, fake, monkeypatch):
+    from backend import launch
+    from backend.model_defaults import MOSSYUME_MODEL_ID, NOVA_MODEL_ID
+
+    rows = {
+        "green_hair": {
+            "name": "green_hair", "category": 0, "post_count": 591_000,
+            "created_at": "2020-01-01T00:00:00Z", "is_deprecated": False,
+        },
+        "masterpiece": {
+            "name": "masterpiece", "category": 0, "post_count": 200_000,
+            "created_at": "2020-01-01T00:00:00Z", "is_deprecated": False,
+        },
+        "smile": {
+            "name": "smile", "category": 0, "post_count": 4_000_000,
+            "created_at": "2020-01-01T00:00:00Z", "is_deprecated": False,
+        },
+    }
+
+    def fetch(path, params):
+        if path == "/tag_aliases.json":
+            return []
+        if path == "/wiki_pages.json":
+            if "search[body_matches]" in params:
+                return [{"title": "smile"}]
+            return [{"title": "smile", "body": "A happy expression."}]
+        if "search[name_or_alias_matches]" in params:
+            return [rows["green_hair"]]
+        names = (params.get("search[name_normalize]") or params.get("search[name_comma]") or "").split(",")
+        return [rows[name] for name in names if name in rows]
+
+    danbooru_repos = [
+        cp.repo for cp in launch.CHECKPOINTS
+        if (guide_for(cp.repo).get("tag_helper") or {}).get("vocabulary") == "danbooru"
+    ]
+    assert NOVA_MODEL_ID in danbooru_repos and MOSSYUME_MODEL_ID in danbooru_repos
+
+    for repo in danbooru_repos:
+        helper = guide_for(repo)["tag_helper"]
+        assert "vocabulary_cutoff" in helper, repo
+        claim(monkeypatch, fake, repo)
+        monkeypatch.setattr(tag_lookup, "tag_vocabulary", tags.DanbooruTagVocabulary(fetch))
+
+        suggest = client.get("/api/tags/suggest?q=green")
+        assert suggest.status_code == 200, (repo, suggest.text)
+        suggest_body = suggest.json()
+        assert suggest_body["available"] is True and suggest_body["suggestions"], repo
+
+        describe = client.get("/api/tags/describe?q=smile")
+        assert describe.status_code == 200, (repo, describe.text)
+        assert describe.json()["available"] is True, repo
+
+        validated = client.post(
+            "/api/tags/validate",
+            json={"tags": ["green hair", "masterpiece"], "prompt": "green hair, masterpiece"},
+        )
+        assert validated.status_code == 200, (repo, validated.text)
+        validated_body = validated.json()
+        assert validated_body["available"] is True, repo
+        assert [item["valid"] for item in validated_body["results"]] == [True, True], repo
+
+        analysis = analyse(client, prompt="green hair, masterpiece")
+        assert analysis["categories_detail"] is None, repo

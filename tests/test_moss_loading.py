@@ -163,3 +163,80 @@ def test_backend_loads_converted_tree_with_moss_pipeline_and_keeps_public_id(mon
     assert diffusers_backend.settings.model_id == MODEL
     assert backend.describe()["model_id"] == MODEL
     assert not backend.lora_supported()
+
+
+@pytest.mark.parametrize("quant", ["none", "fp8"])
+def test_saved_moss_pipeline_reloads_through_real_from_pretrained(monkeypatch, tmp_path, quant):
+    import dataclasses
+
+    from diffusers import AutoencoderKLFlux2
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import Whitespace
+    from transformers import (
+        PreTrainedTokenizerFast,
+        Qwen3_5Config,
+        Qwen3_5Model,
+        Qwen3_5TextConfig,
+        Qwen3_5VisionConfig,
+    )
+
+    from backend.backends import diffusers_backend
+    from backend.backends.moss_pipeline import MossYumePipeline
+    from backend.backends.moss_transformer import MOSSImageScheduler
+
+    tree = tmp_path / "moss-tree"
+    transformer = MOSSImageTransformer(
+        dim=32, ffn_dim=64, num_heads=2, num_layers=1, text_dim=16, freq_dim=16, latent_channels=16,
+    ).to(dtype=torch.bfloat16)
+    scheduler = MOSSImageScheduler(num_train_timesteps=1000, shift=5.0, training_shift=1.0)
+    text_cfg = Qwen3_5TextConfig(
+        vocab_size=64, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
+        num_attention_heads=2, num_key_value_heads=2, head_dim=8, layer_types=["full_attention"],
+    )
+    vision_cfg = Qwen3_5VisionConfig(
+        depth=1, hidden_size=16, num_heads=2, intermediate_size=32, out_hidden_size=16,
+    )
+    text_encoder = Qwen3_5Model(
+        Qwen3_5Config(text_config=text_cfg.to_dict(), vision_config=vision_cfg.to_dict())
+    ).to(dtype=torch.bfloat16)
+    tok_backend = Tokenizer(WordLevel({"<unk>": 0, "hello": 1}, unk_token="<unk>"))
+    tok_backend.pre_tokenizer = Whitespace()
+    tokenizer = PreTrainedTokenizerFast(tokenizer_object=tok_backend, unk_token="<unk>")
+    vae = AutoencoderKLFlux2(
+        in_channels=3, out_channels=3, down_block_types=("DownEncoderBlock2D",),
+        up_block_types=("UpDecoderBlock2D",), block_out_channels=(8,),
+        norm_num_groups=2, layers_per_block=1, latent_channels=4,
+    ).to(dtype=torch.bfloat16)
+
+    pipe = MossYumePipeline(
+        transformer=transformer,
+        scheduler=scheduler,
+        text_encoder=text_encoder,
+        tokenizer=tokenizer,
+        vae=vae,
+    )
+    pipe.save_pretrained(tree, safe_serialization=True)
+
+    index = json.loads((tree / "model_index.json").read_text(encoding="utf-8"))
+    assert index["scheduler"] == ["backend.backends.moss_transformer", "MOSSImageScheduler"]
+    assert index["transformer"] == ["backend.backends.moss_transformer", "MOSSImageTransformer"]
+
+    configured = dataclasses.replace(
+        diffusers_backend.settings, model_id=MODEL, quantization=quant, device="cpu", offload="none",
+    )
+    monkeypatch.setattr(diffusers_backend, "settings", configured)
+    monkeypatch.setattr(module, "resolve_model", lambda model_id, quantization: str(tree))
+    monkeypatch.setattr(loading, "hub_file", lambda model_id, filename: str(Path(model_id) / filename))
+
+    backend = diffusers_backend.DiffusersBackend()
+    try:
+        backend.load()
+        assert backend.is_ready()
+        assert isinstance(backend._pipe, MossYumePipeline)
+        assert isinstance(backend._pipe.scheduler, MOSSImageScheduler)
+        assert float(backend._pipe.scheduler.config["shift"]) == 5.0
+        backend._pipe.scheduler.set_timesteps(2)
+        assert backend.describe()["model_id"] == MODEL
+    finally:
+        backend.unload()

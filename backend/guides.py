@@ -1658,6 +1658,7 @@ NOVA_ANIME_GUIDE = {
     "examples": [_NOVA_EXAMPLE],
     "example_notes": {_NOVA_EXAMPLE: "Shortened from the author's cover image prompt."},
     "tag_helper": {
+        "order": [],
         "groups": [
             {"label": "Quality", "tags": ["masterpiece", "best quality", "very aesthetic"]},
             {"label": "Score", "tags": ["score_9", "score_8", "score_7", "score_3", "score_2", "score_1"]},
@@ -1667,6 +1668,7 @@ NOVA_ANIME_GUIDE = {
         "recommended_prefix": _NOVA_PREFIX.split(", "),
         "year_tag": True,
         "vocabulary": "danbooru",
+        "vocabulary_cutoff": None,
         "hybrid_prompt": True,
     },
     "analysis": {"url": _NOVA_CARD},

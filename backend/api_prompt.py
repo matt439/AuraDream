@@ -216,7 +216,7 @@ def create_router(services: AppServices) -> APIRouter:
 
         def find_matches() -> tuple[list[dict], str | None]:
             vocabulary = tag_lookup.active_vocabulary()
-            cutoff = helper["vocabulary_cutoff"]
+            cutoff = helper.get("vocabulary_cutoff")
             if isinstance(vocabulary, tag_snapshot.OfflineTagVocabulary):
                 return vocabulary.suggest(query, cutoff, artist_only=artist_only), vocabulary.snapshot_date
             return vocabulary.suggest(query, cutoff), None
@@ -273,7 +273,7 @@ def create_router(services: AppServices) -> APIRouter:
             return TagDescriptionResponse(available=True)
         try:
             results = await asyncio.to_thread(
-                tag_lookup.tag_vocabulary.describe, q, helper["vocabulary_cutoff"]
+                tag_lookup.tag_vocabulary.describe, q, helper.get("vocabulary_cutoff")
             )
         except TagLookupUnavailable as exc:
             return TagDescriptionResponse(available=False, detail=short_error(exc))
