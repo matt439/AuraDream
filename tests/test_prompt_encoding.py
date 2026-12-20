@@ -26,7 +26,7 @@ from backend.backends import anima_loading, loading, netayume_loading, newbie_lo
 from tests import fakes
 # fresh_cache is autouse: imported by name so pe._tokenizers never leaks
 # between the real and fake budget tests, which read it through _clean.
-from tests.prompt_encoding_helpers import fresh_cache, rules  # noqa: F401
+from tests.helpers.prompt_encoding_helpers import fresh_cache, rules  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
 

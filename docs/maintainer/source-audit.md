@@ -15,7 +15,9 @@ boundaries table, and its retained files have a table of their own. The
 fourth, on 2026-11-05, is [its own section](#fourth-pass-2026-11-05) after
 the third's, in the same form: its splits are the 2026-11-05 rows. The
 fifth, on 2026-11-13, is [its own section](#fifth-pass-2026-11-13) after
-the fourth's: its splits are the 2026-11-13 rows.
+the fourth's: its splits are the 2026-11-13 rows. The sixth, on 2026-12-20, is
+[its own section](#sixth-pass-2026-12-20) after the fifth's: its splits are the
+2026-12-20 rows.
 
 After the second pass 8 files were above 1,000 lines; the table of retained
 files says why each stayed whole. Its figures are as audited then.
@@ -33,6 +35,22 @@ init function follows.
 
 | Pass | Original file | Lines before | Responsibilities after the split |
 | --- | --- | ---: | --- |
+| 2026-12-20 | `backend/model_cache_delete.py` | 1,628 | Deletion execution and cache safety locks (966). `backend/model_cache_plan.py` (676) owns deletion planning, `Removal` and `_lexically_inside`, re-exported from `model_cache_delete` with `SHARED_REPOSITORY_DELETE` read through the owner module. |
+| 2026-12-20 | `backend/reindex.py` | 1,614 | CLI orchestration and database rebuild (1,010). `backend/reindex_helpers.py` (700) holds mask/record helpers calling back through `_reindex()` so patches continue to intercept. |
+| 2026-12-20 | `backend/bundles.py` | 1,355 | Archive import/merge and compatibility facade (819). `backend/bundle_files.py` (125) owns saved-bundle listing/deletion and `backend/bundle_export.py` (480) export assembly. |
+| 2026-12-20 | `backend/main.py` | 1,811 | App composition, middleware, model lifecycle and routes (1,500). `backend/model_views.py` (195) builds model/LoRA/expander view payloads and `backend/server_run.py` (175) owns CLI/uvicorn startup, reading patchable globals through `_main()`. |
+| 2026-12-20 | `backend/backends/diffusers_backend.py` | 2,441 | `DiffusersBackend` (`load`, literal-True `instruction_edit_qualified`, generation, passes, LoRA) and re-exports of patchable submodules (1,451). `backend/backends/pipeline_ownership.py` (291) owns `_PipelineCandidate`, `_CacheDisposal` and `_CallDisposal`; `backend/backends/diffusers_loading.py` (837) holds `_DiffusersLoadingMixin` routing patchable globals and `log` through `_db()`. |
+| 2026-12-20 | `backend/jobs.py` | 1,634 | `JobManager`, queue, gate and worker loop (1,326). `backend/job_passes.py` (353) holds `_JobPassesMixin` (edit/detailer proof, Then refine stage, pause hold and `_save`), reading patchable globals through `_jobs()`. |
+| 2026-12-20 | `backend/generate.py` | 1,531 | CLI entrypoint, shared helpers and `--via-server` dispatch (583). `backend/generate_local.py` (993) holds `run_local`, reading patchable helpers through `_gen()`. |
+| 2026-12-20 | `tools/fake_server.py` | 1,227 | CLI flags, credential-refusal ordering, `/api/fake/*` route declarations and server boot (591). `tools/fake_server_fixtures.py` (666) holds scratch Hub cache fixtures, `DrawingBackend`, detector/translator fakes and planted gallery rows. |
+| 2026-12-20 | `tools/card_guard.py` | 1,106 | Pure guard decisions and watcher loop (718). `tools/card_counters.py` (430) holds platform counter readers and job-object process cleanup, re-exported in `card_guard`. |
+| 2026-12-20 | `web/model-switch.js` | 1,730 | Picker state, loader controls, holds, status/catalogue polling and switch submit (1,030). `web/model-table.js` (640) owns filtering, grouping, row rendering, capabilities and mode switching; `web/checkpoint-change.js` (73) owns `checkpointChanged` and `submissionModelHold`. |
+| 2026-12-20 | `web/styles/touch.css` | 1,283 | Shared touch and tablet rules (712). `web/styles/phone-touch.css` (571), linked right after `touch.css`, owns `.phone-tabs`, `@property --phone-bottom-chrome` and phone-tier rules. |
+| 2026-12-20 | `web/lightbox.js` | 1,241 | Navigation, view/zoom state, rendering and preloading (1,035). `web/lightbox-gestures.js` (211, before `lightbox-compare.js`) owns wheel, pointer, touch pinch/swipe and double-click handlers. |
+| 2026-12-20 | `web/refine.js` | 1,220 | Dialog lifecycle, preview, submission and close (1,041). `web/refine-compare.js` (184, before `refine.js`) owns scale/strength comparisons and `loadRefinePasses`. |
+| 2026-12-20 | `web/app.js` | 1,129 | Event wiring and boot (980). `focusPromptBox` and the two document `keydown` listeners moved as declarations into `web/shortcuts.js` (309 to 461); `app.js` registers them with two lines. |
+| 2026-12-20 | `web/sheet-render.js` | 967 | Internal decomposition only (979, no new file): `drawSheet` delegates controls, cell construction and note text to `buildSheetControls`, `buildSheetCell` and `sheetNoteText`. |
+| 2026-12-20 | `tests/test_refine.py` | 1,054 | Core refine pass, sibling, schedule and preview tests (831). `tests/test_refine_gan.py` (241) owns the opt-in RealESRGAN Anime6B record, migration, reindex and bundle tests. |
 | 2026-11-13 | `web/gallery-actions.js` | 1,037 | Starring, Bin picked, single delete, Delete unstarred and `forgetImages` (932). `ask-dialog.js` (114, loaded right before it) the page's own questions, `askAnswer` through `askBackdrop`, moved verbatim: the fourth pass's trigger fired when `bundles.js` began to ask (a saved bundle's delete, `a78cbd5`), beside `bin.js` and `generation.js`. `askConfirm` and `askCount` stay the top-level `let`s the smokes reassign; `confirmDelete` and `imageNames` stay, on the gallery's records. `app.js` still wires `askClosed` and `askBackdrop`. `test_runs_favorite_counts.py` still evaluates `gallery-actions.js` alone, whose favourite code never asks. |
 | 2026-11-13 | `web/model-switch.js` | 1,528 | The Models table, its grouping, the selection and the switch (1,306). `model-favourites.js` (233, loaded after `model-storage.js`) the stars as the server keeps them since `0c1c335` (the set and its revision, this page's unconfirmed presses, one write per star in order, `syncModelStars`) and the one-time offer to import a browser's earlier set: the growth that passed the 1,400-line trigger, with state of its own. It reaches the table only at call time (`renderModelOptions`, `syncModelSwitch`, `modelLabel`, `setModelAttribute`), and the table reads `modelFavourites` and `modelFavouriteId`. The grouping (`modelTableGrouping`, `modelGroupByType`) stays with the table it orders. |
 | 2026-11-13 | `web/status.js` | 1,072 | `/api/status` and what it drives (952). Not a new file: Expand's button state and title (`syncExpandButton`, `expanderName`, `expandTitle`, `expandCost`) and the translation's writers and place (`clearPromptTranslation`, `promptReplaced`, `showPromptTranslation`, `TRANSLATION_WIDE`, `placeTranslation`) moved verbatim to the end of `prompt-expand.js` (414 to 540), whose header already called the button state another file's and whose results they show. Their state is `state.js`'s; `EXPAND_ELSEWHERE`, `syncPromptExpansion` (Expand, the critic, Unload and the submit buttons together) and `pendingTranslation`, which `receiveStatus` reads, stay. Every call is at run time, from `app.js` and the eight files that write the prompt box. |
@@ -418,7 +436,7 @@ What the pass did (each change is a 2026-11-05 row in
 
 `docs/rules.md` and `AGENTS.md` name each new module in their Layout, and
 references there and in `docs/design-notes.md` and
-`docs/maintainer/instruction-edit-carry.md` to a moved name give its new owner;
+`docs/maintainer/plans/instruction-edit-carry.md` to a moved name give its new owner;
 historical plans and reviews are left as written.
 
 ### Long files retained, 2026-11-05
@@ -601,3 +619,39 @@ one more line on the phone), already fixed it, and with that commit merged
 into this branch `smoke-phone-dialogs` passes alone. No row is needed. As before, these establish equivalence at the
 source, API and fake-backend levels, and add no GPU measurement to
 `docs/verified.md`.
+
+## Sixth pass, 2026-12-20
+
+As part of the repository organisation and long-file audit on branch
+`chore/repo-tidy-audit`, split 15 long backend, tool, frontend, CSS and test
+files along real role and state boundaries (each recorded as a `2026-12-20` row
+in [Implemented boundaries](#implemented-boundaries)), and decomposed `drawSheet`
+internally in `web/sheet-render.js`. Classic-script semantics are unchanged:
+top-level bindings remain top-level with no build step, `web/index.html` now
+loads 96 classic scripts, and only `web/app.js` executes at load.
+
+### Retained after sixth pass
+
+Files intentionally kept whole in this pass (handled separately in Wave 3 or
+data-only by nature): `docs/design-notes.md` (15,966 lines, Wave 3a topic
+split), `web/index.html` (3,178 lines, Wave 3a server-side partial assembly),
+`backend/guides.py`, `backend/prompt_sources.py`, `backend/model_defaults.py`
+and `backend/storage.py` (data-oriented or patch-coupled cores whose earlier
+audit reasons still hold), plus `backend/backends/diffusers_backend.py` (1,451),
+`backend/main.py` (1,500), `backend/jobs.py` (1,326), `web/outpaint.js`
+(1,103) and `tests/test_profiles.py` (1,111).
+
+### Verification, 2026-12-20
+
+- Backend/tool splits (Commits 3 and 4): `ruff check .` clean, pinned Pyright
+  0 errors / 0 warnings across 265 files, targeted pytest suites green
+  (including `test_instruction_edit_gate.py`, `test_instruction_edit_loader.py`,
+  `test_pipeline_ownership.py`, `test_regional_backend.py`,
+  `test_backend_cancel_cleanup.py`, `test_fake_server.py`,
+  `test_tiled_refine_adapter.py`), and `smoke-flux` passed.
+- Frontend/CSS/test splits (Commit 5): verified with `ruff`, Pyright,
+  `test_classic_scripts.py`, `test_docs_maps.py`, `test_rules_sections.py`,
+  `test_refine.py` + `test_refine_gan.py` preserving all 106 collected tests,
+  affected test files, and browser smokes (`smoke-model-switch`,
+  `smoke-lightbox`, `smoke-refine`, `smoke-shortcuts`, `smoke-phone`,
+  `smoke-tablet`, `smoke-sheet`).

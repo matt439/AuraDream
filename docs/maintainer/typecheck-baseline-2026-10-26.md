@@ -280,7 +280,7 @@ accepted them and the launcher. The final gate receipt is
 all 87 gate/docs/CI focused tests and ruff passed. A review-found Windows
 `node.cmd` edge has its own regression; only the actual wrapper's platform
 binary can pass preflight. The final full-suite result is recorded in the
-[tooling owner](plan-tooling.md#backend-type-checking).
+[tooling owner](plans/plan-tooling.md#backend-type-checking).
 
 ## Initial counts by diagnostic
 

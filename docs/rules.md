@@ -17,21 +17,27 @@ paragraphs, never rewording.
 
 ## Layout
 
+Self-contained backend domains live in six subpackages under `backend/`:
+`api/`, `schemas/`, `backups/`, `bundles/`, `critic/` and `detailer/`
+(`schemas`, `bundles`, `critic` and `detailer` keep their package-root
+`__init__.py` facades; `encoder_table.py`, `backends/` and the CLI/service
+entrypoints stay at `backend/` top level).
+
 ### Backend: settings, libraries and model facts
 
-- `backend/api_guide.py` renders only the checkout's usage guide at `/guide`
+- `backend/api/guide.py` renders only the checkout's usage guide at `/guide`
   with the existing pinned Markdown parser, escaped HTML, tables and stable
   heading ids; `web/guide.css` styles that separate read-only page.
-- `backend/api_model_storage.py` exposes the explicit cache scan (which
+- `backend/api/model_storage.py` exposes the explicit cache scan (which
   changes nothing) and a checkpoint delete's dry-run plan; the delete's
   POST and its reservation live in `main`;
   `backend/model_cache_storage.py` measures logical cached-file bytes and
   shared catalogue references on a daemon thread, keeps the scan's
   per-file index (`CacheIndex`) behind its unchanged answer, and names the
   Hub cache's delete trash (`trash_dir`);
-  `backend/model_cache_delete.py` plans deleting one whole catalogue entry
-  from that index (`plan()`, read-only) and runs the delete's worker
-  (`delete()`: every converted tree and repository the entry owns
+  `backend/model_cache_plan.py` holds the read-only delete planner (`NotOnDisk`,
+  `PlanContext`, `Part`, `Plan`, `entry_of`, `annotate_holds`, `plan`),
+  `backend/model_cache_delete.py` runs the delete's worker (`delete()`: every converted tree and repository the entry owns
   outright renamed aside before any is removed, then its files inside
   shared repositories unlinked one by one; `GEN#72` stages 1-4), and
   gives the inventory each entry's hold (`annotate_holds`).
@@ -70,52 +76,52 @@ paragraphs, never rewording.
   Eager is cold and no public recipe is activated
 - `backend/startup_preferences.py` — validated atomic loader/startup persistence;
   the server launcher restores it before config imports
-- `backend/backup_policy.py` - pure automatic-backup policy, verified-success
+- `backend/backups/policy.py` - pure automatic-backup policy, verified-success
   age and managed-retention predicates; no startup scheduling or archive I/O
-- `backend/backup_retention.py` - explicitly consented post-success managed cleanup;
+- `backend/backups/retention.py` - explicitly consented post-success managed cleanup;
   durable pending-intent stops, protected copies and separate cleanup outcomes
-- `backend/backup_credentials.py` - Windows generic credential adapter, exact
+- `backend/backups/credentials.py` - Windows generic credential adapter, exact
   opaque scope references and fixed provider errors; vault APIs are lazy
-- `backend/failure_state.py` - traceback/cause/context-free ownership failure
+- `backend/bundles/failure_state.py` - traceback/cause/context-free ownership failure
   snapshots; process-lifetime quarantine never stores caller exceptions
-- `backend/backup_preferences.py` - names a database's backup settings
+- `backend/backups/preferences.py` - names a database's backup settings
   sidecar (`path_for`); `backup_settings` reads and writes it. Its version-1
   policy format is legacy, read as inactive; only `tests/backup_helpers.py`
   still writes one
-- `backend/backup_settings.py` - explicit versioned activation (v2 plaintext,
+- `backend/backups/settings.py` - explicit versioned activation (v2 plaintext,
   v3 the retention permission, v4 encrypted profiles and their credential
   reference) and durable gallery/destination scope; older draft policies never
   activate implicitly
-- `backend/backup_receipts.py` - internal managed-export marker, outer-byte
+- `backend/backups/receipts.py` - internal managed-export marker, outer-byte
   proof, strict atomic ownership journal and current-file identity checks;
   its callers are the coordinator and `backup_retention`
-- `backend/backup_coordinator.py` - explicitly invoked one-attempt
+- `backend/backups/coordinator.py` - explicitly invoked one-attempt
   due/export worker under bundle admission and gallery reservation; supplied
   policy, identities, clock and transient protection
-- `backend/backup_service.py` - default-off startup/configuration/status
+- `backend/backups/service.py` - default-off startup/configuration/status
   lifecycle over the coordinator, with cached status during maintenance
-- `backend/api_backup.py` - explicit backup configuration and cached status
-  routes; `backend/schemas_backup.py` owns their validated models
-- `backend/bundle_leases.py` - per-process archive reader/exclusive claims and
+- `backend/api/backup.py` - explicit backup configuration and cached status
+  routes; `backend/schemas/backup.py` owns their validated models
+- `backend/bundles/leases.py` - per-process archive reader/exclusive claims and
   leased FileResponse lifetime (a complete download's or import's); shared
   process state and explicit native-lock mode; an uncertain input's claim
   stays quarantined until restart
-- `backend/bundle_file_lock.py` - opt-in nonblocking shared/exclusive native
+- `backend/bundles/file_lock.py` - opt-in nonblocking shared/exclusive native
   locks on persistent archive companions, with identity and cleanup ownership checks
-- `backend/bundle_mode.py` - explicit Windows/NTFS shared-download installation,
+- `backend/bundles/mode.py` - explicit Windows/NTFS shared-download installation,
   immutable destination marker and sticky discovery; no retention activation
-- `backend/bundle_delete.py` - Windows same-handle managed archive
+- `backend/bundles/delete.py` - Windows same-handle managed archive
   verification/disposition, mandatory installed-mode exclusion and uncertainty ownership
-- `backend/bundle_capacity.py` - conservative current-format managed ZIP,
+- `backend/bundles/capacity.py` - conservative current-format managed ZIP,
   encryption framing and receipt-temp logical-byte budgets; no allocation guarantee
 - `backend/snippets.py` - bounded, revisioned personal prompt snippets in an
   atomic sidecar beside the settings, under an independent cross-process lock
 - `backend/snippet_portability.py` - cold bounded UTF-8 portable snippet codec,
   collection/input digests and pure file-index merge planning; strict portable
-  documents and choices live in `backend/schemas_snippet_portability.py`
-- `backend/api_snippets.py` - model-free snippet CRUD routes, independent of
+  documents and choices live in `backend/schemas/snippet_portability.py`
+- `backend/api/snippets.py` - model-free snippet CRUD routes, independent of
   gallery maintenance; bounded export/merge preview/import use the existing
-  snippet writer and independent reservation. `backend/schemas_snippets.py`
+  snippet writer and independent reservation. `backend/schemas/snippets.py`
   owns CRUD models and `SnippetTarget`, the one list of destinations
   (`prompt`, `negative`, `variables`) the saved, portable and CRUD models
   share; portability request/response models live beside the codec
@@ -124,15 +130,15 @@ paragraphs, never rewording.
   under its own reservation, carrying over any legacy
   `auradream.model-favourites-<db>.json` on read until first write,
   independent of maintenance, model admission and the GPU gate;
-  `backend/schemas_model_list.py` owns the strict change, import and answer
-  models and `backend/api_model_list.py` the model-free routes
+  `backend/schemas/model_list.py` owns the strict change, import and answer
+  models and `backend/api/model_list.py` the model-free routes
   (`GET`/`POST /api/models/list`, `POST .../import`)
 - `backend/saved_searches.py` - bounded atomic database-scoped gallery filter
   definitions, unique normalized names and optimistic item revisions under an
-  independent lock; `backend/schemas_saved_searches.py` owns strict fields and
-  `backend/api_saved_searches.py` model-free CRUD independent of maintenance
+  independent lock; `backend/schemas/saved_searches.py` owns strict fields and
+  `backend/api/saved_searches.py` model-free CRUD independent of maintenance
 - `backend/presets.py` - bounded, revisioned named generation/grid drafts in
-  their own atomic sidecar; `backend/schemas_presets.py` owns the strict raw
+  their own atomic sidecar; `backend/schemas/presets.py` owns the strict raw
   payload and API capture types
 - `backend/sidecar_io.py` - the one open-for-read and `os.replace` of every
   JSON sidecar (stars, snippets, setups, saved searches, startup choices,
@@ -143,10 +149,10 @@ paragraphs, never rewording.
   this process's save nor waits on another's (`GAL#28`); a new sidecar
   uses both, held by `tests/test_sidecar_io.py`
 - `backend/preset_portability.py` - cold raw setup export, digests and explicit
-  file-index merge plans; `backend/schemas_preset_portability.py` owns the native
+  file-index merge plans; `backend/schemas/preset_portability.py` owns the native
   format and choices; `backend/strict_json.py` supplies bounded UTF-8 syntax for
   that new document, without rerouting existing sidecar or snippet readers
-- `backend/bounded_route.py` - `bounded_json_route`, the `APIRoute` class
+- `backend/api/bounded_route.py` - `bounded_json_route`, the `APIRoute` class
   `api_presets` and `api_snippets` build: their import POSTs read as bounded
   raw bytes (never trusting Content-Length) and parsed by the router's own
   strict parser before FastAPI's; each router passes its bound (read per
@@ -154,7 +160,7 @@ paragraphs, never rewording.
 - `backend/preset_validation.py` - cold Generate/Grid validation and effective
   summaries through ordinary schemas, grid helpers and `applied`; disposable
   random-grid examples never supply saved seeds
-- `backend/api_presets.py` - setup CRUD and explicit validation, separate from
+- `backend/api/presets.py` - setup CRUD and explicit validation, separate from
   submission; capture/validation holds model selection, while reads/deletes
   ignore it and every route bypasses gallery maintenance. Static
   `GET /api/presets/export` (registered before `/{item_id}`) and bounded
@@ -208,39 +214,39 @@ paragraphs, never rewording.
 
 ### Backend: schemas, guides and the prompt analyser
 
-- `backend/schemas.py` — re-exports the pydantic request/response models;
+- `backend/schemas/__init__.py` — re-exports the pydantic request/response models;
   `settings` there is a binding for readers, so runtime patches target
   `schemas_generate`
-- `backend/schemas_generate.py` — the generation request and its one
+- `backend/schemas/generate.py` — the generation request and its one
   normalisation `applied()`, `GenerateSubmission`/`ThenRefine`,
   `InstructionEditSubmission`, grids and their preview, `JobAccepted`, Load
   settings from PNG's `Png*` models, `default_strength`,
   `default_inpaint_strength`, `effective_true_cfg`, `error_detail`; the leaf
   the other schema modules build on
-- `backend/schemas_outpaint.py` — the outpaint spec as a row stores it
+- `backend/schemas/outpaint.py` — the outpaint spec as a row stores it
   (`OutpaintSpec`, its grid checks and `key()`) and as a request asks for it
   (`Outpaint`), the stored mask's answer (`MaskStored`) and the presets'
   (`OutpaintPreset(s)`); a leaf over `outpaint`'s constants, no settings.
   `schemas_generate` imports `Outpaint` for the request
-- `backend/schemas_mask_crop.py` — only the masked area's spec
+- `backend/schemas/mask_crop.py` — only the masked area's spec
   (`MaskCropSpec`: the frozen rule, the padding, the working tier) and its
   one spelling (`key()`, `bbox16:32@1`, and its inverse `parse_key()`); a
   leaf over `mask_crop`'s constants, no settings
-- `backend/schemas_prompt.py` — Expand, Check (analysis, findings, orders),
+- `backend/schemas/prompt.py` — Expand, Check (analysis, findings, orders),
   the chip count, the critic's critique, Danbooru tag suggestion/validation
-- `backend/schemas_assistant.py` — bounded local prompt-assistant requests,
+- `backend/schemas/assistant.py` — bounded local prompt-assistant requests,
   conversation messages, pinned requirements, continuation briefs, focused
   options, drafts, literal comparisons, candidate tags and lookup verdicts
-- `backend/schemas_encoder.py` — `EncoderReport` (re-exported by
+- `backend/schemas/encoder.py` — `EncoderReport` (re-exported by
   `schemas_prompt`) and the grid preview's `GridPromptBudget(s)`; a leaf, so
   `schemas_generate.GridPreview` can carry them without importing
   `schemas_prompt`
-- `backend/schemas_gallery.py` — `ImageRecord`, run summaries, gallery pages,
+- `backend/schemas/gallery.py` — `ImageRecord`, run summaries, gallery pages,
   Delete unstarred's preview, the recycle bin's bodies and answers, the
   picked cards' stars (`FavoritesBody`, `FavoritesResult`)
-- `backend/schemas_rerun.py` — Re-render, Swap tags, Mass refine and More
+- `backend/schemas/rerun.py` — Re-render, Swap tags, Mass refine and More
   seeds: requests, statuses, results, previews, accepted answers
-- `backend/schemas_model.py` — the model status poll, the prompting guide and
+- `backend/schemas/model.py` — the model status poll, the prompting guide and
   its tag helper, critic/Expand status, the switch request
 - `backend/model_defaults.py` — recommended steps/CFG/mu per checkpoint and
   the control tooltips (`card_words`: the measured card's words on another); each profile hangs its prompting guide from
@@ -277,13 +283,13 @@ paragraphs, never rewording.
 - `backend/prompt_sources.py` — what the critic may cite, per guide constant:
   the guide's own sentences (G) and short verbatim author excerpts (A) with
   their URLs, notes and caveats
-- `backend/critic.py` — the local prompt critic: pinned llama.cpp
+- `backend/critic/__init__.py` — the local prompt critic: pinned llama.cpp
   `llama-server` and Qwen3-4B GGUF, fetched and verified by `prepare()`, one
   server per `critique()`, the answer validated against its sources;
-  `critic_runtime.py` owns pinned installation, `critic_server.py` the process
-  tree and loopback requests, `critic_linux.py` the Linux owner guard and
-  session membership, `critic_context.py` the question and token budget,
-  `critic_reorder.py` pure prompt permutations, and `critic_validation.py`
+  `critic/runtime.py` owns pinned installation, `critic/server.py` the process
+  tree and loopback requests, `critic/linux.py` the Linux owner guard and
+  session membership, `critic/context.py` the question and token budget,
+  `critic/reorder.py` pure prompt permutations, and `critic/validation.py`
   answer grounding and rewrite validation
 - `backend/prompt_assistant.py` — the writing assistant's checkpoint-grounded
   dialogue, structured draft/clarification validation, retention and exact-phrase
@@ -292,7 +298,7 @@ paragraphs, never rewording.
 - `backend/assistant_models.py` — optional writing-model pins, file-only cache
   inspection, verified downloads and per-model context, thinking and sampling
   profiles; the critic's default remains independent
-- `backend/critic_issues.py` — what a critic issue says, for
+- `backend/critic/issues.py` — what a critic issue says, for
   `critic_validation.validate`: the restated-finding vocabulary (`_says`,
   `_restated`, `_MEASURED`, `_PART_COUNT` and the patterns it builds on) and
   an order issue's wants (`_order_wants`, `_reversed`, `_clash`,
@@ -357,10 +363,10 @@ paragraphs, never rewording.
   descriptor and exact recipe geometry before key/admission work
   (`bind_source`, `bind_request`); `load_bound_source` proves and decodes
   through one open handle and returns the prepared working-size RGB; no loading.
-- `backend/detailer.py` — versioned detector/region/plan provenance, canonical
+- `backend/detailer/__init__.py` — versioned detector/region/plan provenance, canonical
   ordering and suppression, frozen box-feather masks and operation identity;
   stored limits are independent of current request ceilings.
-- `backend/detailer_admission.py` — bounded gallery-only RGB decode and source
+- `backend/detailer/admission.py` — bounded gallery-only RGB decode and source
   proof for a detailer's preview and queue admission; no model loading.
 - `backend/spatial_conditioning.py` — versioned regional prompt and
   ControlNet request shapes, stable cell identity, and SQL/PNG agreement.
@@ -373,14 +379,14 @@ paragraphs, never rewording.
 - `backend/backends/controlnet_runner.py` — checks the pinned config and
   weights, borrows the loaded SDXL components and cleans up its separate
   model-offload hook.
-- `backend/detailer_detectors.py` — cold detector status, explicit pinned asset
+- `backend/detailer/detectors.py` — cold detector status, explicit pinned asset
   preparation and lazy CPU-only anime/photographic face and hand detectors.
-- `backend/detailer_hands.py` — the OpenCV Zoo palm/hand ONNX preprocessing,
+- `backend/detailer/hands.py` — the OpenCV Zoo palm/hand ONNX preprocessing,
   inference and landmark-to-box adapter; native DNN calls use CPU only.
-- `backend/api_detailer.py` — detector status/preparation, admitted CPU preview
+- `backend/api/detailer.py` — detector status/preparation, admitted CPU preview
   and bounded single-use region reviews; validates sources and ordinary SDXL
   inpaints before submitting a serial detail operation.
-- `backend/api_instruction_edit.py` — the cold single-source preview and
+- `backend/api/instruction_edit.py` — the cold single-source preview and
   `POST /api/instruction-edit`, the one route that queues an edit, both behind
   the backend's `instruction_edit_qualified()`, the selected checkpoint, the
   measured loader envelope and the source's measured aspect.
@@ -424,6 +430,12 @@ paragraphs, never rewording.
   maps a size to its aspect's entry at another tier for Re-render at a tier
   (`tests/test_sizes.py`)
 - `backend/backends/base.py` — the `GenerationBackend` ABC
+- `backend/backends/pipeline_ownership.py` — unpublished and detached pipeline
+  ownership helpers (`_PipelineCandidate`, `_CacheDisposal`, `_CallDisposal`)
+  for `diffusers_backend.py`
+- `backend/backends/diffusers_loading.py` — loading, pipeline-invocation,
+  execution-policy and prompt-expansion mixin (`_DiffusersLoadingMixin`) for
+  `DiffusersBackend`
 - `backend/backends/diffusers_backend.py` — in-process diffusers implementation
 - `backend/backends/regional_compile.py` - exact-region discovery, private lazy
   registration, candidate disposal, owned-call validation and scoped compiler
@@ -514,19 +526,19 @@ paragraphs, never rewording.
   bounded tokenizer wait), which prompts lose text and the values that tip
   them over; cold, on the route's daemon thread
 - `backend/tag_swap.py` — Swap tags' rewrite of a record's prompt or
-  negative prompt (pure; the routes are `api_swap.py`'s)
+  negative prompt (pure; the routes are `api/swap.py`'s)
 - `backend/refine_batch.py` — Mass refine's plan of one record: the pass
   it becomes, one cell per version, or why not (pure; the routes are
-  `api_refine_batch.py`'s)
+  `api/refine_batch.py`'s)
 - `backend/then_refine.py` — Then refine's pure parts: the strength
   resolved, a cell's stand-in pass for the submit's checks and prices, its
   refusals in words and the pass run id (the passes themselves are
   `refine_batch.plan`'s, built in the worker, `JobManager._passes`)
 - `backend/more_seeds.py` — More seeds' batches of a selection, each one's
-  next seeds, Batch and cells (pure; the routes are `api_more_seeds.py`'s)
+  next seeds, Batch and cells (pure; the routes are `api/more_seeds.py`'s)
 - `backend/more_seeds_planner.py` — More seeds' plan over the app's services
   (`more_seeds_plan`, which carries Then refine through `_carry_then_refine`),
-  called by its routes and by `api_runs.py`'s run details, so no router
+  called by its routes and by `api/runs.py`'s run details, so no router
   imports another
 - `backend/more_seeds_intents.py` - bounded preview-issued More seeds tokens,
   one owned admission per intent, replay receipts, expiry and shutdown drain
@@ -538,6 +550,8 @@ paragraphs, never rewording.
 
 ### Backend: jobs, storage and bundles
 
+- `backend/job_passes.py` — source/mask proof, Then refine pass stage, full-disk
+  hold and save mixin (`_JobPassesMixin`) for `JobManager`
 - `backend/jobs.py` — single-worker queue, SSE progress
 - `backend/job_state.py` — a queued job's state: the `Job` dataclass (its
   fields, call/skip tokens, execution-diagnostics binding and `snapshot`) and
@@ -566,7 +580,7 @@ paragraphs, never rewording.
   `krea` keys (and `auradream-mask`'s legacy `local-diffusion-mask`); the
   PNG chunk codec (`PNG_SIGNATURE`, `text_keyword`, `metadata_chunk`) and
   the SQL/PNG edit and execution reconciliation; shared by storage,
-  `png_settings.py` (so `generate.py` and `api_png.py`), `reindex.py` and
+  `png_settings.py` (so `generate.py` and `api/png.py`), `reindex.py` and
   the bundle layer, which never imports the `reindex` CLI
 - `backend/png_settings.py` — settings read back from a PNG's text chunks:
   this app's record (`record`, and `image_settings` for a file on disk,
@@ -598,28 +612,34 @@ paragraphs, never rewording.
   reaches it as `storage.<name>` through `_MOVED`
 - `backend/gallery_lock.py` — reentrant reservation of complete gallery
   operations across threads and cooperating server/CLI processes
-- `backend/bundles.py` — verified ZIP snapshots (of the whole gallery, or
+- `backend/bundles/files.py` — listing and deleting saved gallery bundle
+  archives (`GAL#26`), reading `bundles`'s directory and path helpers at call
+  time
+- `backend/bundles/export.py` — gallery bundle export and its read-ahead
+  pipeline (`_ReadAhead`, `export_bundle`), reading `bundles`'s patchable hooks
+  at call time
+- `backend/bundles/__init__.py` — verified ZIP snapshots (of the whole gallery, or
   of chosen rows cut from a private copy: `_chosen`, `_restrict`), source
-  cleanup, skipped for a backup, and staged database/image merges; `bundle_archive.py` the archive format, its one
+  cleanup, skipped for a backup, and staged database/image merges; `bundles/archive.py` the archive format, its one
   verifying read (`_verify_archive`), the decode pool, the staging writer and
-  the free-space check; `bundle_images.py` a tracked PNG's pixel identity,
-  row validation, embedded metadata and tEXt rewrite; `bundle_recovery.py`
+  the free-space check; `bundles/images.py` a tracked PNG's pixel identity,
+  row validation, embedded metadata and tEXt rewrite; `bundles/recovery.py`
   what an import gives back to new rows (an outpaint's rebuilt mask, a mask
   from its staged PNG's copy, stripped outpaint specs and masked areas, a
-  masked area's region proved against its mask); `bundle_common.py` the
+  masked area's region proved against its mask); `bundles/common.py` the
   bundle errors, progress type and read-only database reads every layer
-  shares; `bundle_crypto.py` the optional password layer
-  (streamed chunked AES-256-GCM, scrypt); `api_bundles.py` owns browser routes
+  shares; `bundles/crypto.py` the optional password layer
+  (streamed chunked AES-256-GCM, scrypt); `api/bundles.py` owns browser routes
   (the export's scope resolved through `submission.resolve_selection`; a
   saved file's confirmed delete, `bundles.delete_saved_bundle`);
-  `api_bundle_browse.py` serves views and selective restore of one explicitly
-  chosen archive, `bundle_views.py` owns their short-lived capabilities and
-  leases, `bundle_browse_archive.py` verifies the archive and renders
-  thumbnails, and `bundle_restore.py` plans the chosen rows and replay inputs;
-  `bundle_manager.py` exclusive maintenance admission through background
+  `api/bundle_browse.py` serves views and selective restore of one explicitly
+  chosen archive, `bundles/views.py` owns their short-lived capabilities and
+  leases, `bundles/browse_archive.py` verifies the archive and renders
+  thumbnails, and `bundles/restore.py` plans the chosen rows and replay inputs;
+  `bundles/manager.py` exclusive maintenance admission through background
   completion (`BundleManager`, the ASGI `GalleryAdmission`, the bundle and
   backup route prefixes), which the automatic backup imports instead of a
-  router; `schemas_bundles.py` the export, import and password-check bodies.
+  router; `schemas/bundles.py` the export, import and password-check bodies.
   `api_bundles` re-exports the manager, the admission and the bodies
 - `backend/search.py` — the search box's grammar: `key:value` terms as SQL
   predicates (`size:WxH` both sides exact, orientation or MP comparisons; `lora:none` is IS NULL, every
@@ -639,12 +659,20 @@ paragraphs, never rewording.
 
 ### Backend: the app and its routes
 
+- `backend/model_views.py` — read-only model view helpers (`_expander_status`,
+  `_merged_defaults`, `_listed_loras`, `_disk_free_mb`, `_gallery_timing`) and
+  Hub load-refusal classification (`_HUB_FAILURES`, `_hub_failure`) for `main.py`
+- `backend/server_run.py` — the `Server` uvicorn wrapper, `_open_when_listening`,
+  `SETTINGS_REFUSED_STATUS` and `run()` entrypoint for `main.py`
 - `backend/main.py` — app lifecycle and model ownership: load state and
   lock, `ensure_loaded`, the load-failure wording, model switching, status,
   the model and adapter routes, the middlewares, and the `services`
   (`app_context.AppServices`) every router factory reads main's state
-  through; `api_gallery.py` owns gallery browsing, runs, stars, the recycle
-  bin and deletion, and `api_jobs.py` job inspection, cancellation, pause and SSE
+  through; `api/gallery.py` owns gallery browsing, runs, stars, the recycle
+  bin and deletion, and `api/jobs.py` job inspection, cancellation, pause and SSE
+- `backend/page_html.py` — expands `<!-- @include partials/... -->`
+  directives in `web/index.html` into cached UTF-8 bytes served at `/`
+  (`tests/test_page_html.py`)
 - `backend/app_context.py` — `AppServices`, late-bound getters over main's
   globals (settings, backend, jobs, critic, translator, `ensure_loaded`,
   the load lock, the merged defaults), so a test or the fake server that
@@ -715,13 +743,13 @@ paragraphs, never rewording.
   so a new route is closed or the test fails). The page's part is under
   Frontend ("Passcode"); the fake turns a gate on with
   `POST /api/fake/passcode`, its own knobs left open (`open_prefixes`)
-- `backend/api_prompt.py` — the tag helper and prompt routes (suggest,
+- `backend/api/prompt.py` — the tag helper and prompt routes (suggest,
   validate, Expand, Check, measure, the critic) and their refusal wording;
   `backend/prompt_check.py` layer 1 of Check (encoder reports and rule
   findings, the order detail, the chips' order slots, the rewrite's lint),
   blocking and CPU only; `backend/tag_lookup.py` the Danbooru lookup the
   chips and Check share, and owner of the patchable `tag_vocabulary`
-- `backend/api_prompt_assistant.py` — ticketed prompt-writing requests and
+- `backend/api/prompt_assistant.py` — ticketed prompt-writing requests and
   Stop, preparation outside the card gate, shared critic runtime admission,
   bounded conversation, metadata-only phase/transfer status and tag verification
   after the card is released
@@ -735,17 +763,17 @@ paragraphs, never rewording.
   services (`mask_unusable`, `outpaint_unusable`, `missing_masks`, the
   `*_detail` sentences, `cells_by_size`), re-exported by `submission` and
   imported by the CLI, which so never imports FastAPI;
-  `backend/api_generate.py` Generate, Run grid and its preview;
-  `backend/api_rerender.py` Re-render and its preview (`foreign_refusal`,
-  the nested `rerender_plan`); `backend/api_runs.py` run details and Finish
+  `backend/api/generate.py` Generate, Run grid and its preview;
+  `backend/api/rerender.py` Re-render and its preview (`foreign_refusal`,
+  the nested `rerender_plan`); `backend/api/runs.py` run details and Finish
   run (`/api/runs/{id}`, `finish_plan`);
-  `api_swap.py`, `api_refine_batch.py`, `api_more_seeds.py` the Swap tags,
+  `api/swap.py`, `api/refine_batch.py`, `api/more_seeds.py` the Swap tags,
   Mass refine and More seeds plans, previews and submissions
-- `backend/api_png.py` — Load settings from PNG (`POST /api/png/settings`):
+- `backend/api/png.py` — Load settings from PNG (`POST /api/png/settings`):
   a PNG's text chunks, as the page read them, answered as the panel's
   settings after `applied()`, with the notes on what did not carry; the
   body capped at `MAX_BODY`
-- `backend/api_masks.py` — an inpaint's mask: `POST /api/masks` (a PNG
+- `backend/api/masks.py` — an inpaint's mask: `POST /api/masks` (a PNG
   body over gallery image `source`, decoded under `refine_max_pixels`,
   read by `refine.canonical_mask` and kept as `L` by `storage.store_mask`,
   answered by its hash), `POST /api/masks/{hash}/keep` (`storage.touch_mask`:
@@ -760,6 +788,9 @@ paragraphs, never rewording.
 
 ### Backend: CLIs, the doctor and support modules
 
+- `backend/generate_local.py` — local (non-`--via-server`) CLI run
+  (`run_local`) for `generate.py`, reading patchable hooks from `generate` at
+  call time
 - `backend/generate.py` — headless CLI; drives the backend directly, no
   server, unless `--via-server` hands the run to `generate_remote`
 - `backend/generate_args.py` — the CLI's parser, a `--from-image` PNG's
@@ -777,6 +808,9 @@ paragraphs, never rewording.
 - `backend/stats.py` — the starred *rate* per setting (`gallery_reports.keep_rates`),
   scoped to a run by default; `--by variant` gives a comparison's rate
   per version
+- `backend/reindex_helpers.py` — pure metadata, mask, pass-preflight and
+  database-row helpers (`_Masks`, `_Destination`, `_database_meta`, `_read`,
+  `_copy_in`, `_with_auradream_metadata`) for `reindex.py`
 - `backend/reindex.py` — rows rebuilt from the PNGs' `auradream` chunk, in place or
   copied in from another gallery; idempotent on the UNIQUE filename
 - `backend/doctor.py` — `python -m backend.doctor`, read-only machine checks
@@ -1009,8 +1043,10 @@ paragraphs, never rewording.
 
 ### The page (`web/`)
 
-- `web/` - served as-is from `/static`; `index.html` loads 92 classic
-  scripts in order, sharing one global scope; only `app.js`, the last, runs
+- `web/` - served as-is from `/static`; `index.html` loads 96 classic
+  scripts from `web/scripts/` (served at `/static/scripts/*.js`; `web/sw.js`
+  stays at `web/sw.js`) in order (with the SVG sprite and dialog markup included from
+  `web/partials/*.html` by `backend/page_html.py`), sharing one global scope; only `app.js`, the last, runs
   the wiring and boot. `state.js` owns shared state; `page-helpers.js`, right
   after it, the page-wide pure helpers (`plural`, `excerpt`, `units`,
   `humanTime`, `keyboardEventHeld`, `keyboardEditingTarget`,
@@ -1030,9 +1066,11 @@ paragraphs, never rewording.
   buttons and an empty search's mistyped-key hint; `sheet.js`, `sheet-render.js` and
   `sheet-export.js` the contact sheet, `sheet-zoom.js` its zoom and pan; `facts.js` a record's settings line
   and facts list (`settingsLine`, `factsList`), shared by the lightbox and
-  the viewer; `lightbox.js` the lightbox's view, layout, walk and gestures,
+  the viewer; `lightbox.js` the lightbox's view, layout and walk,
+  `lightbox-gestures.js` its wheel, pointer, touch pinch/swipe and double-click
+  handlers,
   `lightbox-compare.js` its comparison's controls, divider and pass
-  stepping, `lightbox-cfg.js` its comparison across CFG and across steps; `refine-rules.js` the refine pass's shared rules (its bounds and sizes, `refinePrefs`, `SINGLE_STRENGTH`, `refineDefaultStrength`, `refineKept`, `sourceGoneKind`/`sourceGoneWords`, a gone source's words, and what the pass dialogs share: `stepStrength`, `dropPassLora` and `PASS_IN_FLIGHT`, and what the inpaint class's dialogs share: `inpaintNone`, `inpaintUnavailableText`, `inpaintLibraryStrength`, `inpaintStartStrength`, `inpaintStrengthNote`, `libraryStrengthInto`, `syncPassSampling`, `maskCropAsked`, `maskCropText`, `INPAINT_FAMILIES`, `MASK_CROP_*`), which every pass dialog, Mass refine, Then refine, the lightbox and the panel read; `refine.js` and `refine-prompt.js` the Refine dialog, `refine-prompt.js` also the check lines the Inpaint and Outpaint dialogs share (`renderPassCheck`, `syncPassCheck`, `selectPassFrom`); `inpaint.js` the Inpaint dialog (its mask's
+  stepping, `lightbox-cfg.js` its comparison across CFG and across steps; `refine-rules.js` the refine pass's shared rules (its bounds and sizes, `refinePrefs`, `SINGLE_STRENGTH`, `refineDefaultStrength`, `refineKept`, `sourceGoneKind`/`sourceGoneWords`, a gone source's words, and what the pass dialogs share: `stepStrength`, `dropPassLora` and `PASS_IN_FLIGHT`, and what the inpaint class's dialogs share: `inpaintNone`, `inpaintUnavailableText`, `inpaintLibraryStrength`, `inpaintStartStrength`, `inpaintStrengthNote`, `libraryStrengthInto`, `syncPassSampling`, `maskCropAsked`, `maskCropText`, `INPAINT_FAMILIES`, `MASK_CROP_*`), which every pass dialog, Mass refine, Then refine, the lightbox and the panel read; `refine-compare.js` the Refine dialog's scale/strength comparisons and the source's existing passes strip; `refine.js` and `refine-prompt.js` the Refine dialog, `refine-prompt.js` also the check lines the Inpaint and Outpaint dialogs share (`renderPassCheck`, `syncPassCheck`, `selectPassFrom`); `inpaint.js` the Inpaint dialog (its mask's
   upload, preview, submit and Reuse) and `inpaint-mask.js` its canvas,
   Fit/1:1/pan transform, tools, strokes and export
   (`styles/inpaint.css`); `outpaint.js` the Outpaint dialog (the side, band and preset
@@ -1058,7 +1096,9 @@ paragraphs, never rewording.
   ownership and scoped undo-aware editor writes; `analysis.js`,
   `analysis-critic.js` and `comparison.js` the check and critic. `sizes.js`
   and `status.js` retain their control/profile roles; `model-switch.js` owns
-  checkpoint selection and retiring state prepared under the old model;
+  checkpoint selection and switching, `model-table.js` the picker's checkpoint
+  table, filtering, grouping, capabilities and mode switching, and
+  `checkpoint-change.js` retiring state prepared under the old model;
   `regional-prompts.js` the region editor and saved recipe restore,
   `controlnet.js` the guide selector and ControlNet recipe,
   `execution.js` owns inspectable unavailable performance choices, composer
@@ -1095,7 +1135,7 @@ paragraphs, never rewording.
   on the Notify row and its dialog, `more-seeds.js` More seeds and `bin.js` the
   recycle bin's view, undo note and Empty; `context-menu.js` the right-click
   menu on an image (`styles/context-menu.css`); `shortcuts.js` the keyboard
-  help dialog; `prompt-snippets.js` the personal snippet dialog and insertion;
+  help dialog and document keydown dispatchers; `prompt-snippets.js` the personal snippet dialog and insertion;
   `snippet-import.js` the explicit portable export and file-index merge dialog;
   `generation-presets.js` the named generation/grid setup dialog, raw capture,
   explicit validated Restore and whole-draft Undo;
@@ -1215,7 +1255,8 @@ paragraphs, never rewording.
   (and the rules both merge dialogs share) and `setups.css` the named setup
   dialog, followed by `saved-searches.css`
   for the saved gallery search dialog and its footer opener, then
-  `touch.css`, the phone and tablet tier, then `phone.css`, the
+  `touch.css`, the shared touch and tablet tier, then `phone-touch.css`, the
+  phone tier's touch rules and tab bar, then `phone.css`, the
   phone's own hosts that `phone.js` and `phone-compose.js` fill - the
   action bar, the results' place, the queue's sheet, More options' row and
   sheet, the topbar's chip, the prompt's toolbar, the check's sheet, Shape -
@@ -1234,7 +1275,9 @@ paragraphs, never rewording.
 
 ### Tools, tests, bin, WSL and docs
 
-- `tools/` — `fake_server.py` (the app on the tests' fake backend, port 7861)
+- `tools/` — `fake_server.py` (the app on the tests' fake backend, port 7861;
+  its scratch cache fixtures, fake backend, detector, translator and planted
+  gallery rows live in `fake_server_fixtures.py`)
   and `browser.mjs` (portable screenshot paths in `browser-output.mjs`) +
   `smoke.json` and a `smoke-*.json` per checkpoint or
   feature (headless browser over DevTools; among the features
@@ -1261,7 +1304,7 @@ paragraphs, never rewording.
   `tests/test_prompt_assistant_pack.py`, Prompt assistant plan);
   `perf_cases.py` holds the fixed speed comparison cases the card runs
   share and prints their `backend.generate` lines, running none
-  (`docs/maintainer/plan-step-caching.md`, Fixed comparison cases);
+  (`docs/maintainer/plans/plan-step-caching.md`, Fixed comparison cases);
   `blind_review.py` builds and verifies the standalone November 18 review from
   the retained suites (`blind_review_receipts.py`), publishing original RGB
   under anonymous filenames with the offline viewer in `blind_review_assets/`.
@@ -1270,21 +1313,22 @@ paragraphs, never rewording.
   `image_compare.py` measures PNGs a card session already made (the
   gallery hash, the difference, outside-mask and seam numbers verified.md
   reports), CPU only and importing nothing from `backend`
-  (`docs/maintainer/plan-card-harness.md`, Image metrics);
+  (`docs/maintainer/plans/plan-card-harness.md`, Image metrics);
   `fit_latent_preview.py` fits (or with `--check` scores) a live-preview map
   for one cached VAE on the CPU, never downloading, by the recipe
   `latent_preview` records (docs/design-notes.md, "SDXL's map and the
   non-flow rule");
   `card_guard.py` is the card session's guard: a pure decision (whole card,
   shared GPU memory, free RAM, commit headroom, a rung's projection) beside
-  a watcher that reads one `nvidia-smi --loop-ms` stream, one held PDH
+  a watcher (whose platform counter readers and job-object process cleanup
+  live in `card_counters.py`) that reads one `nvidia-smi --loop-ms` stream, one held PDH
   query (`typeperf` only as its fallback), psutil and `GetPerformanceInfo`
   on a fixed schedule, writes JSONL rows (the summary with the period
   achieved) and on a trip kills the watched
-  process tree, never calling the app's API (`docs/maintainer/plan-card-harness.md`,
+  process tree, never calling the app's API (`docs/maintainer/plans/plan-card-harness.md`,
   Card guard);
   `kontext_browser_trial.py` runs the [isolated INP#13 browser
-  trial](maintainer/plan-instruction-editing.md#second-kontext-recipe-and-trial-inp13).
+  trial](maintainer/plans/plan-instruction-editing.md#second-kontext-recipe-and-trial-inp13).
   The trial builds a private copy of the backend and page, plants seven
   synthetic source geometries and asks its supervisor for a permit at each
   load and edit. Keep the fixture, controller, guard and build identities
@@ -1296,19 +1340,19 @@ paragraphs, never rewording.
   Ctrl-C left to a person; the two that press Empty bin stop first unless
   the page opened on a scratch gallery and, before the press, unless the
   bin holds their own source alone; `tests/test_card_packs.py` holds them
-  to their rules (`docs/maintainer/plan-card-harness.md`, CARD#10 step packs);
+  to their rules (`docs/maintainer/plans/plan-card-harness.md`, CARD#10 step packs);
   `smoke_timings.py` reads a run's `summary.json` and prints the slowest
   smokes, each row's total and the wall clock, writing nothing unless
   `--write-costs` merges the passed times into `run_smoke_costs.json`, the
   seconds per smoke `run_smoke.py` starts longest-first and splits
-  `--shard K/N` by (`docs/maintainer/plan-tooling.md`, Suite and smoke timings);
+  `--shard K/N` by (`docs/maintainer/plans/plan-tooling.md`, Suite and smoke timings);
   `trial_fixture.py` prepares the formative-trial kit's disposable fake
   gallery and sidecars through the fake's own routes, and
   `trial_walkthrough.py` writes the agent walkthrough's real-input steps
   for its version 2 manifest (`docs/design/trials/README.md`;
   `tests/test_trial_kit.py` holds the steps to the page cold);
-  `detailer_trial.py` repeats the frozen public-image CPU detector trial in
-  `docs/maintainer/detailer-cpu-2026-11-16.json`, checking source and detector
+  `detailer/trial.py` repeats the frozen public-image CPU detector trial in
+  `docs/measurements/detailer-cpu-2026-11-16.json`, checking source and detector
   hashes, labelled box matches, misses, latency and sampled process RSS.
   Only `--download` fetches its pinned public files; it never opens the
   gallery or loads diffusion, and writes its report under the work folder;
@@ -1336,11 +1380,15 @@ paragraphs, never rewording.
   and bundle/bin scale checks `tests/test_storage_interruptions.py` and
   `tests/test_storage_scale.py` run in a disposable process;
   `install_bundle_mode.py` the explicit offline Windows/NTFS shared-download
-  installation (`bundle_mode.py`); `backup_credential.py` explicit
+  installation (`bundles/mode.py`); `backups/credential.py` explicit
   inactive/pending credential setup, local profile inspection and
   independent-password archive recovery verification; see Tests
-- `tests/` — the pytest suite, no GPU and no weights: `conftest.py`,
-  `fakes.py` and `api_helpers.py` (the fake backend and its fixtures),
+- `tests/` — the pytest suite, no GPU and no weights, organized into
+  `api/`, `backend/`, `frontend/`, `prompt/`, `scripts/`, `storage/` and
+  `tools/`, with shared helpers in `helpers/` and JS/archive fixtures in
+  `fixtures/` (`conftest.py`, `fakes.py`, `shard.py` and CI-hashed
+  `test_prompt_encoding.py` stay at `tests/` root): `api/helpers.py` (the fake
+  backend's fixtures),
   `test_api*.py` (the HTTP routes, one file per area), and a file per module
   or invariant beside them - `test_refine_schedules.py`, for one, holds a
   pass's start index and start sigma to the installed diffusers; see Tests
@@ -1377,9 +1425,9 @@ paragraphs, never rewording.
   again, a value equal to its marker is worked out afresh, one that differs
   is the user's and loses its marker (`DEV#70`,
   `tests/test_wsl_env.py`, bash only)
-- `docs/design-notes.md` — why each part is the way it is, one section per
-  area, with the history behind every rule below; read the section for an
-  area before changing it
+- `docs/design-notes.md` (index) and `docs/design-notes/*.md` (topic files) —
+  why each part is the way it is, one section per area, with the history
+  behind every rule below; read the topic file for an area before changing it
 - `docs/verified.md` — what has been measured on the card, per checkpoint
   and per feature, and when
 
@@ -1418,7 +1466,7 @@ paragraphs, never rewording.
   entry's plan on the scan's index and gives its `held` detail, or null (a
   lite sub-line, nothing on disk, a plan that failed to read), so the page
   holds a held plan's Delete… as it reads, not only once pressed.
-- A checkpoint delete (`GEN#72`, [the plan](maintainer/plan-model-delete.md);
+- A checkpoint delete (`GEN#72`, [the plan](maintainer/plans/plan-model-delete.md);
   stages 0-4 built: names, the planner, converted trees, whole
   repositories with the POST and the page, files inside shared
   repositories; Matt's acceptance on the real cache left) takes one
@@ -3149,7 +3197,7 @@ measured on the card and when.
   refusal where `--strength`, `--scale` or `--mask` asked for the pass).
   Search: `mask:<hex>`, `mask:none`, `inpaint:yes|no`; stats
   `--by mask`.
-- An outpaint (`docs/maintainer/plan-outpainting.md`, phases 1 and 2 built) is an inpaint
+- An outpaint (`docs/maintainer/plans/plan-outpainting.md`, phases 1 and 2 built) is an inpaint
   over a padded copy of its source. Two types: `OutpaintSpec` is the stored
   one (`ImageRecord.outpaint`, the `_migrate` column `images.outpaint`
   holding `OutpaintSpec.key()`, `fill:L,T,R,B@band`), plain ints with grid
@@ -3200,7 +3248,7 @@ measured on the card and when.
   server's (`GET /api/images/{id}/outpaint-presets`, `outpaint.presets`).
   Search `outpaint:yes|no`; stats `--by outpaint`. The page is the Outpaint
   dialog (phase 2, below under the frontend rules).
-- Only the masked area (`docs/maintainer/plan-inpainting.md` phase 6, built
+- Only the masked area (`docs/maintainer/plans/plan-inpainting.md` phase 6, built
   2026-11-03) is the app's crop, **never the class's `padding_mask_crop`**,
   on every inpaint family (FLUX.1, SDXL, Z-Image), inpaint and outpaint.
   `GenerateRequest.mask_crop` (`MaskCropSpec`: `rule` `bbox16`, `pad` 0-256
@@ -3316,7 +3364,7 @@ measured on the card and when.
   `refine_measured`, and the dialog has no tight line.
 #### Detail operations
 
-- A detail operation (`INP#12`, `docs/maintainer/plan-detailer.md`) is a
+- A detail operation (`INP#12`, `docs/maintainer/plans/plan-detailer.md`) is a
   single-source chain of ordinary full-canvas SDXL inpaints. Detection is
   admitted idle CPU work on a daemon, never a diffusion load. Cold status
   creates no cache or download; only explicit Prepare fetches exact pinned
@@ -4924,7 +4972,7 @@ measured on the card and when.
   describes the label, not the checkbox inside it, so a held tick (Then
   refine, More seeds' Refine each new image) carries the reason beside its
   label's, and the greyed Padding box of Only the masked area says
-  `MASK_CROP_PAD_OFF` while the tick is off. `tools/a11y_audit.js` fails a
+  `MASK_CROP_PAD_OFF` while the tick is off. `tools/smokes/a11y_audit.js` fails a
   dialog smoke on a hold without one (Tests). The prompt check's dead Use, Apply and Run
   comparison (stale, or fewer than two versions), the Refine dialog's check
   buttons (Show, Apply) and its scale buttons past the guard are `disabled`
@@ -6568,7 +6616,7 @@ measured on the card and when.
   the last of a repeated keyword as Pillow's `.info` does; a chunk that
   does not parse is skipped. The page posts only `{name, chunks}`. Load settings
   from PNG never stores the image or makes it a reference.
-  [Photo and sketch import](maintainer/plan-workstation-features.md#photo-and-sketch-import)
+  [Photo and sketch import](maintainer/plans/plan-workstation-features.md#photo-and-sketch-import)
   uses its own Gallery action. A keyword the server does not read (anything but
   `auradream`, `local-diffusion`, `krea`, `parameters`, `workflow`,
   `prompt`) goes by
@@ -6755,7 +6803,7 @@ measured on the card and when.
   `sessionRecords`, and `syncCardTools` also syncs the viewer's
   `.refine-tool`s and `.ref-tool`s.
 - Gallery beside (`syncBeside`, gallery.js; styles/gallery.css's "gallery beside"
-  section; `tools/smoke-stage.json`). The tick: from 2000 px, "Gallery
+  section; `tools/smokes/smoke-stage.json`). The tick: from 2000 px, "Gallery
   beside" in the gallery head (`#gallery-beside` in
   `label.check#beside-label`, after Sheet and before Delete unstarred,
   hidden under 2000 px, no ? badge), off by default and remembered as
@@ -7096,7 +7144,7 @@ measured on the card and when.
   request before queueing and refuses a changed count, including Resume cells
   that were added to the gallery in the meantime. When a CFG sweep enables a
   retained negative prompt, preview the resulting payload before offering Run.
-  [The close-ownership review](maintainer/review-2026-10-28-grid-preview-close.md) owns
+  [The close-ownership review](maintainer/reviews/review-2026-10-28-grid-preview-close.md) owns
   the source evidence and separate CPU/native-browser qualification. It trims factors of one other than the seeds
   from the totals and writes ×, since `grid.describe` keeps its ASCII x and
   its ones for the CLI's log. It lists the resolved prompt whenever the
@@ -7398,7 +7446,7 @@ measured on the card and when.
   already/partial results; never once per `markFavorite` id. Held or
   ordinary failed writes add no read, and an aggregate read does not
   extend the favorite hold. Runs publication/retry keeps its current
-  context owner. [The count review](maintainer/review-2026-10-29-runs-favorite-counts.md)
+  context owner. [The count review](maintainer/reviews/review-2026-10-29-runs-favorite-counts.md)
   owns the caller and actual-fake qualification. F passes `{ say: true }` (`galleryKey`,
   `sheetKey` through `starCell`, and the lightbox's keydown in app.js):
   where focus is not on a `.star` or `#lb-fav`, `sayStar` writes "Starred
@@ -7801,7 +7849,7 @@ measured on the card and when.
 
 #### Then refine and More seeds
 
-- Then refine (`docs/maintainer/plan-then-refine.md`; `then_refine.py`,
+- Then refine (`docs/maintainer/plans/plan-then-refine.md`; `then_refine.py`,
   `JobManager._passes`, `then-refine.js`) is a submission field, never a
   request field: `GenerateSubmission.then_refine` (`/api/generate`) and
   `GridRequest`'s, `ThenRefine` (scale 1-2, strength None for the
@@ -8007,7 +8055,7 @@ measured on the card and when.
   queue before a deliberate new request. Closing can abandon an uncertain
   reply, as the dialog says. Legacy callers without a token still request a
   deliberate new extension on every POST.
-- More seeds where a run ends (`docs/maintainer/plan-continue-run.md`, phase 1) is the
+- More seeds where a run ends (`docs/maintainer/plans/plan-continue-run.md`, phase 1) is the
   same dialog on a ready target, `openMoreSeeds(target, {count, opener, host})`
   with `target` `{scope, line}`: an image's batch (`{ids: [id]}`,
   `moreSeedsImageTarget`, "From #N's batch.") from the lightbox's
@@ -8172,7 +8220,7 @@ measured on the card and when.
   Same-context useful options survive a failed refresh. Retry commits only
   through deliberate selection/Enter/blur, never focus or an automatic loop;
   bin holds and latest-response guards apply to both run and retry choices.
-  [The Runs recovery review](maintainer/review-2026-10-28-runs-scope-recovery.md) owns
+  [The Runs recovery review](maintainer/reviews/review-2026-10-28-runs-scope-recovery.md) owns
   actual-handler and fresh native qualification. A label's
   prompt is `promptGist`'s, one line with an XML prompt's tags dropped,
   before `clip`.
@@ -8187,7 +8235,7 @@ measured on the card and when.
   a whole float is read before the existing dash-range grammar. Integer,
   NULL, comparison and malformed-range operand behavior stay unchanged.
   `tests/test_search_numeric_scalars.py` couples real Sampling facts to scratch
-  SQL/HTTP reads; [its review](maintainer/review-2026-10-28-numeric-search-scalars.md)
+  SQL/HTTP reads; [its review](maintainer/reviews/review-2026-10-28-numeric-search-scalars.md)
   owns the qualification, without a frontend or browser change.
   `mu:none` is `IS NULL`, `size:1024x768` (or `×`) is the width and the
   height exactly. `size:portrait`, `size:landscape` and `size:square` compare
@@ -9948,7 +9996,7 @@ HTTP guards. `tests/test_docs_maps.py` holds `CLAUDE.md` to the one
 named in the Layout above (the stylesheets in `index.html`'s link order, and
 its count of classic scripts); `AGENTS.md`'s short Layout to a link to every
 `###` part of the Layout above (a new part gets its line there) and to its
-bounded length in lines and bytes; and every `tools/smoke*.json` in `AGENTS.md`'s
+bounded length in lines and bytes; and every `tools/smokes/smoke*.json` in `AGENTS.md`'s
 port table, on the row whose port its first `navigate` uses, and named
 below; and every `/api/fake/...` route and command-line flag
 `tools/fake_server.py` registers (read as text, never imported), named in
@@ -10074,7 +10122,7 @@ rebuilds into a populated gallery with and without its database.
 v2 import after image installation and retries in a fresh process.
 `test_historical_gallery_replay.py` uploads the archives and exercises More
 seeds on the CPU fake, including an omitted source and a one-pixel change
-after preview. The [storage review](maintainer/review-2026-10-12.md#historical-gallery-recovery)
+after preview. The [storage review](maintainer/reviews/review-2026-10-12.md#historical-gallery-recovery)
 records what each recovery path can retain.
 
 `tests/test_search_area.py` checks comparison-only actual MP filters through
@@ -10443,7 +10491,7 @@ to `ci-guard.yml` takes effect from the next pull request.
 `tests/test_ci_changes.py` exercises the path policy and real temporary
 Git histories: full pushed ranges, PR merge bases, deletions/renames and
 the full-test fallback when classification cannot be established. The
-design notes' [CI range policy](design-notes.md#ci-compares-the-whole-change-range)
+design notes' [CI range policy](design-notes/security-and-operations.md#ci-compares-the-whole-change-range)
 explains why the workflow itself is never path-filtered away.
 
 `uv run --group dev python tools/typecheck.py` checks Pyright's standard
@@ -10566,10 +10614,10 @@ the dialog moving:
 
 ```powershell
 uv run python tools/fake_server.py --port 7912 --model black-forest-labs/FLUX.1-Krea-dev --step 0.3 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-then-refine.json
+node tools/browser.mjs tools/smokes/smoke-then-refine.json
 ```
 
-`tools/check_run_continue.py` is a by-hand check of Finish run outside the
+`tools/trials/check_run_continue.py` is a by-hand check of Finish run outside the
 smoke table, not run by CI: it starts its own FLUX.1 Krea [dev] fake on a
 new scratch gallery (`--port`, default 7999, off the table's ports; it
 refuses a port already in use), stops a budgeted grid and a repeat, presses
@@ -10577,7 +10625,7 @@ Finish run in fresh browser pages, then kills and restarts that fake and
 finishes the interrupted runs, printing where it left its steps and logs:
 
 ```powershell
-uv run python tools/check_run_continue.py
+uv run python tools/trials/check_run_continue.py
 ```
 
 Manual `tools/fake_server.py --fresh` creates a new temporary gallery, prints
@@ -10590,7 +10638,7 @@ caller chosen, including any saved backup settings; use genuinely new scratch
 data for credential-cold browser runs. The smoke runner already creates each
 row's new directory and passes only `--data`. `tests/test_fake_server.py`
 checks these argument/data contracts without starting the application; see
-[the fresh-data review](maintainer/review-2026-10-28-fake-fresh.md).
+[the fresh-data review](maintainer/reviews/review-2026-10-28-fake-fresh.md).
 
 The standalone fake installs a fixed refusal at the backup credential factory
 before importing `backend.main`, and retains it through all later workers.
@@ -10655,7 +10703,7 @@ harness test that patches `child_process` (`test_browser_capabilities`,
 its own `tests/browser_*_fixture.mjs` as `node <file> <json>`; a new one does
 the same. The publication repair and
 its original/positive evidence are owned by
-`docs/maintainer/review-2026-10-29-ci-browser-startup.md`.
+`docs/maintainer/reviews/review-2026-10-29-ci-browser-startup.md`.
 
 `tests/test_browser_diagnostics.py` uses a synthetic no-pid child stream to verify
 opt-in failure-only stderr diagnostics and a bounded tail. It opens no browser,
@@ -10705,7 +10753,7 @@ Falsy results, throws and rejected awaited promises fail/count and stop later
 steps through the ordinary graceful close/cleanup path. Async setup expressions
 must explicitly return true. Successful fatal and ordinary nonfatal steps keep
 their normal continuation; eval remains diagnostic-only. Edge selection,
-launch flags and profiles are unchanged. The [dated tooling review](maintainer/review-2026-10-28-fatal-prerequisites.md)
+launch flags and profiles are unchanged. The [dated tooling review](maintainer/reviews/review-2026-10-28-fatal-prerequisites.md)
 owns ordinary-driver probes and the three bounded scratch setup conversions.
 
 `browser.mjs` fails a run in which the page threw. It listens for
@@ -10800,7 +10848,7 @@ iPad, instead of a classic 15 px scrollbar narrowing the page (378 px of a
 window again (`mobile: false`, as every desktop smoke runs). The phone and
 tablet smokes' touch viewports carry it; their mouse steps do not.
 
-`tools/phone_audit.js` is the phone audit. A smoke loads it with
+`tools/smokes/phone_audit.js` is the phone audit. A smoke loads it with
 `{"inject": "phone_audit.js"}` (the driver reads the file beside the steps
 and runs it in the page; an unreadable or throwing file fails the run, and a
 navigate drops it, so it is injected again after one), then calls
@@ -10835,7 +10883,7 @@ chevron, are drawn to a box of their own and do not count) - and
 `except` list as the audit's. `smoke-phone` asserts no word under 13 px
 on Create, its folds shut and open, and on Gallery, at 393 and 320 px.
 
-`tools/a11y_audit.js` is the accessibility audit, injected the same way.
+`tools/smokes/a11y_audit.js` is the accessibility audit, injected the same way.
 `__a11yAudit(options)` reports `unnamed`, exposed controls with no
 accessible name (aria-labelledby text, aria-label, a label's own words,
 text or an image's alt inside, title, a field's placeholder); `duplicates`,
@@ -10924,7 +10972,7 @@ request but the knobs since the last reset as `{requests: [{request,
 counted}], counted}`, `counted` by `keep_awake.scope_counts_as_activity`,
 the real middleware's rule with its poll marker read, since the fake runs
 with keep-awake off (`smoke-idle-activity`); the fake's rewriter and translator count as downloaded from their
-first use), and `node tools/browser.mjs tools/smoke.json` drives headless
+first use), and `node tools/browser.mjs tools/smokes/smoke.json` drives headless
 Edge or Chrome over the DevTools protocol with Node's own WebSocket - no npm
 install - through the lightbox zoom and the focus its close leaves on the
 walked-to card, the sheet, the export, the sheet's declared variable order
@@ -11156,7 +11204,7 @@ gallery). Run it separately from the Illustrious smoke on the same port:
 
 ```powershell
 uv run python tools/fake_server.py --port 7867 --fresh
-node tools/browser.mjs tools/smoke-paging.json
+node tools/browser.mjs tools/smokes/smoke-paging.json
 ```
 
 ### Model switching, status and download smokes
@@ -11332,12 +11380,12 @@ loader descriptions:
 
 ```powershell
 uv run python tools/fake_server.py --port 7896 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-model-switch.json
-node tools/browser.mjs tools/smoke-model-startup.json
-node tools/browser.mjs tools/smoke-model-hover.json
+node tools/browser.mjs tools/smokes/smoke-model-switch.json
+node tools/browser.mjs tools/smokes/smoke-model-startup.json
+node tools/browser.mjs tools/smokes/smoke-model-hover.json
 # stop that fake; smoke-model-gallery needs one of its own on another new directory
 uv run python tools/fake_server.py --port 7896 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-model-gallery.json
+node tools/browser.mjs tools/smokes/smoke-model-gallery.json
 ```
 
 `smoke-download-progress.json` uses a fresh FLUX fake on shared port 7959.
@@ -11501,7 +11549,7 @@ grid's 1,2,3 CFG example, on port 7869:
 
 ```powershell
 uv run python tools/fake_server.py --port 7869 --model circlestone-labs/Anima
-node tools/browser.mjs tools/smoke-anima.json
+node tools/browser.mjs tools/smokes/smoke-anima.json
 ```
 
 `smoke-anima-aesthetic.json` checks Aesthetic's label, 30-step/CFG-4 defaults,
@@ -11514,7 +11562,7 @@ source/strength/negative carry on port 7895:
 
 ```powershell
 uv run python tools/fake_server.py --port 7895 --model circlestone-labs/Anima@aesthetic-v1.1
-node tools/browser.mjs tools/smoke-anima-aesthetic.json
+node tools/browser.mjs tools/smokes/smoke-anima-aesthetic.json
 ```
 
 `smoke-anima-preview.json` checks Preview v1's name and public identity,
@@ -11528,7 +11576,7 @@ strength/negative carry on port 7911, using a fresh scratch gallery:
 
 ```powershell
 uv run python tools/fake_server.py --port 7911 --model Gazingstars123/Anima-2.9B --data <scratch-directory>
-node tools/browser.mjs tools/smoke-anima-preview.json
+node tools/browser.mjs tools/smokes/smoke-anima-preview.json
 ```
 
 `smoke-flux3.json` checks FLUX 3 [Klein]'s name and public identity, its and
@@ -11549,7 +11597,7 @@ scratch gallery (it shares the port with `smoke-anima-preview`):
 
 ```powershell
 uv run python tools/fake_server.py --port 7911 --model black-forest-labs/flux-3-image-klein --data <scratch-directory>
-node tools/browser.mjs tools/smoke-flux3.json
+node tools/browser.mjs tools/smokes/smoke-flux3.json
 ```
 
 `smoke-kohaku.json` checks Kohaku's hybrid tag guide, defaults, size guidance
@@ -11559,7 +11607,7 @@ node tools/browser.mjs tools/smoke-flux3.json
 
 ```powershell
 uv run python tools/fake_server.py --port 7870 --model KBlueLeaf/Kohaku-XL-Zeta
-node tools/browser.mjs tools/smoke-kohaku.json
+node tools/browser.mjs tools/smokes/smoke-kohaku.json
 ```
 
 `smoke-netayume.json` checks NetaYume v4 defaults, the qualified size guide,
@@ -11574,7 +11622,7 @@ record reused, the note and the ⚠ title naming NetaYume Lumina v4, on port
 
 ```powershell
 uv run python tools/fake_server.py --port 7871 --model duongve/NetaYume-Lumina-Image-2.0
-node tools/browser.mjs tools/smoke-netayume.json
+node tools/browser.mjs tools/smokes/smoke-netayume.json
 ```
 
 `smoke-newbie.json` checks NewBie defaults, the qualified size guide (the
@@ -11602,7 +11650,7 @@ and the Runs picker, the Now line's title keeping the markup. On port 7872:
 
 ```powershell
 uv run python tools/fake_server.py --port 7872 --model NewBie-AI/NewBie-image-Exp0.1
-node tools/browser.mjs tools/smoke-newbie.json
+node tools/browser.mjs tools/smokes/smoke-newbie.json
 ```
 
 `smoke-wai.json` checks WAI v17 defaults, author tag recipes, the author's
@@ -11611,7 +11659,7 @@ disabled Mu and saved settings on port 7873:
 
 ```powershell
 uv run python tools/fake_server.py --port 7873 --model LyliaEngine/waiIllustriousSDXL_v170
-node tools/browser.mjs tools/smoke-wai.json
+node tools/browser.mjs tools/smokes/smoke-wai.json
 ```
 
 `smoke-rouwei.json` checks RouWei 0.8 epsilon's defaults, hybrid prompt
@@ -11619,7 +11667,7 @@ help, artist-last fallback and recommended size range on the fake backend:
 
 ```powershell
 uv run python tools/fake_server.py --port 7890 --model Minthy/RouWei-0.8
-node tools/browser.mjs tools/smoke-rouwei.json
+node tools/browser.mjs tools/smokes/smoke-rouwei.json
 ```
 
 `smoke-noobai.json` checks NoobAI V-pred's defaults, author prefix and negative,
@@ -11629,7 +11677,7 @@ Check's no-order note without "its guide states none"), CLIP budget, saved ident
 
 ```powershell
 uv run python tools/fake_server.py --port 7891 --model Laxhar/noobai-XL-Vpred-1.0
-node tools/browser.mjs tools/smoke-noobai.json
+node tools/browser.mjs tools/smokes/smoke-noobai.json
 ```
 
 `smoke-anima-turbo-v12.json`, `smoke-z-anime-distill.json`, `smoke-krea2-anime.json`
@@ -11713,7 +11761,7 @@ historical replay after reload. At 1366×768 it checks a first failure, the
 previous result ID and recovery control after a success, a partial batch,
 and restoration after a live preview.
 
-The opt-in `tools/recovery_restart_probe.py` requires a new scratch path and
+The opt-in `tools/trials/recovery_restart_probe.py` requires a new scratch path and
 unused loopback port, uses the trial worker ownership token to stop only its
 actual runtime, and verifies missing-cell Resume after a real stop/restart.
 Cold refusal tests live in `tests/test_recovery_restart_probe.py`; the
@@ -11773,7 +11821,7 @@ page's listing has adopted the split's extra job B. B must stay the watched
 current job and never become its own "Next:" row; the terminal primary A may.
 It uses real owned jobs, a paused predecessor and a held, unmodified receipt.
 It fails at the defect check without `startJob`'s `watchedJobs` filter
-([`GEN#31`](maintainer/review-2026-10-29-split-extra-queue.md)).
+([`GEN#31`](maintainer/reviews/review-2026-10-29-split-extra-queue.md)).
 
 `smoke-jobs.json` runs against the default Turbo fake on 7882 at
 `--step 0.3` (it passes at `--step 0.15` too): the tab title and topbar mirror; the one-line Now row, count
@@ -11865,7 +11913,7 @@ pointer rests dropped from `queueWaiting`, no row as it leaves:
 
 ```powershell
 uv run python tools/fake_server.py --port 7882 --step 0.3
-node tools/browser.mjs tools/smoke-jobs.json
+node tools/browser.mjs tools/smokes/smoke-jobs.json
 ```
 
 `smoke-results.json` checks the results viewer on a FLUX.1 Krea [dev] fake
@@ -11923,7 +11971,7 @@ card under the pointer and its box unmoved) and joined once it leaves:
 
 ```powershell
 uv run python tools/fake_server.py --port 7883 --model black-forest-labs/FLUX.1-Krea-dev --step 0.3
-node tools/browser.mjs tools/smoke-results.json
+node tools/browser.mjs tools/smokes/smoke-results.json
 ```
 
 `smoke-batch-strip-scrollbar.json` uses a fresh FLUX.1 Krea [dev] fake
@@ -11954,7 +12002,7 @@ notes and Anima variant boundaries, check conditional negative capabilities and
 refuse oversized context without pruning rules. Critic context tests keep whole
 example/note pairs within the existing system budget while retaining sources
 and reported findings. These are CPU/fake checks;
-`tools/prompt_assistant_pack.py` only prepares a future GPU protocol and audits
+`tools/trials/prompt_assistant_pack.py` only prepares a future GPU protocol and audits
 a manually completed receipt, never executes it.
 
 `smoke-prompt-assistant.json` uses a separate fresh FLUX.1 Krea [dev] fake on
@@ -12101,7 +12149,7 @@ helper, Examples and a click elsewhere closing it:
 
 ```powershell
 uv run python tools/fake_server.py --port 7909 --model cagliostrolab/animagine-xl-4.0
-node tools/browser.mjs tools/smoke-tag-finder.json
+node tools/browser.mjs tools/smokes/smoke-tag-finder.json
 ```
 
 The same smoke installs a fake dated tag snapshot and verifies offline
@@ -12184,7 +12232,7 @@ shows only on a newly started server; the smoke accepts either line:
 
 ```powershell
 uv run python tools/fake_server.py --port 7874 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-analysis.json
+node tools/browser.mjs tools/smokes/smoke-analysis.json
 ```
 
 `smoke-rewrite.json` uses the same fake on 7874 for the visible rewrite diff,
@@ -12231,7 +12279,7 @@ in the window's top 85%:
 
 ```powershell
 uv run python tools/fake_server.py --port 7887 --model cagliostrolab/animagine-xl-4.0
-node tools/browser.mjs tools/smoke-analysis-tags.json
+node tools/browser.mjs tools/smokes/smoke-analysis-tags.json
 ```
 
 ### Image pass tests
@@ -12496,7 +12544,7 @@ answering with the reason and opening nothing.
 
 ```powershell
 uv run python tools/fake_server.py --port 7875 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-refine.json
+node tools/browser.mjs tools/smokes/smoke-refine.json
 ```
 
 On the same FLUX fake at 7875, `smoke-refine-unavailable.json` checks an
@@ -12550,7 +12598,7 @@ cost)" live), and nothing reaching the panel:
 
 ```powershell
 uv run python tools/fake_server.py --port 7877 --model cagliostrolab/animagine-xl-4.0
-node tools/browser.mjs tools/smoke-refine-sdxl.json
+node tools/browser.mjs tools/smokes/smoke-refine-sdxl.json
 ```
 
 `smoke-inpaint.json` checks the Inpaint dialog (`inpaint.js`,
@@ -12596,9 +12644,9 @@ Reuse of a cropped inpaint (padding 48) opening ticked at 48, the tick
 
 ```powershell
 uv run python tools/fake_server.py --port 7905 --model cagliostrolab/animagine-xl-4.0 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-inpaint.json
+node tools/browser.mjs tools/smokes/smoke-inpaint.json
 uv run python tools/fake_server.py --port 7906
-node tools/browser.mjs tools/smoke-inpaint-unavailable.json
+node tools/browser.mjs tools/smokes/smoke-inpaint-unavailable.json
 ```
 
 `smoke-inpaint-unavailable.json` also holds the lightbox's Outpaint… and
@@ -12651,7 +12699,7 @@ key code, so a focused select moves as on a real press:
 
 ```powershell
 uv run python tools/fake_server.py --port 7907 --model cagliostrolab/animagine-xl-4.0 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-outpaint.json
+node tools/browser.mjs tools/smokes/smoke-outpaint.json
 ```
 
 `smoke-reuse-pass-opening.json` uses a fresh FLUX.1 Krea [dev] fake on
@@ -12712,7 +12760,7 @@ inside the window and the comparison's always-run original box undimmed:
 
 ```powershell
 uv run python tools/fake_server.py --port 7876 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-wide.json
+node tools/browser.mjs tools/smokes/smoke-wide.json
 ```
 
 `smoke-narrow.json` checks one column and narrow windows on a FLUX.1 Krea
@@ -12751,7 +12799,7 @@ already on screen:
 
 ```powershell
 uv run python tools/fake_server.py --port 7889 --model black-forest-labs/FLUX.1-Krea-dev --step 0.3
-node tools/browser.mjs tools/smoke-narrow.json
+node tools/browser.mjs tools/smokes/smoke-narrow.json
 ```
 
 `smoke-grid-preview-close.json` uses a fresh default Krea 2 Turbo fake
@@ -12802,7 +12850,7 @@ already in the hint without writing it twice, and fills an empty box:
 
 ```powershell
 uv run python tools/fake_server.py --port 7879 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-grid.json
+node tools/browser.mjs tools/smokes/smoke-grid.json
 ```
 
 `smoke-sheet.json` checks the contact sheet at 2560x1305 on a FLUX.1 Krea
@@ -12860,9 +12908,9 @@ adapter named in LoRA heads, the Fixed line and the export:
 
 ```powershell
 uv run python tools/fake_server.py --port 7880 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-sheet.json
+node tools/browser.mjs tools/smokes/smoke-sheet.json
 uv run python tools/fake_server.py --port 7886 --model black-forest-labs/FLUX.2-klein-4B
-node tools/browser.mjs tools/smoke-sheet-klein.json
+node tools/browser.mjs tools/smokes/smoke-sheet-klein.json
 ```
 
 `smoke-sheet-zoom.json` checks the sheet's zoom and pan at 1400x900 on a
@@ -12885,7 +12933,7 @@ seeds-only row holding every zoom button with its reason; and at 2560x1305
 
 ```powershell
 uv run python tools/fake_server.py --port 7910 --model black-forest-labs/FLUX.1-Krea-dev --data <fresh scratch dir>
-node tools/browser.mjs tools/smoke-sheet-zoom.json
+node tools/browser.mjs tools/smokes/smoke-sheet-zoom.json
 ```
 
 `smoke-stage.json` checks Gallery beside on a FLUX.1 Krea [dev] fake on
@@ -12922,7 +12970,7 @@ with focus on the tick and the key forgotten:
 
 ```powershell
 uv run python tools/fake_server.py --port 7888 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-stage.json
+node tools/browser.mjs tools/smokes/smoke-stage.json
 ```
 
 ### Gallery smokes
@@ -13026,7 +13074,7 @@ models and Delete unstarred unmoved, the search narrower (`.held`). Every wait i
 
 ```powershell
 uv run python tools/fake_server.py --port 7881 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-delete.json
+node tools/browser.mjs tools/smokes/smoke-delete.json
 ```
 
 `smoke-gallery.json` checks the gallery on a default (Krea 2 Turbo) fake on
@@ -13089,7 +13137,7 @@ and the bin's empty line the same hint and press:
 
 ```powershell
 uv run python tools/fake_server.py --port 7885
-node tools/browser.mjs tools/smoke-gallery.json
+node tools/browser.mjs tools/smokes/smoke-gallery.json
 ```
 
 `smoke-batch-mates.json` checks a card's batch outlined on hover on a
@@ -13100,7 +13148,7 @@ nothing; a press keeping the marks and the pointer leaving taking them down:
 
 ```powershell
 uv run python tools/fake_server.py --port 7892 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-batch-mates.json
+node tools/browser.mjs tools/smokes/smoke-batch-mates.json
 ```
 
 `smoke-select.json` checks the gallery selection on a default fake on 7898
@@ -13179,7 +13227,7 @@ out, and a failure said with nothing picked:
 
 ```powershell
 uv run python tools/fake_server.py --port 7898 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-select.json
+node tools/browser.mjs tools/smokes/smoke-select.json
 ```
 
 `smoke-favorite-write-order.json` uses a fresh FLUX.1 Krea [dev] fake on
@@ -13294,7 +13342,7 @@ nothing, and the card `.selected` with the count right after the close:
 
 ```powershell
 uv run python tools/fake_server.py --port 7884 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-lightbox.json
+node tools/browser.mjs tools/smokes/smoke-lightbox.json
 ```
 
 `smoke-compare-cfg.json` checks the comparison across CFG on a FLUX.1 Krea
@@ -13354,7 +13402,7 @@ too, and on the teapot's steps-only run, where Swipe CFG is absent):
 
 ```powershell
 uv run python tools/fake_server.py --port 7899 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-compare-cfg.json
+node tools/browser.mjs tools/smokes/smoke-compare-cfg.json
 ```
 
 ### Gallery action smokes
@@ -13400,7 +13448,7 @@ Delete unstarred waiting and moved the footer under the next press:
 
 ```powershell
 uv run python tools/fake_server.py --port 7900 --model cagliostrolab/animagine-xl-4.0 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-swap.json
+node tools/browser.mjs tools/smokes/smoke-swap.json
 ```
 
 `smoke-refine-batch.json` checks Mass refine on a FLUX.1 Krea [dev] fake on
@@ -13438,7 +13486,7 @@ note:
 
 ```powershell
 uv run python tools/fake_server.py --port 7901 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-refine-batch.json
+node tools/browser.mjs tools/smokes/smoke-refine-batch.json
 ```
 
 `smoke-more-seeds.json` checks More seeds on a FLUX.1 Krea [dev] fake on
@@ -13482,7 +13530,7 @@ beside Show run, opening on the run:
 
 ```powershell
 uv run python tools/fake_server.py --port 7902 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-more-seeds.json
+node tools/browser.mjs tools/smokes/smoke-more-seeds.json
 ```
 
 `smoke-bin.json` checks the recycle bin on a fake of the default checkpoint
@@ -13525,7 +13573,7 @@ row with Bin does not wrap:
 
 ```powershell
 uv run python tools/fake_server.py --port 7903 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-bin.json
+node tools/browser.mjs tools/smokes/smoke-bin.json
 ```
 
 `smoke-png-settings.json` checks Load settings from PNG on a fake of the
@@ -13556,7 +13604,7 @@ written under the button, which stays where it was:
 
 ```powershell
 uv run python tools/fake_server.py --port 7904 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-png-settings.json
+node tools/browser.mjs tools/smokes/smoke-png-settings.json
 ```
 
 It also checks Gallery Import through the picker, dialog drop and paste,
@@ -13629,7 +13677,7 @@ Shift):
 
 ```powershell
 uv run python tools/fake_server.py --port 7908 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-context-menu.json
+node tools/browser.mjs tools/smokes/smoke-context-menu.json
 ```
 
 ### Execution and performance tests
@@ -14002,7 +14050,7 @@ checks:
 
 ```powershell
 uv run python tools/fake_server.py --port 7931 --model black-forest-labs/FLUX.1-Kontext-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-instruction-edit.json
+node tools/browser.mjs tools/smokes/smoke-instruction-edit.json
 ```
 
 ### Backups, bundles and credentials
@@ -14205,7 +14253,7 @@ is stored.
 
 ```powershell
 uv run python tools/fake_server.py --port 7897 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-bundles.json
+node tools/browser.mjs tools/smokes/smoke-bundles.json
 ```
 
 ### Snippets, setups and saved searches
@@ -14219,7 +14267,7 @@ public cold codec and planner; separate UUID/store sentinels prove planning
 does not allocate or persist. UTF-16/32 scratch sidecar read/edit and malformed
 file preservation remain compatible because existing readers are unchanged.
 This foundation activates no browser action or model capability;
-`docs/maintainer/plan-setup-portability.md` owns the remaining stage.
+`docs/maintainer/plans/plan-setup-portability.md` owns the remaining stage.
 `tests/test_api_preset_portability.py` adds the stage-2 transfer routes:
 attachment/no-store export of every checkpoint from one snapshot, route order
 before `/{item_id}`, cold missing-file preview, scratch atomic import through
@@ -14278,8 +14326,8 @@ be reported in Snippets. The steps also check that a previewed Add-as-copy
 row keeps its saved match and Replace, and that a refreshing Preview holds
 its rows and never overwrites a changed choice. The 245-step Windows
 workflow passes. Exact evidence and limits live in
-`docs/maintainer/plan-snippet-portability.md` and
-`docs/maintainer/review-2026-10-29-close-watcher.md`.
+`docs/maintainer/plans/plan-snippet-portability.md` and
+`docs/maintainer/reviews/review-2026-10-29-close-watcher.md`.
 
 `smoke-setup-portability.json` uses a fresh FLUX.1 Krea [dev] fake on 7953
 for saved-setup export/merge. It seeds owned mixed-checkpoint Generate/Grid
@@ -14291,7 +14339,7 @@ uncertain commits (no resend, Replace review, Copy reconfirmation, held
 ordinary writes), held-read/New/close races, export session lifetime, an
 unchanged composer and Undo, no model/queue/generate calls, modal keys/focus
 and wide/narrow/short containment. Evidence lives in
-`docs/maintainer/plan-setup-portability.md`.
+`docs/maintainer/plans/plan-setup-portability.md`.
 
 `smoke-library-write-recovery.json` uses a fresh FLUX.1 Krea [dev] fake on
 7935. Its 221-step Windows pass exercises actual committed snippet/setup
@@ -14299,13 +14347,13 @@ writes with lost replies,
 held retries, fresh-read/explicit-choice recovery, retained drafts, known
 validation/stale refusals, New during delayed snippet reads, pending close,
 modal keys and standard/narrow/short containment. The dated review owner
-`docs/maintainer/review-2026-10-28-library-recovery.md` records actual acceptance. Its
+`docs/maintainer/reviews/review-2026-10-28-library-recovery.md` records actual acceptance. Its
 close-watcher steps (`UI#35`, 288 steps in all) force-close Snippets and
 Saved setups during a gated Create with a repeated Escape. The reopened
 dialog must keep Save held, and the server must end with exactly one new
 item. A Save current reply that lands while Saved setups is closed must not
 validate, and Reload must work after the reopen
-(`docs/maintainer/review-2026-10-29-close-watcher.md`).
+(`docs/maintainer/reviews/review-2026-10-29-close-watcher.md`).
 
 `smoke-saved-name-unicode.json` uses a fresh FLUX.1 Krea [dev] fake on 7936
 for saved-name parity. Native text insertion creates/edits 80 astral-code-point
@@ -14882,7 +14930,7 @@ phone-row redraw, queued viewport reveal and rendered geometry to settle.
 controlled animation frames to hold each unfinished owner in turn. Async
 fixture steps return true explicitly and stop later steps if setup fails;
 field failures retain focus, bounds, scroll, pending-frame and hit diagnostics.
-The [native image-pass follow-up](maintainer/review-2026-11-05-phone.md#10-edit-dialog-keyboard-acceptance-2026-11-07)
+The [native image-pass follow-up](maintainer/reviews/review-2026-11-05-phone.md#10-edit-dialog-keyboard-acceptance-2026-11-07)
 records 23 accepted field cases with per-run source provenance. It does not
 qualify the additional phone-form fallback, physical devices or Split View.
 

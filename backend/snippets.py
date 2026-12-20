@@ -13,9 +13,9 @@ import uuid
 from pathlib import Path
 
 from . import gallery_lock, sidecar_io, snippet_portability
-from .schemas_snippet_portability import SnippetImportCommit
+from .schemas.snippet_portability import SnippetImportCommit
 from .legacy_names import sidecar
-from .schemas_snippets import MAX_SNIPPETS, Snippet, SnippetFields, SnippetUpdate
+from .schemas.snippets import MAX_SNIPPETS, Snippet, SnippetFields, SnippetUpdate
 
 MAX_FILE_BYTES = 8 * 1024 * 1024
 _VERSION = 1

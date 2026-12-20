@@ -1,0 +1,356 @@
+<!-- The questions a delete asks (ask-dialog.js: confirmDialog,
+     countDialog) - Delete unstarred's count, and in the recycle bin Delete
+     permanently and Empty recycle bin - in the page's own dialog beside what
+     was pressed rather than the browser's light box at the top of the
+     window. Cancel has focus; a count to type back has its box. Escape and a
+     press outside it are Cancel. The OK button's words are the question's. -->
+<dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title"
+        aria-describedby="confirm-text">
+  <h2 id="confirm-title"></h2>
+  <div class="confirm-text" id="confirm-text"></div>
+  <label class="field" id="confirm-count-field" hidden>
+    <span id="confirm-count-label"></span>
+    <input type="text" id="confirm-count" inputmode="numeric" autocomplete="off" spellcheck="false">
+  </label>
+  <div class="confirm-actions dialog-actions">
+    <button type="button" class="ghost" id="confirm-cancel">Cancel</button>
+    <button type="button" class="primary destroy" id="confirm-ok">Delete</button>
+  </div>
+</dialog>
+
+<!-- Swap tags (tag-swap.js): rows of tags to find and what to put in their
+     place, checked against every image on the server as they are typed;
+     each image's outcome listed, and Queue held with its reason until the
+     check matches what is typed. Escape and Cancel close it. -->
+<dialog class="swap-dialog" id="swap-dialog" aria-labelledby="swap-title" aria-describedby="swap-scope">
+  <header class="swap-head dialog-head">
+    <h2 id="swap-title">Swap tags</h2>
+    <p id="swap-scope"></p>
+    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </header>
+  <div class="swap-rows" id="swap-rows"></div>
+  <!-- One list for every Find and Replace box, placed under the box with the
+       focus (tag-swap.js, placeSwapSuggestions): the rows scroll, and a list
+       inside a row was cut off at their edge. -->
+  <ul class="tag-suggestions swap-tag-suggestions" id="swap-tag-suggestions" role="listbox" aria-label="Swap tags tag suggestions" hidden></ul>
+  <div class="swap-options">
+    <button type="button" class="ghost small" id="swap-add">+ Add row</button>
+    <button type="button" class="ghost tiny swap-help-toggle" id="swap-hint-toggle" aria-expanded="false" aria-controls="swap-hint">How matching works</button>
+    <fieldset class="swap-field">
+      <legend>Swap in</legend>
+      <label><input type="radio" name="swap-field" value="prompt" checked> Prompt</label>
+      <label id="swap-negative-label"><input type="radio" name="swap-field" value="negative_prompt"> Negative prompt</label>
+    </fieldset>
+  </div>
+  <p class="swap-tags hint warn" id="swap-tags" role="status"></p>
+  <p class="swap-hint swap-hint-collapsed" id="swap-hint">Whole comma items match, whatever their case, spacing or underscores; a weight round
+    the whole item is kept, and one typed in Find is ignored. Inside prose a single tag also matches as a phrase. Every row has to find all
+    of its tags or the image is left out. An empty Find adds its tags at the start or the end, in the prompt's own
+    style. Each image keeps its own seed, size and settings.</p>
+  <p class="swap-count" id="swap-count" role="status"></p>
+  <ol class="swap-results" id="swap-results" aria-label="What happens to each image"></ol>
+  <p class="error one-line" id="swap-error" role="alert"></p>
+  <div class="swap-actions dialog-actions">
+    <button type="button" class="ghost" id="swap-cancel">Cancel</button>
+    <button type="button" class="primary" id="swap-queue" aria-keyshortcuts="Control+Enter" aria-disabled="true">Queue</button>
+  </div>
+</dialog>
+
+<!-- Then refine (then-refine.js): the tick and Mass refine's three numbers
+     for the passes Generate and Run grid follow each image with. -->
+<dialog class="rb-dialog tr-dialog" id="then-refine-dialog" aria-labelledby="then-refine-title"
+        aria-describedby="then-refine-hint">
+  <header class="rb-head dialog-head">
+    <h2 id="then-refine-title">Then refine</h2>
+    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </header>
+  <label class="check" id="then-refine-label"><input type="checkbox" id="then-refine"> Refine each image as it is made
+    <span class="tr-unavailable" aria-hidden="true">Not available on this checkpoint</span></label>
+  <div class="tr-controls">
+    <div class="field tr-strength">
+      <i><label for="then-refine-strength">Strength</label></i>
+      <input type="text" id="then-refine-strength" autocomplete="off" inputmode="decimal"
+             title="How much of each image the pass redraws - low keeps the picture, 1 keeps nothing">
+    </div>
+    <div class="field">
+      <i id="then-refine-scale-label">Scale</i>
+      <div class="presets" id="then-refine-scales" role="group" aria-labelledby="then-refine-scale-label"></div>
+    </div>
+    <div class="field tr-steps">
+      <i><label for="then-refine-steps">Steps</label></i>
+      <input type="text" id="then-refine-steps" autocomplete="off" inputmode="numeric" placeholder="each image's own">
+    </div>
+  </div>
+  <p class="hint" id="then-refine-hint" role="status"></p>
+  <p class="hint">Each pass is the one Mass refine makes of its image: its own prompt, seed, CFG, mu and LoRA,
+    resized with Lanczos, saved in a run of its own. The tick is off each time the page loads.</p>
+  <div class="rb-actions dialog-actions">
+    <button type="button" class="primary" id="then-refine-close">Done</button>
+  </div>
+</dialog>
+
+<!-- Mass refine (refine-batch.js): one strength, one scale, every image
+     checked on the server as they change and each outcome listed; Refine held
+     with its reason until the answer is to what the dialog says. -->
+<dialog class="rb-dialog" id="refine-batch-dialog" aria-labelledby="refine-batch-title"
+        aria-describedby="refine-batch-scope">
+  <header class="rb-head dialog-head">
+    <h2 id="refine-batch-title">Refine</h2>
+    <p id="refine-batch-scope"></p>
+    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </header>
+  <div class="rb-controls">
+    <div class="field rb-strength">
+      <i><label for="refine-batch-strength">Strength</label></i>
+      <!-- Text, as the single dialog's, so a list typed in can be refused in
+           words: one strength for a batch. -->
+      <input type="text" id="refine-batch-strength" autocomplete="off" inputmode="decimal"
+             title="How much of each image is redrawn - low keeps the picture, 1 keeps nothing. ↑ and ↓ step it">
+    </div>
+    <div class="field rb-scale">
+      <i id="refine-batch-scale-label">Scale</i>
+      <div class="presets" id="refine-batch-scales" role="group" aria-labelledby="refine-batch-scale-label"></div>
+    </div>
+    <div class="field rb-steps">
+      <i><label for="refine-batch-steps">Steps</label></i>
+      <!-- Text, as Strength: a number box reports what it cannot parse
+           ("1e", "-") as blank, which here means each image's own. -->
+      <input type="text" id="refine-batch-steps" autocomplete="off" inputmode="numeric" placeholder="each image's own">
+    </div>
+    <div class="field rb-versions">
+      <i><label for="refine-batch-versions">Versions</label></i>
+      <!-- The single dialog's choices: each image's seed and the seeds
+           counting up from it, one pass each. -->
+      <select id="refine-batch-versions" autocomplete="off"
+              title="Passes of each image: its own seed, then the seeds counting up from it">
+        <option value="1" selected>1</option>
+        <option value="2">2</option>
+        <option value="4">4</option>
+      </select>
+    </div>
+  </div>
+  <div class="rb-ticks">
+    <label class="check"><input type="checkbox" id="refine-batch-skip" checked> Skip refine passes</label>
+    <!-- Offered only where the selection holds another checkpoint's images. -->
+    <label class="check" id="refine-batch-foreign-label" hidden><input type="checkbox" id="refine-batch-foreign">
+      Include other checkpoints</label>
+  </div>
+  <p class="rb-hint">Each image keeps its own prompt, negative prompt, seed, CFG, mu and LoRA, and is refined from
+    its own pixels. A reference image does not apply to a pass.</p>
+  <p class="rb-count" id="refine-batch-count" role="status"></p>
+  <ol class="rb-results" id="refine-batch-results" aria-label="What happens to each image"></ol>
+  <p class="error one-line" id="refine-batch-error" role="alert"></p>
+  <div class="rb-actions dialog-actions">
+    <button type="button" class="ghost" id="refine-batch-cancel">Cancel</button>
+    <button type="button" class="primary" id="refine-batch-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Refine</button>
+  </div>
+</dialog>
+
+<!-- More seeds (more-seeds.js): how many more of each batch, every batch
+     checked on the server as it changes and each outcome listed; Queue held
+     with its reason until the answer is to what the dialog says. -->
+<dialog class="ms-dialog" id="more-seeds-dialog" aria-labelledby="more-seeds-title"
+        aria-describedby="more-seeds-scope">
+  <header class="ms-head dialog-head">
+    <h2 id="more-seeds-title">More seeds</h2>
+    <p id="more-seeds-scope"></p>
+    <button type="button" class="close sheet-close" data-sheet-close aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </header>
+  <div class="ms-controls">
+    <div class="field ms-count">
+      <i><label for="more-seeds-count" id="more-seeds-count-label">Additional images</label></i>
+      <!-- Text, as Mass refine's boxes: a number box reports what it cannot
+           parse as blank, and the page refuses it in words instead. -->
+      <input type="text" id="more-seeds-count" autocomplete="off" inputmode="numeric"
+             title="How many additional images to make. ↑ and ↓ step it">
+    </div>
+    <!-- Where a batch's run refined each image (Then refine): its new images
+         carry that pass, on at every opening; shown only where the server
+         says a batch's run has one, held with the reason where this
+         checkpoint has no pass. Beside the count, so nothing moves. -->
+    <label class="check ms-then-refine" id="more-seeds-then-refine-label" hidden><input type="checkbox"
+           id="more-seeds-then-refine" checked> Refine each new image</label>
+  </div>
+  <p class="ms-hint">Same prompt, size and settings. New seeds. The images join the original run.</p>
+  <p class="ms-count-line" id="more-seeds-line" role="status"></p>
+  <ol class="ms-results" id="more-seeds-results" aria-label="Settings groups and any refusals"></ol>
+  <div class="ms-feedback">
+    <p class="ms-hold" id="more-seeds-hold" role="status"></p>
+    <p class="error one-line" id="more-seeds-error" role="alert"></p>
+  </div>
+  <div class="ms-actions dialog-actions">
+    <button type="button" class="ghost" id="more-seeds-cancel">Cancel</button>
+    <button type="button" class="primary" id="more-seeds-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Queue</button>
+  </div>
+  <details class="ms-technical" id="more-seeds-details">
+    <summary>How settings and seeds are kept</summary>
+    <p>Images with the same settings in one run form a settings group. Picking several images of that group
+      still adds this count once. New seeds follow the highest saved seed and skip seeds already made or queued.
+      Each group keeps its execution Batch; older images without a recorded Batch use the panel's Batch.</p>
+    <p id="more-seeds-notes"></p>
+  </details>
+</dialog>
+
+<dialog class="bundles-dialog" id="bundles-dialog" aria-labelledby="bundles-title" aria-describedby="bundles-intro">
+  <header class="bundles-head bundles-top dialog-head">
+    <h2 id="bundles-title">Gallery bundles</h2>
+    <button type="button" class="close dialog-close" id="bundles-close" aria-label="Close"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </header>
+  <p class="hint" id="bundles-intro">Save a verified gallery archive, or import one to merge its images with this gallery.</p>
+  <div class="bundle-columns">
+  <section class="bundle-section" aria-labelledby="bundle-export-title">
+    <div class="bundles-head">
+      <h3 id="bundle-export-title">Create a bundle</h3>
+      <button type="button" class="ghost small" id="bundle-refresh">Refresh counts</button>
+    </div>
+    <fieldset class="bundle-scope">
+      <legend>Bundle</legend>
+      <label><input type="radio" name="bundle-scope" value="all" checked> Entire gallery</label>
+      <label><input type="radio" name="bundle-scope" value="picked"> <span id="bundle-scope-picked">Picked</span></label>
+      <label><input type="radio" name="bundle-scope" value="starred"> <span id="bundle-scope-starred">Starred</span></label>
+    </fieldset>
+    <p class="hint" id="bundle-scope-hint">Includes every model, every starred image and the recycle bin. Search and filters do not limit this action.</p>
+    <p id="bundle-preview">Reading the gallery…</p>
+    <div class="bundle-password">
+      <label for="bundle-password">New password <span class="optional">(optional)</span></label>
+      <input id="bundle-password" type="password" autocomplete="new-password" maxlength="1024" aria-describedby="bundle-password-hint">
+      <label for="bundle-password-again">Repeat password</label>
+      <input id="bundle-password-again" type="password" autocomplete="new-password" maxlength="1024" aria-describedby="bundle-password-hint">
+      <p class="caps-lock-note" aria-live="polite"></p>
+    </div>
+    <p class="hint" id="bundle-password-hint">Applies to both Back up and Bundle &amp; clear (.ldbundle). Passwords are never saved and cannot be recovered.</p>
+    <div class="bundle-backup-row">
+      <button type="button" class="primary" id="bundle-backup" aria-disabled="true">Back up (keep gallery)</button>
+      <span class="bundle-receipt" id="bundle-backup-receipt"></span>
+    </div>
+    <div class="bundle-clear" role="group" aria-labelledby="bundle-clear-title" aria-describedby="bundle-clear-hint bundle-clear-runs">
+      <h4 id="bundle-clear-title">Bundle &amp; clear entire gallery</h4>
+      <p id="bundle-clear-runs">Import restores saved images. Clearing removes every run’s plan, including runs with no images yet. You will lose Finish run for any remaining cells.
+        <button type="button" class="ghost small" id="bundle-review-runs" aria-haspopup="dialog" aria-controls="review-runs">Review unfinished work</button></p>
+      <details class="disclosure bundle-safety-notes">
+        <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Safety &amp; confirmation notes</summary>
+        <p class="hint" id="bundle-clear-hint">To prevent accidental clearing, type the exact count of all gallery records, including every model and the recycle bin. This confirms removal after the saved bundle is verified, not how many images to save. When the app is ready, the count enables Bundle &amp; clear for Entire gallery. A held button explains anything else needed.</p>
+      </details>
+      <div class="bundle-confirm">
+        <label for="bundle-count" id="bundle-count-label">Type the exact gallery record count to enable Bundle &amp; clear</label>
+        <input id="bundle-count" type="text" inputmode="numeric" autocomplete="off" aria-describedby="bundle-preview bundle-clear-hint bundle-clear-runs">
+        <button type="button" class="ghost danger danger-ghost" id="bundle-export" aria-disabled="true" aria-describedby="bundle-clear-runs">Bundle &amp; clear gallery</button>
+        <span class="bundle-receipt" id="bundle-export-receipt"></span>
+      </div>
+    </div>
+  </section>
+  <section class="bundle-section" aria-labelledby="bundle-upload-title">
+    <h3 id="bundle-upload-title">Import a bundle</h3>
+    <p class="hint">Existing images stay; duplicates already in this gallery are skipped.</p>
+    <div class="bundle-password bundle-unlock">
+      <label for="bundle-unlock">Import password</label>
+      <input id="bundle-unlock" type="password" autocomplete="current-password" maxlength="1024" aria-describedby="bundle-unlock-hint">
+      <p class="caps-lock-note" aria-live="polite"></p>
+    </div>
+    <p class="hint" id="bundle-unlock-hint">One shared password for selected files and Protected saved bundles.</p>
+    <div class="bundle-upload-row">
+      <label class="sr-only" for="bundle-file">Bundle file</label>
+      <input id="bundle-file" type="file" accept=".zip,.ldbundle,application/zip">
+      <button type="button" class="ghost" id="bundle-upload" aria-disabled="true" aria-describedby="bundle-unlock-hint">Import selected file</button>
+      <button type="button" class="ghost" id="bundle-upload-cancel" aria-disabled="true">Cancel upload</button>
+    </div>
+    <div class="bundle-feedback" role="group" aria-label="Bundle operation status">
+      <p id="bundle-status" role="status" aria-live="polite"></p>
+      <p id="bundle-progress" class="hint"></p>
+      <a id="bundle-download" hidden download>Download saved bundle</a>
+      <details id="bundle-retained" hidden><summary>Files still on disk</summary><ul></ul></details>
+    </div>
+    <div class="bundle-saved" role="group" aria-labelledby="bundle-list-title">
+      <h4 id="bundle-list-title">Saved bundles</h4>
+      <p class="hint" id="bundle-directory"></p>
+      <ul id="bundle-list"><li>Reading saved bundles…</li></ul>
+    </div>
+  </section>
+  </div>
+  <!-- Hidden unless this gallery has saved backup settings or the page was
+       opened with ?automatic-backup (automatic-backup.js). -->
+  <details class="bundle-automatic" id="automatic-backup-settings" hidden>
+    <summary>Automatic startup backup</summary>
+    <div class="bundle-automatic-body">
+      <p class="hint">Check once when the server starts and save the entire gallery, including every model, prompts, starred images and the recycle bin. Saving these settings does not create a backup now.</p>
+      <label class="bundle-automatic-check"><input type="checkbox" id="automatic-backup-enabled"> Enable automatic backups on the next server start</label>
+      <div class="bundle-automatic-protection">
+        <label for="automatic-backup-protection">Archive protection</label>
+        <select id="automatic-backup-protection" aria-describedby="automatic-backup-protection-hint automatic-backup-credential-status">
+          <option value="">Choose archive protection</option>
+          <option value="unencrypted">Unencrypted ZIP</option>
+          <option value="encrypted">Encrypted archive with offline password setup</option>
+        </select>
+      </div>
+      <div class="bundle-automatic-fields">
+        <label for="automatic-backup-age">Minimum age of the latest verified automatic copy (hours)</label>
+        <input type="number" id="automatic-backup-age" min="1" max="876000" step="1" inputmode="numeric" aria-describedby="automatic-backup-age-hint">
+        <label for="automatic-backup-keep">Minimum automatic copies to keep with cleanup</label>
+        <input type="number" id="automatic-backup-keep" min="1" max="10000" step="1" inputmode="numeric" aria-describedby="automatic-backup-retention-hint">
+      </div>
+      <p class="hint" id="automatic-backup-age-hint">Enter a whole number of hours. Only a currently verified automatic copy counts toward this age; manual bundles do not.</p>
+      <p class="hint" id="automatic-backup-retention-hint">Without separate cleanup permission, all existing copies are kept and this count is not enforced. Cleanup keeps the newest confirmed automatic copies, the new backup and any copy in use, so more than this count may remain.</p>
+      <label class="bundle-automatic-check"><input type="checkbox" id="automatic-backup-consent" aria-describedby="automatic-backup-protection-hint automatic-backup-destination"> For unencrypted ZIPs, I allow unattended backups including images and prompts at the destination shown below.</label>
+      <label class="bundle-automatic-check"><input type="checkbox" id="automatic-backup-encrypted-consent" aria-describedby="automatic-backup-protection-hint automatic-backup-credential-status automatic-backup-destination"> For encrypted archives, I allow unattended backups using the configured Windows credential reference at the destination shown below.</label>
+      <label class="bundle-automatic-check"><input type="checkbox" id="automatic-backup-recovery-consent" aria-describedby="automatic-backup-protection-hint"> I have an independent password recovery record outside this Windows account and PC. I understand that losing the password can make encrypted archives unrecoverable.</label>
+      <p class="hint" id="automatic-backup-protection-hint">Encryption protects only the output archive. The live gallery, SQLite snapshot and any decrypted import staging remain plaintext on disk. A Windows credential reference is not independent password recovery and does not by itself protect against losing this PC. Manual bundle password fields are never used for automatic backups.</p>
+      <p class="hint">Switching an encrypted profile to unencrypted ZIPs clears its credential reference and starts a new managed set. Choosing encryption again needs a new offline setup. Existing archives are not converted.</p>
+      <label class="bundle-automatic-check"><input type="checkbox" id="automatic-backup-retention-enabled" aria-describedby="automatic-backup-cleanup-hint automatic-backup-mode"> Enable cleanup after a new verified automatic startup backup</label>
+      <p class="hint" id="automatic-backup-cleanup-hint">Cleanup affects only older verified automatic copies from this gallery and destination with the same protection. Manual bundles, foreign or uncertain copies and files in use are kept. No cleanup follows a failed, skipped or unmanaged backup.</p>
+      <label class="bundle-automatic-check"><input type="checkbox" id="automatic-backup-delete-consent" aria-describedby="automatic-backup-retention-hint automatic-backup-mode automatic-backup-destination"> I allow irreversible deletion of eligible older automatic copies at the displayed destination, keeping at least the count shown above.</label>
+      <div class="bundle-backup-row">
+        <button type="button" class="ghost small" id="automatic-backup-save" aria-disabled="true">Save startup backup settings</button>
+        <button type="button" class="ghost small" id="automatic-backup-reload" aria-disabled="true">Reload saved settings</button>
+      </div>
+      <p class="hint" id="automatic-backup-destination">Backup destination is not yet known.</p>
+      <p class="hint" id="automatic-backup-credential-status">Open this dialog to read the local credential profile metadata. This page never checks the credential store or accepts a password.</p>
+      <p class="hint">For encrypted startup backups, use the offline command <code>uv run python tools/backup_credential.py setup --database &lt;database path&gt; --destination &lt;destination path&gt; --allow-os-storage --confirm-independent-recovery</code>. The two flags acknowledge Windows password storage and independent recovery; the terminal asks for the password twice with hidden input. Setup leaves the profile inactive. Use <code>uv run python tools/backup_credential.py inspect --database &lt;database path&gt;</code> to inspect local setup metadata, then Reload saved settings here. Verify your recovery password separately with <code>uv run python tools/backup_credential.py verify-recovery --archive &lt;archive&gt;</code>; this uses your independently retained password and does not read the credential store.</p>
+      <p class="hint" id="automatic-backup-mode">Cleanup requires installed Windows shared archive mode. This page never installs it.</p>
+      <p id="automatic-backup-status">Open this dialog to read automatic backup settings.</p>
+      <p class="hint" id="automatic-backup-retention-status">Open this dialog to read cleanup settings.</p>
+      <p class="hint" id="automatic-backup-warning" hidden></p>
+      <p class="hint" id="automatic-backup-retention-warning" hidden></p>
+      <p class="hint">An empty gallery is skipped, and a busy startup is deferred without an automatic retry. The next server start checks again. Existing manual backups remain available.</p>
+      <p id="automatic-backup-feedback" role="status" aria-live="polite"></p>
+    </div>
+  </details>
+</dialog>
+
+<dialog class="bundles-dialog bundle-browser" id="bundle-browser" aria-labelledby="bundle-browser-title" aria-describedby="bundle-browser-name">
+  <header class="bundles-head bundles-top dialog-head">
+    <h2 id="bundle-browser-title">Browse saved bundle</h2>
+    <button type="button" class="close dialog-close" id="bundle-browser-close" aria-label="Close" autofocus><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </header>
+  <p id="bundle-browser-name"></p>
+  <div id="bundle-browser-filters" hidden>
+    <label>Prompt contains<input type="search" id="bundle-browser-prompt" autocomplete="off" spellcheck="false" maxlength="8192"></label>
+    <label>Run ID contains<input type="search" id="bundle-browser-run" autocomplete="off" spellcheck="false" maxlength="512"></label>
+    <label class="bundle-browser-check"><input type="checkbox" id="bundle-browser-starred"> Starred only</label>
+  </div>
+  <p id="bundle-browser-status" role="status"></p>
+  <div class="bundle-browser-actions" id="bundle-browser-recovery" hidden>
+    <button type="button" class="ghost small" id="bundle-browser-retry">Try again</button>
+    <button type="button" class="ghost small" id="bundle-browser-password" hidden>Edit password</button>
+  </div>
+  <div id="bundle-browser-details" hidden></div>
+  <div id="bundle-browser-list" role="group" aria-label="Archived images"></div>
+  <nav class="bundle-browser-actions" id="bundle-browser-pages" aria-label="Bundle result pages" hidden>
+    <button type="button" class="ghost small" id="bundle-browser-prev">Previous page</button>
+    <button type="button" class="ghost small" id="bundle-browser-next">Next page</button>
+  </nav>
+</dialog>
+
+<template id="bundle-restore-template">
+  <section class="bundle-restore" id="bundle-restore-preview" aria-labelledby="bundle-restore-title" hidden>
+    <h4 id="bundle-restore-title" tabindex="-1"></h4>
+    <p id="bundle-restore-status" role="status"></p>
+    <ul id="bundle-restore-dependencies" aria-label="Replay dependencies" hidden></ul>
+    <p class="hint" id="bundle-restore-replay" hidden></p>
+    <div class="bundle-browser-actions">
+      <button type="button" class="primary small" id="bundle-restore-confirm">Restore image</button>
+      <button type="button" class="ghost small" id="bundle-restore-retry" hidden>Refresh preview</button>
+      <button type="button" class="ghost small" id="bundle-restore-cancel">Cancel</button>
+    </div>
+  </section>
+</template>
+

@@ -1,7 +1,7 @@
 // Drive a headless Chromium-family browser over the DevTools protocol with
 // nothing but Node's own fetch and WebSocket - no npm install.
 //
-//     node tools/browser.mjs tools/smoke.json
+//     node tools/browser.mjs tools/smokes/smoke.json
 //     AURADREAM_BROWSER="C:/Program Files/Google/Chrome/Application/chrome.exe" node tools/browser.mjs steps.json
 //
 // The script is a JSON list of steps, run in order:
@@ -51,8 +51,8 @@
 //   {"inject": "phone_audit.js"}   run a JavaScript file, named relative to the steps file's
 //                                folder, in the page, as `eval` does; one that cannot be read
 //                                or throws fails the run. A navigate drops what it defined, so
-//                                inject again after one (tools/phone_audit.js: `__phoneAudit`;
-//                                tools/a11y_audit.js: `__a11yAudit`, `__a11yWatch`, `__a11yCheck`)
+//                                inject again after one (tools/smokes/phone_audit.js: `__phoneAudit`;
+//                                tools/smokes/a11y_audit.js: `__a11yAudit`, `__a11yWatch`, `__a11yCheck`)
 //   {"shot": "file.png"}         screenshot the viewport; {"fullshot": "file.png"} the
 //                                whole scrollable page; {"elshot": ["selector", "file.png"]}
 //                                one element's box, scrolled into view
@@ -723,7 +723,7 @@ for (const [n, step] of steps.entries()) {
       await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * i / 8, y: y1 + (y2 - y1) * i / 8 }] });
     }
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await sleep(200);
+    await sleep(450);
   } else if (step.pinch) {
     const [x, y, d1, d2] = step.pinch;
     const at = (d) => [{ x: x - d / 2, y, id: 0 }, { x: x + d / 2, y, id: 1 }];

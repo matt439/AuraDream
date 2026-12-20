@@ -23,7 +23,7 @@ from backend.refine import CROP_ANCHORS
 from backend.spatial_conditioning import canonical_conditioning, validate_record as validate_conditioning_record
 
 if TYPE_CHECKING:
-    from .schemas_generate import CropAnchor
+    from .schemas.generate import CropAnchor
 
 # A1111's own keyword for the block (`modules/images.py`), which Forge and
 # Civitai keep and `storage.save_image` writes beside ours.

@@ -2,7 +2,7 @@
 
 Only the three exact qualified classes are registered structurally. Their
 backend still requires each variant's measured loader, hardware, source and
-request envelope (docs/maintainer/plan-anima-refine.md).
+request envelope (docs/maintainer/plans/plan-anima-refine.md).
 
 The upstream implementation is reused unchanged: `AnimaImg2ImgVaeEncoderStep`
 (preprocess, posterior-mode encode, latents mean/std normalisation),

@@ -16,7 +16,7 @@ from . import storage
 from .refusal_codes import IMAGE_BINNED, IMAGE_UNKNOWN, CodedError
 
 if TYPE_CHECKING:
-    from .schemas_generate import GenerateRequest
+    from .schemas.generate import GenerateRequest
 
 
 def _prove(

@@ -67,6 +67,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = "krea/Krea-2-Turbo"
 WORKER_SPAN = 100
 READY_SECONDS = 90.0
+SMOKES_DIR = ROOT / "tools" / "smokes"
 COSTS_PATH = ROOT / "tools" / "run_smoke_costs.json"
 # A smoke run_smoke_costs.json does not list yet: about the table's median.
 DEFAULT_COST = 12.0
@@ -303,7 +304,7 @@ def run_row(row: Row, smokes: list[str], offset: int, stream: bool, artifacts: P
         for smoke in smokes:
             env["AURADREAM_SCREENSHOT_DIR"] = str(outputs[smoke])
             started = time.monotonic()
-            command = ["node", str(ROOT / "tools" / "browser.mjs"), str(ROOT / "tools" / f"{smoke}.json")]
+            command = ["node", str(ROOT / "tools" / "browser.mjs"), str(SMOKES_DIR / f"{smoke}.json")]
             phase = "browser"
             try:
                 code = _run_browser(command, env, outputs[smoke] / "browser.log")

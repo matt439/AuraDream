@@ -20,7 +20,7 @@ from .base import Cancelled
 if TYPE_CHECKING:
     from PIL.Image import Image
 
-    from ..schemas_generate import GenerateRequest
+    from ..schemas.generate import GenerateRequest
     from .base import CancelFn
     from .diffusers_backend import DiffusersBackend
 

@@ -11,7 +11,7 @@ from .spatial_conditioning import validate_request
 if TYPE_CHECKING:
     from .backends.base import GenerationBackend
     from .config import Settings
-    from .schemas_generate import GenerateRequest
+    from .schemas.generate import GenerateRequest
 
 
 def require_available(

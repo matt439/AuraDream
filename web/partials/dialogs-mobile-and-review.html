@@ -1,0 +1,162 @@
+<!-- The queue's sheet on a phone (phone.js), from the action bar's count: the
+     running job's #progress - Pause, Skip, Cancel and the bars - and the
+     queue's #queue-note, the panel's own nodes moved in whole while it is
+     open and home again as it closes, so setQueue and the job's writers
+     write the one copy. -->
+<dialog class="lightbox phone-preview-viewer" id="phone-preview-viewer" aria-labelledby="phone-preview-title">
+  <img id="phone-preview-image" alt="Live preview of the image being generated">
+  <div class="phone-preview-head">
+    <button type="button" class="close" id="phone-preview-close" aria-label="Close live preview"><svg class="ico ico-lg ico-back" aria-hidden="true"><use href="#ico-chevron-right"></use></svg></button>
+    <h2 id="phone-preview-title">Live preview</h2>
+  </div>
+  <div class="phone-preview-foot">
+    <p id="phone-preview-note"></p>
+    <button type="button" class="ghost" id="phone-preview-result" hidden>Open finished image</button>
+  </div>
+</dialog>
+<dialog class="queue-sheet" id="queue-sheet" aria-labelledby="queue-sheet-title">
+  <div class="queue-sheet-head dialog-head">
+    <h2 id="queue-sheet-title">Queue</h2>
+    <button type="button" class="close" id="queue-sheet-close" aria-label="Close"><svg class="ico ico-lg" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="queue-sheet-body" id="queue-sheet-body">
+    <p class="hint queue-sheet-idle">Nothing is running or queued.</p>
+  </div>
+</dialog>
+<!-- The gallery head's two sheets on a phone (phone-gallery.js), docked at
+     the screen's foot. Filters holds the gallery's own Starred and All models
+     ticks (drawn as chips), the Runs picker, Sheet and the search's terms;
+     ⋯ holds the picks' count, Clear and Picked, Re-render, Swap tags…,
+     Refine…, More seeds…, Saved searches…, Bundles…, the card size and Fit
+     or Crop, the recycle bin and its own buttons, and Delete unstarred last
+     (while Select is on, the selection bar holds the count, Clear and the
+     bulk actions instead: phone-select.js). Each is the head's own node,
+     moved in whole on the phone and home again off it; the gallery's line
+     (#gallery-error) is moved into the open sheet's foot, so a held press
+     says why where it was pressed. -->
+<dialog id="review-runs" class="review-runs" aria-labelledby="review-runs-title">
+  <div class="dialog-head"><h2 id="review-runs-title">Review unfinished work</h2>
+    <button type="button" class="ghost small" id="review-runs-check-all">Check all</button>
+    <button type="button" class="ghost" id="review-runs-close">Close</button></div>
+  <p>Check a recent run for remaining work. Finish uses its saved settings, not your current draft.</p>
+  <p id="review-runs-scope" role="status"></p>
+  <label for="review-runs-find">Find in loaded runs</label>
+  <input id="review-runs-find" type="search" placeholder="Prompt or run ID" autocomplete="off">
+  <p id="review-runs-matches" role="status"></p>
+  <div id="review-runs-list"></div>
+  <p id="review-runs-error" role="alert" hidden></p>
+  <div class="dialog-actions"><button type="button" class="ghost" id="review-runs-older" hidden>Include older runs (up to 200)</button><button type="button" class="ghost" id="review-runs-refresh">Refresh recent runs</button></div>
+</dialog>
+<dialog id="review-picked" class="review-picked" aria-labelledby="review-picked-title">
+  <div class="dialog-head"><h2 id="review-picked-title">Review picked</h2>
+    <button type="button" class="ghost" id="review-picked-close" autofocus>Close</button></div>
+  <p id="review-picked-count" role="status"></p>
+  <ol id="review-picked-list" aria-label="Images in pick order"></ol>
+  <div class="dialog-actions review-picked-actions" id="review-picked-actions">
+    <button type="button" class="ghost small" id="review-picked-clear">Clear all</button>
+    <button type="button" class="ghost small" id="review-picked-star">★ Star picked</button>
+    <button type="button" class="ghost small" id="review-picked-compare">Compare picked</button>
+    <button type="button" class="ghost small" id="review-picked-refine">Refine…</button>
+    <button type="button" class="ghost small" id="review-picked-more-seeds">More seeds…</button>
+  </div>
+</dialog>
+<dialog id="blind-compare" class="blind-compare" aria-labelledby="blind-compare-title">
+  <div class="blind-compare-row blind-compare-head dialog-head">
+    <h2 id="blind-compare-title">Blind comparison</h2>
+    <button type="button" class="close dialog-close" id="blind-compare-close" aria-label="Close" autofocus><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div id="blind-compare-choose" class="blind-compare-row" hidden>
+    <label>First variant <select id="blind-compare-first"></select></label>
+    <label>Second variant <select id="blind-compare-second"></select></label>
+    <button type="button" class="primary" id="blind-compare-start">Start blind review</button>
+  </div>
+  <p id="blind-compare-error" class="error" role="alert" hidden></p>
+  <div id="blind-compare-review" hidden>
+    <div class="blind-compare-row">
+      <button type="button" class="ghost" id="blind-compare-prev" aria-label="Previous pair">‹</button>
+      <label>Pair <select id="blind-compare-pair"></select></label>
+      <button type="button" class="ghost" id="blind-compare-next" aria-label="Next pair">›</button>
+      <button type="button" class="ghost" data-blind-zoom="fit" aria-pressed="true">Fit</button>
+      <button type="button" class="ghost" data-blind-zoom="native" aria-pressed="false">1:1</button>
+      <button type="button" class="ghost" data-blind-zoom="double" aria-pressed="false">2×</button>
+    </div>
+    <div class="blind-compare-images">
+      <div class="blind-compare-side"><h3>A</h3><div class="blind-compare-stage" role="group" tabindex="0" aria-label="Image A" title="At 1:1 or 2×, drag or use the arrow keys to pan both images"><img alt="" draggable="false"></div></div>
+      <div class="blind-compare-side"><h3>B</h3><div class="blind-compare-stage" role="group" tabindex="0" aria-label="Image B" title="At 1:1 or 2×, drag or use the arrow keys to pan both images"><img alt="" draggable="false"></div></div>
+    </div>
+    <div class="blind-compare-row" id="blind-compare-votes" role="group" aria-label="Your preference">
+      <button type="button" class="ghost" data-blind-vote="a" aria-pressed="false">Prefer A</button>
+      <button type="button" class="ghost" data-blind-vote="tie" aria-pressed="false">Tie</button>
+      <button type="button" class="ghost" data-blind-vote="b" aria-pressed="false">Prefer B</button>
+      <button type="button" class="primary" id="blind-compare-reveal">Reveal settings</button>
+    </div>
+    <p class="hint" id="blind-compare-status" role="status"></p>
+    <p class="hint" id="blind-compare-unmatched" hidden></p>
+    <section id="blind-compare-results" hidden aria-labelledby="blind-compare-result-head"></section>
+  </div>
+</dialog>
+<dialog class="gallery-sheet" id="gallery-filter-sheet" aria-labelledby="gallery-filter-title">
+  <div class="gallery-sheet-head">
+    <h2 id="gallery-filter-title">Filters</h2>
+    <span class="gallery-sheet-count" id="gallery-filter-count"></span>
+    <button type="button" class="close" id="gallery-filter-close" aria-label="Close"><svg class="ico ico-lg" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="gallery-sheet-body">
+    <div class="gallery-filter-chips" id="gallery-filter-chips" role="group" aria-label="Show"></div>
+    <!-- Runs: a row opening the runs' sheet (phone-runs.js); the picker's own
+         select is moved in beside it, not drawn, still what a pick sets. -->
+    <div class="gallery-filter-run" id="gallery-filter-run"><button type="button" class="runs-row"
+      id="btn-phone-runs" aria-haspopup="dialog" aria-controls="runs-sheet">Runs<span
+      class="runs-row-line"></span></button></div>
+    <div class="gallery-sheet-group" id="gallery-filter-view"></div>
+    <details class="search-help-fold" id="search-help-fold"><summary>Search terms</summary></details>
+  </div>
+  <div class="gallery-sheet-foot"></div>
+</dialog>
+<!-- The runs on a phone (phone-runs.js), from Filters' Runs row or the run
+     chip: a 56 px row per run - its first image, when it ran, its count, what
+     it varied and its prompt - in the picker's own order and groups, drawn
+     from its options; a press picks it as the picker does. -->
+<dialog class="gallery-sheet runs-sheet" id="runs-sheet" aria-labelledby="runs-sheet-title">
+  <div class="gallery-sheet-head">
+    <h2 id="runs-sheet-title">Runs</h2>
+    <span class="gallery-sheet-count" id="runs-sheet-count"></span>
+    <button type="button" class="close" id="runs-sheet-close" aria-label="Close"><svg class="ico ico-lg" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="gallery-sheet-body runs-sheet-body" id="runs-sheet-body"></div>
+  <div class="gallery-sheet-foot"></div>
+</dialog>
+<dialog class="gallery-sheet" id="gallery-more-sheet" aria-labelledby="gallery-more-title">
+  <div class="gallery-sheet-head">
+    <h2 id="gallery-more-title">Gallery actions</h2>
+    <button type="button" class="close" id="gallery-more-close" aria-label="Close"><svg class="ico ico-lg" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="gallery-sheet-body">
+    <div class="gallery-sheet-group gallery-more-picks" id="gallery-more-picks"></div>
+    <!-- What Re-render, Swap tags…, Refine… and More seeds… would act on, said
+         once over them: the picks, else what the filter matches, else why
+         none of them can (syncPhoneGalleryHead). -->
+    <div class="gallery-sheet-group" id="gallery-more-act"><p class="gallery-sheet-scope" id="gallery-more-scope"></p></div>
+    <div class="gallery-sheet-group" id="gallery-more-library"></div>
+    <!-- How the cards are drawn on the phone: its own card size, three
+         across or two (upright; six or four on its side), remembered in this
+         browser (phone-gallery.js, phoneCardSize), and #card-view's own Fit
+         and Crop pair, moved in. Not drawn over a run's sheet. -->
+    <div class="gallery-sheet-group gallery-more-view" id="gallery-more-view">
+      <div class="view-row"><span class="gallery-sheet-caption" aria-hidden="true">Card size</span><div
+        class="view-pick" id="phone-card-size" role="group" aria-label="Card size">
+        <button type="button" data-phone-size="s" aria-pressed="true"
+                title="Small cards: three across the screen upright, six on its side">Small</button>
+        <button type="button" data-phone-size="l" aria-pressed="false" tabindex="-1"
+                title="Large cards: two across the screen upright, four on its side">Large</button>
+      </div></div>
+      <div class="view-row" id="phone-fit-row"><span class="gallery-sheet-caption" aria-hidden="true">Thumbnails</span></div>
+    </div>
+    <!-- The bin's rows; the caption names #bin-age, placed over it
+         (placeBinGroup) and drawn only while it is. -->
+    <div class="gallery-sheet-group" id="gallery-more-bin"><span class="gallery-sheet-caption" id="bin-age-caption" aria-hidden="true">Empty which images</span></div>
+    <div class="gallery-sheet-group" id="gallery-more-danger"></div>
+  </div>
+  <div class="gallery-sheet-foot"></div>
+</dialog>
+

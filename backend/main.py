@@ -4,21 +4,18 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import sqlite3
-import sys
-import threading
 import time
-import webbrowser
+import webbrowser  # noqa: F401 - re-exported for server_start/server_transport tests
 from collections.abc import Mapping
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import Literal, NotRequired, TypedDict
 
-import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import (
     FileResponse,
     JSONResponse,
+    Response,
 )
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -42,14 +39,22 @@ if __name__ == "__main__":
 else:
     compiler_cache._seal_startup()
 
-from . import api_backup, api_bundles, api_gallery, api_generate, api_jobs, api_masks, api_model_list, api_more_seeds, api_png, api_presets, api_prompt, api_prompt_assistant, api_refine_batch, api_rerender, api_runs, api_saved_searches, api_snippets, api_swap, app_context, bundle_common, bundles, card_facts, gallery_lock, gallery_reports, hf_sign_in, hub_access, keep_awake, loras, model_selection, passcode, prompt_encoding, response_headers, startup_preferences, storage  # noqa: E402
-from .backup_service import BackupService  # noqa: E402
-from . import api_bundle_browse  # noqa: E402
-from .bundle_views import BundleViews  # noqa: E402
-from .api_guide import router as guide_router  # noqa: E402
-from . import api_model_storage, model_cache_delete, model_cache_storage  # noqa: E402
+from .api import backup as api_backup, bundles as api_bundles, gallery as api_gallery, generate as api_generate, jobs as api_jobs, masks as api_masks, model_list as api_model_list, more_seeds as api_more_seeds, png as api_png, presets as api_presets, prompt as api_prompt, prompt_assistant as api_prompt_assistant, refine_batch as api_refine_batch, rerender as api_rerender, runs as api_runs, saved_searches as api_saved_searches, snippets as api_snippets, swap as api_swap  # noqa: E402
+from . import app_context, bundles, card_facts, gallery_lock, hf_sign_in, hub_access, keep_awake, model_selection, passcode, prompt_encoding, response_headers, startup_preferences, storage  # noqa: E402
+from .bundles import common as bundle_common  # noqa: E402
+from .backups.service import BackupService  # noqa: E402
+from .api import bundle_browse as api_bundle_browse  # noqa: E402
+from .bundles.views import BundleViews  # noqa: E402
+from .api.guide import router as guide_router  # noqa: E402
+from .api import model_storage as api_model_storage  # noqa: E402
+from . import model_cache_delete, model_cache_storage  # noqa: E402
 from .build_info import read_commit as _read_commit  # noqa: E402
-from .server_probe import auradream_at as _auradream_at, is_loopback as _is_loopback, page_url as _page_url, port_busy as _port_busy  # noqa: E402
+from .server_probe import (  # noqa: E402, F401
+    auradream_at as _auradream_at,
+    is_loopback as _is_loopback,
+    page_url as _page_url,
+    port_busy as _port_busy,
+)
 from .backends import get_backend  # noqa: E402
 from .detached import detached as _detached  # noqa: E402
 from .model_selection import current_model_id, current_settings  # noqa: E402
@@ -63,17 +68,15 @@ from .launch import CHECKPOINTS, warn_legacy_env  # noqa: E402
 from .instruction_edit import (  # noqa: E402
     INSTRUCTION_EDIT_UNAVAILABLE, is_edit_only, option_refusals, require_model_available,
 )
-from . import api_detailer, api_instruction_edit  # noqa: E402
-from . import log_file  # noqa: E402
+from .api import detailer as api_detailer, instruction_edit as api_instruction_edit  # noqa: E402
+from . import log_file, page_html  # noqa: E402
 from .idle_unload import IdleUnload  # noqa: E402
 from . import server_transport  # noqa: E402
 from .error_text import download_failure, generation_error  # noqa: E402
 from . import download_progress  # noqa: E402
 from . import refusal_codes, refusals, refine_qualification  # noqa: E402
-from .model_defaults import DEFAULT_MODEL_ID, OPEN_DEFAULT_MODEL_ID, defaults_for, guide_for, hints_for  # noqa: E402
+from .model_defaults import DEFAULT_MODEL_ID, OPEN_DEFAULT_MODEL_ID, defaults_for, guide_for, hints_for  # noqa: E402, F401
 from .schemas import (  # noqa: E402
-    ExpanderDownload,
-    ExpanderStatus,
     KeepAwakeStatus,
     ModelDownloadStatus,
     ModelDeleteRequest,
@@ -81,9 +84,9 @@ from .schemas import (  # noqa: E402
     ModelSwitchRequest,
     PromptGuide,
 )
-from .schemas_model import RefineStrengthSuggestions  # noqa: E402
+from .schemas.model import RefineStrengthSuggestions  # noqa: E402
 from .tiled_refine_contract import TiledRefineCapability  # noqa: E402
-from .translation import MODEL_BYTES as TRANSLATOR_BYTES  # noqa: E402
+from .translation import MODEL_BYTES as TRANSLATOR_BYTES  # noqa: E402, F401
 from .translation import prompt_translator  # noqa: E402
 
 logging.basicConfig(level=settings.log_level, format=log_file.FORMAT)
@@ -118,7 +121,7 @@ _switch_draining = False
 # The label of the checkpoint whose files are being deleted (Models > On
 # disk, `model_cache_delete`), or None. Its own flag, not `_switching`:
 # `/api/status` reports both and the page must not say "switching". Every
-# reader of `_switching` reads it too (docs/maintainer/plan-model-delete.md,
+# reader of `_switching` reads it too (docs/maintainer/plans/plan-model-delete.md,
 # "Reservation"). Set by `POST /api/models/storage/delete` before its first
 # await, cleared when its worker has finished (`_run_model_delete`).
 _deleting_model: str | None = None
@@ -179,44 +182,14 @@ STARTED_AT = time.time()
 # checkout, no git).
 COMMIT = _read_commit()
 
-# huggingface_hub's errors a load can end in, by class name: the user can do
-# something about each, and their own text is a status line, a request id and
-# a URL to a JSON file rather than to the page with the Agree button. A bare
-# 401/403 is read by status instead, as "denied" (`_hub_failure`).
-_HUB_FAILURES = (
-    "GatedRepoError", "RepositoryNotFoundError", "OfflineModeIsEnabled", "LocalEntryNotFoundError",
+from .model_views import (  # noqa: E402
+    _disk_free_mb,
+    _expander_status,
+    _gallery_timing,
+    _hub_failure,
+    _listed_loras,
+    _merged_defaults,
 )
-
-
-def _hub_failure(exc: BaseException) -> str | None:
-    """The first of `_HUB_FAILURES` this exception is, or was raised from or
-    during - a loader re-raising the Hub's error as an OSError of its own still
-    has the gate behind it. By class name over each one's MRO, as
-    prompt_encoding._reason reads a tokenizer's: GatedRepoError is a
-    RepositoryNotFoundError, and the narrower name wins.
-
-    Except that OfflineModeIsEnabled wins wherever it is in the chain:
-    huggingface_hub raises LocalEntryNotFoundError ("cannot be reached")
-    *from* it when HF_HUB_OFFLINE is set, and the outer one sent the user to
-    a network that was up rather than to the variable.
-
-    A bare HfHubHTTPError answering 401 or 403 - a token that is invalid,
-    expired or lacks the permission - is "denied", as `hub_access` reads a
-    switch's answer."""
-    seen: set[int] = set()
-    found: list[str] = []
-    current: BaseException | None = exc
-    while current is not None and id(current) not in seen:
-        seen.add(id(current))
-        kind = next((k.__name__ for k in type(current).__mro__ if k.__name__ in _HUB_FAILURES), None)
-        if kind is None and hub_access.refused_kind(current) == "denied":
-            kind = "denied"
-        if kind is not None:
-            found.append(kind)
-        current = current.__cause__ or current.__context__
-    if "OfflineModeIsEnabled" in found:
-        return "OfflineModeIsEnabled"
-    return found[0] if found else None
 
 
 def _catalogue_label(repo: str) -> str | None:
@@ -744,8 +717,8 @@ app.mount("/static", StaticFiles(directory=settings.web_dir), name="static")
 
 
 @app.get("/", include_in_schema=False)
-async def index() -> FileResponse:
-    return FileResponse(settings.web_dir / "index.html")
+async def index() -> Response:
+    return Response(page_html.render_index_bytes(settings.web_dir), media_type="text/html; charset=utf-8")
 
 
 @app.get("/sw.js", include_in_schema=False)
@@ -896,114 +869,6 @@ async def _read_card() -> None:
     await asyncio.to_thread(card_facts.card, current_settings(settings).device)
 
 
-def _expander_status() -> ExpanderStatus | None:
-    """Expand before it is pressed: whether the expander is loaded, and what
-    a first use downloads - the backend's expander before the expansion,
-    then, for ERNIE's, the translator after it - for the page to say so,
-    each at its own step, and why it is held where it is. A few file
-    checks, as the critic's `describe()` is."""
-    state = backend.prompt_expander_status() if backend.prompt_expansion_supported() else None
-    if state is None:
-        return None
-    fetch = [
-        ExpanderDownload(name=name, bytes=size, step="expand") for name, size in state.get("fetch", [])
-    ]
-    translates = bool(state.get("translate", True))
-    if translates and not prompt_translator.cached():
-        fetch.append(
-            ExpanderDownload(name="the opus-mt-zh-en translator", bytes=TRANSLATOR_BYTES, step="translate")
-        )
-    return ExpanderStatus(
-        name=str(state.get("name") or "ERNIE's prompt rewriter"),
-        translates=translates,
-        loaded=bool(state.get("loaded")),
-        fetch=fetch,
-        fetch_bytes=sum(item.bytes for item in fetch),
-        held=backend.prompt_expansion_refusal(),
-    )
-
-
-def _merged_defaults(info: dict) -> dict:
-    """The checkpoint's profile, with what a loaded pipeline actually exposes
-    replacing each guess.
-
-    The profile answers from the id alone, which is all there is before a load;
-    every capability it guesses at is settled by the pipeline's parameter list
-    once there is one. `lora_supported` is the exception in both directions: no
-    profile guesses it, and the backend can answer it cold, because what decides
-    it is peft and the quantization mode rather than the checkpoint.
-    """
-    # The backend's own edit answer words the profile's holds from the start
-    # (`defaults_for`'s `edit_reason`), and replaces them below as before.
-    defaults = defaults_for(
-        info["model_id"], edit_reason=info.get("instruction_edit_reason", INSTRUCTION_EDIT_UNAVAILABLE),
-    )
-    for key in (
-        "cfg_threshold",
-        "mu_supported",
-        "negative_prompt_supported",
-        "true_cfg_supported",
-        "reference_supported",
-        "refine_supported",
-        "inpaint_supported",
-        "instruction_edit_supported",
-    ):
-        if info.get(key) is not None:
-            defaults[key] = info[key]
-    # The backend's own answer replaces the profile's held reason (None
-    # where an edit can queue), as its `instruction_edit_supported` does.
-    if "instruction_edit_reason" in info:
-        defaults["instruction_edit_reason"] = info["instruction_edit_reason"]
-    defaults["refine_reason"] = info.get("refine_reason")
-    # And Generate's hold on an edit-only checkpoint, which names that gate.
-    if defaults.get("text_to_image_supported") is False and isinstance(info.get("text_to_image_reason"), str):
-        defaults["text_to_image_reason"] = info["text_to_image_reason"]
-    defaults["lora_supported"] = bool(info.get("lora_supported"))
-    # Whether `refine_supported` is final: the loaded pipeline's class has
-    # answered, or the profile's pipeline is one diffusers has no sibling for.
-    # The Refine dialog's "a load answers for certain" is for the rest.
-    defaults["refine_settled"] = (
-        bool(defaults.get("refine_settled")) or info.get("refine_supported") is not None
-    )
-    # The same for an inpaint, whose False is final before a load anyway
-    # (`model_defaults.inpaint_settled`).
-    defaults["inpaint_settled"] = (
-        bool(defaults.get("inpaint_settled")) or info.get("inpaint_supported") is not None
-    )
-    # Where the Strength box starts: the loaded backend's answer (a profile's
-    # own measured start, else the inpaint class's library default), and
-    # before a load the profile's own start where it has one
-    # (`model_defaults.inpaint_start`, known from the id alone) - or None.
-    loaded = info.get("inpaint_strength")
-    defaults["inpaint_strength"] = (
-        (loaded if loaded is not None else defaults.get("inpaint_start"))
-        if defaults["inpaint_supported"] else None
-    )
-    if not defaults["inpaint_supported"]:
-        defaults["inpaint_start"] = None
-    # Whose the strength is: the profile's own, or the general default filled
-    # in below for an unprofiled pipeline that has a pass. The Refine dialog
-    # names it as the checkpoint's own only where it is.
-    defaults["refine_strength_profiled"] = defaults.get("refine_strength") is not None
-    if defaults["refine_supported"] and defaults.get("refine_strength") is None:
-        from .refine import DEFAULT_STRENGTH
-
-        defaults["refine_strength"] = DEFAULT_STRENGTH
-    return defaults
-
-
-def _listed_loras() -> list[dict]:
-    """The directory, each adapter carrying why it does not fit, if it does not.
-
-    A `detail` is what the page hides an entry on and shows in the tooltip;
-    its absence means the adapter fits or nothing here could tell. Skipped
-    where no adapter can be applied at all - the reason is the listing's.
-    """
-    found = loras.available()
-    if backend.lora_supported():
-        for entry in found:
-            entry["detail"] = backend.lora_mismatch(entry["name"])
-    return found
 
 
 @app.get("/api/loras")
@@ -1021,14 +886,6 @@ async def list_loras() -> dict:
     }
 
 
-def _disk_free_mb() -> int | None:
-    """Free space where the images land. One syscall; None if the directory is gone."""
-    import shutil
-
-    try:
-        return shutil.disk_usage(settings.outputs_dir).free // (1024 * 1024)
-    except OSError:
-        return None
 
 
 @app.post("/api/model/load", response_model=ModelStatus)
@@ -1153,16 +1010,6 @@ async def list_models(
     }
 
 
-def _gallery_timing(quantization: str) -> dict:
-    """`gallery_reports.gallery_timing`, or nothing while the gallery is
-    busy or unreadable: the picker's catalogue waits no longer than
-    `gallery_reports.TIMING_WAIT` on, and never fails for, a line it can
-    leave out."""
-    try:
-        return gallery_reports.gallery_timing(quantization)
-    except (gallery_lock.GalleryBusy, sqlite3.Error, OSError):
-        log.warning("gallery timing for the model picker not read", exc_info=True)
-        return {}
 
 
 def _load_on_startup() -> bool:
@@ -1469,7 +1316,7 @@ def _model_delete_context(saved: str | None) -> model_cache_delete.PlanContext:
 
 
 def _model_delete_refusal(plan: model_cache_delete.Plan, context: model_cache_delete.PlanContext) -> refusals.Refused | None:
-    """The guards a checkpoint delete passes (docs/maintainer/plan-model-delete.md,
+    """The guards a checkpoint delete passes (docs/maintainer/plans/plan-model-delete.md,
     "Guards"), on the event loop with no await between this and the
     reservation: the refusal, coded, or None. `context` is read just before
     (`_model_delete_context`); the busy states are read here, live."""
@@ -1540,7 +1387,7 @@ def _model_delete_failure(error: BaseException) -> HTTPException | None:
 @app.post("/api/models/storage/delete")
 async def delete_model_storage(body: ModelDeleteRequest) -> dict:
     """Delete one catalogue checkpoint's files from this server's caches, as
-    the plan with `pin` said (docs/maintainer/plan-model-delete.md). The plan
+    the plan with `pin` said (docs/maintainer/plans/plan-model-delete.md). The plan
     is read again off the loop; every guard is then checked on the event
     loop with no await before the reservation, and the worker re-plans
     under the scan reservation and refuses a different pin with nothing
@@ -1652,160 +1499,16 @@ app.include_router(api_gallery.create_router(
 ))
 
 
-class Server(uvicorn.Server):
-    """uvicorn's server, with Ctrl-C reaching the running sweep.
-
-    uvicorn drains open connections *before* it runs the lifespan shutdown,
-    and the browser's EventSource stays open until the job emits `done` -
-    so `jobs.shutdown()`, the thing that cancels the job, sat behind the
-    very stream that was waiting for it, and Ctrl-C printed "Waiting for
-    connections to close" for the rest of the night. Cancelling on the
-    signal itself lands within a step, `done` goes out, the stream closes
-    and the ordinary drain completes. A second Ctrl-C (uvicorn's forced
-    exit) skips the lifespan entirely; this still runs on it.
-
-    The critic's server is stopped here for the same reason: a critique
-    in flight is an open request too, waiting on that server - typically
-    10-20 s, and up to its 600 s request timeout when `--fit` has put
-    layers on the CPU. On a thread of its own, since stopping a process
-    waits for it and a signal handler should not.
-
-    At module level rather than inside `run()` only so the tests can reach
-    `handle_exit`.
-    """
-
-    def handle_exit(self, sig, frame) -> None:
-        jobs.stop_all("shutdown")
-        threading.Thread(target=_stop_critic, daemon=True, name="critic-stop").start()
-        super().handle_exit(sig, frame)
-
-
-def _open_when_listening(server: uvicorn.Server, url: str) -> None:
-    """Open `url` in the default browser once uvicorn has bound and started,
-    from a daemon thread so a slow or missing browser never holds the server;
-    nothing if the server stops first."""
-    def wait_then_open() -> None:
-        while not server.started:
-            if server.should_exit:
-                return
-            time.sleep(0.1)
-        try:
-            webbrowser.open(url)
-        except Exception:  # noqa: BLE001 - the server runs whether a browser opens or not
-            log.warning("could not open a browser at %s", url, exc_info=True)
-
-    threading.Thread(target=wait_then_open, daemon=True, name="open-browser").start()
-
-
-# The exit status of a start refused for its own settings (a passcode or TLS
-# pair the server cannot use): sysexits' EX_CONFIG. The Linux service's unit
-# lists it in RestartPreventExitStatus, since starting again cannot help.
-SETTINGS_REFUSED_STATUS = 78
-
-
-def run(*, open_browser: bool = False) -> None:
-    """Serve until a signal. Ctrl-C exits with status 130, as the start-up
-    menu's does, and without a traceback: once shutdown is complete uvicorn
-    re-raises the signal it captured, which lands here as KeyboardInterrupt
-    (`uvicorn.run()` swallows it, and the status with it).
-
-    A port already held is said in plain words before uvicorn's bind error:
-    when the holder is AuraDream itself (a second launch), it says so, opens
-    the browser at it if `open_browser`, and exits 0; anything else exits 1
-    naming the port and AURADREAM_PORT. `open_browser` (--open) otherwise
-    opens the page once the server is listening; never by default.
-
-    An AURADREAM_PASSCODE under 8 characters (or past what the sign-in
-    takes), or a TLS pair that cannot be loaded (`server_transport`), exits
-    SETTINGS_REFUSED_STATUS before any of that, in words that never hold the
-    passcode."""
-    # An invalid passcode is never handed to a request. Keep only its safe
-    # explanation; the log is opened below before that refusal is reported.
-    problem = (passcode.setting_problem(settings.passcode)
-               or server_transport.setting_problem(settings.ssl_certfile, settings.ssl_keyfile))
-    url = _page_url(settings.host, settings.port, secure=settings.ssl_certfile is not None)
-    busy = False
-    if problem is None:
-        # A successful second launch must not open another handle on the
-        # running server's log: Windows would then refuse its rollover.
-        # Port 0 asks the system for any free port: nothing to collide with.
-        busy = bool(settings.port and _port_busy(settings.host, settings.port))
-        if busy and _auradream_at(url):
-            print(f"AuraDream is already running at {url}", flush=True)
-            if open_browser:
-                webbrowser.open(url)
-            raise SystemExit(0)
-    # Every refusal from here is kept, and every exit closes the file.
-    log_to_file = log_file.install(settings.db_path, settings.log_level)
-    try:
-        if problem is not None:
-            print(problem, file=sys.stderr, flush=True)
-            log_to_file.startup_refusal(problem)
-            raise SystemExit(SETTINGS_REFUSED_STATUS)
-        if busy:
-            message = (
-                f"Port {settings.port} is in use by another program (or reserved by the system), "
-                f"so AuraDream cannot start on it. Close that program, or set AURADREAM_PORT to "
-                f"a free port, such as {settings.port + 1}, and start again."
-            )
-            print(message, file=sys.stderr, flush=True)
-            log_to_file.startup_refusal(message)
-            raise SystemExit(1)
-        if log_to_file.handler is not None:
-            log.info("log file: %s", log_to_file.path)
-        if _passcode_gate is not None:
-            log.info(
-                "Asking for the passcode in %s. Over plain http the passcode, its cookie "
-                "and every prompt and image cross the network unencrypted: it keeps out "
-                "people who can merely reach this address, not anyone who can capture "
-                "the network's traffic.",
-                passcode.VARIABLE,
-            )
-        elif settings.passcode is not None:
-            log.info(
-                "%s is set but not asked: the server listens on this machine only.",
-                passcode.VARIABLE,
-            )
-        elif not _is_loopback(settings.host):
-            # No passcode: anyone who reaches the API can read, delete and import
-            # galleries and make this machine download with the HF token.
-            log.warning(
-                "Serving on %s with no passcode, so anyone who can reach this address "
-                "controls the server. Set %s, or expose it only on a trusted network.",
-                settings.host, passcode.VARIABLE,
-            )
-        if not _is_loopback(settings.host) and all(_is_loopback(host) for host in settings.allowed_hosts):
-            log.warning(
-                "Only this machine's names are allowed. For a phone, add this PC's LAN IP "
-                "or name to AURADREAM_ALLOWED_HOSTS and restart; see docs/setup.md.",
-            )
-        log.info("AuraDream running at %s; keep this window open; Ctrl-C stops it.", url)
-        log.info("AuraDream at commit %s", COMMIT or "unknown (not a Git checkout, or git was not found)")
-        config = uvicorn.Config(
-            app,
-            host=settings.host,
-            port=settings.port,
-            ssl_certfile=str(settings.ssl_certfile) if settings.ssl_certfile else None,
-            ssl_keyfile=str(settings.ssl_keyfile) if settings.ssl_keyfile else None,
-            log_level=log_file.uvicorn_level(settings.log_level),
-            access_log=settings.log_level == "DEBUG",
-            # A client that stops reading its stream must not hold shutdown open.
-            timeout_graceful_shutdown=30,
-        )
-        # uvicorn.Config has just replaced its loggers' handlers; an unhandled
-        # route's traceback is logged there and nowhere else.
-        log_to_file.follow(logging.getLogger(log_file.UVICORN_LOGGER))
-        server = Server(config)
-        if open_browser:
-            _open_when_listening(server, url)
-        server.run()
-    except KeyboardInterrupt:
-        raise SystemExit(130) from None
-    finally:
-        log_to_file.close()
+from .server_run import (  # noqa: E402, F401
+    SETTINGS_REFUSED_STATUS,
+    Server,
+    _open_when_listening,
+    run,
+)
 
 
 if __name__ == "__main__":
     from .launch import open_browser_requested
 
     run(open_browser=open_browser_requested())
+

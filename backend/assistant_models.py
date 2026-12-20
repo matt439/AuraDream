@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import critic_runtime
+from .critic import runtime as critic_runtime
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,151 @@
+<!-- A <dialog> opened with showModal(): focus is trapped inside it, the page
+     behind it is inert, Escape closes it and focus returns to where it was.
+     Named by the prompt and described by the settings line. The stage is on
+     the left and everything else in a column on the right: the screen is
+     wider than it is tall and most images are not, so a row of text and
+     buttons under the stage was taking the axis the image was short of. -->
+<dialog class="lightbox" id="lightbox" aria-labelledby="lb-prompt" aria-describedby="lb-desc">
+  <!-- The phone's viewer (phone-viewer.js, styles/phone-viewer.css): the
+       picture across the whole screen with bars over it. This top bar holds
+       the cross, moved in and drawn as a ‹, the place in the walk, moved in,
+       and Share; the foot after the column holds the lightbox's line and a
+       bar of Star, Reuse and Refine (moved in), Edit and More, whose action
+       sheets press the lightbox's other buttons. Not drawn off the phone. -->
+  <div class="lbp-top" id="lbp-top">
+    <button type="button" class="ghost lbp-share" id="lbp-share" aria-haspopup="menu">Share</button>
+  </div>
+  <!-- The arrows sit over the stage's edges but beside it in the tree, not
+       inside it: the stage captures the pointer on press, and a press on a
+       child would be a pan or a close rather than the button's click. Each
+       is a strip as wide as the backdrop beside the picture, with its circle
+       at the outer edge (lightbox.js sizes them). -->
+  <div class="lb-main" id="lb-main">
+    <button class="lb-nav prev" id="lb-prev" title="Previous (←)" aria-label="Previous image" aria-keyshortcuts="ArrowLeft"><span>‹</span></button>
+    <button class="lb-nav next" id="lb-next" title="Next (→)" aria-label="Next image" aria-keyshortcuts="ArrowRight"><span>›</span></button>
+    <!-- The stage fills what the column leaves. The image is laid out inside
+         it by lightbox.js at an explicit size and position - a real width,
+         not a transform, so the browser rasterises at the displayed scale and
+         1:1 is one image pixel per device pixel. The wheel zooms about the
+         pointer, dragging pans, and a click on the stage beside the image
+         closes the lightbox only while it is at or below the fit size: zoomed
+         in, the stage is a pan surface and only Escape or the cross close it.
+         Comparing a pass, the source is laid out the same way beside or under
+         it, cut at the divider, and each is named. No title: its tooltip sat
+         over the picture being looked at; the zoom readout carries it. -->
+    <div class="lb-stage" id="lb-stage">
+      <img id="lb-img" alt="" draggable="false">
+      <img id="lb-src-img" class="lb-src" alt="" draggable="false" hidden>
+      <div class="lb-split" id="lb-split" role="slider" tabindex="0" aria-label="Divider: the source left of it, the pass right"
+           aria-valuemin="0" aria-valuemax="100" hidden></div>
+      <span class="lb-tag" id="lb-tag-src" hidden></span>
+      <span class="lb-tag" id="lb-tag-pass" hidden></span>
+    </div>
+  </div>
+  <div class="lb-side">
+    <!-- The phone's facts sheet's handle: its peek over the foot, the
+         prompt's first line; a press, or a swipe up on the picture, raises
+         the column as a sheet. Not drawn off the phone. -->
+    <button type="button" class="lbp-handle" id="lbp-handle" aria-expanded="false" aria-controls="lb-meta"><span class="lbp-peek" id="lbp-peek" aria-hidden="true"></span><span class="lbp-word">Details</span></button>
+    <div class="lb-head">
+      <span class="lb-count" id="lb-count" aria-live="polite"></span>
+      <!-- autofocus: showModal() would otherwise focus the first control in
+           the tree, which is now an arrow. -->
+      <button class="close dialog-close" id="lb-close" aria-label="Close (Escape)" autofocus><svg class="ico" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+    </div>
+    <!-- The prompt and the facts scroll when a prompt is a paragraph; the
+         controls under them keep their place from one image to the next. The
+         dialog's description is the one-line summary, kept out of sight. -->
+    <div class="lb-meta" id="lb-meta">
+      <p class="lb-prompt" id="lb-prompt"></p>
+      <p id="lb-desc" hidden></p>
+      <div class="lb-settings" id="lb-settings"></div>
+    </div>
+    <!-- Failures raised from inside the lightbox land here, over the overlay,
+         rather than in the panel's slot underneath it. -->
+    <p class="error" id="lb-error" role="alert" hidden></p>
+    <!-- F's outcome where focus is not on Star (sayStar): the page's own line
+         is behind this modal dialog, and inert with it. -->
+    <p class="star-said" id="lb-star-said" aria-live="polite"></p>
+    <!-- The comparison: a refine pass against the image it was made from
+         (Compare with source, on a pass only), and any image against its
+         neighbours in CFG or in steps (lightbox-cfg.js). On every image, its controls
+         held with the reason where there is nothing to compare, so nothing
+         in the column moves when the gallery's answer comes in. The note is
+         first: the column is pinned to the bottom, and a line written there
+         grows the box upward rather than moving a button under the pointer. -->
+    <div class="lb-compare" id="lb-compare">
+      <button type="button" class="ghost lb-compare-toggle" id="lb-compare-open" aria-expanded="false" aria-controls="lb-compare"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-layers"></use></svg><span>Compare</span><svg class="ico ico-sm lb-compare-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg></button>
+      <p class="hint" id="lb-compare-note"></p>
+      <button type="button" class="ghost" id="lb-compare-on" aria-pressed="false" aria-keyshortcuts="S" hidden>Compare with source</button>
+      <div class="lb-modes lb-kinds" role="group" aria-label="Compare across">
+        <button type="button" class="ghost" id="lb-compare-cfg" aria-pressed="false" aria-disabled="true">Compare CFG</button>
+        <button type="button" class="ghost" id="lb-compare-steps" aria-pressed="false" aria-disabled="true">Compare steps</button>
+      </div>
+      <div class="lb-modes" role="group" aria-label="Compare by">
+        <button type="button" class="ghost small" id="lb-swipe" aria-pressed="false">Swipe</button>
+        <button type="button" class="ghost small" id="lb-side-by-side" aria-pressed="false">Side by side</button>
+      </div>
+      <div class="lb-modes lb-cfg-steps" id="lb-cfg-steps" role="group" aria-label="Step along CFG">
+        <button type="button" class="ghost small" id="lb-cfg-lower" aria-disabled="true">← Lower CFG</button>
+        <button type="button" class="ghost small" id="lb-cfg-higher" aria-disabled="true">Higher CFG →</button>
+      </div>
+      <div class="lb-modes lb-cfg-steps" id="lb-steps-steps" role="group" aria-label="Step along steps">
+        <button type="button" class="ghost small" id="lb-steps-lower" aria-disabled="true">← Fewer steps</button>
+        <button type="button" class="ghost small" id="lb-steps-higher" aria-disabled="true">More steps →</button>
+      </div>
+      <label class="lb-against" id="lb-against">Against <select id="lb-compare-against"></select></label>
+    </div>
+    <p class="hint lb-keys" id="lb-keys">←&nbsp;→&nbsp;walk&nbsp;· F&nbsp;star&nbsp;· R&nbsp;refine&nbsp;· S&nbsp;compare&nbsp;· Del&nbsp;bin&nbsp;· 0&nbsp;fit&nbsp;· 1&nbsp;1:1&nbsp;· +/&#8288;−&nbsp;zoom&nbsp;· Esc&nbsp;close</p>
+    <div class="lb-zoom-group">
+      <button class="ghost" id="lb-fit" title="Fit to the window (0)" aria-keyshortcuts="0">Fit</button>
+      <button class="ghost" id="lb-one" title="One image pixel per screen pixel (1)" aria-keyshortcuts="1">1:1</button>
+      <!-- The readout on screen, and its hidden copy, which is what is said:
+           written once a wheel's burst is over (lightbox.js, writeZoom). The
+           readout's title is the stage's mouse help, kept off the picture. -->
+      <span class="lb-zoom" id="lb-zoom" aria-hidden="true" title="Scroll to zoom, drag to pan, double-click for 1:1"></span>
+      <span class="sr-only" id="lb-zoom-said" aria-live="polite"></span>
+      <button type="button" class="ghost tiny" id="lb-download" aria-label="Download full-size PNG" title="Download the full-size PNG with its saved settings"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-download"></use></svg><span>PNG</span></button>
+    </div>
+    <div class="lb-actions">
+      <!-- A toggle named Star in either state, as the card's star is: the
+           state is aria-pressed, the glyph and the amber (renderLightbox). -->
+      <div class="lb-pair lb-star-pair">
+        <button class="ghost" id="lb-fav" title="Star (F)" aria-label="Star" aria-pressed="false" aria-keyshortcuts="F">☆ Star</button>
+        <button type="button" class="ghost" id="lb-pick" title="Pick this image (X)" aria-pressed="false" aria-keyshortcuts="X">Pick</button>
+      </div>
+      <!-- Reuse beside More seeds…, so the column is no taller for it: N
+           more images of this image's batch (more-seeds.js), the dialog
+           opening over the lightbox. On every image, held with the reason
+           as its title, never hidden, so Reuse keeps one width from image to
+           image. -->
+      <div class="lb-pair lb-reuse-pair">
+        <button class="ghost" id="lb-reuse" title="Load these settings into the panel (U)" aria-keyshortcuts="U">Reuse settings</button>
+        <button class="ghost" id="lb-more-seeds" aria-haspopup="dialog" aria-keyshortcuts="M">More seeds…</button>
+      </div>
+      <!-- Opens the Refine dialog on this image: scale it up and re-denoise
+           it part of the way. -->
+      <!-- Refine beside Inpaint… in one row, so the column is no taller for
+           it. Inpaint opens its dialog on this image: paint a mask, and only
+           that part is denoised again (inpaint.js); held, with the reason as
+           its title, where the checkpoint has no inpaint. Outpaint… beside
+           them extends the canvas past the image's edges (outpaint.js),
+           held the same way. -->
+      <div class="lb-pair lb-edit-pair">
+        <button class="ghost" id="lb-refine" title="Refine this image: scale it up and re-denoise it part of the way (R)" aria-keyshortcuts="R"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-refine"></use></svg><span>Refine</span></button>
+        <button class="ghost" id="lb-inpaint" aria-haspopup="dialog"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-inpaint"></use></svg><span>Inpaint…</span></button>
+        <button class="ghost" id="lb-outpaint" aria-haspopup="dialog"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-outpaint"></use></svg><span>Outpaint…</span></button>
+      </div>
+      <!-- On an image in the recycle bin (bin.js): Restore, and Delete reads
+           Delete permanently, which asks first. -->
+      <button class="ghost" id="lb-restore" title="Move this image back to the gallery" hidden><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-undo"></use></svg><span>Restore</span></button>
+      <button class="ghost danger-ghost" id="lb-delete" title="Move to the recycle bin (Del)" aria-keyshortcuts="Delete"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-trash"></use></svg><span>Delete</span></button>
+    </div>
+  </div>
+  <div class="lbp-foot" id="lbp-foot">
+    <div class="lbp-bar" id="lbp-bar" role="group" aria-label="This image">
+      <button type="button" class="ghost" id="lbp-edit" aria-haspopup="menu"><svg class="ico ico-lg lbp-ico" aria-hidden="true"><use href="#ico-edit"></use></svg><span class="lbp-label">Edit</span></button>
+      <button type="button" class="ghost" id="lbp-more" aria-haspopup="menu"><svg class="ico ico-lg lbp-ico" aria-hidden="true"><use href="#ico-more"></use></svg><span class="lbp-label">More</span></button>
+    </div>
+  </div>
+</dialog>
+

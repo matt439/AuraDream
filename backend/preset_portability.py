@@ -13,11 +13,8 @@ import unicodedata
 
 from pydantic import BaseModel
 
-from .schemas_preset_portability import (
-    MAX_JSON_DEPTH, MAX_PORTABLE_BYTES, PORTABLE_FORMAT,
-    ImportDecision, MergeRowResponse, PortablePreset, PortablePresets, PresetImportPreview,
-)
-from .schemas_presets import MAX_PRESETS, Preset, setup_file_version
+from .schemas.preset_portability import MAX_JSON_DEPTH, MAX_PORTABLE_BYTES, PORTABLE_FORMAT, ImportDecision, MergeRowResponse, PortablePreset, PortablePresets, PresetImportPreview
+from .schemas.presets import MAX_PRESETS, Preset, setup_file_version
 from .strict_json import JsonSizeError, JsonSyntaxError, read_utf8_json
 
 

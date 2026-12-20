@@ -34,9 +34,10 @@ for _name in [name for name in os.environ if name.startswith("AURADREAM_") and n
 for _name in [name for name in os.environ if name.startswith("LOCAL_DIFFUSION_")]:
     del os.environ[_name]
 
-from backend import bundle_crypto, main, prompt_encoding, storage  # noqa: E402
+from backend.bundles import crypto as bundle_crypto  # noqa: E402
+from backend import main, prompt_encoding, storage  # noqa: E402
 from backend.jobs import JobManager  # noqa: E402
-from tests.api_helpers import ORIGIN  # noqa: E402
+from tests.helpers.api_helpers import ORIGIN  # noqa: E402
 from tests.fakes import FakeBackend, FakeCritic, FakeTranslator, fake_tokenizer  # noqa: E402
 from tests import shard  # noqa: E402
 
@@ -88,7 +89,7 @@ def no_real_card(monkeypatch):
 @pytest.fixture(autouse=True)
 def no_real_credential_vault(monkeypatch):
     """All credential qualification is stub-only; never call the user's vault."""
-    from backend import backup_credentials
+    from backend.backups import credentials as backup_credentials
 
     def forbidden():
         pytest.fail("A test attempted a real Windows credential API; inject an explicit stub instead")

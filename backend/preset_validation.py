@@ -13,8 +13,8 @@ from pydantic import BaseModel, Field
 
 from . import grid, then_refine
 from .model_defaults import defaults_for
-from .schemas_generate import GenerateRequest, GridRequest, ThenRefine
-from .schemas_presets import PresetPayload
+from .schemas.generate import GenerateRequest, GridRequest, ThenRefine
+from .schemas.presets import PresetPayload
 
 
 class PresetValidation(BaseModel):

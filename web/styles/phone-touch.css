@@ -1,0 +1,571 @@
+/* ------------------------------------------------------------------ phone */
+
+/* The tab bar is the phone's alone. */
+.phone-tabs { display: none; }
+
+/* What is fixed over the window's foot, which the page's reveal and in-sight
+   checks leave out of the band they count as seen (`viewBand`, state.js).
+   Registered as a length so it computes to px, the safe area's env() and
+   all, for the script to read; 0 wherever the phone's rule below does not
+   set it, so a PC's and a tablet's checks are innerHeight's as before. */
+@property --phone-bottom-chrome {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@media (pointer: coarse) and ((width < 700px) or (max-height: 500px)) {
+  /* Every control a finger's 44 px, the small and tiny ones and a tool row
+     too: the touch tier's 32 and 36 kept 40 of the 55 controls on Create's
+     first screen under it. The tablet keeps 36 and 32 (above), where its
+     panel beside the stage and its cards' rows of tools want the room. */
+  :root {
+    --panel-pad: 14px; --h-xs: 44px; --h-sm: 44px; --h-tool: 44px;
+    /* The phone's type: the PC's 10-13 px captions, notes and labels read
+       at arm's length beside 16 px boxes. Body, buttons and boxes 16 (one
+       baseline), the status, facts and queue 15, captions and small buttons
+       14, notes, meta and sub-labels 13, nothing under it - a badge's word
+       included; titles 18. */
+    --fs-xs: 13px; --fs-sm: 13px; --fs-label: 14px; --fs-body-sm: 15px;
+    --fs-md: 16px; --fs-lg: 18px; --fs-xl: 20px;
+    /* The rhythm: 4 inside a control, 8 between controls, 16 between
+       fields (the panel's gap) and round the page, 32 between sections. */
+    --gutter: var(--sp-4); --panel-gap: var(--sp-4);
+    /* The Create view's action bar over the tab bar (styles/phone.css): a
+       1 px edge, 7 px, the primary's 50 px and 8 px. */
+    --phone-actions-h: 66px;
+  }
+  /* And as wide: a glyph's button (a queue row's × and ↑, Bin, the run
+     sheet's − and +), a size pill (1:1), a close, the sheets' seed dice
+     (`.square`: the glyph's own width was 32 on Linux's fonts). Words are
+     wider already. */
+  .ghost:is(.small, .tiny, .square), .presets button, .close, #lb-fit, #lb-one { min-width: var(--h-md); }
+  /* The Prompt row's Examples, Check and Reset are a step under the small
+     buttons elsewhere (fields.css): here they are the same 44. */
+  .field > span:has(> label[for="prompt"]) .ghost.tiny { min-height: var(--h-md); }
+  /* Seed's dice is a 44 px square after the Seed box in More options'
+     sheet (styles/phone.css). */
+
+  /* The topbar: the keyboard list has no keyboard to list; the checkpoint's
+     name gives way to the buttons. */
+  #btn-shortcuts { display: none; }
+  .brand { font-size: var(--fs-md); }
+
+  /* The page's foot clears what is fixed over the window's: the tab bar, and
+     in the Create view the action bar over it (styles/phone.css). The same
+     whether or not a box has the keyboard, so its going and coming moves
+     nothing. */
+  main { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--gutter)); }
+  body:not([data-view="gallery"]) main {
+    padding-bottom: calc(var(--tabbar-h) + var(--phone-actions-h) + var(--safe-b) + var(--gutter));
+  }
+  /* The tab bar, the action bar in the Create view and the home indicator's
+     inset, over the window's foot; nothing while a box has the keyboard and
+     the bars step aside. */
+  body { --phone-bottom-chrome: calc(var(--tabbar-h) + var(--safe-b)); }
+  body:not([data-view="gallery"]) { --phone-bottom-chrome: calc(var(--tabbar-h) + var(--phone-actions-h) + var(--safe-b)); }
+  body[data-typing] { --phone-bottom-chrome: 0px; }
+  /* A tablet keyboard's Tab brought a control in at the window's foot, under
+     the tab bar (WCAG 2.4.11): the scroll that follows the focus stops short
+     of the bars. Nothing else scrolls by it. */
+  html { scroll-padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--sp-2)); }
+  html:has(> body:not([data-view="gallery"])) {
+    scroll-padding-bottom: calc(var(--tabbar-h) + var(--phone-actions-h) + var(--safe-b) + var(--sp-2));
+  }
+  /* A pull down at the page's top reloaded it (Chrome's and Safari's pull
+     to refresh): the prompt's Undo, a Check, a selection and each view's
+     place went with it. The page's own scroll stops at its ends; a tap on
+     the browser's reload still reloads. */
+  html, body { overscroll-behavior-y: contain; }
+
+  /* Generate is in the Create view's action bar over the tab bar
+     (styles/phone.css, phone.js), with the newest result beside it. New
+     image's pill, which said a result had landed out of sight, is not
+     offered here (offerNewImage): the bar's picture is that result,
+     always in sight, and the pill lay over the page wherever it went. */
+  #btn-new-image { display: none; }
+  /* A refusal of Generate's press (sayAtGenerate, touch.js), or of the
+     bar's held picture or queue: the panel's line, a screen below the bar,
+     rides 8 px above the bars, across the column. Fixed, out of the flow:
+     the refusal unhid it and placed it in one turn, so nothing in the page
+     moves (sticky, it stayed at its own place wherever the panel ended
+     short of the bars - on a first screen holding the whole of Create, 150
+     px above them); a ring and a background of the page's colour, no
+     padding. Its next write or a tap on it leaves it in its place; while a
+     box has the keyboard it is there too. Its z-index, 16: over what it
+     passes, under the topbar (20), the bars (25) and every menu and tip. */
+  #error.at-generate {
+    position: fixed; z-index: 16; margin: 0;
+    left: max(var(--gutter), var(--safe-l)); right: max(var(--gutter), var(--safe-r));
+    bottom: calc(var(--phone-bottom-chrome) + var(--sp-2));
+    background: var(--bg);
+    box-shadow: 0 0 0 var(--sp-2) var(--bg), 0 0 0 calc(var(--sp-2) + 1px) var(--line-strong);
+    border-radius: var(--r-xs);
+  }
+  body[data-typing] #error.at-generate { position: static; box-shadow: none; background: none; }
+
+  /* One view at a time: Create is the panel and the results, Gallery the
+     gallery's head, grid and paging. */
+  body[data-view="gallery"] .panel,
+  body[data-view="gallery"] .stage > :not(.library) { display: none !important; }
+  body:not([data-view="gallery"]) .stage > .library { display: none !important; }
+  .phone-tabs {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    height: calc(var(--tabbar-h) + var(--safe-b));
+    padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+    /* Opaque: at 94% with a blur, what scrolled under it read through it
+       (the presets, on its side). */
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+  .phone-tablist { display: flex; flex: 1; min-width: 0; }
+  .phone-tabs button {
+    position: relative; flex: 1 1 0; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: none; background: none; color: var(--muted);
+    font-size: var(--fs-label); font-weight: 600; line-height: var(--lh-tight);
+  }
+  /* The chosen tab says so by more than its words' colour: its glyph sits
+     in a 56x28 pill of the accent, its words in the text's colour.
+     The glyph 24 px, not 22. A press lights the pill (the state layer the
+     touch tier gives a button), not the bar's half. */
+  .phone-tabs .tab-pill {
+    position: relative; display: grid; place-items: center;
+    width: 56px; height: 28px; border-radius: 14px;
+  }
+  .phone-tabs button .tab-glyph { width: 24px; height: 24px; }
+  .phone-tabs button[aria-selected="true"] { color: var(--text); }
+  .phone-tabs button[aria-selected="true"] .tab-pill { background-color: color-mix(in srgb, var(--accent) 34%, var(--panel)); }
+  .phone-tabs button:active .tab-pill { background-image: linear-gradient(var(--press-layer), var(--press-layer)); }
+  .phone-tabs button:focus-visible { outline-offset: -4px; }
+  /* A job running: on Create the action bar's progress ring and topbar line
+     carry the status cleanly; on Gallery (where the action bar hides) the
+     Create tab's dot and tab bar progress line show it instead. */
+  body:not([data-view="gallery"]) :is(#tab-busy, #phone-tabs-line) { display: none; }
+  .phone-tabs .tab-busy {
+    position: absolute; top: -3px; right: 2px;
+    width: 12px; height: 12px; border-radius: 50%; background: var(--accent-2);
+    box-shadow: 0 0 0 2px var(--panel);
+  }
+  .phone-tabs-line { position: absolute; left: 0; right: 0; top: -1px; height: 2px; overflow: hidden; }
+
+  /* Back to top clears the tab bar. */
+  #btn-gallery-top {
+    right: max(var(--gutter), var(--safe-r));
+    bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--gutter));
+  }
+
+  /* The gallery's head is one row on the phone, its other controls in two
+     sheets (styles/phone-gallery.css, phone-gallery.js). */
+
+  /* A card carries its star and nothing else: six tools at a finger's 44 px
+     are 284 px on a card of 180, and at 22-28 x 32 Delete stood 4 px from
+     Inpaint. A tap opens the image, whose lightbox has every action; a long
+     press opens the card's menu, which presses these same buttons (still in
+     the page, `hidden` never set: `buttonItem` reads that, not the CSS).
+     A long run's tiles in the viewer likewise (the menu's result rows). The
+     recycle bin's two, Restore and Delete permanently, have no menu: 44 px
+     here, and not drawn on the bin's own screen either (its Select bar and
+     the lightbox do them; styles/phone-gallery.css). The card's caption is its tools' ::before, so
+     it goes with them; the image's name says it. */
+  .card:not(.binned) .tools, .viewer.many .tile > .tools { display: none; }
+  .card.binned .tools button { flex: 0 0 auto; min-width: var(--h-md); min-height: var(--h-md); }
+  /* A result's tools under its picture are the phone's own row, Reuse,
+     Refine, Star and ⋯ (styles/phone.css). The job's Pause, Skip and
+     Cancel and the queue's rows are in the queue's sheet (there too). */
+
+  /* One frame, not two: the bordered panel padded 14 px inside a 12 px
+     gutter took 54 px of a 393 px screen's width from every box. The panel
+     is the page here - no edge, fill or padding, the gutter 16 - and its
+     fields 16 apart, a caption 8 over its box; the results 32 below it. */
+  .panel { padding: 0; border: 0; border-radius: 0; background: none; }
+  main { row-gap: var(--sp-6); }
+  .field { gap: var(--sp-2); }
+  /* A caption is a heading in sentence case, 14 px and bold, not 12 px
+     capitals spaced out: what it names reads first, a fold's row (below)
+     is told from it by its size, its rule and its chevron. */
+  .field > span, .section > summary { text-transform: none; letter-spacing: 0; }
+  .field > span { font-size: var(--fs-label); color: var(--text-readout); }
+  /* A box's own name in a row of them (Grid search's Variable mode) as the
+     names in an <i> are, not body text. */
+  .panel .sub > label { font-size: var(--fs-sm); color: var(--muted); }
+  /* A ? badge 20 px with a 13 px glyph, its press reaching 9 px up rather
+     than 10 (34 px tall now, where 10 took a pixel of the box in the grid's
+     row above). */
+  .help { width: 20px; height: 20px; font-size: var(--fs-sm); }
+  .help::before { inset: -9px -12px 0; }
+  /* A small counter's column at least as wide as its name and badge:
+     "Budget ?" is 69 px over the 62 px box, its badge 4 px into the
+     gutter at the row's end. */
+  .panel .sub.narrow { min-width: min-content; }
+  .analysis-mark { width: 18px; height: 18px; font-size: var(--fs-xs); }
+  /* A tiny button is a finger's 44 here and reads at a caption's size. */
+  .ghost.tiny { font-size: var(--fs-label); }
+
+  /* Destructive actions show --danger at rest on phone; tonal active presets
+     and unified disclosure folds are shared with tablet above. */
+  :is(.ghost.danger, #lb-delete, :is(.viewer, .card.binned) .tools .del):not(:disabled):not([aria-disabled="true"]) {
+    color: var(--danger);
+  }
+  /* Then refine's opener, words at the Notify row's end, reaches a 44 px box
+     of its own cleanly aligned to the right gutter. */
+  .notification-choice > .tr-open {
+    min-height: var(--h-md); padding-inline: var(--sp-2); margin-right: calc(-1 * var(--sp-2));
+    border-radius: var(--r-sm);
+  }
+  .notification-choice > .tr-open::after { content: none; }
+  .sub i > .grid-size-add {
+    min-height: var(--h-md); padding-inline: var(--sp-2); margin-right: calc(-1 * var(--sp-2));
+    border-radius: var(--r-sm);
+  }
+  .sub i > .grid-size-add::after { content: none; }
+
+  /* Phone folds sit at 48 px tall (two 15 px summary lines fit without shift). */
+  details:is(.setup-disclosure, .section, .ms-technical, .bundle-automatic, .model-performance, .model-storage, .detailer-recipe, #model-capabilities) > summary {
+    min-height: 48px;
+  }
+  /* The Models sheet's Performance line keeps its words in one flow (its
+     name, its choices, its note), two lines at most. */
+  .model-performance > summary { display: block; padding-block: 13px 5px; }
+  .model-performance > summary > span { font-size: var(--fs-body-sm); }
+  /* On disk is a fold row like the rest, across the sheet; the earlier
+     stars' offer wraps its words over its two buttons. */
+  .model-storage > summary { width: auto; }
+  /* Five columns do not fit the sheet: each line of On disk's table is a
+     grid of its own, the name across it, then the sizes and the row's
+     Delete… (a whole touch target) under it, every line on one template
+     so the columns still stand under their names. */
+  .model-storage-table, .model-storage-table :is(thead, tbody) { display: block; }
+  .model-storage-table caption { display: block; }
+  .model-storage-table tr {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) calc(var(--h-md) * 2);
+    align-items: center; border-top: 1px solid var(--line);
+  }
+  .model-storage-table thead tr { border-top: 0; }
+  .model-storage-table tr > :first-child { grid-column: 1 / -1; }
+  .model-storage-table :is(th, td) { border-top: 0; white-space: normal; overflow-wrap: break-word; min-width: 0; }
+  .model-storage-table th:first-child { width: auto; }
+  .model-storage-table .model-storage-result { grid-column: 1 / -1; height: auto; min-height: var(--h-md); }
+  .model-storage-table .model-storage-variant { border-top: 0; }
+  .model-storage-table .model-storage-action { padding-left: 0; }
+  .model-storage-delete { min-height: var(--h-md); width: 100%; }
+  .model-list-offer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  .model-list-offer > span { flex: 1 1 100%; }
+  .model-list-offer > button { margin-left: 0; }
+  .model-browse-btn { min-height: var(--h-md); }
+  .section { padding-top: 0; gap: var(--sp-3); }
+  /* Shut, a fold is its 48 px row: the flex gap still stood between the
+     summary and its hidden contents, 12 px more under Grid search than
+     under LoRA & references. */
+  details.section:not([open]) { gap: 0; }
+  /* An open grid fold's rows 12 px apart, as a field's parts are, not
+     touching its intro (a <details> lays them out in a block). */
+  .panel .section > :is(.row, .check) { margin-top: var(--sp-3); }
+  .setup-body { margin-top: var(--sp-2); margin-bottom: var(--sp-2); }
+  /* Step cache a field like the rest: its name over its box. */
+  .execution-cache-row { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+  .execution-cache-row > label { font-size: var(--fs-label); font-weight: 600; color: var(--text-readout); }
+  .execution-cache-row select { flex: none; height: var(--h-field); }
+
+  /* Collapse Sampling to a spacious 2x2 grid below 430 px so CFG (distilled)
+     never collides with Mu at 390-393 px, keeping row-gap >= 12 px clear of
+     help badge touch reach. */
+  @media (width < 430px) {
+    .sampling-row { flex-wrap: wrap; row-gap: var(--sp-3); }
+    .sampling-row > .sub, .sampling-row > .sub.grow { flex: 1 1 calc(50% - var(--sp-2)); width: auto; min-width: 0; }
+  }
+
+  /* The lightbox is the phone's viewer: styles/phone-viewer.css. */
+
+  /* While a box has the keyboard the tab bar goes: iOS keeps a fixed foot on
+     the layout viewport, which its keyboard does not shrink, so the bar sat
+     behind the keyboard or floated over the text being typed. touch.js says
+     when (`body[data-typing]`); a select's wheel is no keyboard. */
+  body[data-typing] .phone-tabs { display: none; }
+  /* And the topbar scrolls away with the page rather than standing over
+     the 300-odd px the keyboard leaves (as on its side, below): in its
+     place in the flow either way, so nothing under it moves. */
+  body[data-typing] .topbar { position: relative; }
+
+  /* The dialogs are sheets: the whole screen, edge to edge, rather than a
+     rounded box inset 8 px whose foot - Inpaint's, Outpaint's and Edit's
+     Cancel and primary, under a 34 px top margin - ran 18 px past the
+     screen's. Each keeps its own markup and column; its title row
+     (.dialog-head, index.html) stays at the top while the body scrolls under
+     it, and its action row (.dialog-actions) at the foot, clear of the home
+     indicator, so the primary and the close are always on the screen. The
+     sheet's own scroll stops at its ends (no pull on the page behind). A
+     dialog whose body has a scroller of its own (the setups', searches' and
+     snippets') fills the sheet with it; a short one keeps its actions at the
+     foot. Inpaint's picture keeps its fixed top: under the title row. */
+  dialog:not(.lightbox):not(.confirm-dialog) {
+    --sheet-l: max(16px, var(--safe-l));
+    --sheet-r: max(16px, var(--safe-r));
+    position: fixed; inset: 0;
+    width: auto; height: auto; max-width: none; max-height: none;
+    margin: 0; border: none; border-radius: 0; box-shadow: none;
+    padding: 0 var(--sheet-r) 0 var(--sheet-l);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  dialog:not(.lightbox):not(.confirm-dialog) > .dialog-head {
+    position: sticky; top: 0; z-index: 5;
+    margin: 0 calc(-1 * var(--sheet-r)) 0 calc(-1 * var(--sheet-l));
+    padding: calc(var(--safe-t) + 8px) var(--sheet-r) 8px var(--sheet-l);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  /* Its close, a ✕ or a word, a finger's size in either corner; headings at the phone's title size. */
+  dialog:not(.lightbox) > .dialog-head > button { min-width: var(--h-md); min-height: var(--h-md); }
+  dialog:not(.lightbox) > .dialog-head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+  dialog:not(.lightbox):not(.confirm-dialog) .dialog-actions {
+    position: sticky; bottom: 0; z-index: 5;
+    margin: auto calc(-1 * var(--sheet-r)) 0 calc(-1 * var(--sheet-l));
+    padding: 8px var(--sheet-r) calc(var(--safe-b) + 8px) var(--sheet-l);
+    background: var(--panel); border-top: 1px solid var(--line);
+  }
+  /* Where something follows the actions (More seeds' fold, a status line) or
+     there are none (Bundles), the sheet's end clears the home indicator too. */
+  dialog:not(.lightbox):not(.confirm-dialog):not(:has(.dialog-actions:last-child))::after {
+    content: ""; display: block; flex: none; height: calc(var(--safe-b) + 16px);
+  }
+  /* A delete's question is short: a bottom sheet with 18 px top corners and a
+     centred drag grabber pill matching all other mobile sheets. */
+  dialog.confirm-dialog {
+    position: fixed; inset: auto 0 0 0;
+    width: auto; max-width: none; max-height: calc(100dvh - var(--safe-t) - 16px);
+    margin: 0; border-width: 1px 0 0; border-color: var(--line); border-radius: 18px 18px 0 0;
+    padding: 24px max(16px, var(--safe-r)) calc(var(--safe-b) + 16px) max(16px, var(--safe-l));
+    overscroll-behavior: contain;
+  }
+  dialog.confirm-dialog::before {
+    content: ""; position: absolute; top: 8px; left: 50%; translate: -50% 0;
+    width: 36px; height: 4px; border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 24%, transparent);
+  }
+
+  /* Saved setups, Saved searches and Prompt snippets scroll as one sheet:
+     their body was a scroller of its own between the sticky title and
+     action rows, cut mid-line at its foot (the snippets' Insert into and
+     Position, the setups' Undo line), a third scrollbar beside the list's
+     and the sheet's. Nothing in them shrinks to make room (the setups'
+     intro had shrunk under the list's caption). */
+  dialog:is(.setups-dialog, .saved-searches-dialog, .snippets-dialog) > * { flex-shrink: 0; }
+  dialog:is(.setups-dialog, .saved-searches-dialog, .snippets-dialog)
+    > :is(.setups-body, .saved-searches-body, .snippets-layout) {
+    min-height: auto; overflow: visible;
+  }
+
+  /* The prompt assistant fills the phone's visible viewport. The conversation
+     shrinks above its composer; if the header and composer cannot fit, the
+     whole pane scrolls so every control remains reachable above the keyboard.
+     The page's form sheets maintain the same viewport properties. */
+  .assistant-about-short { display: inline; }
+  .assistant-about-long { display: none; }
+  .prompt-assistant-sidebar {
+    top: var(--sheet-viewport-top, 0px); bottom: auto;
+    z-index: 30;
+    left: 0; right: 0; width: auto; max-width: none;
+    height: var(--sheet-viewport-height, 100dvh);
+    max-height: var(--sheet-viewport-height, 100dvh);
+    padding-top: max(var(--sp-2), var(--safe-t));
+    border-radius: 0; overflow-x: hidden; overflow-y: auto;
+  }
+  body.assistant-open > main { margin-right: 0; }
+  .assistant-body { min-height: 0; overflow-y: auto; }
+  @container prompt-assistant (max-height: 500px) {
+    .assistant-head { gap: var(--sp-1) var(--sp-2); }
+    .assistant-body { flex: 1 1 0; min-height: min(7rem, 28dvh); }
+    #assistant-status { height: 1lh; }
+    #assistant-instruction { height: var(--h-field); min-height: var(--h-field); }
+  }
+  @container prompt-assistant (max-height: 320px) {
+    .assistant-body { min-height: 0; }
+  }
+  @container prompt-assistant (max-height: 260px) {
+    .assistant-body { display: none; }
+  }
+
+  /* Inpaint's tools wrap inside the screen: in two rows that never wrapped,
+     Only the masked area, its Pad and Show mask lay past the right edge.
+     The tools a finger's 44 px; the masked area and its Pad a line of
+     their own, Show mask at the end of the next; each slider a row of its
+     own across the sheet. What wraps is the screen's width alone, so the
+     picture above never moves with what is painted. */
+  .ip-row { white-space: normal; }
+  .ip-tools { gap: var(--sp-2); }
+  .ip-tools .ghost.small { min-height: var(--h-md); }
+  .ip-row > .ip-crop { flex: 1 1 100%; margin-left: 0; }
+  .ip-crop-pad input { height: var(--h-md); }
+  .ip-slider { flex: 1 1 100%; }
+  .ip-slider + .ip-slider { margin-left: 0; }
+
+  /* Outpaint's cross: a 360 px frame between Left and Right ran Right off
+     the screen. Here the frame takes what the four boxes leave - its width
+     the screen's alone, read by drawOutpaintFrame - Left and Right each
+     under its name beside it, Top and Bottom above and below; the reading
+     order is still Top, Left, Right, Bottom. The presets and the band's
+     row wrap, Only the masked area a line of its own under the band. */
+  .op-cross {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto var(--op-frame-h) auto;
+  }
+  .outpaint-dialog { --op-frame-h: 180px; }
+  .op-frame { width: 100%; }
+  .op-cross > .op-side input, .op-band-row > input { height: var(--h-md); }
+  .op-cross > :is(.op-left, .op-right) {
+    flex-direction: column; align-items: flex-start; gap: 2px; height: auto;
+  }
+  .op-cross > .op-side { height: auto; }
+  .op-presets { flex-wrap: wrap; height: auto; row-gap: var(--sp-2); white-space: normal; }
+  .op-band-row { flex-wrap: wrap; height: auto; row-gap: var(--sp-2); }
+  .op-band-row > .help { margin-left: var(--sp-2); }
+  .op-band-row .hint { flex: 1 1 0; }
+  .op-band-row .op-crop { flex: 1 1 100%; }
+
+  /* Phone ticks scale up to 24 px (custom styling shared with tablet above). */
+  input[type="checkbox"], input[type="radio"] {
+    width: 24px; height: 24px; min-width: 24px; min-height: 24px;
+  }
+  input[type="checkbox"] { border-radius: 6px; background-size: 16px 16px; }
+  input[type="radio"]:checked {
+    background: radial-gradient(circle, var(--accent) 0 5px, transparent 5.5px), var(--surface-well);
+  }
+  input[type="radio"]:is(:disabled, [aria-disabled="true"]):checked {
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, var(--panel)) 0 5px, transparent 5.5px), var(--surface-well);
+  }
+  dialog:not(.lightbox) .bundle-automatic-check { align-items: center; }
+  /* Swap tags' two choices and Bundles' three: 16 px between one choice's
+     words and the next one's circle, 8 between a circle and its words
+     (12 and 4), so each row reads as one press; a wrapped choice starts at
+     the sheet's edge. */
+  :is(.swap-field, .bundle-scope) { column-gap: var(--sp-4); row-gap: 0; }
+  :is(.swap-field, .bundle-scope) label { gap: var(--sp-2); }
+  /* A saved bundle's size and date (GAL#27) take the room its Download and
+     Import leave, wrapping inside it at the date (two small lines beside a
+     44 px button), rather than pushing Import to a line of its own: the
+     date adds no line to a row. A protected row's already wrap onto a line
+     with Protected and no button, where two lines would add height: there
+     the size keeps its width and Download moves down beside the buttons. */
+  .bundle-row:not(:has(.bundle-import-password)) .bundle-size { flex: 1 1 10rem; min-width: 0; }
+  /* A sheet's scale buttons (Then refine's, Mass refine's, Refine's 1x to
+     2x) 8 px apart, as a finger's neighbours are, not 6. */
+  dialog .presets { gap: var(--sp-2); }
+  /* Bundles' file: the native picker was a 23 px line; its button a
+     finger's 44 px. */
+  input[type="file"] { min-height: var(--h-md); }
+  input[type="file"]::file-selector-button {
+    min-height: var(--h-md); margin-right: var(--sp-3); padding: 0 var(--sp-4);
+    border: 1px solid var(--line-strong); border-radius: var(--r-md);
+    background: var(--panel-2); color: var(--text-2); font: inherit;
+  }
+
+  /* Refine's, Inpaint's and Outpaint's Strength a row of its own, Versions,
+     Seed and the dice the next: four abreast, Refine's dice ran off the
+     screen behind a Seed kept 16 digits wide (fields.css). */
+  .rf-strength .row { flex-wrap: wrap; row-gap: var(--sp-3); }
+  .rf-strength .row > .sub:first-child { flex: 1 1 100%; }
+  .rf-strength .row > .sub.grow:has(> #refine-seed) { min-width: 0; }
+
+  /* The Examples and Picked menus: hung under their buttons they ran past the
+     screen's right edge (the page then scrolled sideways) or stood on 29 px
+     rows. Here each sits across the screen just above the tab bar, scrolling
+     inside itself, its rows a finger's 48 px. */
+  .menu:is(#examples-menu, #picked-menu) {
+    position: fixed; top: auto;
+    left: max(8px, var(--safe-l)); right: max(8px, var(--safe-r));
+    bottom: calc(var(--phone-bottom-chrome) + 8px);
+    width: auto;
+    max-height: min(70dvh, calc(100dvh - var(--topbar-h) - var(--phone-bottom-chrome) - 16px));
+    overscroll-behavior: contain;
+  }
+  .menu:is(#examples-menu, #picked-menu) li {
+    display: flex; flex-direction: column; justify-content: center;
+    min-height: 48px; padding-block: 8px;
+  }
+  /* Tags helper (MOB-1): docked above the phone's bottom bars with 44 px
+     touch targets throughout, and finger-sized tag chips/remove buttons. */
+  #tags-menu {
+    position: fixed; top: auto;
+    left: max(8px, var(--safe-l)); right: max(8px, var(--safe-r));
+    bottom: calc(var(--phone-bottom-chrome) + 8px);
+    width: auto;
+    max-height: min(70dvh, calc(var(--sheet-viewport-height, 100dvh) - var(--topbar-h) - var(--phone-bottom-chrome) - 16px));
+    overscroll-behavior: contain;
+  }
+  .tag-options, .tag-actions, .tag-validation { gap: var(--sp-2); }
+  .tag-option, .tag-add {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: var(--h-md); min-width: var(--h-md); padding: 0 var(--sp-3);
+  }
+  .tag-snapshot > summary { display: flex; align-items: center; min-height: 48px; }
+  .tag-year input { height: var(--h-field); width: 96px; }
+  .tag-check { min-height: var(--h-md); padding: 0 var(--sp-1) 0 var(--sp-3); }
+  .tag-remove, .tag-editor button {
+    width: var(--h-md); height: var(--h-md); min-width: var(--h-md); min-height: var(--h-md);
+    font-size: var(--fs-lg);
+  }
+  .tag-remove { margin-right: calc(-1 * var(--sp-1)); }
+  .tag-editor { min-height: var(--h-md); }
+  /* The right-click menu a long press opens: an action sheet docked at the
+     screen's foot (context-menu.js leaves it unplaced on the phone) rather
+     than a popover hung under the finger, its own scroll past 70% of the
+     screen, its rows 48 px. */
+  .context-menu {
+    top: auto; left: 0; right: 0; bottom: 0;
+    width: auto; min-width: 0; max-width: none; max-height: 70dvh;
+    border-width: 1px 0 0; border-color: var(--line); border-radius: 18px 18px 0 0;
+    padding: 18px max(8px, var(--safe-r)) calc(var(--safe-b) + 8px) max(8px, var(--safe-l));
+    overscroll-behavior: contain;
+  }
+  .context-menu::before {
+    content: ""; position: absolute; top: 6px; left: 50%; translate: -50% 0;
+    width: 36px; height: 4px; border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 24%, transparent);
+  }
+  .context-menu li[role="menuitem"] { min-height: 48px; }
+
+  /* The Models picker: a sheet across the screen between the topbar and the
+     bars at the foot, rather than a box hung from the topbar's corner whose
+     foot - the load's state under Apply & save - lay under the tab bar. */
+  .model-picker {
+    position: fixed; top: var(--topbar-h); left: 0; right: 0; width: auto;
+    max-height: calc(100dvh - var(--topbar-h) - var(--phone-bottom-chrome));
+    border-radius: 0; border-inline: none;
+    padding-left: var(--safe-l); padding-right: var(--safe-r);
+  }
+}
+
+/* ------------------------------------------------------- phone, landscape */
+
+/* An iPhone on its side is 340-ish px tall in Safari: the topbar and the tab
+   bar took a third of it, and the lightbox stacked a 170 px picture over its
+   facts. Here both bars are slimmer - the tab bar's glyph beside its word;
+   the lightbox is the phone's viewer either way up (styles/phone-viewer.css),
+   its bar a rail at the right here. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  /* Compact landscape bottom bars: 45 px tabs (1 px top border + 44 px tab
+     buttons) and 49 px action bar keep every control >= 44 px while reclaiming
+     vertical space above the fold. */
+  :root { --tabbar-h: 45px; --phone-actions-h: 49px; --panel-gap: 10px; }
+  main { padding-top: var(--sp-2); }
+  .field { gap: var(--sp-1); }
+  .topbar { padding-top: calc(var(--safe-t)); padding-bottom: 0; }
+  .topbar > button, .topbar .ghost { min-height: var(--h-sm); }
+  .topbar > .vram { display: none; }
+  #btn-models { margin-left: auto; }
+  .phone-tabs button { flex-direction: row; gap: var(--sp-2); }
+
+  /* The topbar scrolls away with the page rather than staying over a third
+     of it: nothing under it is sticky on a phone, the tab bar carries a
+     job's line, and Models and Unload are a scroll to the top. What reads
+     --topbar-h (the scroll margins) reads the notch alone. */
+  :root { --topbar-h: var(--safe-t); }
+  .topbar { position: relative; height: calc(44px + var(--safe-t)); }
+  .model-picker { top: calc(44px + var(--safe-t)); max-height: calc(100dvh - 44px - var(--safe-t) - var(--phone-bottom-chrome)); }
+  #tags-menu {
+    left: max(8px, var(--safe-l), calc((100vw - 640px) / 2));
+    right: max(8px, var(--safe-r), calc((100vw - 640px) / 2));
+  }
+  .prompt-assistant-sidebar { gap: var(--sp-2); }
+  /* Compact two-line landscape prompt so toolbar, Size and Shape stay above the fold. */
+  #prompt:not([style*="height"]) { height: calc(1.5lh + var(--h-field)); }
+}
