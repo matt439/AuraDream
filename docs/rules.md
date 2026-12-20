@@ -424,6 +424,12 @@ paragraphs, never rewording.
   maps a size to its aspect's entry at another tier for Re-render at a tier
   (`tests/test_sizes.py`)
 - `backend/backends/base.py` — the `GenerationBackend` ABC
+- `backend/backends/pipeline_ownership.py` — unpublished and detached pipeline
+  ownership helpers (`_PipelineCandidate`, `_CacheDisposal`, `_CallDisposal`)
+  for `diffusers_backend.py`
+- `backend/backends/diffusers_loading.py` — loading, pipeline-invocation,
+  execution-policy and prompt-expansion mixin (`_DiffusersLoadingMixin`) for
+  `DiffusersBackend`
 - `backend/backends/diffusers_backend.py` — in-process diffusers implementation
 - `backend/backends/regional_compile.py` - exact-region discovery, private lazy
   registration, candidate disposal, owned-call validation and scoped compiler
@@ -538,6 +544,8 @@ paragraphs, never rewording.
 
 ### Backend: jobs, storage and bundles
 
+- `backend/job_passes.py` — source/mask proof, Then refine pass stage, full-disk
+  hold and save mixin (`_JobPassesMixin`) for `JobManager`
 - `backend/jobs.py` — single-worker queue, SSE progress
 - `backend/job_state.py` — a queued job's state: the `Job` dataclass (its
   fields, call/skip tokens, execution-diagnostics binding and `snapshot`) and
@@ -771,6 +779,9 @@ paragraphs, never rewording.
 
 ### Backend: CLIs, the doctor and support modules
 
+- `backend/generate_local.py` — local (non-`--via-server`) CLI run
+  (`run_local`) for `generate.py`, reading patchable hooks from `generate` at
+  call time
 - `backend/generate.py` — headless CLI; drives the backend directly, no
   server, unless `--via-server` hands the run to `generate_remote`
 - `backend/generate_args.py` — the CLI's parser, a `--from-image` PNG's
@@ -1248,7 +1259,9 @@ paragraphs, never rewording.
 
 ### Tools, tests, bin, WSL and docs
 
-- `tools/` — `fake_server.py` (the app on the tests' fake backend, port 7861)
+- `tools/` — `fake_server.py` (the app on the tests' fake backend, port 7861;
+  its scratch cache fixtures, fake backend, detector, translator and planted
+  gallery rows live in `fake_server_fixtures.py`)
   and `browser.mjs` (portable screenshot paths in `browser-output.mjs`) +
   `smoke.json` and a `smoke-*.json` per checkpoint or
   feature (headless browser over DevTools; among the features
@@ -1291,14 +1304,15 @@ paragraphs, never rewording.
   non-flow rule");
   `card_guard.py` is the card session's guard: a pure decision (whole card,
   shared GPU memory, free RAM, commit headroom, a rung's projection) beside
-  a watcher that reads one `nvidia-smi --loop-ms` stream, one held PDH
+  a watcher (whose platform counter readers and job-object process cleanup
+  live in `card_counters.py`) that reads one `nvidia-smi --loop-ms` stream, one held PDH
   query (`typeperf` only as its fallback), psutil and `GetPerformanceInfo`
   on a fixed schedule, writes JSONL rows (the summary with the period
   achieved) and on a trip kills the watched
   process tree, never calling the app's API (`docs/maintainer/plans/plan-card-harness.md`,
   Card guard);
   `kontext_browser_trial.py` runs the [isolated INP#13 browser
-  trial](maintainer/plan-instruction-editing.md#second-kontext-recipe-and-trial-inp13).
+  trial](maintainer/plans/plan-instruction-editing.md#second-kontext-recipe-and-trial-inp13).
   The trial builds a private copy of the backend and page, plants seven
   synthetic source geometries and asks its supervisor for a permit at each
   load and edit. Keep the fixture, controller, guard and build identities
