@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from tools.gallery_workflow_fixture import MODEL, ROOT, copy_database, plant
+from tools.trials.gallery_workflow_fixture import MODEL, ROOT, copy_database, plant
 
 
 def request(url: str, body: dict | None = None) -> Any:
@@ -116,7 +116,7 @@ def cohort(base: Path, out: Path, repeats: int) -> dict:
     url = f"http://127.0.0.1:{port}"
     steps = out / "steps.json"
     steps.write_text(json.dumps(browser_steps(url, repeats)), encoding="utf-8")
-    shutil.copyfile(ROOT / "tools/gallery_workflow_browser.js", out / "gallery_workflow_browser.js")
+    shutil.copyfile(ROOT / "tools/trials/gallery_workflow_browser.js", out / "gallery_workflow_browser.js")
     env = {k: v for k, v in os.environ.items() if not k.startswith("AURADREAM_") or k == "AURADREAM_BROWSER"}
     env.update(PYTHONUTF8="1", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
     with (out / "server.log").open("wb") as log:

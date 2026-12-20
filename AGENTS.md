@@ -408,7 +408,7 @@ uv run python tools/run_smoke.py <smoke> [...]   # starts the row's fake, runs, 
 uv run python tools/run_smoke.py --all --jobs 4  # every row, longest first; --offset N moves ports; --shard K/N a part
 uv run python tools/run_smoke.py --all --jobs 4 --rerun-failed-alone  # or --from-summary <summary.json>
 uv run python tools/fake_server.py --port <port> [--model <id>] [--step 0.3]   # by hand
-node tools/browser.mjs tools/<smoke>.json
+node tools/browser.mjs tools/smokes/<smoke>.json
 ```
 
 Use `{"expect": "...", "fatal": true}` for a fixture prerequisite that must

@@ -17,15 +17,14 @@ from backend.backends.loading import require_kontext_pin
 from backend.instruction_edit import KONTEXT_V1, QUALIFIED_ENVELOPE
 from backend.instruction_edit_preflight import CONFIG_PATHS
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _controller_files() -> dict[str, str]:
     paths = {ROOT / "uv.lock", ROOT / "pyproject.toml", ROOT / "tools/card_guard.py",
-             ROOT / "tools/anima_refine_card.py", ROOT / "tools/anima_refine_pack.py"}
-    tools = ROOT / "tools"
-    for pattern in ("kontext*", "browser*.mjs"):
-        for path in tools.glob(pattern):
+             ROOT / "tools/trials/anima_refine_card.py", ROOT / "tools/trials/anima_refine_pack.py"}
+    for directory, pattern in ((ROOT / "tools" / "trials", "kontext*"), (ROOT / "tools", "browser*.mjs")):
+        for path in directory.glob(pattern):
             if path.is_file():
                 paths.add(path)
             elif path.is_dir():

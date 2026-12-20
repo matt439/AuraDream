@@ -14,9 +14,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from tools import perf_cases
+from tools.trials import perf_cases
 
-_RECEIPTS = Path(__file__).resolve().parents[1] / "docs" / "maintainer"
+_RECEIPTS = Path(__file__).resolve().parents[2] / "docs" / "maintainer"
 
 
 @dataclass(frozen=True)

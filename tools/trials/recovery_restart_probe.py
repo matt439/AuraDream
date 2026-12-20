@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def open_tab_steps(port: int) -> list[dict]:
@@ -77,7 +77,7 @@ def run(data: Path, port: int, *, browser_finish: bool = False, open_tab: bool =
             raise RuntimeError("Owned restart port is not closed")
         token = uuid.uuid4().hex
         (data / "fixture-owner.json").write_text(json.dumps({"token": token}), encoding="utf-8")
-        process = subprocess.Popen([sys.executable, str(ROOT / "tools/trial_fixture.py"),
+        process = subprocess.Popen([sys.executable, str(ROOT / "tools/trials/trial_fixture.py"),
             "--data", str(data), "--port", str(port), "--worker-token", token],
             cwd=ROOT, stdout=log, stderr=log, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         def ready():
@@ -185,7 +185,7 @@ def run(data: Path, port: int, *, browser_finish: bool = False, open_tab: bool =
             # Reuse the existing browser contract, never its process lifecycle.
             if str(ROOT) not in sys.path:
                 sys.path.insert(0, str(ROOT))
-            from tools.check_run_continue import Check
+            from tools.trials.check_run_continue import Check
             browser = Check(port, data)
             if history_review:
                 assert zero is not None

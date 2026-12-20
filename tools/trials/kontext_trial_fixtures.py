@@ -13,8 +13,8 @@ from typing import Any
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "tools/kontext_trial_assets/kontext-house-source.png"
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "tools/trials/kontext_trial_assets/kontext-house-source.png"
 CONTROL_RGB = "7e0062553284e700b6755b4c0450b7a8da1f43900c26ba5ed1f34f9c53512689"
 INSTRUCTION = "Change the red ball to a blue ball."
 MODEL = "black-forest-labs/FLUX.1-Kontext-dev"
@@ -53,7 +53,7 @@ def plant_fixtures(data: Path, source: Path | None = None) -> dict[str, dict]:
     env = {key: value for key, value in os.environ.items() if not key.upper().startswith("AURADREAM_")}
     env.update(AURADREAM_DB_PATH=str(data / "auradream.db"), AURADREAM_OUTPUTS_DIR=str(data / "outputs"),
                AURADREAM_BUNDLES_DIR=str(data / "bundles"))
-    subprocess.run([sys.executable, "-m", "tools.kontext_trial_fixtures", str(data), str(source)],
+    subprocess.run([sys.executable, "-m", "tools.trials.kontext_trial_fixtures", str(data), str(source)],
                    env=env, cwd=ROOT, check=True, timeout=90)
     return json.loads((data / MANIFEST).read_text(encoding="utf-8"))["fixtures"]
 

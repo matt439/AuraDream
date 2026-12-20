@@ -1,7 +1,7 @@
 """The fixed speed comparison cases every card run shares (`PERF#6`).
 
-    uv run python tools/perf_cases.py                 # each case's command line
-    uv run python tools/perf_cases.py --step-cache fbc-005-v1
+    uv run python tools/trials/perf_cases.py                 # each case's command line
+    uv run python tools/trials/perf_cases.py --step-cache fbc-005-v1
 
 `PERF#1` (regional compilation), `PERF#2` (fp8 activations), `PERF#3`
 (attention) and `PERF#4` (step caching) compare two arms on these cases and

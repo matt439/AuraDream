@@ -16,8 +16,8 @@ import time
 from typing import Any, Callable, Protocol
 
 from tools import card_guard as card
-from tools.anima_refine_card import atomic_json
-from tools.kontext_trial_runtime import read_mailbox
+from tools.trials.anima_refine_card import atomic_json
+from tools.trials.kontext_trial_runtime import read_mailbox
 
 PERIOD = .25
 HEARTBEAT = 2.

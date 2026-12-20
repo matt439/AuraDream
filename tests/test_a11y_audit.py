@@ -1,4 +1,4 @@
-"""`tools/a11y_audit.js`, the accessibility audit the dialog smokes inject.
+"""`tools/smokes/a11y_audit.js`, the accessibility audit the dialog smokes inject.
 
 The file checks never start a browser: every smoke that loads the audit
 watches after each navigate and asserts before the next and at its end, and
@@ -19,7 +19,7 @@ import pytest
 from tests.test_browser_profile import _browser, _env
 
 ROOT = Path(__file__).resolve().parent.parent
-AUDIT = ROOT / "tools" / "a11y_audit.js"
+AUDIT = ROOT / "tools" / "smokes" / "a11y_audit.js"
 INJECT = {"inject": "a11y_audit.js"}
 WATCH = {"eval": "__a11yWatch()"}
 CHECK = {"expect": "__a11yCheck()"}
@@ -41,7 +41,7 @@ WATCHED = {
 
 def _smokes() -> dict[str, list[dict]]:
     return {path.stem: json.loads(path.read_text(encoding="utf-8"))
-            for path in sorted((ROOT / "tools").glob("smoke*.json"))}
+            for path in sorted((ROOT / "tools" / "smokes").glob("smoke*.json"))}
 
 
 def test_the_dialog_smokes_carry_the_audit():

@@ -1,6 +1,6 @@
 """Repeat the finite public-image CPU detector trial, never the private gallery.
 
-uv run python tools/detailer_trial.py --download --work work/detailer-trial
+uv run python tools/trials/detailer_trial.py --download --work work/detailer-trial
 Without --download, every source and detector asset must already be present.
 The frozen manifest includes the licences, exact bytes and approximate labels;
 its original report remains evidence, rather than an automatically updated test.
@@ -17,7 +17,7 @@ import threading
 import time
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from PIL import Image  # noqa: E402
@@ -89,7 +89,7 @@ def main() -> int:
             "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
             "platform": platform.platform(), "python": platform.python_version(),
             "source_code_files": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-                                  for name in ("backend/detailer_detectors.py", "backend/detailer_hands.py", "tools/detailer_trial.py")},
+                                  for name in ("backend/detailer_detectors.py", "backend/detailer_hands.py", "tools/trials/detailer_trial.py")},
             "method": manifest["method"], "runs": [],
         }
         try:

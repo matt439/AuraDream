@@ -71,7 +71,7 @@ def test_existing_object_forms_reach_browser_lookup_without_launch(tmp_path, ste
 def test_repository_smoke_records_reach_the_same_cold_lookup_boundary(tmp_path):
     # Each fixture owns its helper names. Concatenating files can make a
     # synchronous helper look async because another fixture defines that name.
-    smokes = sorted((ROOT / "tools").glob("smoke*.json"))
+    smokes = sorted((ROOT / "tools" / "smokes").glob("smoke*.json"))
     assert smokes
     for script in smokes:
         value = json.loads(script.read_text(encoding="utf-8"))

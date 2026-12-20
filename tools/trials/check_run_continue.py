@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MODEL = "black-forest-labs/FLUX.1-Krea-dev"
 
 
@@ -152,7 +152,7 @@ class Check:
                 expect("__until(()=>!busy && !submitting && __posts===" + str(index) + " && finishRuns.get(" + json.dumps(target) + ")?.preview?.reason==='nothing in this run is missing')"),
                 expect("JSON.stringify(collect())===__draft && __a11yCheck()")]
         steps += click('#review-runs-close') + [expect("!$('review-runs').open && JSON.stringify(collect())===__draft && __posts===2")]
-        shutil.copyfile(ROOT / 'tools/a11y_audit.js', self.directory / 'a11y_audit.js')
+        shutil.copyfile(ROOT / 'tools/smokes/a11y_audit.js', self.directory / 'a11y_audit.js')
         path = self.directory / 'history-review.json'
         path.write_text(json.dumps(steps, indent=2), encoding='utf-8')
         env = dict(os.environ, AURADREAM_SCREENSHOT_DIR=str(self.directory / 'screenshots'))
@@ -247,7 +247,7 @@ class Check:
                   expect("__until(()=>!$('review-runs').open && !$('gallery-filter-sheet').open && sheetMode && sheetShownRun()===__run && !galleryPending)"),
                   expect("JSON.stringify(collect())===__draft && __posts===1 && __a11yCheck()"),
                   {"shot": "review-saved-outputs.png"}]
-        shutil.copyfile(ROOT / "tools/a11y_audit.js", self.directory / "a11y_audit.js")
+        shutil.copyfile(ROOT / "tools/smokes/a11y_audit.js", self.directory / "a11y_audit.js")
         path = self.directory / "review-work.json"
         path.write_text(json.dumps(steps, indent=2), encoding="utf-8")
         env = dict(os.environ, AURADREAM_SCREENSHOT_DIR=str(self.directory / "screenshots"))

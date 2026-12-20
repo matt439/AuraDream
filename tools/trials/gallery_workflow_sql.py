@@ -11,8 +11,8 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.gallery_workflow_benchmark import quantiles, validate_source
-from tools.gallery_workflow_fixture import MODEL, copy_database
+from tools.trials.gallery_workflow_benchmark import quantiles, validate_source
+from tools.trials.gallery_workflow_fixture import MODEL, copy_database
 
 
 def inspect(base: Path) -> dict:

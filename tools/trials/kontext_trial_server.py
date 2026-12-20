@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MODEL = "black-forest-labs/FLUX.1-Kontext-dev"
 _TEXT_SUFFIXES = {".css", ".html", ".js", ".json", ".md", ".py", ".svg", ".webmanifest"}
 
@@ -30,7 +30,7 @@ def build_candidate(target: Path) -> str:
         ["git", "ls-files", "-z", "--", "backend", "web", "docs/usage.md", "tests/fakes.py"],
         cwd=ROOT,
     ).decode("utf-8").split("\0")
-    names = sorted({name for name in tracked if name} | {"tools/kontext_trial_runtime.py"})
+    names = sorted({name for name in tracked if name} | {"tools/trials/kontext_trial_runtime.py"})
     for name in names:
         destination = target / name
         destination.parent.mkdir(exist_ok=True, parents=True)
@@ -47,10 +47,10 @@ def build_candidate(target: Path) -> str:
     patch_env["GIT_CEILING_DIRECTORIES"] = str(target.parent)
     subprocess.run(
         ["git", "-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", "-"],
-        input=(ROOT / "tools/kontext_trial.patch").read_text(encoding="utf-8").encode("utf-8"),
+        input=(ROOT / "tools/trials/kontext_trial.patch").read_text(encoding="utf-8").encode("utf-8"),
         cwd=target, check=True, env=patch_env,
     )
-    if "from tools.kontext_trial_runtime import trial_backend" not in (
+    if "from tools.trials.kontext_trial_runtime import trial_backend" not in (
         target / "backend/backends/__init__.py"
     ).read_text(encoding="utf-8"):
         raise ValueError("The private build did not acquire its guarded backend.")
@@ -119,7 +119,7 @@ def serve(args: argparse.Namespace) -> None:
             raise ValueError("The trial guard mailbox must be fresh.")
     digest = build_candidate(build)
     sys.path.insert(0, str(build))
-    from tools.kontext_trial_runtime import Trial
+    from tools.trials.kontext_trial_runtime import Trial
     from backend import config
     if config.ROOT != build:
         raise RuntimeError("The running backend is outside the private candidate build.")

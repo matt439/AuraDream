@@ -5,8 +5,8 @@ from pathlib import Path
 from PIL import Image, PngImagePlugin
 import pytest
 
-from tools import blind_review as review
-from tools.blind_review_receipts import Pair, Side
+from tools.trials import blind_review as review
+from tools.trials.blind_review_receipts import Pair, Side
 
 
 @pytest.fixture

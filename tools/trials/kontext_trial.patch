@@ -5,7 +5,7 @@
      """Resolve a backend by name. Add ComfyUI/remote engines here."""
      if name == "diffusers":
 -        from .diffusers_backend import DiffusersBackend
-+        from tools.kontext_trial_runtime import trial_backend
++        from tools.trials.kontext_trial_runtime import trial_backend
 
 -        return DiffusersBackend()
 +        return trial_backend()

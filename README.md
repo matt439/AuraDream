@@ -465,7 +465,7 @@ terminals (requires Node 22+ and Edge or Chrome):
 
 ```powershell
 uv run python tools/fake_server.py --fresh
-node tools/browser.mjs tools/smoke.json
+node tools/browser.mjs tools/smokes/smoke.json
 ```
 
 Checkpoint and feature smoke recipes are in [AGENTS.md](AGENTS.md#tests).

@@ -88,7 +88,7 @@ def test_prose_the_tests_open_runs_the_tests():
     # fails on a change to that file alone only if that change runs tests.
     root = Path(__file__).resolve().parent.parent
     opened = set()
-    for source in [*(root / "tests").glob("*.py"), *(root / "tools").glob("*.py")]:
+    for source in [*(root / "tests").glob("*.py"), *(root / "tools").rglob("*.py")]:
         text = source.read_text(encoding="utf-8")
         for parts in re.findall(r'ROOT((?: / "[^"]+")+)', text):
             path = "/".join(re.findall(r'"([^"]+)"', parts))

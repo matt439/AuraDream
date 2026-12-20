@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from tools.kontext_trial_fixtures import INSTRUCTION
+from tools.trials.kontext_trial_fixtures import INSTRUCTION
 
 Step = dict[str, Any]
 

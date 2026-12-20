@@ -1,6 +1,6 @@
 """Prepare DEV#3 synthetic trial data through the actual fake-server APIs.
 
-    uv run --no-sync python tools/trial_fixture.py --data <NEW scratch path> --port 8312 --variant A
+    uv run --no-sync python tools/trials/trial_fixture.py --data <NEW scratch path> --port 8312 --variant A
 
 Never deletes or resets a directory. The owned fake server stops after setup;
 the printed command reopens the fixture for a trial. No model is downloaded.
@@ -27,7 +27,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MODEL = "black-forest-labs/FLUX.1-Krea-dev"
 FIXTURE_VERSION = 2
 

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from tools import anima_refine_card as card
+from tools.trials import anima_refine_card as card
 from tools import card_guard as guard
 
 
@@ -200,7 +200,7 @@ def test_environment_preserves_cache_but_clears_live_app_choices(monkeypatch, tm
 
 
 def test_import_and_help_are_cold():
-    script = "from tools import anima_refine_card; import sys; assert 'torch' not in sys.modules; assert 'backend' not in sys.modules"
+    script = "from tools.trials import anima_refine_card; import sys; assert 'torch' not in sys.modules; assert 'backend' not in sys.modules"
     done = subprocess.run([sys.executable, "-c", script], cwd=card.ROOT, capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stderr
     help_result = subprocess.run([sys.executable, str(Path(card.__file__)), "--help"],
@@ -546,7 +546,7 @@ def test_windows_real_process_handshake_survives_readers_holding_prior_acknowled
         import json
         from pathlib import Path
         import sys
-        from tools import anima_refine_card as card
+        from tools.trials import anima_refine_card as card
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
             ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]

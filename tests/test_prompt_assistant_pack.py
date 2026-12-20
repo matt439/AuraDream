@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from tools import prompt_assistant_pack as pack
+from tools.trials import prompt_assistant_pack as pack
 
 
 def completed_receipt():

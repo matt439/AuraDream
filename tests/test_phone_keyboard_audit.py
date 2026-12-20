@@ -73,7 +73,7 @@ async function held() {
 })().catch((error) => {console.error(error); process.exitCode = 1;});
 """
     done = subprocess.run(
-        ["node", "-e", script, str(ROOT / "tools" / "phone_keyboard_audit.js")],
+        ["node", "-e", script, str(ROOT / "tools" / "smokes" / "phone_keyboard_audit.js")],
         cwd=ROOT, capture_output=True, text=True, timeout=30,
     )
     assert done.returncode == 0, done.stdout + done.stderr

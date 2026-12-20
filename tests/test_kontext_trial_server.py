@@ -10,16 +10,16 @@ import time
 
 import pytest
 
-from tools import kontext_trial_runtime as runtime
-from tools import kontext_trial_server as server
-from tools.anima_refine_card import atomic_json
+from tools.trials import kontext_trial_runtime as runtime
+from tools.trials import kontext_trial_server as server
+from tools.trials.anima_refine_card import atomic_json
 
 
 def test_build_digest_matches_lf_and_mixed_checkout_line_endings(tmp_path, monkeypatch):
     checkout = tmp_path / "checkout"
     checkout.mkdir()
-    patch = (server.ROOT / "tools/kontext_trial.patch").read_bytes().replace(b"\r\n", b"\n")
-    sources = {"tools/kontext_trial.patch": patch, "tools/kontext_trial_runtime.py": b"# runtime\n"}
+    patch = (server.ROOT / "tools/trials/kontext_trial.patch").read_bytes().replace(b"\r\n", b"\n")
+    sources = {"tools/trials/kontext_trial.patch": patch, "tools/trials/kontext_trial_runtime.py": b"# runtime\n"}
     for line in patch.decode().splitlines():
         if line.startswith("--- a/"):
             name = line.removeprefix("--- a/")

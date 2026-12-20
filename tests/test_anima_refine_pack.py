@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tools import anima_refine_pack as pack
+from tools.trials import anima_refine_pack as pack
 
 
 def receipt():

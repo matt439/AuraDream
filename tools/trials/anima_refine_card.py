@@ -24,11 +24,12 @@ import threading
 import time
 from typing import Any, Callable, Iterator
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools import anima_refine_pack as pack, card_guard as guard  # noqa: E402
+from tools import card_guard as guard  # noqa: E402
+from tools.trials import anima_refine_pack as pack  # noqa: E402
 
 PERIOD = .25
 BUDGETS = {"load": 600, "case": 120, "cleanup": 120}

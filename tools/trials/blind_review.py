@@ -1,6 +1,6 @@
 """Build or verify the offline review of the retained November 18 performance pairs.
 
-Run from the checkout with python -m tools.blind_review {build,verify} RECEIPTS PACK.
+Run from the checkout with python -m tools.trials.blind_review {build,verify} RECEIPTS PACK.
 The source PNGs, receipts and any existing pack are read-only.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from typing import Any
 
 from PIL import Image
 
-from tools.blind_review_receipts import Pair, Side, load_pairs
+from tools.trials.blind_review_receipts import Pair, Side, load_pairs
 
 ASSETS = Path(__file__).with_name("blind_review_assets")
 STATIC_FILES = ("index.html", "review.css", "inspection.js", "results.js", "review.js")

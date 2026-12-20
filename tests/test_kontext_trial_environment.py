@@ -4,13 +4,13 @@ import json
 import subprocess
 import sys
 
-from tools import kontext_trial_environment as environment
+from tools.trials import kontext_trial_environment as environment
 
 
 def test_rehearsal_never_probes_the_card_cache_or_frameworks():
     code = """
 import json, sys
-from tools.kontext_trial_environment import capture_environment
+from tools.trials.kontext_trial_environment import capture_environment
 value = capture_environment("fake")
 print(json.dumps([value, sorted(set(sys.modules) & {
     "torch", "diffusers", "backend.config", "backend.storage", "huggingface_hub.constants"

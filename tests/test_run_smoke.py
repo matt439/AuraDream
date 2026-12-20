@@ -34,7 +34,7 @@ def _rows():
 
 def test_every_smoke_is_on_exactly_one_row():
     named = [smoke for row in _rows() for smoke in row.smokes]
-    files = sorted(p.stem for p in (ROOT / "tools").glob("smoke*.json"))
+    files = sorted(p.stem for p in (ROOT / "tools" / "smokes").glob("smoke*.json"))
     assert sorted(named) == files
 
 
@@ -680,7 +680,7 @@ def test_the_costs_file_names_every_smoke_in_the_table_and_no_other():
 
 
 # Every smoke (DEV#58, finished 2026-11-13): a new smoke is held to it too.
-CONDITION_WAIT_SMOKES = tuple(sorted(p.stem for p in (ROOT / "tools").glob("smoke*.json")))
+CONDITION_WAIT_SMOKES = tuple(sorted(p.stem for p in (ROOT / "tools" / "smokes").glob("smoke*.json")))
 
 
 @pytest.mark.parametrize("name", CONDITION_WAIT_SMOKES)
@@ -688,7 +688,7 @@ def test_converted_smokes_poll_their_expects_instead_of_sleeping(name):
     # A fixed wait whose next step (past logs) is an expect races the page:
     # the expect polls through __when instead. Only a wait carrying a `why`
     # (an absence, nothing happening in that time) may stand before one.
-    steps = json.loads((ROOT / "tools" / f"{name}.json").read_text(encoding="utf-8"))
+    steps = json.loads((ROOT / "tools" / "smokes" / f"{name}.json").read_text(encoding="utf-8"))
     bare = []
     for index, step in enumerate(steps):
         if "wait" not in step or "why" in step:

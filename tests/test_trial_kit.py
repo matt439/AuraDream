@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tools import trial_fixture, trial_walkthrough
+from tools.trials import trial_fixture, trial_walkthrough
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
@@ -132,8 +132,8 @@ def test_keyboard_routes_are_used():
 
 
 def test_the_driver_reads_only_roles_the_fixture_writes():
-    walkthrough = (ROOT / "tools" / "trial_walkthrough.py").read_text(encoding="utf-8")
-    fixture = (ROOT / "tools" / "trial_fixture.py").read_text(encoding="utf-8")
+    walkthrough = (ROOT / "tools" / "trials" / "trial_walkthrough.py").read_text(encoding="utf-8")
+    fixture = (ROOT / "tools" / "trials" / "trial_fixture.py").read_text(encoding="utf-8")
     roles_block = fixture[fixture.index('manifest["roles"] = {'):fixture.index('manifest["counts"]')]
     read = set(re.findall(r"roles\[['\"](\w+)['\"]\]", walkthrough))
     assert read and all(f'"{name}":' in roles_block for name in read)
@@ -142,7 +142,7 @@ def test_the_driver_reads_only_roles_the_fixture_writes():
 
 
 def test_the_more_seeds_refusal_is_recorded():
-    fixture = (ROOT / "tools" / "trial_fixture.py").read_text(encoding="utf-8")
+    fixture = (ROOT / "tools" / "trials" / "trial_fixture.py").read_text(encoding="utf-8")
     assert '("foreign_more_seeds", "/api/more-seeds"' in fixture
 
 

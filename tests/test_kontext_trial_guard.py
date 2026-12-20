@@ -8,8 +8,8 @@ import time
 
 import pytest
 
-from tools import kontext_trial_guard as guard
-from tools.kontext_trial_runtime import read_mailbox
+from tools.trials import kontext_trial_guard as guard
+from tools.trials.kontext_trial_runtime import read_mailbox
 
 
 class MockReader(guard.RehearsalReader):

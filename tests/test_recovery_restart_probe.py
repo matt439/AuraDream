@@ -3,7 +3,7 @@ import socket
 
 import pytest
 
-from tools.recovery_restart_probe import run
+from tools.trials.recovery_restart_probe import run
 
 
 @pytest.mark.parametrize("browser_finish,history_review", [(False, None), (True, None), (False, "desktop"), (False, "phone")])
@@ -35,7 +35,7 @@ def test_occupied_port_refused_before_creation(tmp_path):
 
 
 def test_open_tab_handshakes_require_truthful_state_before_restart():
-    from tools.recovery_restart_probe import open_tab_steps
+    from tools.trials.recovery_restart_probe import open_tab_steps
     steps = open_tab_steps(8357)
     assert sum("navigate" in step for step in steps) == 1
     assert steps[0]["navigate"] == "http://127.0.0.1:8357/"

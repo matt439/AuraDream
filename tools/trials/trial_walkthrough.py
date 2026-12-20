@@ -1,6 +1,6 @@
 """Write DEV#3/DEV#21 real-input browser steps for a prepared disposable fixture.
 
-    uv run --no-sync python tools/trial_walkthrough.py --manifest <scratch>/fixture.json --output <NEW steps.json>
+    uv run --no-sync python tools/trials/trial_walkthrough.py --manifest <scratch>/fixture.json --output <NEW steps.json>
     node tools/browser.mjs <steps.json>
 
 Run once per fresh fixture. Task mutations use real browser input; eval only

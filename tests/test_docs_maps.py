@@ -98,7 +98,7 @@ def test_agents_layout_points_at_every_part_of_the_full_map():
 
 def test_every_smoke_is_in_the_port_table_on_its_port():
     table = _smoke_table()
-    smokes = {p.stem: p for p in (ROOT / "tools").glob("smoke*.json")}
+    smokes = {p.stem: p for p in (ROOT / "tools" / "smokes").glob("smoke*.json")}
     assert sorted(set(table) - set(smokes)) == []
     assert sorted(set(smokes) - set(table)) == []
     wrong = {
@@ -112,7 +112,7 @@ def test_every_smoke_is_in_the_port_table_on_its_port():
 def test_every_smoke_is_described_under_tests():
     rules = (ROOT / "docs" / "rules.md").read_text(encoding="utf-8")
     tests = rules[rules.index("## Tests"):]
-    missing = [p.name for p in (ROOT / "tools").glob("smoke*.json") if p.name not in tests]
+    missing = [p.name for p in (ROOT / "tools" / "smokes").glob("smoke*.json") if p.name not in tests]
     assert missing == []
 
 

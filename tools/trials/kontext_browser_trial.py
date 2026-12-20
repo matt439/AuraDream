@@ -1,7 +1,7 @@
 """Run the isolated one-load Kontext browser qualification or its fresh replay.
 
-    python -m tools.kontext_browser_trial --mode fake --output work/kontext-fake-1
-    python -m tools.kontext_browser_trial --mode fake --output work/kontext-fake-2 --replay-of work/kontext-fake-1
+    python -m tools.trials.kontext_browser_trial --mode fake --output work/kontext-fake-1
+    python -m tools.trials.kontext_browser_trial --mode fake --output work/kontext-fake-2 --replay-of work/kontext-fake-1
 
 Real mode has the same browser, guard and evidence requirements as the rehearsal.
 Each invocation creates its own output directory and never resumes an earlier run.
@@ -25,14 +25,14 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 import psutil
 
-from tools import kontext_trial_steps as steps
-from tools.anima_refine_card import atomic_json
+from tools.trials import kontext_trial_steps as steps
+from tools.trials.anima_refine_card import atomic_json
 from tools.card_guard import KillOnCloseJob
-from tools.kontext_trial_environment import capture_environment
-from tools.kontext_trial_fixtures import CASES, INSTRUCTION, plant_fixtures, verify_result
-from tools.kontext_trial_guard import GuardHeld, TrialGuard
+from tools.trials.kontext_trial_environment import capture_environment
+from tools.trials.kontext_trial_fixtures import CASES, INSTRUCTION, plant_fixtures, verify_result
+from tools.trials.kontext_trial_guard import GuardHeld, TrialGuard
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SMALL = {"control-512": "1:1", **{aspect.replace(":", "x"): aspect for aspect in CASES if aspect != "1:1"}}
 FULL = ["load", *SMALL, "projection", "first-1024", "more-seeds", "cancel", "repeat-1024",
         "return-512", "refusals", "unload"]
@@ -180,8 +180,8 @@ class Trial:
         self.receipt["fixtures"] = self.fixtures
         browser = self.out / "browser"
         browser.mkdir()
-        shutil.copyfile(ROOT / "tools/kontext_trial_assets/kontext_trial_page.js", browser / "kontext_trial_page.js")
-        argv = ["tools.kontext_trial_server", "--mode", self.mode, "--port", str(self.port),
+        shutil.copyfile(ROOT / "tools/trials/kontext_trial_assets/kontext_trial_page.js", browser / "kontext_trial_page.js")
+        argv = ["tools.trials.kontext_trial_server", "--mode", self.mode, "--port", str(self.port),
                 "--data", str(self.out / "gallery"), "--build", str(self.out / "build"),
                 "--guard-dir", str(self.out / "guard")]
         self.server = OwnedProcess(argv, self.out / "server.log", self.env, module=True)

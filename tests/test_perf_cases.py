@@ -1,4 +1,4 @@
-"""The fixed speed comparison cases (`tools/perf_cases.py`) stay what the plans say.
+"""The fixed speed comparison cases (`tools/trials/perf_cases.py`) stay what the plans say.
 
 docs/maintainer/plan-step-caching.md, "Fixed comparison cases": every case comes out of
 `applied()` unchanged, the two arms of a recipe differ only in the execution
@@ -19,7 +19,7 @@ from backend.execution import UNAVAILABLE, ExecutionSpec
 from backend.model_defaults import defaults_for
 from backend.schemas import GenerateRequest
 from tests.fakes import FakeBackend
-from tools import perf_cases
+from tools.trials import perf_cases
 
 # Each speed plan's two arms: the recipe it adds over Eager/Native/Off.
 RECIPES = {

@@ -18,7 +18,7 @@ from backend.instruction_edit import KONTEXT_V1, geometry
 from backend.job_state import Job
 from backend.schemas import GenerateRequest
 from tests.instruction_edit_helpers import stored_edit
-from tools.kontext_trial_fixtures import plant_fixtures, verify_result
+from tools.trials.kontext_trial_fixtures import plant_fixtures, verify_result
 
 
 @pytest.fixture(scope="module")

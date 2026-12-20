@@ -130,8 +130,8 @@ def plan() -> dict[str, Any]:
         "limits": dict(LIMITS), "attempt_budgets_seconds": {"session": 1800, "request": 600},
         "cases": cases(), "safety_checks": dict(SAFETY), "later_image_integration_checks": dict(INTEGRATION),
         "owner": "docs/maintainer/plan-prompt-assistant.md (PA#18)",
-        "receipt_command": "uv run python tools/prompt_assistant_pack.py receipt --output <NEW_RECEIPT_JSON>",
-        "check_command": "uv run python tools/prompt_assistant_pack.py check <RECEIPT_JSON>",
+        "receipt_command": "uv run python tools/trials/prompt_assistant_pack.py receipt --output <NEW_RECEIPT_JSON>",
+        "check_command": "uv run python tools/trials/prompt_assistant_pack.py check <RECEIPT_JSON>",
         "qualification": "not-decided; this is a protocol, never a run or a measurement",
     }
 

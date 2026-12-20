@@ -35,7 +35,7 @@ def _check_repository_smokes(smokes: list[dict]) -> subprocess.CompletedProcess:
 def test_repository_smoke_screenshot_destinations_are_portable():
     smokes = [
         {"name": path.name, "steps": json.loads(path.read_text(encoding="utf-8"))}
-        for path in sorted((ROOT / "tools").glob("smoke*.json"))
+        for path in sorted((ROOT / "tools" / "smokes").glob("smoke*.json"))
     ]
     done = _check_repository_smokes(smokes)
     assert done.returncode == 0, done.stdout + done.stderr

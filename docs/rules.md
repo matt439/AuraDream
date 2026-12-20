@@ -4924,7 +4924,7 @@ measured on the card and when.
   describes the label, not the checkbox inside it, so a held tick (Then
   refine, More seeds' Refine each new image) carries the reason beside its
   label's, and the greyed Padding box of Only the masked area says
-  `MASK_CROP_PAD_OFF` while the tick is off. `tools/a11y_audit.js` fails a
+  `MASK_CROP_PAD_OFF` while the tick is off. `tools/smokes/a11y_audit.js` fails a
   dialog smoke on a hold without one (Tests). The prompt check's dead Use, Apply and Run
   comparison (stale, or fewer than two versions), the Refine dialog's check
   buttons (Show, Apply) and its scale buttons past the guard are `disabled`
@@ -6755,7 +6755,7 @@ measured on the card and when.
   `sessionRecords`, and `syncCardTools` also syncs the viewer's
   `.refine-tool`s and `.ref-tool`s.
 - Gallery beside (`syncBeside`, gallery.js; styles/gallery.css's "gallery beside"
-  section; `tools/smoke-stage.json`). The tick: from 2000 px, "Gallery
+  section; `tools/smokes/smoke-stage.json`). The tick: from 2000 px, "Gallery
   beside" in the gallery head (`#gallery-beside` in
   `label.check#beside-label`, after Sheet and before Delete unstarred,
   hidden under 2000 px, no ? badge), off by default and remembered as
@@ -9948,7 +9948,7 @@ HTTP guards. `tests/test_docs_maps.py` holds `CLAUDE.md` to the one
 named in the Layout above (the stylesheets in `index.html`'s link order, and
 its count of classic scripts); `AGENTS.md`'s short Layout to a link to every
 `###` part of the Layout above (a new part gets its line there) and to its
-bounded length in lines and bytes; and every `tools/smoke*.json` in `AGENTS.md`'s
+bounded length in lines and bytes; and every `tools/smokes/smoke*.json` in `AGENTS.md`'s
 port table, on the row whose port its first `navigate` uses, and named
 below; and every `/api/fake/...` route and command-line flag
 `tools/fake_server.py` registers (read as text, never imported), named in
@@ -10566,10 +10566,10 @@ the dialog moving:
 
 ```powershell
 uv run python tools/fake_server.py --port 7912 --model black-forest-labs/FLUX.1-Krea-dev --step 0.3 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-then-refine.json
+node tools/browser.mjs tools/smokes/smoke-then-refine.json
 ```
 
-`tools/check_run_continue.py` is a by-hand check of Finish run outside the
+`tools/trials/check_run_continue.py` is a by-hand check of Finish run outside the
 smoke table, not run by CI: it starts its own FLUX.1 Krea [dev] fake on a
 new scratch gallery (`--port`, default 7999, off the table's ports; it
 refuses a port already in use), stops a budgeted grid and a repeat, presses
@@ -10577,7 +10577,7 @@ Finish run in fresh browser pages, then kills and restarts that fake and
 finishes the interrupted runs, printing where it left its steps and logs:
 
 ```powershell
-uv run python tools/check_run_continue.py
+uv run python tools/trials/check_run_continue.py
 ```
 
 Manual `tools/fake_server.py --fresh` creates a new temporary gallery, prints
@@ -10800,7 +10800,7 @@ iPad, instead of a classic 15 px scrollbar narrowing the page (378 px of a
 window again (`mobile: false`, as every desktop smoke runs). The phone and
 tablet smokes' touch viewports carry it; their mouse steps do not.
 
-`tools/phone_audit.js` is the phone audit. A smoke loads it with
+`tools/smokes/phone_audit.js` is the phone audit. A smoke loads it with
 `{"inject": "phone_audit.js"}` (the driver reads the file beside the steps
 and runs it in the page; an unreadable or throwing file fails the run, and a
 navigate drops it, so it is injected again after one), then calls
@@ -10835,7 +10835,7 @@ chevron, are drawn to a box of their own and do not count) - and
 `except` list as the audit's. `smoke-phone` asserts no word under 13 px
 on Create, its folds shut and open, and on Gallery, at 393 and 320 px.
 
-`tools/a11y_audit.js` is the accessibility audit, injected the same way.
+`tools/smokes/a11y_audit.js` is the accessibility audit, injected the same way.
 `__a11yAudit(options)` reports `unnamed`, exposed controls with no
 accessible name (aria-labelledby text, aria-label, a label's own words,
 text or an image's alt inside, title, a field's placeholder); `duplicates`,
@@ -10924,7 +10924,7 @@ request but the knobs since the last reset as `{requests: [{request,
 counted}], counted}`, `counted` by `keep_awake.scope_counts_as_activity`,
 the real middleware's rule with its poll marker read, since the fake runs
 with keep-awake off (`smoke-idle-activity`); the fake's rewriter and translator count as downloaded from their
-first use), and `node tools/browser.mjs tools/smoke.json` drives headless
+first use), and `node tools/browser.mjs tools/smokes/smoke.json` drives headless
 Edge or Chrome over the DevTools protocol with Node's own WebSocket - no npm
 install - through the lightbox zoom and the focus its close leaves on the
 walked-to card, the sheet, the export, the sheet's declared variable order
@@ -11156,7 +11156,7 @@ gallery). Run it separately from the Illustrious smoke on the same port:
 
 ```powershell
 uv run python tools/fake_server.py --port 7867 --fresh
-node tools/browser.mjs tools/smoke-paging.json
+node tools/browser.mjs tools/smokes/smoke-paging.json
 ```
 
 ### Model switching, status and download smokes
@@ -11332,12 +11332,12 @@ loader descriptions:
 
 ```powershell
 uv run python tools/fake_server.py --port 7896 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-model-switch.json
-node tools/browser.mjs tools/smoke-model-startup.json
-node tools/browser.mjs tools/smoke-model-hover.json
+node tools/browser.mjs tools/smokes/smoke-model-switch.json
+node tools/browser.mjs tools/smokes/smoke-model-startup.json
+node tools/browser.mjs tools/smokes/smoke-model-hover.json
 # stop that fake; smoke-model-gallery needs one of its own on another new directory
 uv run python tools/fake_server.py --port 7896 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-model-gallery.json
+node tools/browser.mjs tools/smokes/smoke-model-gallery.json
 ```
 
 `smoke-download-progress.json` uses a fresh FLUX fake on shared port 7959.
@@ -11501,7 +11501,7 @@ grid's 1,2,3 CFG example, on port 7869:
 
 ```powershell
 uv run python tools/fake_server.py --port 7869 --model circlestone-labs/Anima
-node tools/browser.mjs tools/smoke-anima.json
+node tools/browser.mjs tools/smokes/smoke-anima.json
 ```
 
 `smoke-anima-aesthetic.json` checks Aesthetic's label, 30-step/CFG-4 defaults,
@@ -11514,7 +11514,7 @@ source/strength/negative carry on port 7895:
 
 ```powershell
 uv run python tools/fake_server.py --port 7895 --model circlestone-labs/Anima@aesthetic-v1.1
-node tools/browser.mjs tools/smoke-anima-aesthetic.json
+node tools/browser.mjs tools/smokes/smoke-anima-aesthetic.json
 ```
 
 `smoke-anima-preview.json` checks Preview v1's name and public identity,
@@ -11528,7 +11528,7 @@ strength/negative carry on port 7911, using a fresh scratch gallery:
 
 ```powershell
 uv run python tools/fake_server.py --port 7911 --model Gazingstars123/Anima-2.9B --data <scratch-directory>
-node tools/browser.mjs tools/smoke-anima-preview.json
+node tools/browser.mjs tools/smokes/smoke-anima-preview.json
 ```
 
 `smoke-flux3.json` checks FLUX 3 [Klein]'s name and public identity, its and
@@ -11549,7 +11549,7 @@ scratch gallery (it shares the port with `smoke-anima-preview`):
 
 ```powershell
 uv run python tools/fake_server.py --port 7911 --model black-forest-labs/flux-3-image-klein --data <scratch-directory>
-node tools/browser.mjs tools/smoke-flux3.json
+node tools/browser.mjs tools/smokes/smoke-flux3.json
 ```
 
 `smoke-kohaku.json` checks Kohaku's hybrid tag guide, defaults, size guidance
@@ -11559,7 +11559,7 @@ node tools/browser.mjs tools/smoke-flux3.json
 
 ```powershell
 uv run python tools/fake_server.py --port 7870 --model KBlueLeaf/Kohaku-XL-Zeta
-node tools/browser.mjs tools/smoke-kohaku.json
+node tools/browser.mjs tools/smokes/smoke-kohaku.json
 ```
 
 `smoke-netayume.json` checks NetaYume v4 defaults, the qualified size guide,
@@ -11574,7 +11574,7 @@ record reused, the note and the ⚠ title naming NetaYume Lumina v4, on port
 
 ```powershell
 uv run python tools/fake_server.py --port 7871 --model duongve/NetaYume-Lumina-Image-2.0
-node tools/browser.mjs tools/smoke-netayume.json
+node tools/browser.mjs tools/smokes/smoke-netayume.json
 ```
 
 `smoke-newbie.json` checks NewBie defaults, the qualified size guide (the
@@ -11602,7 +11602,7 @@ and the Runs picker, the Now line's title keeping the markup. On port 7872:
 
 ```powershell
 uv run python tools/fake_server.py --port 7872 --model NewBie-AI/NewBie-image-Exp0.1
-node tools/browser.mjs tools/smoke-newbie.json
+node tools/browser.mjs tools/smokes/smoke-newbie.json
 ```
 
 `smoke-wai.json` checks WAI v17 defaults, author tag recipes, the author's
@@ -11611,7 +11611,7 @@ disabled Mu and saved settings on port 7873:
 
 ```powershell
 uv run python tools/fake_server.py --port 7873 --model LyliaEngine/waiIllustriousSDXL_v170
-node tools/browser.mjs tools/smoke-wai.json
+node tools/browser.mjs tools/smokes/smoke-wai.json
 ```
 
 `smoke-rouwei.json` checks RouWei 0.8 epsilon's defaults, hybrid prompt
@@ -11619,7 +11619,7 @@ help, artist-last fallback and recommended size range on the fake backend:
 
 ```powershell
 uv run python tools/fake_server.py --port 7890 --model Minthy/RouWei-0.8
-node tools/browser.mjs tools/smoke-rouwei.json
+node tools/browser.mjs tools/smokes/smoke-rouwei.json
 ```
 
 `smoke-noobai.json` checks NoobAI V-pred's defaults, author prefix and negative,
@@ -11629,7 +11629,7 @@ Check's no-order note without "its guide states none"), CLIP budget, saved ident
 
 ```powershell
 uv run python tools/fake_server.py --port 7891 --model Laxhar/noobai-XL-Vpred-1.0
-node tools/browser.mjs tools/smoke-noobai.json
+node tools/browser.mjs tools/smokes/smoke-noobai.json
 ```
 
 `smoke-anima-turbo-v12.json`, `smoke-z-anime-distill.json`, `smoke-krea2-anime.json`
@@ -11713,7 +11713,7 @@ historical replay after reload. At 1366×768 it checks a first failure, the
 previous result ID and recovery control after a success, a partial batch,
 and restoration after a live preview.
 
-The opt-in `tools/recovery_restart_probe.py` requires a new scratch path and
+The opt-in `tools/trials/recovery_restart_probe.py` requires a new scratch path and
 unused loopback port, uses the trial worker ownership token to stop only its
 actual runtime, and verifies missing-cell Resume after a real stop/restart.
 Cold refusal tests live in `tests/test_recovery_restart_probe.py`; the
@@ -11865,7 +11865,7 @@ pointer rests dropped from `queueWaiting`, no row as it leaves:
 
 ```powershell
 uv run python tools/fake_server.py --port 7882 --step 0.3
-node tools/browser.mjs tools/smoke-jobs.json
+node tools/browser.mjs tools/smokes/smoke-jobs.json
 ```
 
 `smoke-results.json` checks the results viewer on a FLUX.1 Krea [dev] fake
@@ -11923,7 +11923,7 @@ card under the pointer and its box unmoved) and joined once it leaves:
 
 ```powershell
 uv run python tools/fake_server.py --port 7883 --model black-forest-labs/FLUX.1-Krea-dev --step 0.3
-node tools/browser.mjs tools/smoke-results.json
+node tools/browser.mjs tools/smokes/smoke-results.json
 ```
 
 `smoke-batch-strip-scrollbar.json` uses a fresh FLUX.1 Krea [dev] fake
@@ -11954,7 +11954,7 @@ notes and Anima variant boundaries, check conditional negative capabilities and
 refuse oversized context without pruning rules. Critic context tests keep whole
 example/note pairs within the existing system budget while retaining sources
 and reported findings. These are CPU/fake checks;
-`tools/prompt_assistant_pack.py` only prepares a future GPU protocol and audits
+`tools/trials/prompt_assistant_pack.py` only prepares a future GPU protocol and audits
 a manually completed receipt, never executes it.
 
 `smoke-prompt-assistant.json` uses a separate fresh FLUX.1 Krea [dev] fake on
@@ -12101,7 +12101,7 @@ helper, Examples and a click elsewhere closing it:
 
 ```powershell
 uv run python tools/fake_server.py --port 7909 --model cagliostrolab/animagine-xl-4.0
-node tools/browser.mjs tools/smoke-tag-finder.json
+node tools/browser.mjs tools/smokes/smoke-tag-finder.json
 ```
 
 The same smoke installs a fake dated tag snapshot and verifies offline
@@ -12184,7 +12184,7 @@ shows only on a newly started server; the smoke accepts either line:
 
 ```powershell
 uv run python tools/fake_server.py --port 7874 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-analysis.json
+node tools/browser.mjs tools/smokes/smoke-analysis.json
 ```
 
 `smoke-rewrite.json` uses the same fake on 7874 for the visible rewrite diff,
@@ -12231,7 +12231,7 @@ in the window's top 85%:
 
 ```powershell
 uv run python tools/fake_server.py --port 7887 --model cagliostrolab/animagine-xl-4.0
-node tools/browser.mjs tools/smoke-analysis-tags.json
+node tools/browser.mjs tools/smokes/smoke-analysis-tags.json
 ```
 
 ### Image pass tests
@@ -12496,7 +12496,7 @@ answering with the reason and opening nothing.
 
 ```powershell
 uv run python tools/fake_server.py --port 7875 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-refine.json
+node tools/browser.mjs tools/smokes/smoke-refine.json
 ```
 
 On the same FLUX fake at 7875, `smoke-refine-unavailable.json` checks an
@@ -12550,7 +12550,7 @@ cost)" live), and nothing reaching the panel:
 
 ```powershell
 uv run python tools/fake_server.py --port 7877 --model cagliostrolab/animagine-xl-4.0
-node tools/browser.mjs tools/smoke-refine-sdxl.json
+node tools/browser.mjs tools/smokes/smoke-refine-sdxl.json
 ```
 
 `smoke-inpaint.json` checks the Inpaint dialog (`inpaint.js`,
@@ -12596,9 +12596,9 @@ Reuse of a cropped inpaint (padding 48) opening ticked at 48, the tick
 
 ```powershell
 uv run python tools/fake_server.py --port 7905 --model cagliostrolab/animagine-xl-4.0 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-inpaint.json
+node tools/browser.mjs tools/smokes/smoke-inpaint.json
 uv run python tools/fake_server.py --port 7906
-node tools/browser.mjs tools/smoke-inpaint-unavailable.json
+node tools/browser.mjs tools/smokes/smoke-inpaint-unavailable.json
 ```
 
 `smoke-inpaint-unavailable.json` also holds the lightbox's Outpaint… and
@@ -12651,7 +12651,7 @@ key code, so a focused select moves as on a real press:
 
 ```powershell
 uv run python tools/fake_server.py --port 7907 --model cagliostrolab/animagine-xl-4.0 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-outpaint.json
+node tools/browser.mjs tools/smokes/smoke-outpaint.json
 ```
 
 `smoke-reuse-pass-opening.json` uses a fresh FLUX.1 Krea [dev] fake on
@@ -12712,7 +12712,7 @@ inside the window and the comparison's always-run original box undimmed:
 
 ```powershell
 uv run python tools/fake_server.py --port 7876 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-wide.json
+node tools/browser.mjs tools/smokes/smoke-wide.json
 ```
 
 `smoke-narrow.json` checks one column and narrow windows on a FLUX.1 Krea
@@ -12751,7 +12751,7 @@ already on screen:
 
 ```powershell
 uv run python tools/fake_server.py --port 7889 --model black-forest-labs/FLUX.1-Krea-dev --step 0.3
-node tools/browser.mjs tools/smoke-narrow.json
+node tools/browser.mjs tools/smokes/smoke-narrow.json
 ```
 
 `smoke-grid-preview-close.json` uses a fresh default Krea 2 Turbo fake
@@ -12802,7 +12802,7 @@ already in the hint without writing it twice, and fills an empty box:
 
 ```powershell
 uv run python tools/fake_server.py --port 7879 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-grid.json
+node tools/browser.mjs tools/smokes/smoke-grid.json
 ```
 
 `smoke-sheet.json` checks the contact sheet at 2560x1305 on a FLUX.1 Krea
@@ -12860,9 +12860,9 @@ adapter named in LoRA heads, the Fixed line and the export:
 
 ```powershell
 uv run python tools/fake_server.py --port 7880 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-sheet.json
+node tools/browser.mjs tools/smokes/smoke-sheet.json
 uv run python tools/fake_server.py --port 7886 --model black-forest-labs/FLUX.2-klein-4B
-node tools/browser.mjs tools/smoke-sheet-klein.json
+node tools/browser.mjs tools/smokes/smoke-sheet-klein.json
 ```
 
 `smoke-sheet-zoom.json` checks the sheet's zoom and pan at 1400x900 on a
@@ -12885,7 +12885,7 @@ seeds-only row holding every zoom button with its reason; and at 2560x1305
 
 ```powershell
 uv run python tools/fake_server.py --port 7910 --model black-forest-labs/FLUX.1-Krea-dev --data <fresh scratch dir>
-node tools/browser.mjs tools/smoke-sheet-zoom.json
+node tools/browser.mjs tools/smokes/smoke-sheet-zoom.json
 ```
 
 `smoke-stage.json` checks Gallery beside on a FLUX.1 Krea [dev] fake on
@@ -12922,7 +12922,7 @@ with focus on the tick and the key forgotten:
 
 ```powershell
 uv run python tools/fake_server.py --port 7888 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-stage.json
+node tools/browser.mjs tools/smokes/smoke-stage.json
 ```
 
 ### Gallery smokes
@@ -13026,7 +13026,7 @@ models and Delete unstarred unmoved, the search narrower (`.held`). Every wait i
 
 ```powershell
 uv run python tools/fake_server.py --port 7881 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-delete.json
+node tools/browser.mjs tools/smokes/smoke-delete.json
 ```
 
 `smoke-gallery.json` checks the gallery on a default (Krea 2 Turbo) fake on
@@ -13089,7 +13089,7 @@ and the bin's empty line the same hint and press:
 
 ```powershell
 uv run python tools/fake_server.py --port 7885
-node tools/browser.mjs tools/smoke-gallery.json
+node tools/browser.mjs tools/smokes/smoke-gallery.json
 ```
 
 `smoke-batch-mates.json` checks a card's batch outlined on hover on a
@@ -13100,7 +13100,7 @@ nothing; a press keeping the marks and the pointer leaving taking them down:
 
 ```powershell
 uv run python tools/fake_server.py --port 7892 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-batch-mates.json
+node tools/browser.mjs tools/smokes/smoke-batch-mates.json
 ```
 
 `smoke-select.json` checks the gallery selection on a default fake on 7898
@@ -13179,7 +13179,7 @@ out, and a failure said with nothing picked:
 
 ```powershell
 uv run python tools/fake_server.py --port 7898 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-select.json
+node tools/browser.mjs tools/smokes/smoke-select.json
 ```
 
 `smoke-favorite-write-order.json` uses a fresh FLUX.1 Krea [dev] fake on
@@ -13294,7 +13294,7 @@ nothing, and the card `.selected` with the count right after the close:
 
 ```powershell
 uv run python tools/fake_server.py --port 7884 --model black-forest-labs/FLUX.1-Krea-dev
-node tools/browser.mjs tools/smoke-lightbox.json
+node tools/browser.mjs tools/smokes/smoke-lightbox.json
 ```
 
 `smoke-compare-cfg.json` checks the comparison across CFG on a FLUX.1 Krea
@@ -13354,7 +13354,7 @@ too, and on the teapot's steps-only run, where Swipe CFG is absent):
 
 ```powershell
 uv run python tools/fake_server.py --port 7899 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-compare-cfg.json
+node tools/browser.mjs tools/smokes/smoke-compare-cfg.json
 ```
 
 ### Gallery action smokes
@@ -13400,7 +13400,7 @@ Delete unstarred waiting and moved the footer under the next press:
 
 ```powershell
 uv run python tools/fake_server.py --port 7900 --model cagliostrolab/animagine-xl-4.0 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-swap.json
+node tools/browser.mjs tools/smokes/smoke-swap.json
 ```
 
 `smoke-refine-batch.json` checks Mass refine on a FLUX.1 Krea [dev] fake on
@@ -13438,7 +13438,7 @@ note:
 
 ```powershell
 uv run python tools/fake_server.py --port 7901 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-refine-batch.json
+node tools/browser.mjs tools/smokes/smoke-refine-batch.json
 ```
 
 `smoke-more-seeds.json` checks More seeds on a FLUX.1 Krea [dev] fake on
@@ -13482,7 +13482,7 @@ beside Show run, opening on the run:
 
 ```powershell
 uv run python tools/fake_server.py --port 7902 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-more-seeds.json
+node tools/browser.mjs tools/smokes/smoke-more-seeds.json
 ```
 
 `smoke-bin.json` checks the recycle bin on a fake of the default checkpoint
@@ -13525,7 +13525,7 @@ row with Bin does not wrap:
 
 ```powershell
 uv run python tools/fake_server.py --port 7903 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-bin.json
+node tools/browser.mjs tools/smokes/smoke-bin.json
 ```
 
 `smoke-png-settings.json` checks Load settings from PNG on a fake of the
@@ -13556,7 +13556,7 @@ written under the button, which stays where it was:
 
 ```powershell
 uv run python tools/fake_server.py --port 7904 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-png-settings.json
+node tools/browser.mjs tools/smokes/smoke-png-settings.json
 ```
 
 It also checks Gallery Import through the picker, dialog drop and paste,
@@ -13629,7 +13629,7 @@ Shift):
 
 ```powershell
 uv run python tools/fake_server.py --port 7908 --model black-forest-labs/FLUX.1-Krea-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-context-menu.json
+node tools/browser.mjs tools/smokes/smoke-context-menu.json
 ```
 
 ### Execution and performance tests
@@ -14002,7 +14002,7 @@ checks:
 
 ```powershell
 uv run python tools/fake_server.py --port 7931 --model black-forest-labs/FLUX.1-Kontext-dev --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-instruction-edit.json
+node tools/browser.mjs tools/smokes/smoke-instruction-edit.json
 ```
 
 ### Backups, bundles and credentials
@@ -14205,7 +14205,7 @@ is stored.
 
 ```powershell
 uv run python tools/fake_server.py --port 7897 --data <new-scratch-directory>
-node tools/browser.mjs tools/smoke-bundles.json
+node tools/browser.mjs tools/smokes/smoke-bundles.json
 ```
 
 ### Snippets, setups and saved searches

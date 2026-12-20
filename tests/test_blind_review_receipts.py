@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tools import blind_review_receipts as receipts, perf_cases
+from tools.trials import blind_review_receipts as receipts, perf_cases
 
 
 def cache_case(case_id):
