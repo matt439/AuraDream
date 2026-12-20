@@ -1,6 +1,6 @@
 """The checkpoint delete's Hub removal (`GEN#72` stage 3), on scratch caches.
 
-docs/maintainer/plan-model-delete.md, "How files are removed > A repository
+docs/maintainer/plans/plan-model-delete.md, "How files are removed > A repository
 E owns outright", is the spec: a repository only the entry's group names
 (its own, its Nunchaku lite ones, a cached lite-infer alias) is renamed out
 of the Hub cache into the sibling trash (`<hub>.auradream-deleting/<8 hex>/`)

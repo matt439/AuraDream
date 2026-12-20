@@ -724,7 +724,7 @@ Krea 2 Turbo's time, Krea 2 Raw, klein 9B and base 9B) and `CARD#12`
 sequential offload untried) are no longer planned card work. The modes
 listed here and in the RAM sections below stay unmeasured. A mode is
 measured when it becomes one Matt uses
-([2026-11-12 audit](maintainer/review-2026-11-12-todo.md#matts-answers-2026-11-12)).
+([2026-11-12 audit](maintainer/reviews/review-2026-11-12-todo.md#matts-answers-2026-11-12)).
 
 ### RAM at the load (2026-10-25)
 
@@ -894,7 +894,7 @@ page checks; 81781bf's sentence was checked there (the load failures row
 above). The [2026-11-18 follow-up](#windows-follow-up-measurements-2026-11-18)
 adds six real page assertion sets with explicit remaining temporal/manual
 gates. The checked-in packs and their maintenance belong to the
-[CARD#10 owner](maintainer/plan-card-harness.md#card10-step-packs).
+[CARD#10 owner](maintainer/plans/plan-card-harness.md#card10-step-packs).
 
 Not verified: `AURADREAM_DEVICE=cuda:1` (one card here); ERNIE-Image
 Turbo's 4 MP batch of two on fp8 (still projection-refused, not run; the
@@ -917,11 +917,11 @@ job SSE stream delivered byte-identical frames; their JPEG and decoded RGB
 hashes were rechecked. This captured the actual non-flow scheduler path
 (`EulerDiscreteScheduler`) and the fitted SDXL VAE map, without changing it.
 
-The [first frame](maintainer/gen6-preview-2026-11-17/step-01.jpg) is noise.
-The [middle](maintainer/gen6-preview-2026-11-17/step-15.jpg) and
-[late](maintainer/gen6-preview-2026-11-17/step-27.jpg) frames progressively
+The [first frame](measurements/gen6-preview-2026-11-17/step-01.jpg) is noise.
+The [middle](measurements/gen6-preview-2026-11-17/step-15.jpg) and
+[late](measurements/gen6-preview-2026-11-17/step-27.jpg) frames progressively
 show the person, blue coat/red scarf, warm light at left and cool snowy
-forest in the [final image](maintainer/gen6-preview-2026-11-17/final.png).
+forest in the [final image](measurements/gen6-preview-2026-11-17/final.png).
 That is the root agent's visual observation; Matt's preference for showing
 the noisy first frame and a real-page glance remain unaccepted (`GEN#6`).
 Callback/SSE capture is not a browser-layout acceptance check.
@@ -936,9 +936,9 @@ job/API, SQL and PNG; whole-card peak was 5,386 MiB. Shared rises were
 The unchanged live guards passed all 186 samples (0.249826 s mean interval,
 0.277368 s longest). Unload and owned process cleanup completed.
 
-The [receipt](maintainer/gen6-preview-2026-11-17.json) retains exact hashes,
+The [receipt](measurements/gen6-preview-2026-11-17.json) retains exact hashes,
 guard windows, source manifests and provenance. The
-[owner review](maintainer/review-2026-11-12-todo.md#gen6-card-capture-2026-11-17)
+[owner review](maintainer/reviews/review-2026-11-12-todo.md#gen6-card-capture-2026-11-17)
 records what remains for Matt. Raw evidence stays in
 `work/gen6-sdxl-preview-20261117/`.
 
@@ -973,7 +973,7 @@ limits stayed unchanged. Unload collected the transformer, reported not ready
 and left 32/32 MiB allocated/reserved; owned processes exited and a fresh
 post-exit card read was 966 MiB at 0% utilization.
 
-The [receipt](maintainer/cancel-fix-2026-11-18.json) binds runtime source hashes,
+The [receipt](measurements/cancel-fix-2026-11-18.json) binds runtime source hashes,
 raw evidence and the focused/full CPU gates. This qualifies the bounded Native
 backend cancellation recovery only. HTTP/job/UI recovery, other families and
 recipes, cuDNN, regional compilation and FBC remain separate tests. Public
@@ -1336,7 +1336,7 @@ The fixed private Turbo v1.1 trial completed on Windows/RTX 5080, fp8/model
 offload, Eager/Native, diffusers 0.42.1, torch 2.13.0+cu130 and torchao
 0.18.0. One cached load, immutable 1024-square source and output, eight full
 steps, CFG 1, no Mu/LoRA/reference, seeds 4471/4472. The
-[receipt](maintainer/anima-refine-turbo-2026-11-16.json) retains exact source,
+[receipt](measurements/anima-refine-turbo-2026-11-16.json) retains exact source,
 output and metadata proofs, guard samples, runtime/source hashes and agent
 visual notes. The 2026-11-17 stage 3 slice uses only this bounded recipe;
 its integrated real-server acceptance passed below.
@@ -1379,7 +1379,7 @@ variant, loader or platform; the independent variant results follow below.
 The first attempt stopped on a Windows IPC publication race after
 four cases; its evidence is unchanged. Immutable handoffs and a real Windows
 locked-reader regression preceded the successful fresh one-load trial. The
-[Anima plan](maintainer/plan-anima-refine.md#turbo-one-load-result-2026-11-16)
+[Anima plan](maintainer/plans/plan-anima-refine.md#turbo-one-load-result-2026-11-16)
 owns the completed bounded public/standalone evidence and passing final
 integrated regression gate. Original private receipts retain their historical
 source and public-support fields unchanged.
@@ -1404,7 +1404,7 @@ All 306 samples passed. One 2.437 s startup gap preceded loading; the 238
 load/render samples averaged 0.249985 s with a 0.266288 s maximum.
 
 Unload, power release and owned PID/port cleanup passed. The
-[receipt](maintainer/anima-refine-turbo-public-2026-11-17.json) retains all
+[receipt](measurements/anima-refine-turbo-public-2026-11-17.json) retains all
 proofs and scope. This is API and CLI-via-server acceptance; it does not claim
 a native-browser GPU run, standalone CLI loading, restart recovery or wider
 hardware/loader/shape support. The original visual limitations still apply.
@@ -1415,7 +1415,7 @@ The separate one-load Aesthetic v1.1 experiment passed at 1024 square on
 Windows/RTX 5080, fp8/model offload, Eager/Native, 30 steps and CFG 4,
 diffusers 0.42.1, torch 2.13.0+cu130 and torchao 0.18.0. The pinned
 selector/revision and all reproduction proofs are in the
-[receipt](maintainer/anima-refine-aesthetic-2026-11-17.json).
+[receipt](measurements/anima-refine-aesthetic-2026-11-17.json).
 
 | Strength | Actual steps / start sigma | First-pass time |
 | --- | --- | --- |
@@ -1466,7 +1466,7 @@ Strength 0.125 is the conservative opening candidate, with sharper but
 changed foliage texture; higher strengths can flatten/saturate it and redraw
 face, basket and wheel details. Existing cropped geometry/anatomy defects
 remain. No author recommendation, general improvement or Matt acceptance is
-claimed. The [receipt](maintainer/anima-refine-preview-2026-11-17.json)
+claimed. The [receipt](measurements/anima-refine-preview-2026-11-17.json)
 records exact configuration/source/guard proofs and visual notes. Later public
 and standalone acceptance is recorded below; no larger size, aspect or
 alternative loader/platform is qualified.
@@ -1486,7 +1486,7 @@ Aesthetic/Preview loads took 6.615/7.843 s, process RSS peaked at
 sample and normal cleanup/power release succeeded. Agent review of the two
 new negative outputs retained the subject, coat, bicycle and composition;
 existing fine geometry defects remain. The
-[receipt](maintainer/anima-refine-negative-2026-11-17.json) distinguishes
+[receipt](measurements/anima-refine-negative-2026-11-17.json) distinguishes
 the completed 0.125 branch from the 0.4 cancellation check. This establishes
 the branch and reproduction controls, not a quality promise for arbitrary text.
 
@@ -1524,7 +1524,7 @@ Five invalid probes refused before queueing; same-size Re-render pruned with
 | Guard samples / mean gap / longest gap | 603 / 0.249869 / 0.274964 s | 765 / 0.249919 / 0.278056 s |
 
 No guard tripped; both unloaded, released power and left their owned
-processes gone. The [combined receipt](maintainer/anima-refine-variants-public-2026-11-17.json)
+processes gone. The [combined receipt](measurements/anima-refine-variants-public-2026-11-17.json)
 preserves the 193-file start/end manifests and exact `3925cbd` identity,
 separately from the later CLI timeout correction. This is public API and
 CLI-via-server acceptance, not native-browser GPU presentation, restart
@@ -1567,7 +1567,7 @@ server probe expired before Windows returned closed-port refusal, while
 unspecified child stdio hid the refusal output. The separately reviewed
 five-second probe and explicit diagnostic gate stdout/stderr forwarding
 preserve admission. Turbo v2 is the successful new attempt. The
-[standalone receipt](maintainer/anima-refine-standalone-cli-2026-11-17.json)
+[standalone receipt](measurements/anima-refine-standalone-cli-2026-11-17.json)
 retains successful proofs and the unchanged failed v1 evidence; it does not
 relabel that failure or widen the measured envelopes. The final integrated
 CPU gate passed 11,071 tests with 325 skips; Ruff and all 217 Pyright sources
@@ -1590,7 +1590,7 @@ The API and CLI guards sampled 545 and 255 times, with maximum gaps of
 Tree RSS/private peaks were 9.05/10.37 and 9.08/10.34 GiB. Free RAM/commit
 minima were 30.31/28.52 and 35.25/39.91 GiB. Both processes passed all
 three post-unload card samples and exited zero.
-[Workflow and receipts](maintainer/plan-tiled-refine.md#public-workflow-result-2026-11-21).
+[Workflow and receipts](maintainer/plans/plan-tiled-refine.md#public-workflow-result-2026-11-21).
 
 ### Private four-region Animagine Refine (2026-11-20)
 
@@ -1610,7 +1610,7 @@ surviving 32 MiB blocks by address and released them solely by clearing
 cuBLAS workspaces. A no-model two-thread control reproduced the same
 residency. Native comparisons showed continuous major lines and legible
 lettering, plus lost scale arcs, softer fern veins and subtle tonal bands.
-[Measurements, visuals and scope](maintainer/plan-tiled-refine.md#private-card-result-2026-11-20).
+[Measurements, visuals and scope](maintainer/plans/plan-tiled-refine.md#private-card-result-2026-11-20).
 
 ### Four-region SDXL tiled-refine look (2026-11-17)
 
@@ -1646,8 +1646,8 @@ continue. Fine bracing, roof, foliage and reflections redraw and often smooth;
 a thin upright behind the roof is more prominent or possibly introduced.
 The baseline did not realize the requested bridge/river faithfully. Fidelity
 and useful detail gain remain unestablished. This supports writing the
-[bounded plan](maintainer/plan-tiled-refine.md), not product qualification,
-a default, general seam freedom or TODO closure. The [receipt](maintainer/gen49-sdxl-four-region-2026-11-17.json)
+[bounded plan](maintainer/plans/plan-tiled-refine.md), not product qualification,
+a default, general seam freedom or TODO closure. The [receipt](measurements/gen49-sdxl-four-region-2026-11-17.json)
 preserves raw hashes, exact scripts/masks/tiles/intermediates and separate
 visual reviews. Auditing did not change the raw evidence.
 
@@ -1656,7 +1656,7 @@ exactly when injected with its retained raw outputs. All four intermediate
 RGB proofs and the final match, using four observed calls to the installed
 overlay helper. Its 36 callbacks are synthetic; this is not new inference,
 card, fidelity, speed or release qualification. The
-[CPU replay receipt](maintainer/tiled-refine-raw-cpu-replay-2026-11-17.json)
+[CPU replay receipt](measurements/tiled-refine-raw-cpu-replay-2026-11-17.json)
 retains the passing attempt and two earlier import-guard failures separately.
 
 ### Peak per image, FLUX.1 Krea dev; guarded Refine stop (2026-11-16)
@@ -1687,13 +1687,13 @@ of a completed spilled render. The owned port closed and the card returned
 to 1,441 MiB. The 1,210 guard samples averaged 0.249965 s apart (longest
 0.309916 s), with held PDH counters and an independent watchdog.
 
-The [compact receipt](maintainer/flux-memory-2026-11-16.json) retains exact
+The [compact receipt](measurements/flux-memory-2026-11-16.json) retains exact
 image/metadata hashes, source identifiers, guard windows and the failed
 attempt. Full API/SQL/PNG/allocator/guard evidence remains under
 `work/flux-gen15-gen16-20261116/`. The dirty source diff and manifest identify
 the actual runtime; this was not an unmodified main checkout. The
-[peak plan](maintainer/plan-peak-vram.md#phase-3-result-2026-11-16) and
-[Then refine plan](maintainer/plan-then-refine.md#guarded-flux-attempt-2026-11-16)
+[peak plan](maintainer/plans/plan-peak-vram.md#phase-3-result-2026-11-16) and
+[Then refine plan](maintainer/plans/plan-then-refine.md#guarded-flux-attempt-2026-11-16)
 own the detailed result and remaining work.
 
 ## Inpaint
@@ -2049,7 +2049,7 @@ Actual challenged load admission saw 37.14 GiB free RAM / 41.78 GiB commit headr
 
 The original driver's overall exit remains failed solely because support export included 292 MB of generated owned CUDA cache and crossed its 256 MiB copy cap. Supplemental CPU-only export succeeded after excluding only runtime-cache, with all omitted files inventoried by path/size/SHA256; original failure and tested sources remain unchanged. No GPU rerun occurred. This is one model's interface/compositing/storage result; the visible hard boundary on an artificial grid is not real-image seam/artistic-quality acceptance. The remaining dev/schnell slices are measured in the [2026-11-18 follow-up](#flux1-dev-and-schnell-under-wsl-production-http-2026-11-18).
 
-[Consolidated receipt](maintainer/card3-z-turbo-wsl-2026-11-17.json).
+[Consolidated receipt](measurements/card3-z-turbo-wsl-2026-11-17.json).
 
 ### FLUX.1 dev and schnell under WSL, production HTTP (2026-11-18)
 
@@ -2150,14 +2150,14 @@ for delayed/truncated/missing/wrong reports, and the posthoc audit binds the
 retained reports by nonce, checkpoint, mode and phase. Generated runtime caches were
 omitted from support copies with complete path/size/SHA-256 inventories.
 
-The [curated receipt](maintainer/card3-flux-wsl-2026-11-18.json) binds this scope; its source inventories, overlay
+The [curated receipt](measurements/card3-flux-wsl-2026-11-18.json) binds this scope; its source inventories, overlay
 verification, actual load-admission frames and both raw guard logs are bound by
 hash. Other dimensions/strengths, fp8/int4 and real-image artistic quality remain
 unmeasured by this session.
 
 ### Only the masked area
 
-The app's crop (`docs/maintainer/plan-inpainting.md`, phase 6) was built 2026-11-03.
+The app's crop (`docs/maintainer/plans/plan-inpainting.md`, phase 6) was built 2026-11-03.
 Its first card measurements are the SDXL outpaint, Z-Anime and FLUX
 sequential-offload slices below. The bounded
 [2026-11-18 follow-up](#windows-follow-up-measurements-2026-11-18) adds Krea
@@ -2503,7 +2503,7 @@ Not measured: any other size or aspect, a batch, int8, sequential or no
 offload, a real photograph as the source, replay across two processes, the
 real server's route and page (held by the gate at the time; stage 4 opens
 them inside this run's configuration, on a local branch, and its
-[card acceptance step](maintainer/plan-instruction-editing.md#card-acceptance-step) is
+[card acceptance step](maintainer/plans/plan-instruction-editing.md#card-acceptance-step) is
 what would measure them), and WSL. Evidence:
 `events.jsonl`, `samples.jsonl`, the PNGs, `sheet.png` (source and the four
 edits) and the scratch gallery in `%TEMP%/auradream-inp11-stage3/`.
@@ -2545,7 +2545,7 @@ FLUX.1 Krea [dev] pair, run in the opposite order, shows the same.
 
 Not measured: everything stage 3 left unmeasured (above), and the real
 server's route and page (the
-[card acceptance step](maintainer/plan-instruction-editing.md#card-acceptance-step)).
+[card acceptance step](maintainer/plans/plan-instruction-editing.md#card-acceptance-step)).
 Evidence (events, guard samples, PNGs, the scratch gallery) is kept in a
 local scratch directory, not committed.
 
@@ -2603,7 +2603,7 @@ server private memory before load. **Future initial commit admission is
 only actual already-owned server-tree private immediately before load.
 The higher replay peak supersedes the old estimate. Live limits are unchanged.
 
-The [combined receipt](maintainer/instruction-acceptance-2026-11-18.json)
+The [combined receipt](measurements/instruction-acceptance-2026-11-18.json)
 binds both sessions, source/tool hashes and independent raw audits. It
 qualifies this replacement fixture's real route/page and cross-process
 replay inside the existing envelope. Other sizes/aspects, photographs,
@@ -2623,7 +2623,7 @@ fresh-process pixel comparisons remain unmeasured for this trial.
 
 The [session receipt](measurements/kontext-browser-2026-11-20.json) includes
 the real guard rows and identifies both fake browser rehearsals. The
-[trial protocol and commands](maintainer/plan-instruction-editing.md#running-the-isolated-trial)
+[trial protocol and commands](maintainer/plans/plan-instruction-editing.md#running-the-isolated-trial)
 apply when the workstation meets both starting thresholds.
 
 ## Prompt analyser
@@ -2876,7 +2876,7 @@ Final card was 1826 MiB and power was released. Numerical GPU layer counts
 were absent; no layer count or full-GPU placement is inferred from timings
 or memory. Llama allocations are outside Torch's allocator.
 
-The [receipt](maintainer/card11-critic-2026-11-17.json) binds all 196 source
+The [receipt](measurements/card11-critic-2026-11-17.json) binds all 196 source
 hashes, original structured replies, validator traces and unchanged raw
 evidence. Zero image/assistant/download/Python Torch CUDA-init calls occurred.
 This direct protocol did not exercise HTTP/UI or post-reply rewrite lint;
@@ -2918,7 +2918,7 @@ was released. Numerical GPU layer counts were absent; no layer count or
 placement is inferred from timings or memory. Llama allocations are outside
 Torch's allocator.
 
-The [receipt](maintainer/card11-critic-2026-11-18.json) binds commit
+The [receipt](measurements/card11-critic-2026-11-18.json) binds commit
 `f8f4cf2` (the ordinary text-to-image cancellation cleanup fix), 195
 reviewed source-freeze entries, 200 runtime source hashes, original
 structured replies, actual validation traces and unchanged raw evidence.
@@ -2959,7 +2959,7 @@ image pipeline, assistant inference or Python Torch CUDA initialization
 occurred. The calls used `PromptCritic` directly. HTTP/UI, live tag lookup
 and post-reply rewrite lint are outside this measurement. The server logs
 recorded no numeric GPU layer counts.
-[Curated receipt](maintainer/card11-critic-2026-11-24.json).
+[Curated receipt](measurements/card11-critic-2026-11-24.json).
 
 ### Krea int8/model host-commit stop (2026-11-18)
 
@@ -2983,7 +2983,7 @@ showed high card/low commit and failed its guard; that secondary error is
 retained beside the first `TRIP`. A separately retained later direct
 release check showed 1182 MiB at 0% utilization, 49.021 GiB RAM free,
 52.583 GiB commit, no owned worker or llama-server process, and released
-power. The source-frozen [receipt](maintainer/card11-krea-int8-stop-2026-11-18.json)
+power. The source-frozen [receipt](measurements/card11-krea-int8-stop-2026-11-18.json)
 retains both readings unchanged. No int8 retry or limit relaxation ran.
 This attempt qualifies neither int8 coexistence nor rewrite quality.
 
@@ -3048,7 +3048,7 @@ and power was released. The fresh external host reading was
 none are inferred from time or memory. Llama allocations are outside
 Torch's allocator.
 
-The [receipt](maintainer/card11-krea-sequential-2026-11-18.json) binds the
+The [receipt](measurements/card11-krea-sequential-2026-11-18.json) binds the
 195 reviewed freeze entries, 201 runtime source hashes, all raw guard
 rows, original critic reply, source/settings, image hashes, cancellation,
 exact replay and normal cleanup. Its visual review names the resolution
@@ -3096,7 +3096,7 @@ means WSAEWOULDBLOCK and is inconclusive by itself; it is not used as proof of
 port closure. The later Windows TCP proofs have their own timestamps and do
 not claim to be the earlier GPU-memory sample.
 
-The [curated receipt](maintainer/card11-critic-wsl-2026-11-18.json) binds the
+The [curated receipt](measurements/card11-critic-wsl-2026-11-18.json) binds the
 observation. This session left the production WSL lifetime/cleanup gap open
 in `CARD#11` and established no rewrite-quality result.
 
@@ -3128,7 +3128,7 @@ card, 300/512 MiB adapter/process shared-memory rises and 4 GiB of Windows
 free RAM and commit. Linux kept its 12 GiB owned RSS cap, zero-swap limit
 and 4 GiB available-RAM floor. Runtime and harness hashes matched all 208
 and 13 files, respectively. No image pipeline was loaded.
-[Curated receipt](maintainer/card11-critic-2026-11-24.json).
+[Curated receipt](measurements/card11-critic-2026-11-24.json).
 
 ### Windows Ctrl-C during a real prompt critique (2026-11-24)
 
@@ -3148,7 +3148,7 @@ use peaked at 8,080 MiB from a 2,499 MiB baseline. Adapter and process
 shared-memory rises each peaked at 98 MiB. Free RAM and commit stayed at
 or above 37.00 and 36.44 GiB, respectively. The run used a scratch gallery
 with image preload off. This completes `CARD#11` with the partial-placement
-and WSL owner-death results above. [Curated receipt](maintainer/card11-critic-2026-11-24.json).
+and WSL owner-death results above. [Curated receipt](measurements/card11-critic-2026-11-24.json).
 
 ## FLUX 3 [Klein] and its prompt upsampler (2026-11-10)
 
@@ -3389,15 +3389,15 @@ roots, clear readiness and leave 32 MiB allocated. All 691 guard rows agree with
 job private/RSS was 40.165508/30.040581 GiB; free RAM/commit minima were
 18.882721/11.911301 GiB. This guarded Windows-build-specific experiment does not
 qualify uncapped/public switching or impose a new app memory policy. Its
-[separate receipt](maintainer/perf3-switch-resident-v3-2026-11-18.json) retains
+[separate receipt](measurements/perf3-switch-resident-v3-2026-11-18.json) retains
 counter/API limitations, physical proofs and original refusal separately.
 
-The [attention receipt](maintainer/perf3-qualification-2026-11-18.json),
-[cache receipt](maintainer/perf4-qualification-2026-11-18.json) and
-[original switch receipt](maintainer/perf3-switch-original-2026-11-18.json) bind
+The [attention receipt](measurements/perf3-qualification-2026-11-18.json),
+[cache receipt](measurements/perf4-qualification-2026-11-18.json) and
+[original switch receipt](measurements/perf3-switch-original-2026-11-18.json) bind
 source/PNG/guard audits. Owners retain remaining quality/lifecycle boundaries:
-[attention](maintainer/plan-attention-backends.md#private-card-results-2026-11-18)
-and [cache](maintainer/plan-step-caching.md#private-card-results-2026-11-18).
+[attention](maintainer/plans/plan-attention-backends.md#private-card-results-2026-11-18)
+and [cache](maintainer/plans/plan-step-caching.md#private-card-results-2026-11-18).
 Public nonempty execution remains closed and defaults are unchanged. Other
 checkpoints, loaders, platforms, sizes, batches and recipe combinations are not
 qualified by these runs.
@@ -3429,8 +3429,8 @@ idle-VRAM comparison, so the first refusal's precise cause remains unknown.
 This qualifies **tiny arithmetic in this isolated overlay with selected
 bundled tools**. It establishes no quantized/offloaded model, app cache
 binding, fresh-process cache reuse, default installation, model speed or
-public execution support. The [receipt](maintainer/perf1-tiny-toolchain-2026-11-17.json)
-and [regional owner](maintainer/plan-regional-compilation.md) retain exact
+public execution support. The [receipt](measurements/perf1-tiny-toolchain-2026-11-17.json)
+and [regional owner](maintainer/plans/plan-regional-compilation.md) retain exact
 scope, artifacts, dependency and guard evidence; `PERF#1` stays open.
 
 ## Regional FLUX.1 Krea dev, private Windows overlay (2026-11-18)
@@ -3474,8 +3474,8 @@ socket-guard bootstrap stop is retained separately; it did not reach weights.
 The separate [early-request follow-up](#regional-cold-first-call-cancellation-follow-up-2026-11-18)
 observed latency and safe cleanup but failed its historical recovery RGB gate;
 the cause remains unisolated. It does not replace this completed matrix.
-The prepared v4 stayed unrun under insufficient headroom. The [owner](maintainer/plan-regional-compilation.md#private-regional-model-and-retained-cache-2026-11-18)
-and [matrix receipt](maintainer/perf1-completed-matrix-2026-11-18.json) retain
+The prepared v4 stayed unrun under insufficient headroom. The [owner](maintainer/plans/plan-regional-compilation.md#private-regional-model-and-retained-cache-2026-11-18)
+and [matrix receipt](measurements/perf1-completed-matrix-2026-11-18.json) retain
 exact toolchain/observer/guard boundaries, images and remaining release gates.
 
 ### Regional cold first-call cancellation follow-up (2026-11-18)
@@ -3528,9 +3528,9 @@ No after-failure `policy-restoration.json` exists: scoped source paths alone
 do not establish observed restoration of Dynamo flags. No shim or global
 Dynamo reset was used.
 
-The [addendum](maintainer/perf1-bootstrap-and-cancel-addendum-2026-11-18.json)
+The [addendum](measurements/perf1-bootstrap-and-cancel-addendum-2026-11-18.json)
 binds raw attempts, the independent CPU audit and artifact comparison;
-the [owner](maintainer/plan-regional-compilation.md#cold-first-call-cancellation-follow-up-2026-11-18)
+the [owner](maintainer/plans/plan-regional-compilation.md#cold-first-call-cancellation-follow-up-2026-11-18)
 retains full boundaries. The later [v7 retained-artifact control](#regional-retained-artifact-uncancelled-control-v7-2026-11-18)
 is recorded next; it does not retrospectively pass v6's strict historical gate
 or supply the missing v6 policy observation. Public reproduction/rebuild policy
@@ -3580,13 +3580,13 @@ earlier precision flags and complete weight-byte/Hub-revision identity remain
 limits. No general cross-build determinism or broader absence of cancellation
 effects is established.
 
-The [receipt](maintainer/perf1-v7-retained-artifact-control-receipt-2026-11-18.json)
+The [receipt](measurements/perf1-v7-retained-artifact-control-receipt-2026-11-18.json)
 binds the independent admission/guard/artifact audit. The bounded private
 card-stage table is now measured, including early-request latency and artifact-local
 recovery comparison. `PERF#1` routes to Matt's pair judgment (`USER`), with
 source/release/compiler-artifact policy still required; no further GPU trial is
 the next action. Public nonempty admission and default compiler installation
-stay closed. The [owner](maintainer/plan-regional-compilation.md#retained-artifact-uncancelled-control-v7-2026-11-18)
+stay closed. The [owner](maintainer/plans/plan-regional-compilation.md#retained-artifact-uncancelled-control-v7-2026-11-18)
 retains full boundaries; the earlier matrix and v5/v6 receipts remain separate.
 
 ## Windows follow-up measurements (2026-11-18)
@@ -3698,7 +3698,7 @@ dev `offload=none` leg of the same 1024-square source to 1536-square,
 strength-0.1 comparison. Its model and sequential legs are measured; the
 full-residency leg has no safe admission on this 16 GB card. No other
 family/offload case was selected, and K4/K5 Never plus the accepted
-[2026-11-12 decision](maintainer/review-2026-11-12-todo.md#matts-answers-2026-11-12)
+[2026-11-12 decision](maintainer/reviews/review-2026-11-12-todo.md#matts-answers-2026-11-12)
 do not commission a replacement int8/bf16/large-size or catalogue sweep.
 Only if Matt later chooses this exact mode on viable hardware should a
 CPU planning slice freeze the same recipe and recompute alias-aware weight,
@@ -3777,12 +3777,12 @@ Both static layouts passed geometry assertions, but neither trace captured
 overflow appearing and disappearing. No app CSS was changed to force it.
 Typed Ctrl-C on the fake and real loaded/loading consoles was not performed;
 `DEV#23`/`CARD#10` retain those hands-on gates. See the
-[updated pack owner](maintainer/plan-card-harness.md#real-page-follow-up-2026-11-18).
+[updated pack owner](maintainer/plans/plan-card-harness.md#real-page-follow-up-2026-11-18).
 
 `GEN#16` also remains unqualified. Its new preflight made no model load or
 pass: matched cold/warm projections were 15,198/15,202 MiB, the warm value
 2 MiB past the unchanged 15,200 limit. The
-[owner](maintainer/plan-then-refine.md#matched-stage-preflight-2026-11-18)
+[owner](maintainer/plans/plan-then-refine.md#matched-stage-preflight-2026-11-18)
 records the prior-stage proof and preserved harness correction.
 
 

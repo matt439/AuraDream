@@ -4,7 +4,7 @@ Run only in an authorized idle-card window. The parent guards a waiting child
 before releasing its first load, retains raw samples and stops the child tree
 on missing counters, a limit, an exception or a fixed wall-time budget. Image
 judgements remain blank for an actual reviewer; a successful run is evidence,
-not qualification. See docs/maintainer/plan-anima-refine.md.
+not qualification. See docs/maintainer/plans/plan-anima-refine.md.
 """
 from __future__ import annotations
 

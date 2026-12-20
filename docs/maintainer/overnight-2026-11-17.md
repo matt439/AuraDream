@@ -9,13 +9,13 @@ remain authoritative; this is the handoff between the completed slices.
 
 - `GEN#15`: five real FLUX.1 Krea dev fp8/model direct renders agreed across
   allocator, backend, job/API, SQL and PNG peak pairs. The row was removed.
-  [Receipt](flux-memory-2026-11-16.json).
+  [Receipt](../measurements/flux-memory-2026-11-16.json).
 - `GEN#48`: bounded Refine for Anima Turbo, Aesthetic and 2.9B Preview is
   implemented, independently measured and integrated. Private trials,
   nonempty-negative probes where applicable, public API/CLI-via-server and
   ordinary standalone CLI sessions passed separately. Four fake-browser
   rows passed. The row was removed in `097b498`.
-  [Owner and limits](plan-anima-refine.md).
+  [Owner and limits](plans/plan-anima-refine.md).
 - A real Windows CLI failure was fixed: the old two-second server probe
   expired just before Windows delivered closed-port refusal. The bounded
   default is five seconds; busy/unknown/timeout/passcode refusals remain.
@@ -38,19 +38,19 @@ hardware/platform or general image-improvement claim follows.
 - `GEN#6`: fourteen real SDXL callback/SSE preview JPEGs matched; retained
   representative frames show noise developing into the final composition.
   The row is now `USER` for Matt's early-frame preference and real-page look.
-  [Capture](gen6-preview-2026-11-17.json).
+  [Capture](../measurements/gen6-preview-2026-11-17.json).
 - `CARD#3`: WSL Z-Image Turbo's real server/dialog, compositing, source/mask,
   storage, cancellation and recovery checks passed. All 842052 unmasked
   pixels stayed unchanged. Nunchaku repeated pixels differed, as recorded.
   The original overall exit failed only on oversized evidence export;
   a separate CPU-only export succeeded, preserving that failure. FLUX dev
-  and schnell lite remain. [Receipt](card3-z-turbo-wsl-2026-11-17.json).
+  and schnell lite remain. [Receipt](../measurements/card3-z-turbo-wsl-2026-11-17.json).
 - `PERF#1`: cached-overlay Triton and Inductor executed tiny real CUDA work
   with exact results and strict recompile policy. Explicit bundled compiler
   paths were selected and verified for the UV overlay. Base dependencies
   were unchanged;
   this is not application/model/performance/public compiler qualification.
-  [Receipt](perf1-tiny-toolchain-2026-11-17.json).
+  [Receipt](../measurements/perf1-tiny-toolchain-2026-11-17.json).
 - Private attention/FBC and regional registration were checked against
   exact diffusers 0.42.1 on CPU with actual tiny installed classes. Their
   nonempty public execution support remains held; no large-model speed or
@@ -60,13 +60,13 @@ hardware/platform or general image-improvement claim follows.
   placed control retained `check`. All process/listener/gate and memory
   checks passed; the target remains open. No output was repaired or retried,
   and numerical GPU layer counts were absent.
-  [Receipt](card11-critic-2026-11-17.json).
+  [Receipt](../measurements/card11-critic-2026-11-17.json).
 - `GEN#49`: the four-region SDXL seam look passed only its planning gate.
   No obvious tile outline/cross was seen by two reviewers; substantial
   redraw and possible added detail mean fidelity/useful gain are unproven.
-  The [plan](plan-tiled-refine.md) owns private orchestration and the remaining
+  The [plan](plans/plan-tiled-refine.md) owns private orchestration and the remaining
   durable-intent/backend/card/public release work.
-  [Exploratory receipt](gen49-sdxl-four-region-2026-11-17.json).
+  [Exploratory receipt](../measurements/gen49-sdxl-four-region-2026-11-17.json).
   Its private CPU prototype is now built and tested; no production import,
   public admission or actual pipeline adapter was added. The row is `OPEN`
   for that larger integration, not closed by the experiment or prototype.
@@ -120,7 +120,7 @@ and cold import order are covered. The actual saved-tile CPU replay also
 passed: all four full intermediates and the final RGB match the measured
 chain exactly, with 36 synthetic callbacks and four observed calls to the
 real CPU overlay helper. The independently audited
-[CPU replay receipt](tiled-refine-raw-cpu-replay-2026-11-17.json) keeps that
+[CPU replay receipt](../measurements/tiled-refine-raw-cpu-replay-2026-11-17.json) keeps that
 scope separate. It is not another GPU measurement. Two preceding
 import-guard failures remain failed and preserved; CPU metadata imports
 were distinguished from compiler execution before the fresh passing replay.

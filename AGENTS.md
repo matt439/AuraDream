@@ -235,7 +235,7 @@ Reproduction and storage:
   it; Generate and Finish stay held. The 512x512 workflow passed real-server
   and browser acceptance on 2026-11-18. The larger 1024x1024 recipe remains
   held pending its own card trial.
-  [Acceptance and next recipe](docs/maintainer/plan-instruction-editing.md#card-acceptance-result-2026-11-18)
+  [Acceptance and next recipe](docs/maintainer/plans/plan-instruction-editing.md#card-acceptance-result-2026-11-18)
 
 Jobs:
 

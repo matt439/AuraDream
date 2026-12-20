@@ -1,7 +1,7 @@
 """The checkpoint delete inside shared repositories (`GEN#72` stage 4), on
 scratch caches in both layouts.
 
-docs/maintainer/plan-model-delete.md, "Files inside a repository others use"
+docs/maintainer/plans/plan-model-delete.md, "Files inside a repository others use"
 and "Shared files", is the spec: Anima Turbo and Aesthetic (two commits of one
 repository), the Anima base three entries select, SDXL base's configs and
 tokenizers for Illustrious, WAI and RouWei. A file another entry selects too

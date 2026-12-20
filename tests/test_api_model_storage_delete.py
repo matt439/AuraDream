@@ -1,4 +1,4 @@
-"""A checkpoint delete through the app (`GEN#72`, docs/maintainer/plan-model-delete.md):
+"""A checkpoint delete through the app (`GEN#72`, docs/maintainer/plans/plan-model-delete.md):
 the plan's GET on scratch caches (stage 1), the guards as one reusable
 function, `_deleting_model` in every reader of `_switching`, and the delete's
 POST (stage 3): every guard by its code, the reservation while the worker

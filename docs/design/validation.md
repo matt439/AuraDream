@@ -68,7 +68,7 @@ against the shared view on the same short tasks. Do not build three products.
 - Do not introduce a project taxonomy, mandatory onboarding or collaboration.
   Matt's archive-and-clear workflow remains a first-class completion point.
 - Test the existing gallery-reference workflow independently of the planned
-  [photo and sketch import](../maintainer/plan-workstation-features.md#photo-and-sketch-import) (`GEN#8`).
+  [photo and sketch import](../maintainer/plans/plan-workstation-features.md#photo-and-sketch-import) (`GEN#8`).
 - Leave Widen and Load into panel deferred under the accepted continuation
   plan. A comprehensive design exercise does not approve those features.
 - Put progress, watched-job selection, queue/cancel, retry/remainder and
@@ -86,7 +86,7 @@ against the shared view on the same short tasks. Do not build three products.
   primary layout space. Recorded reference reuse (G3 Sometimes) remains
   a separate contextual action.
 
-The [continuation plan](../maintainer/plan-continue-run.md) remains the owner of
+The [continuation plan](../maintainer/plans/plan-continue-run.md) remains the owner of
 `GEN#11`. Check retained cells and Finish run against the exact current-app
 build in the [trial kit](trials/README.md); phase 2 was built and verified
 independently of this design. The concept's visibly labelled simulated Finish

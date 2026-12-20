@@ -2,7 +2,7 @@
 planner, read-only (`GEN#72` stage 1), and the delete's worker (stages 2 and
 3), which `POST /api/models/storage/delete` runs on a daemon thread.
 
-docs/maintainer/plan-model-delete.md is the design. The unit is one catalogue
+docs/maintainer/plans/plan-model-delete.md is the design. The unit is one catalogue
 entry and its group: the entry's own id, its Nunchaku lite ids and any
 cached lite-infer alias of them. `plan()` reads the inventory's own scan
 (`model_cache_storage._scan` and its per-file index) under the same scan
@@ -918,7 +918,7 @@ class _Move:
 def remove(result: Plan, outcome: Outcome, *, lock_timeout: float = LOCK_TIMEOUT,
            kinds: Iterable[str] | None = None) -> None:
     """Remove the plan's parts (those of `kinds`, all by default), renaming
-    every one before removing any (docs/maintainer/plan-model-delete.md,
+    every one before removing any (docs/maintainer/plans/plan-model-delete.md,
     "How files are removed"):
 
     1. each converted part under the loaders' lock (the target's `.lock`, an
@@ -1511,7 +1511,7 @@ def _remaining_after_stop(result: Plan, parts: list[Part], stopped: _Stopped, ou
 
 def _unlink_repository(result: Plan, repo: str, parts: list[Part], done: _Unlinks, outcome: Outcome) -> None:
     """The plan's files inside one shared repository, in the order that keeps
-    the cache readable at every step (docs/maintainer/plan-model-delete.md,
+    the cache readable at every step (docs/maintainer/plans/plan-model-delete.md,
     "Files inside a repository others use"):
 
     1. each emptied revision's refs, as found now: it becomes detached, never

@@ -1,5 +1,5 @@
 """Free words match as prefixes; `-word` exclusions stay exact (GAL#25,
-docs/maintainer/review-2026-11-12-todo.md)."""
+docs/maintainer/reviews/review-2026-11-12-todo.md)."""
 from __future__ import annotations
 
 import pytest

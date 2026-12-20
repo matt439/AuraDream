@@ -309,7 +309,7 @@ def test_the_page_reads_every_code_the_server_gives_and_no_other():
 
 
 def test_a_checkpoint_delete_has_its_seven_codes():
-    # docs/maintainer/plan-model-delete.md's codes table, word for word.
+    # docs/maintainer/plans/plan-model-delete.md's codes table, word for word.
     assert refusal_codes.MODEL_DELETE_CODES == {
         "model_delete_busy", "model_selected", "model_downloading", "model_cache_changed",
         "model_files_in_use", "model_not_on_disk", "model_delete_held",

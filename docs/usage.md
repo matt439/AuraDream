@@ -983,7 +983,7 @@ settings travel, but an omitted source prevents replay.
 
 CPU detection and fake-browser checks do not qualify small-region render
 quality, seams, identity or anatomy on the card. That comparison remains a
-separate acceptance step in the [detailer plan](maintainer/plan-detailer.md).
+separate acceptance step in the [detailer plan](maintainer/plans/plan-detailer.md).
 
 ## Outpaint an image
 
@@ -1901,7 +1901,7 @@ a Linux service takes it in its environment file
 
 Automatic backups are off by default and stay so: Matt declined unattended
 backups on 2026-10-29
-([plan](maintainer/plan-automatic-backups.md#matts-choices-for-unattended-backups)).
+([plan](maintainer/plans/plan-automatic-backups.md#matts-choices-for-unattended-backups)).
 Manual and password-protected bundles are unchanged. The dialog therefore
 does not show the **Automatic startup backup** section unless this gallery
 already has something saved for it: a settings file (enabled, off again

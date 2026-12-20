@@ -33,7 +33,7 @@ LONGER: dict[str, int] = {}
 # (tools/ci_changes.py: only the tested prose does): README's Module map is
 # read from the scan below; these are records that link here too.
 LINKED_ELSEWHERE = {
-    "layout": "docs/maintainer/review-2026-10-12.md",
+    "layout": "docs/maintainer/reviews/review-2026-10-12.md",
     "rules": "docs/design/research.md",
 }
 

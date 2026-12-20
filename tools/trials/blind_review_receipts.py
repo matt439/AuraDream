@@ -16,7 +16,7 @@ from typing import Any
 
 from tools.trials import perf_cases
 
-_RECEIPTS = Path(__file__).resolve().parents[2] / "docs" / "maintainer"
+_RECEIPTS = Path(__file__).resolve().parents[2] / "docs" / "measurements"
 
 
 @dataclass(frozen=True)

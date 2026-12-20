@@ -5,9 +5,9 @@ SSH connects to the MacBook, where Xcode and Appium run native iOS Safari.
 A reverse SSH tunnel makes the Windows fake available on the Mac's loopback
 address. The Mac does not run AuraDream's backend or load model weights.
 
-The [initial 2026-11-07 results](review-2026-11-05-phone.md#6-safari-simulator-check-2026-11-07)
+The [initial 2026-11-07 results](reviews/review-2026-11-05-phone.md#6-safari-simulator-check-2026-11-07)
 record 35 passed checks, three Refine keyboard failures and two not-applicable
-checks. The [focused P44 follow-up](review-2026-11-05-phone.md#7-refine-keyboard-correction-2026-11-07)
+checks. The [focused P44 follow-up](reviews/review-2026-11-05-phone.md#7-refine-keyboard-correction-2026-11-07)
 checks the correction on all four configurations. Keep that Refine-only
 acceptance separate from the initial ten-flow run and its retained failures.
 
@@ -125,8 +125,8 @@ DOM hit tests, an actual native digit changing the value, the action
 rectangles above the software keyboard, a genuine Cancel tap and the
 restored viewport after keyboard dismissal are part of each field's check.
 This proves the focused Refine flow, not all ten flows on the final source.
-The [review's correction section](review-2026-11-05-phone.md#7-refine-keyboard-correction-2026-11-07)
-owns the result and its [evidence receipt](review-2026-11-05-phone/simulator-p44-2026-11-07.json).
+The [review's correction section](reviews/review-2026-11-05-phone.md#7-refine-keyboard-correction-2026-11-07)
+owns the result and its [evidence receipt](reviews/review-2026-11-05-phone/simulator-p44-2026-11-07.json).
 
 The P44 `run.py`, `flows.py`, `phone_audit.js` and `start.sh` are retained
 under the P44 directories in the table, with snapshots in each run's
@@ -324,7 +324,7 @@ their passed fields do not turn an incomplete matrix into a passed run.
 Keep all application assets unchanged throughout a run. These ignored
 harnesses are not supplied by a fresh clone; review or restore them first.
 
-The [accepted per-field results](review-2026-11-05-phone.md#10-edit-dialog-keyboard-acceptance-2026-11-07)
+The [accepted per-field results](reviews/review-2026-11-05-phone.md#10-edit-dialog-keyboard-acceptance-2026-11-07)
 combine the completed cases from `.3`, `.4` and `.5`, retaining their actual
 source revisions and the failed setup/selector attempts. The latest harness
 is `2026-11-07.5-native-edit-keyboards`. Its initial gate sets orientation

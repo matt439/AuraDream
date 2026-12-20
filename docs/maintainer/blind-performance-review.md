@@ -33,9 +33,9 @@ where applicable. These per-image times include any first-use cost incurred.
 
 | Comparison | Pairs | Original suite directories under `.artifacts/gpu-20261118` | Tracked evidence |
 | --- | ---: | --- | --- |
-| Eager / Regional | 12 | `perf1/eager-suite-a1`, `perf1/regional-suite-retained-a1` | [Regional matrix](perf1-completed-matrix-2026-11-18.json) |
-| Native / cuDNN | 12 | `perf3-native-generate-suite-a1`, `perf3-cudnn-generate-suite-a1` | [Attention qualification](perf3-qualification-2026-11-18.json) |
-| Off / On | 6 | `perf4-fbc-generate-suite-a1` | [Step-cache qualification](perf4-qualification-2026-11-18.json) |
+| Eager / Regional | 12 | `perf1/eager-suite-a1`, `perf1/regional-suite-retained-a1` | [Regional matrix](../measurements/perf1-completed-matrix-2026-11-18.json) |
+| Native / cuDNN | 12 | `perf3-native-generate-suite-a1`, `perf3-cudnn-generate-suite-a1` | [Attention qualification](../measurements/perf3-qualification-2026-11-18.json) |
+| Off / On | 6 | `perf4-fbc-generate-suite-a1` | [Step-cache qualification](../measurements/perf4-qualification-2026-11-18.json) |
 
 The builder authenticates the five raw measurements files against the tracked
 receipts. It checks the case, effective method, applied request and dimensions,

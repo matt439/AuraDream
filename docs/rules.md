@@ -1261,7 +1261,7 @@ paragraphs, never rewording.
   `tests/test_prompt_assistant_pack.py`, Prompt assistant plan);
   `perf_cases.py` holds the fixed speed comparison cases the card runs
   share and prints their `backend.generate` lines, running none
-  (`docs/maintainer/plan-step-caching.md`, Fixed comparison cases);
+  (`docs/maintainer/plans/plan-step-caching.md`, Fixed comparison cases);
   `blind_review.py` builds and verifies the standalone November 18 review from
   the retained suites (`blind_review_receipts.py`), publishing original RGB
   under anonymous filenames with the offline viewer in `blind_review_assets/`.
@@ -1270,7 +1270,7 @@ paragraphs, never rewording.
   `image_compare.py` measures PNGs a card session already made (the
   gallery hash, the difference, outside-mask and seam numbers verified.md
   reports), CPU only and importing nothing from `backend`
-  (`docs/maintainer/plan-card-harness.md`, Image metrics);
+  (`docs/maintainer/plans/plan-card-harness.md`, Image metrics);
   `fit_latent_preview.py` fits (or with `--check` scores) a live-preview map
   for one cached VAE on the CPU, never downloading, by the recipe
   `latent_preview` records (docs/design-notes.md, "SDXL's map and the
@@ -1281,7 +1281,7 @@ paragraphs, never rewording.
   query (`typeperf` only as its fallback), psutil and `GetPerformanceInfo`
   on a fixed schedule, writes JSONL rows (the summary with the period
   achieved) and on a trip kills the watched
-  process tree, never calling the app's API (`docs/maintainer/plan-card-harness.md`,
+  process tree, never calling the app's API (`docs/maintainer/plans/plan-card-harness.md`,
   Card guard);
   `kontext_browser_trial.py` runs the [isolated INP#13 browser
   trial](maintainer/plan-instruction-editing.md#second-kontext-recipe-and-trial-inp13).
@@ -1296,19 +1296,19 @@ paragraphs, never rewording.
   Ctrl-C left to a person; the two that press Empty bin stop first unless
   the page opened on a scratch gallery and, before the press, unless the
   bin holds their own source alone; `tests/test_card_packs.py` holds them
-  to their rules (`docs/maintainer/plan-card-harness.md`, CARD#10 step packs);
+  to their rules (`docs/maintainer/plans/plan-card-harness.md`, CARD#10 step packs);
   `smoke_timings.py` reads a run's `summary.json` and prints the slowest
   smokes, each row's total and the wall clock, writing nothing unless
   `--write-costs` merges the passed times into `run_smoke_costs.json`, the
   seconds per smoke `run_smoke.py` starts longest-first and splits
-  `--shard K/N` by (`docs/maintainer/plan-tooling.md`, Suite and smoke timings);
+  `--shard K/N` by (`docs/maintainer/plans/plan-tooling.md`, Suite and smoke timings);
   `trial_fixture.py` prepares the formative-trial kit's disposable fake
   gallery and sidecars through the fake's own routes, and
   `trial_walkthrough.py` writes the agent walkthrough's real-input steps
   for its version 2 manifest (`docs/design/trials/README.md`;
   `tests/test_trial_kit.py` holds the steps to the page cold);
   `detailer_trial.py` repeats the frozen public-image CPU detector trial in
-  `docs/maintainer/detailer-cpu-2026-11-16.json`, checking source and detector
+  `docs/measurements/detailer-cpu-2026-11-16.json`, checking source and detector
   hashes, labelled box matches, misses, latency and sampled process RSS.
   Only `--download` fetches its pinned public files; it never opens the
   gallery or loads diffusion, and writes its report under the work folder;
@@ -1418,7 +1418,7 @@ paragraphs, never rewording.
   entry's plan on the scan's index and gives its `held` detail, or null (a
   lite sub-line, nothing on disk, a plan that failed to read), so the page
   holds a held plan's Delete… as it reads, not only once pressed.
-- A checkpoint delete (`GEN#72`, [the plan](maintainer/plan-model-delete.md);
+- A checkpoint delete (`GEN#72`, [the plan](maintainer/plans/plan-model-delete.md);
   stages 0-4 built: names, the planner, converted trees, whole
   repositories with the POST and the page, files inside shared
   repositories; Matt's acceptance on the real cache left) takes one
@@ -3149,7 +3149,7 @@ measured on the card and when.
   refusal where `--strength`, `--scale` or `--mask` asked for the pass).
   Search: `mask:<hex>`, `mask:none`, `inpaint:yes|no`; stats
   `--by mask`.
-- An outpaint (`docs/maintainer/plan-outpainting.md`, phases 1 and 2 built) is an inpaint
+- An outpaint (`docs/maintainer/plans/plan-outpainting.md`, phases 1 and 2 built) is an inpaint
   over a padded copy of its source. Two types: `OutpaintSpec` is the stored
   one (`ImageRecord.outpaint`, the `_migrate` column `images.outpaint`
   holding `OutpaintSpec.key()`, `fill:L,T,R,B@band`), plain ints with grid
@@ -3200,7 +3200,7 @@ measured on the card and when.
   server's (`GET /api/images/{id}/outpaint-presets`, `outpaint.presets`).
   Search `outpaint:yes|no`; stats `--by outpaint`. The page is the Outpaint
   dialog (phase 2, below under the frontend rules).
-- Only the masked area (`docs/maintainer/plan-inpainting.md` phase 6, built
+- Only the masked area (`docs/maintainer/plans/plan-inpainting.md` phase 6, built
   2026-11-03) is the app's crop, **never the class's `padding_mask_crop`**,
   on every inpaint family (FLUX.1, SDXL, Z-Image), inpaint and outpaint.
   `GenerateRequest.mask_crop` (`MaskCropSpec`: `rule` `bbox16`, `pad` 0-256
@@ -3316,7 +3316,7 @@ measured on the card and when.
   `refine_measured`, and the dialog has no tight line.
 #### Detail operations
 
-- A detail operation (`INP#12`, `docs/maintainer/plan-detailer.md`) is a
+- A detail operation (`INP#12`, `docs/maintainer/plans/plan-detailer.md`) is a
   single-source chain of ordinary full-canvas SDXL inpaints. Detection is
   admitted idle CPU work on a daemon, never a diffusion load. Cold status
   creates no cache or download; only explicit Prepare fetches exact pinned
@@ -6568,7 +6568,7 @@ measured on the card and when.
   the last of a repeated keyword as Pillow's `.info` does; a chunk that
   does not parse is skipped. The page posts only `{name, chunks}`. Load settings
   from PNG never stores the image or makes it a reference.
-  [Photo and sketch import](maintainer/plan-workstation-features.md#photo-and-sketch-import)
+  [Photo and sketch import](maintainer/plans/plan-workstation-features.md#photo-and-sketch-import)
   uses its own Gallery action. A keyword the server does not read (anything but
   `auradream`, `local-diffusion`, `krea`, `parameters`, `workflow`,
   `prompt`) goes by
@@ -7096,7 +7096,7 @@ measured on the card and when.
   request before queueing and refuses a changed count, including Resume cells
   that were added to the gallery in the meantime. When a CFG sweep enables a
   retained negative prompt, preview the resulting payload before offering Run.
-  [The close-ownership review](maintainer/review-2026-10-28-grid-preview-close.md) owns
+  [The close-ownership review](maintainer/reviews/review-2026-10-28-grid-preview-close.md) owns
   the source evidence and separate CPU/native-browser qualification. It trims factors of one other than the seeds
   from the totals and writes ×, since `grid.describe` keeps its ASCII x and
   its ones for the CLI's log. It lists the resolved prompt whenever the
@@ -7398,7 +7398,7 @@ measured on the card and when.
   already/partial results; never once per `markFavorite` id. Held or
   ordinary failed writes add no read, and an aggregate read does not
   extend the favorite hold. Runs publication/retry keeps its current
-  context owner. [The count review](maintainer/review-2026-10-29-runs-favorite-counts.md)
+  context owner. [The count review](maintainer/reviews/review-2026-10-29-runs-favorite-counts.md)
   owns the caller and actual-fake qualification. F passes `{ say: true }` (`galleryKey`,
   `sheetKey` through `starCell`, and the lightbox's keydown in app.js):
   where focus is not on a `.star` or `#lb-fav`, `sayStar` writes "Starred
@@ -7801,7 +7801,7 @@ measured on the card and when.
 
 #### Then refine and More seeds
 
-- Then refine (`docs/maintainer/plan-then-refine.md`; `then_refine.py`,
+- Then refine (`docs/maintainer/plans/plan-then-refine.md`; `then_refine.py`,
   `JobManager._passes`, `then-refine.js`) is a submission field, never a
   request field: `GenerateSubmission.then_refine` (`/api/generate`) and
   `GridRequest`'s, `ThenRefine` (scale 1-2, strength None for the
@@ -8007,7 +8007,7 @@ measured on the card and when.
   queue before a deliberate new request. Closing can abandon an uncertain
   reply, as the dialog says. Legacy callers without a token still request a
   deliberate new extension on every POST.
-- More seeds where a run ends (`docs/maintainer/plan-continue-run.md`, phase 1) is the
+- More seeds where a run ends (`docs/maintainer/plans/plan-continue-run.md`, phase 1) is the
   same dialog on a ready target, `openMoreSeeds(target, {count, opener, host})`
   with `target` `{scope, line}`: an image's batch (`{ids: [id]}`,
   `moreSeedsImageTarget`, "From #N's batch.") from the lightbox's
@@ -8172,7 +8172,7 @@ measured on the card and when.
   Same-context useful options survive a failed refresh. Retry commits only
   through deliberate selection/Enter/blur, never focus or an automatic loop;
   bin holds and latest-response guards apply to both run and retry choices.
-  [The Runs recovery review](maintainer/review-2026-10-28-runs-scope-recovery.md) owns
+  [The Runs recovery review](maintainer/reviews/review-2026-10-28-runs-scope-recovery.md) owns
   actual-handler and fresh native qualification. A label's
   prompt is `promptGist`'s, one line with an XML prompt's tags dropped,
   before `clip`.
@@ -8187,7 +8187,7 @@ measured on the card and when.
   a whole float is read before the existing dash-range grammar. Integer,
   NULL, comparison and malformed-range operand behavior stay unchanged.
   `tests/test_search_numeric_scalars.py` couples real Sampling facts to scratch
-  SQL/HTTP reads; [its review](maintainer/review-2026-10-28-numeric-search-scalars.md)
+  SQL/HTTP reads; [its review](maintainer/reviews/review-2026-10-28-numeric-search-scalars.md)
   owns the qualification, without a frontend or browser change.
   `mu:none` is `IS NULL`, `size:1024x768` (or `×`) is the width and the
   height exactly. `size:portrait`, `size:landscape` and `size:square` compare
@@ -10074,7 +10074,7 @@ rebuilds into a populated gallery with and without its database.
 v2 import after image installation and retries in a fresh process.
 `test_historical_gallery_replay.py` uploads the archives and exercises More
 seeds on the CPU fake, including an omitted source and a one-pixel change
-after preview. The [storage review](maintainer/review-2026-10-12.md#historical-gallery-recovery)
+after preview. The [storage review](maintainer/reviews/review-2026-10-12.md#historical-gallery-recovery)
 records what each recovery path can retain.
 
 `tests/test_search_area.py` checks comparison-only actual MP filters through
@@ -10590,7 +10590,7 @@ caller chosen, including any saved backup settings; use genuinely new scratch
 data for credential-cold browser runs. The smoke runner already creates each
 row's new directory and passes only `--data`. `tests/test_fake_server.py`
 checks these argument/data contracts without starting the application; see
-[the fresh-data review](maintainer/review-2026-10-28-fake-fresh.md).
+[the fresh-data review](maintainer/reviews/review-2026-10-28-fake-fresh.md).
 
 The standalone fake installs a fixed refusal at the backup credential factory
 before importing `backend.main`, and retains it through all later workers.
@@ -10655,7 +10655,7 @@ harness test that patches `child_process` (`test_browser_capabilities`,
 its own `tests/browser_*_fixture.mjs` as `node <file> <json>`; a new one does
 the same. The publication repair and
 its original/positive evidence are owned by
-`docs/maintainer/review-2026-10-29-ci-browser-startup.md`.
+`docs/maintainer/reviews/review-2026-10-29-ci-browser-startup.md`.
 
 `tests/test_browser_diagnostics.py` uses a synthetic no-pid child stream to verify
 opt-in failure-only stderr diagnostics and a bounded tail. It opens no browser,
@@ -10705,7 +10705,7 @@ Falsy results, throws and rejected awaited promises fail/count and stop later
 steps through the ordinary graceful close/cleanup path. Async setup expressions
 must explicitly return true. Successful fatal and ordinary nonfatal steps keep
 their normal continuation; eval remains diagnostic-only. Edge selection,
-launch flags and profiles are unchanged. The [dated tooling review](maintainer/review-2026-10-28-fatal-prerequisites.md)
+launch flags and profiles are unchanged. The [dated tooling review](maintainer/reviews/review-2026-10-28-fatal-prerequisites.md)
 owns ordinary-driver probes and the three bounded scratch setup conversions.
 
 `browser.mjs` fails a run in which the page threw. It listens for
@@ -11773,7 +11773,7 @@ page's listing has adopted the split's extra job B. B must stay the watched
 current job and never become its own "Next:" row; the terminal primary A may.
 It uses real owned jobs, a paused predecessor and a held, unmodified receipt.
 It fails at the defect check without `startJob`'s `watchedJobs` filter
-([`GEN#31`](maintainer/review-2026-10-29-split-extra-queue.md)).
+([`GEN#31`](maintainer/reviews/review-2026-10-29-split-extra-queue.md)).
 
 `smoke-jobs.json` runs against the default Turbo fake on 7882 at
 `--step 0.3` (it passes at `--step 0.15` too): the tab title and topbar mirror; the one-line Now row, count
@@ -14219,7 +14219,7 @@ public cold codec and planner; separate UUID/store sentinels prove planning
 does not allocate or persist. UTF-16/32 scratch sidecar read/edit and malformed
 file preservation remain compatible because existing readers are unchanged.
 This foundation activates no browser action or model capability;
-`docs/maintainer/plan-setup-portability.md` owns the remaining stage.
+`docs/maintainer/plans/plan-setup-portability.md` owns the remaining stage.
 `tests/test_api_preset_portability.py` adds the stage-2 transfer routes:
 attachment/no-store export of every checkpoint from one snapshot, route order
 before `/{item_id}`, cold missing-file preview, scratch atomic import through
@@ -14278,8 +14278,8 @@ be reported in Snippets. The steps also check that a previewed Add-as-copy
 row keeps its saved match and Replace, and that a refreshing Preview holds
 its rows and never overwrites a changed choice. The 245-step Windows
 workflow passes. Exact evidence and limits live in
-`docs/maintainer/plan-snippet-portability.md` and
-`docs/maintainer/review-2026-10-29-close-watcher.md`.
+`docs/maintainer/plans/plan-snippet-portability.md` and
+`docs/maintainer/reviews/review-2026-10-29-close-watcher.md`.
 
 `smoke-setup-portability.json` uses a fresh FLUX.1 Krea [dev] fake on 7953
 for saved-setup export/merge. It seeds owned mixed-checkpoint Generate/Grid
@@ -14291,7 +14291,7 @@ uncertain commits (no resend, Replace review, Copy reconfirmation, held
 ordinary writes), held-read/New/close races, export session lifetime, an
 unchanged composer and Undo, no model/queue/generate calls, modal keys/focus
 and wide/narrow/short containment. Evidence lives in
-`docs/maintainer/plan-setup-portability.md`.
+`docs/maintainer/plans/plan-setup-portability.md`.
 
 `smoke-library-write-recovery.json` uses a fresh FLUX.1 Krea [dev] fake on
 7935. Its 221-step Windows pass exercises actual committed snippet/setup
@@ -14299,13 +14299,13 @@ writes with lost replies,
 held retries, fresh-read/explicit-choice recovery, retained drafts, known
 validation/stale refusals, New during delayed snippet reads, pending close,
 modal keys and standard/narrow/short containment. The dated review owner
-`docs/maintainer/review-2026-10-28-library-recovery.md` records actual acceptance. Its
+`docs/maintainer/reviews/review-2026-10-28-library-recovery.md` records actual acceptance. Its
 close-watcher steps (`UI#35`, 288 steps in all) force-close Snippets and
 Saved setups during a gated Create with a repeated Escape. The reopened
 dialog must keep Save held, and the server must end with exactly one new
 item. A Save current reply that lands while Saved setups is closed must not
 validate, and Reload must work after the reopen
-(`docs/maintainer/review-2026-10-29-close-watcher.md`).
+(`docs/maintainer/reviews/review-2026-10-29-close-watcher.md`).
 
 `smoke-saved-name-unicode.json` uses a fresh FLUX.1 Krea [dev] fake on 7936
 for saved-name parity. Native text insertion creates/edits 80 astral-code-point
@@ -14882,7 +14882,7 @@ phone-row redraw, queued viewport reveal and rendered geometry to settle.
 controlled animation frames to hold each unfinished owner in turn. Async
 fixture steps return true explicitly and stop later steps if setup fails;
 field failures retain focus, bounds, scroll, pending-frame and hit diagnostics.
-The [native image-pass follow-up](maintainer/review-2026-11-05-phone.md#10-edit-dialog-keyboard-acceptance-2026-11-07)
+The [native image-pass follow-up](maintainer/reviews/review-2026-11-05-phone.md#10-edit-dialog-keyboard-acceptance-2026-11-07)
 records 23 accepted field cases with per-run source provenance. It does not
 qualify the additional phone-form fallback, physical devices or Split View.
 

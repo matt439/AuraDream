@@ -418,7 +418,7 @@ What the pass did (each change is a 2026-11-05 row in
 
 `docs/rules.md` and `AGENTS.md` name each new module in their Layout, and
 references there and in `docs/design-notes.md` and
-`docs/maintainer/instruction-edit-carry.md` to a moved name give its new owner;
+`docs/maintainer/plans/instruction-edit-carry.md` to a moved name give its new owner;
 historical plans and reviews are left as written.
 
 ### Long files retained, 2026-11-05

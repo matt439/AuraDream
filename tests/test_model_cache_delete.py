@@ -1,7 +1,7 @@
 """The checkpoint delete's planner (`GEN#72` stage 1): what deleting one
 catalogue entry would take, read-only, on scratch caches in both layouts.
 
-docs/maintainer/plan-model-delete.md is the spec; its Tests section lists
+docs/maintainer/plans/plan-model-delete.md is the spec; its Tests section lists
 these cases. Every test runs on a plain-copy cache (Windows) and, where the
 platform lets the test make links, a symlink one (`blobs/` behind
 `snapshots/`). The recipes are the real ones.

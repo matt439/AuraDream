@@ -118,7 +118,7 @@ _switch_draining = False
 # The label of the checkpoint whose files are being deleted (Models > On
 # disk, `model_cache_delete`), or None. Its own flag, not `_switching`:
 # `/api/status` reports both and the page must not say "switching". Every
-# reader of `_switching` reads it too (docs/maintainer/plan-model-delete.md,
+# reader of `_switching` reads it too (docs/maintainer/plans/plan-model-delete.md,
 # "Reservation"). Set by `POST /api/models/storage/delete` before its first
 # await, cleared when its worker has finished (`_run_model_delete`).
 _deleting_model: str | None = None
@@ -1469,7 +1469,7 @@ def _model_delete_context(saved: str | None) -> model_cache_delete.PlanContext:
 
 
 def _model_delete_refusal(plan: model_cache_delete.Plan, context: model_cache_delete.PlanContext) -> refusals.Refused | None:
-    """The guards a checkpoint delete passes (docs/maintainer/plan-model-delete.md,
+    """The guards a checkpoint delete passes (docs/maintainer/plans/plan-model-delete.md,
     "Guards"), on the event loop with no await between this and the
     reservation: the refusal, coded, or None. `context` is read just before
     (`_model_delete_context`); the busy states are read here, live."""
@@ -1540,7 +1540,7 @@ def _model_delete_failure(error: BaseException) -> HTTPException | None:
 @app.post("/api/models/storage/delete")
 async def delete_model_storage(body: ModelDeleteRequest) -> dict:
     """Delete one catalogue checkpoint's files from this server's caches, as
-    the plan with `pin` said (docs/maintainer/plan-model-delete.md). The plan
+    the plan with `pin` said (docs/maintainer/plans/plan-model-delete.md). The plan
     is read again off the loop; every guard is then checked on the event
     loop with no await before the reservation, and the worker re-plans
     under the scan reservation and refuses a different pin with nothing

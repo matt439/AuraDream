@@ -25,7 +25,7 @@ import psutil  # noqa: E402
 
 from backend.detailer_detectors import Asset, DETECTORS, DetailerDetectors, _verified  # noqa: E402
 
-MANIFEST = ROOT / "docs/maintainer/detailer-cpu-2026-11-16.json"
+MANIFEST = ROOT / "docs/measurements/detailer-cpu-2026-11-16.json"
 
 
 def _iou(a: list[int], b: list[int]) -> float:

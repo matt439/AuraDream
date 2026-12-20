@@ -1,7 +1,7 @@
 """The checkpoint delete's converted-tree removal (`GEN#72` stage 2), backend
 only, on scratch caches.
 
-docs/maintainer/plan-model-delete.md, "How files are removed > Converted
+docs/maintainer/plans/plan-model-delete.md, "How files are removed > Converted
 tree", is the spec: under the loaders' own lock, the tree is renamed into
 exactly `single_file._is_work`'s shape and removed from there with every
 stale work directory, the `.lock` staying; every part is renamed before
