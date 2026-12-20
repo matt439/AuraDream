@@ -17,8 +17,8 @@ from .refine_batch import plan, too_big
 from .config import settings
 from . import refine_qualification
 from .model_selection import current_model_id
-from .schemas_generate import GenerateRequest, ThenRefine, default_strength
-from .schemas_gallery import ImageRecord
+from .schemas.generate import GenerateRequest, ThenRefine, default_strength
+from .schemas.gallery import ImageRecord
 
 
 def resolved(spec: ThenRefine) -> ThenRefine:

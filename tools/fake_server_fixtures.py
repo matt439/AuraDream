@@ -388,9 +388,9 @@ def install_fake_environment(app_main: Any, data: Path, args: Any, stranger_name
     app_main.backend = fake
     app_main.jobs = JobManager(fake, app_main.ensure_loaded)
 
-    from backend import api_detailer
+    from backend.api import detailer as api_detailer
     from backend.detailer import DetectorFacts, Region
-    from backend.detailer_detectors import DetailerDetectors
+    from backend.detailer.detectors import DetailerDetectors
 
     class FakeDetailerDetectors(DetailerDetectors):
         """Deterministic CPU boxes; no detector imports, files or network."""

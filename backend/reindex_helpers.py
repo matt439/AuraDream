@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 
 from backend import png_settings, storage, tiled_refine_contract as tiled
-from backend.bundle_common import _DB_REQUIRED
+from backend.bundles.common import _DB_REQUIRED
 from backend.controlnet_contract import ControlNetSpec
 from backend.detailer import StoredDetailer, iter_rebuilt_masks, region_mask
 from backend.execution import execution_chunk, execution_from_json

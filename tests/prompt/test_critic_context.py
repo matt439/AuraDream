@@ -5,7 +5,8 @@ from dataclasses import replace
 
 import pytest
 
-from backend import critic_context, critic_runtime, prompt_sources
+from backend.critic import context as critic_context, runtime as critic_runtime
+from backend import prompt_sources
 from backend.schemas import DocumentedOrder, GenerateRequest, PromptAnalysis, PromptFinding
 
 from tests.helpers.critic_helpers import (

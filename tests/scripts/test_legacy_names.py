@@ -4,9 +4,10 @@ from __future__ import annotations
 import huggingface_hub.constants
 import pytest
 
-from backend import critic_runtime, legacy_names, refine, snippets, startup_preferences as preferences
+from backend.critic import runtime as critic_runtime
+from backend import legacy_names, refine, snippets, startup_preferences as preferences
 from backend.backends import single_file
-from backend.schemas_snippets import SnippetFields
+from backend.schemas.snippets import SnippetFields
 
 
 @pytest.fixture

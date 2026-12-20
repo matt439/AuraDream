@@ -62,7 +62,8 @@ def test_status_describes_a_critic_of_the_users_own_from_the_settings(
     # the installed pinned server, whose line named Qwen3-4B and its time
     # while the footer named the GGUF; and a server of one's own with the
     # pinned model not yet cached, whose line promised a llama.cpp download.
-    from backend import critic as pinned, critic_runtime
+    from backend import critic as pinned
+    from backend.critic import runtime as critic_runtime
 
     monkeypatch.setattr(main, "prompt_critic", PromptCritic())
     monkeypatch.setattr(critic_runtime, "platform_key", lambda: "win-cuda-13.4-x64")

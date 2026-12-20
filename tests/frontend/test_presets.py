@@ -11,9 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from backend import gallery_lock, presets
-from backend.schemas_presets import (
-    MAX_PRESETS, PresetFields, PresetGrid, PresetPayload, PresetUpdate,
-)
+from backend.schemas.presets import MAX_PRESETS, PresetFields, PresetGrid, PresetPayload, PresetUpdate
 from backend.seeds import MAX_BATCH, MAX_GRID_SEEDS, MAX_RUNS, MAX_SEED
 from tests.helpers.bundle_helpers import holding_child
 
@@ -251,7 +249,7 @@ def test_concurrent_process_creates_keep_both_items(tmp_path):
 from pathlib import Path
 import sys
 from backend.presets import change
-from backend.schemas_presets import PresetFields, PresetPayload
+from backend.schemas.presets import PresetFields, PresetPayload
 print('ready', flush=True)
 sys.stdin.readline()
 change(Path(sys.argv[1]), PresetFields(name=sys.argv[2], model_id='model', payload=PresetPayload(prompt=sys.argv[2])))

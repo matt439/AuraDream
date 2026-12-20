@@ -11,12 +11,14 @@ from uuid import uuid4
 
 import pytest
 
-from backend import api_bundles, backup_credentials as credentials, backup_receipts, backup_settings as settings
-from backend import bundle_crypto, bundle_leases, bundles, gallery_lock, main
-from backend.backup_coordinator import BackupCoordinator
-from backend.backup_service import BackupService
-from backend.bundle_leases import LeaseRegistry
-from backend.failure_state import retained_failure
+from backend.api import bundles as api_bundles
+from backend.backups import credentials, receipts as backup_receipts, settings
+from backend.bundles import crypto as bundle_crypto, leases as bundle_leases
+from backend import bundles, gallery_lock, main
+from backend.backups.coordinator import BackupCoordinator
+from backend.backups.service import BackupService
+from backend.bundles.leases import LeaseRegistry
+from backend.bundles.failure_state import retained_failure
 from tests.helpers.bundle_helpers import use_destination, save_source, bundle_snapshot
 
 

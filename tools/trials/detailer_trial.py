@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 from PIL import Image  # noqa: E402
 import psutil  # noqa: E402
 
-from backend.detailer_detectors import Asset, DETECTORS, DetailerDetectors, _verified  # noqa: E402
+from backend.detailer.detectors import Asset, DETECTORS, DetailerDetectors, _verified  # noqa: E402
 
 MANIFEST = ROOT / "docs/measurements/detailer-cpu-2026-11-16.json"
 
@@ -89,7 +89,7 @@ def main() -> int:
             "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
             "platform": platform.platform(), "python": platform.python_version(),
             "source_code_files": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-                                  for name in ("backend/detailer_detectors.py", "backend/detailer_hands.py", "tools/trials/detailer_trial.py")},
+                                  for name in ("backend/detailer/detectors.py", "backend/detailer/hands.py", "tools/trials/detailer_trial.py")},
             "method": manifest["method"], "runs": [],
         }
         try:

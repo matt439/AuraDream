@@ -15,7 +15,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from backend import assistant_models, critic, critic_runtime, launch, prompt_assistant, prompt_encoding
+from backend import assistant_models, critic, launch, prompt_assistant, prompt_encoding
+from backend.critic import runtime as critic_runtime
 from backend.backends import flux3_loading, flux3_upsampler
 from backend.backends.base import Cancelled, GenerationBackend
 from backend.config import settings
@@ -25,7 +26,7 @@ from backend.instruction_edit import QUALIFIED_ENVELOPE, text_to_image_refusal
 from backend.model_defaults import defaults_for
 from backend.model_selection import current_model_id, current_settings
 from backend.schemas import CriticStatus, GenerateRequest, PromptCritique, default_strength
-from backend.schemas_assistant import PromptAssistantRequest, PromptAssistantResponse
+from backend.schemas.assistant import PromptAssistantRequest, PromptAssistantResponse
 
 
 def expands(model_id: str) -> bool:

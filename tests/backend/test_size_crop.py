@@ -8,7 +8,8 @@ import threading
 import pytest
 from PIL import Image
 
-from backend import gallery_reports, grid, refine, schemas_generate, then_refine
+from backend import gallery_reports, grid, refine, then_refine
+from backend.schemas import generate as schemas_generate
 from backend.schemas import GenerateRequest, ThenRefine
 from backend.seeds import MAX_SEED
 from tests.helpers.api_helpers import stream_job

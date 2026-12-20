@@ -6,9 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from backend import bundle_leases, bundles, storage
-from backend.api_bundle_browse import VIEW_HEADER
-from backend.bundle_manager import BROWSE_PREFIX, RESTORE_PATH
+from backend.bundles import leases as bundle_leases
+from backend import bundles, storage
+from backend.api.bundle_browse import VIEW_HEADER
+from backend.bundles.manager import BROWSE_PREFIX, RESTORE_PATH
 from tests.helpers.bundle_helpers import bundle_snapshot, png_metadata, save_source, use_destination
 from tests.api.test_api_bundles import _finish
 from tests.backend.test_inpaint_bundles import _inpaint_gallery

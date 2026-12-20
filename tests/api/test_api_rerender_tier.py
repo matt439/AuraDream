@@ -7,7 +7,8 @@ import dataclasses
 
 from PIL import Image
 
-from backend import grid, main, schemas_generate, sizes
+from backend import grid, main, sizes
+from backend.schemas import generate as schemas_generate
 from backend.config import settings
 from backend.schemas import GenerateRequest
 from tests.helpers.api_helpers import stream_job

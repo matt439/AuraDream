@@ -5,7 +5,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 import re
 
-from backend import api_prompt, main, prompt_check, prompt_rules, tag_lookup, tags
+from backend.api import prompt as api_prompt
+from backend import main, prompt_check, prompt_rules, tag_lookup, tags
 from backend.critic import build_context
 from backend.model_defaults import guide_for
 from backend.schemas import (

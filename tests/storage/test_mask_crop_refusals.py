@@ -12,7 +12,7 @@ from PIL import Image
 
 from backend import gallery_lock, generate, mask_crop, submission, submission_rules
 from backend.schemas import GenerateRequest
-from backend.schemas_mask_crop import MASK_CROP_NEEDS_A_MASK, MaskCropSpec
+from backend.schemas.mask_crop import MASK_CROP_NEEDS_A_MASK, MaskCropSpec
 from tests.helpers.api_helpers import run_one
 from tests.helpers.cli_helpers import (  # noqa: F401  (fixtures by name)
     ANIMAGINE,
@@ -52,7 +52,7 @@ def test_the_refusals_are_the_designs_words():
 def test_the_status_types_accept_a_masked_area(status_type):
     from typing import get_args
 
-    from backend import schemas_rerun
+    from backend.schemas import rerun as schemas_rerun
 
     assert "mask_crop" in get_args(getattr(schemas_rerun, status_type))
 

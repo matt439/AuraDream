@@ -27,7 +27,7 @@ from . import mask_crop, refine
 from .mask_crop import Crop
 from .metadata import embedded_mask
 from .schemas import OutpaintSpec
-from .schemas_mask_crop import MaskCropSpec
+from .schemas.mask_crop import MaskCropSpec
 
 
 _MASK_HASH = re.compile(r"[0-9a-f]{64}")

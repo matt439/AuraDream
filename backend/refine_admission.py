@@ -7,7 +7,7 @@ from . import refine_qualification
 
 if TYPE_CHECKING:
     from PIL.Image import Image
-    from .schemas_generate import GenerateRequest
+    from .schemas.generate import GenerateRequest
 
 
 def _source(request: GenerateRequest, model_id: str) -> Image:

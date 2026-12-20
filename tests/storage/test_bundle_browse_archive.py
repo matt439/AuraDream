@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from backend import bundle_archive, bundle_browse_archive, bundle_leases, bundles, storage
+from backend.bundles import archive as bundle_archive, browse_archive as bundle_browse_archive, leases as bundle_leases
+from backend import bundles, storage
 from tests.helpers.bundle_helpers import bundle_snapshot, save_source
 
 

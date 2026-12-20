@@ -49,7 +49,7 @@ the same publication order. [Windows updater](../../../update.ps1) ·
 restored with its last committed row. Interrupt the scratch copy before and
 after copying the WAL, and cover a database without a WAL. A completed first
 backup for the same commit survives a retry. Rotation and pull can proceed
-once the restore point is complete. [Existing script fixtures](../../../tests/test_install_scripts.py)
+once the restore point is complete. [Existing script fixtures](../../../tests/scripts/test_install_scripts.py)
 
 ## DEV#72 Stop the Linux critic when its owning app dies
 
@@ -58,7 +58,7 @@ listener alive for the full 160-second observation. Idle sleep reduced GPU
 use while the listener remained open. The POSIX launcher starts a new
 session. Its existing process tests exercise live-owner cleanup, including
 a wrapper that exits before its descendant. [Measurement](../../verified.md#wsl-critic-after-abrupt-owning-app-death-2026-11-18) ·
-[Launcher](../../../backend/critic_server.py) · [Process tests](../../../tests/test_critic_process.py)
+[Launcher](../../../backend/critic/server.py) · [Process tests](../../../tests/prompt/test_critic_process.py)
 
 **Done when** a no-weight Linux test starts the wrapped dummy listener
 through the production launcher, kills only its disposable app owner, and
@@ -130,7 +130,7 @@ Then refine. Both base images were missing. The actual Finish handler and
 fake worker saved four rows, a base and pass for each seed. The retained
 requests called for three. The planner submits the combined missing cells
 with one shared Then refine spec. The existing mixed-run test starts with
-both bases already saved. [Finish planner](../../../backend/api_runs.py) ·
+both bases already saved. [Finish planner](../../../backend/api/runs.py) ·
 [Then refine plan](../plans/plan-then-refine.md)
 
 **Done when** Finish previews the same work the fake worker executes, saves
@@ -145,8 +145,8 @@ withdrawing it before the cell boundary changed the REST snapshot both
 times, but neither stream received a frame for either change. Cancel
 reached both streams in the same setup. Only the tab originating the
 Pause action updates its pending control immediately.
-[Job manager](../../../backend/jobs.py) · [Stream handler](../../../web/job-stream.js) ·
-[Pause control](../../../web/job-progress.js)
+[Job manager](../../../backend/jobs.py) · [Stream handler](../../../web/scripts/job-stream.js) ·
+[Pause control](../../../web/scripts/job-progress.js)
 
 **Done when** a second tab can see and withdraw the first tab's pending
 Pause before the next boundary. Both tabs then agree. Keep the current
@@ -160,7 +160,7 @@ list raise `zlib.error`. Two readers miss this error, the lightweight
 image-backed size reader and the full retained-job decoder. The existing
 malformed-gzip test exercises a bad header. Damage in the compressed data
 after a valid header follows a different exception path. [Summary reader](../../../backend/gallery_reports.py) ·
-[Full reader](../../../backend/run_jobs.py) · [Recovery tests](../../../tests/test_api_finish_run.py)
+[Full reader](../../../backend/run_jobs.py) · [Recovery tests](../../../tests/api/test_api_finish_run.py)
 
 **Done when** a mixed scratch gallery still lists healthy runs, falls back
 to image sizes for an affected run with outputs, and omits only the
@@ -180,7 +180,7 @@ summaries initially and up to 200 on request. [Runs list](../../../backend/galle
 independent of the number listed. Preserve summary values, ordering, model
 scope and bin behavior in mixed histories. Malformed requests, metadata or
 outcomes still isolate the affected run. Keep the full eligibility check on
-the user's deliberate Check or Finish action. [Existing recovery cases](../../../tests/test_api_finish_run.py)
+the user's deliberate Check or Finish action. [Existing recovery cases](../../../tests/api/test_api_finish_run.py)
 
 ## GAL#34 Keep a reindex dry run read-only on older galleries
 
@@ -248,7 +248,7 @@ adapter disappears after region review, the dialog keeps that name. A probe
 of the actual handler with a coded missing-LoRA reply sent the same receipt
 and missing adapter on two successive presses. Inpaint and Outpaint already
 refresh their adapter lists and explain when a carried adapter has gone.
-[Detailer submission](../../../web/detailer.js) · [Pass recovery](../../../web/refine-rules.js)
+[Detailer submission](../../../web/scripts/detailer.js) · [Pass recovery](../../../web/scripts/refine-rules.js)
 
 **Done when** the fake dialog handles that refusal, checks whether the
 adapter still exists and shows its removal before a deliberate retry.
@@ -261,7 +261,7 @@ an unrelated refusal keeps the original selection.
 After a failed status read, Refresh status populated three detector choices
 in a scratch browser. The old error remained visible and the normal summary
 stayed hidden. The retry updates the detector list without retiring the
-previous read's message. [Status, preparation and dialog feedback](../../../web/detailer.js)
+previous read's message. [Status, preparation and dialog feedback](../../../web/scripts/detailer.js)
 
 **Done when** a successful retry in the same dialog clears that read's
 error and restores its current summary. A second failed read still shows
@@ -274,8 +274,8 @@ cannot write into another source's dialog.
 Editing only the negative prompt holds Send and offers Continue to review
 the current text. The review shows the positive prompt and any focused
 draft. Accepting also adopts the negative prompt for the next request,
-although it wasn't displayed. [Continuation dialog](../../../web/assistant-conversation.js) ·
-[Request builder](../../../web/prompt-assistant.js)
+although it wasn't displayed. [Continuation dialog](../../../web/scripts/assistant-conversation.js) ·
+[Request builder](../../../web/scripts/prompt-assistant.js)
 
 **Done when** the fake browser shows the exact changed negative text, or
 that it was cleared, before adoption. Cancel keeps Send held. Continue
@@ -289,7 +289,7 @@ In a scratch Chromium session, a reader scrolled back while a fake reply was
 pending. Activating Jump to latest reply with Enter hid the focused button
 and moved focus to the document body. The next Ctrl+Enter dispatched
 workspace Generate. A counter captured the dispatch before any submission.
-[Jump control](../../../web/assistant-conversation.js) · [Shortcut dispatch](../../../web/app.js)
+[Jump control](../../../web/scripts/assistant-conversation.js) · [Shortcut dispatch](../../../web/scripts/app.js)
 
 **Done when** pressing Jump moves keyboard focus to a meaningful visible
 target inside the sidebar and the next assistant shortcut stays there.

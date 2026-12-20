@@ -11,7 +11,7 @@ from PIL import Image
 from backend import bundles, reindex
 from backend.backends.base import Cancelled
 from backend.backends.regional_prompts import prepared
-from backend.bundle_common import BundleError
+from backend.bundles.common import BundleError
 from backend.schemas import GenerateRequest
 from backend.spatial_conditioning import PromptRegion, RegionalPrompts
 from backend.tiled_refine_contract import MODEL_ID, QUANTIZATION, ROOT_SIZE

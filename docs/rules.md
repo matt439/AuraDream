@@ -17,12 +17,18 @@ paragraphs, never rewording.
 
 ## Layout
 
+Self-contained backend domains live in six subpackages under `backend/`:
+`api/`, `schemas/`, `backups/`, `bundles/`, `critic/` and `detailer/`
+(`schemas`, `bundles`, `critic` and `detailer` keep their package-root
+`__init__.py` facades; `encoder_table.py`, `backends/` and the CLI/service
+entrypoints stay at `backend/` top level).
+
 ### Backend: settings, libraries and model facts
 
-- `backend/api_guide.py` renders only the checkout's usage guide at `/guide`
+- `backend/api/guide.py` renders only the checkout's usage guide at `/guide`
   with the existing pinned Markdown parser, escaped HTML, tables and stable
   heading ids; `web/guide.css` styles that separate read-only page.
-- `backend/api_model_storage.py` exposes the explicit cache scan (which
+- `backend/api/model_storage.py` exposes the explicit cache scan (which
   changes nothing) and a checkpoint delete's dry-run plan; the delete's
   POST and its reservation live in `main`;
   `backend/model_cache_storage.py` measures logical cached-file bytes and
@@ -70,52 +76,52 @@ paragraphs, never rewording.
   Eager is cold and no public recipe is activated
 - `backend/startup_preferences.py` — validated atomic loader/startup persistence;
   the server launcher restores it before config imports
-- `backend/backup_policy.py` - pure automatic-backup policy, verified-success
+- `backend/backups/policy.py` - pure automatic-backup policy, verified-success
   age and managed-retention predicates; no startup scheduling or archive I/O
-- `backend/backup_retention.py` - explicitly consented post-success managed cleanup;
+- `backend/backups/retention.py` - explicitly consented post-success managed cleanup;
   durable pending-intent stops, protected copies and separate cleanup outcomes
-- `backend/backup_credentials.py` - Windows generic credential adapter, exact
+- `backend/backups/credentials.py` - Windows generic credential adapter, exact
   opaque scope references and fixed provider errors; vault APIs are lazy
-- `backend/failure_state.py` - traceback/cause/context-free ownership failure
+- `backend/bundles/failure_state.py` - traceback/cause/context-free ownership failure
   snapshots; process-lifetime quarantine never stores caller exceptions
-- `backend/backup_preferences.py` - names a database's backup settings
+- `backend/backups/preferences.py` - names a database's backup settings
   sidecar (`path_for`); `backup_settings` reads and writes it. Its version-1
   policy format is legacy, read as inactive; only `tests/backup_helpers.py`
   still writes one
-- `backend/backup_settings.py` - explicit versioned activation (v2 plaintext,
+- `backend/backups/settings.py` - explicit versioned activation (v2 plaintext,
   v3 the retention permission, v4 encrypted profiles and their credential
   reference) and durable gallery/destination scope; older draft policies never
   activate implicitly
-- `backend/backup_receipts.py` - internal managed-export marker, outer-byte
+- `backend/backups/receipts.py` - internal managed-export marker, outer-byte
   proof, strict atomic ownership journal and current-file identity checks;
   its callers are the coordinator and `backup_retention`
-- `backend/backup_coordinator.py` - explicitly invoked one-attempt
+- `backend/backups/coordinator.py` - explicitly invoked one-attempt
   due/export worker under bundle admission and gallery reservation; supplied
   policy, identities, clock and transient protection
-- `backend/backup_service.py` - default-off startup/configuration/status
+- `backend/backups/service.py` - default-off startup/configuration/status
   lifecycle over the coordinator, with cached status during maintenance
-- `backend/api_backup.py` - explicit backup configuration and cached status
-  routes; `backend/schemas_backup.py` owns their validated models
-- `backend/bundle_leases.py` - per-process archive reader/exclusive claims and
+- `backend/api/backup.py` - explicit backup configuration and cached status
+  routes; `backend/schemas/backup.py` owns their validated models
+- `backend/bundles/leases.py` - per-process archive reader/exclusive claims and
   leased FileResponse lifetime (a complete download's or import's); shared
   process state and explicit native-lock mode; an uncertain input's claim
   stays quarantined until restart
-- `backend/bundle_file_lock.py` - opt-in nonblocking shared/exclusive native
+- `backend/bundles/file_lock.py` - opt-in nonblocking shared/exclusive native
   locks on persistent archive companions, with identity and cleanup ownership checks
-- `backend/bundle_mode.py` - explicit Windows/NTFS shared-download installation,
+- `backend/bundles/mode.py` - explicit Windows/NTFS shared-download installation,
   immutable destination marker and sticky discovery; no retention activation
-- `backend/bundle_delete.py` - Windows same-handle managed archive
+- `backend/bundles/delete.py` - Windows same-handle managed archive
   verification/disposition, mandatory installed-mode exclusion and uncertainty ownership
-- `backend/bundle_capacity.py` - conservative current-format managed ZIP,
+- `backend/bundles/capacity.py` - conservative current-format managed ZIP,
   encryption framing and receipt-temp logical-byte budgets; no allocation guarantee
 - `backend/snippets.py` - bounded, revisioned personal prompt snippets in an
   atomic sidecar beside the settings, under an independent cross-process lock
 - `backend/snippet_portability.py` - cold bounded UTF-8 portable snippet codec,
   collection/input digests and pure file-index merge planning; strict portable
-  documents and choices live in `backend/schemas_snippet_portability.py`
-- `backend/api_snippets.py` - model-free snippet CRUD routes, independent of
+  documents and choices live in `backend/schemas/snippet_portability.py`
+- `backend/api/snippets.py` - model-free snippet CRUD routes, independent of
   gallery maintenance; bounded export/merge preview/import use the existing
-  snippet writer and independent reservation. `backend/schemas_snippets.py`
+  snippet writer and independent reservation. `backend/schemas/snippets.py`
   owns CRUD models and `SnippetTarget`, the one list of destinations
   (`prompt`, `negative`, `variables`) the saved, portable and CRUD models
   share; portability request/response models live beside the codec
@@ -124,15 +130,15 @@ paragraphs, never rewording.
   under its own reservation, carrying over any legacy
   `auradream.model-favourites-<db>.json` on read until first write,
   independent of maintenance, model admission and the GPU gate;
-  `backend/schemas_model_list.py` owns the strict change, import and answer
-  models and `backend/api_model_list.py` the model-free routes
+  `backend/schemas/model_list.py` owns the strict change, import and answer
+  models and `backend/api/model_list.py` the model-free routes
   (`GET`/`POST /api/models/list`, `POST .../import`)
 - `backend/saved_searches.py` - bounded atomic database-scoped gallery filter
   definitions, unique normalized names and optimistic item revisions under an
-  independent lock; `backend/schemas_saved_searches.py` owns strict fields and
-  `backend/api_saved_searches.py` model-free CRUD independent of maintenance
+  independent lock; `backend/schemas/saved_searches.py` owns strict fields and
+  `backend/api/saved_searches.py` model-free CRUD independent of maintenance
 - `backend/presets.py` - bounded, revisioned named generation/grid drafts in
-  their own atomic sidecar; `backend/schemas_presets.py` owns the strict raw
+  their own atomic sidecar; `backend/schemas/presets.py` owns the strict raw
   payload and API capture types
 - `backend/sidecar_io.py` - the one open-for-read and `os.replace` of every
   JSON sidecar (stars, snippets, setups, saved searches, startup choices,
@@ -143,10 +149,10 @@ paragraphs, never rewording.
   this process's save nor waits on another's (`GAL#28`); a new sidecar
   uses both, held by `tests/test_sidecar_io.py`
 - `backend/preset_portability.py` - cold raw setup export, digests and explicit
-  file-index merge plans; `backend/schemas_preset_portability.py` owns the native
+  file-index merge plans; `backend/schemas/preset_portability.py` owns the native
   format and choices; `backend/strict_json.py` supplies bounded UTF-8 syntax for
   that new document, without rerouting existing sidecar or snippet readers
-- `backend/bounded_route.py` - `bounded_json_route`, the `APIRoute` class
+- `backend/api/bounded_route.py` - `bounded_json_route`, the `APIRoute` class
   `api_presets` and `api_snippets` build: their import POSTs read as bounded
   raw bytes (never trusting Content-Length) and parsed by the router's own
   strict parser before FastAPI's; each router passes its bound (read per
@@ -154,7 +160,7 @@ paragraphs, never rewording.
 - `backend/preset_validation.py` - cold Generate/Grid validation and effective
   summaries through ordinary schemas, grid helpers and `applied`; disposable
   random-grid examples never supply saved seeds
-- `backend/api_presets.py` - setup CRUD and explicit validation, separate from
+- `backend/api/presets.py` - setup CRUD and explicit validation, separate from
   submission; capture/validation holds model selection, while reads/deletes
   ignore it and every route bypasses gallery maintenance. Static
   `GET /api/presets/export` (registered before `/{item_id}`) and bounded
@@ -208,39 +214,39 @@ paragraphs, never rewording.
 
 ### Backend: schemas, guides and the prompt analyser
 
-- `backend/schemas.py` — re-exports the pydantic request/response models;
+- `backend/schemas/__init__.py` — re-exports the pydantic request/response models;
   `settings` there is a binding for readers, so runtime patches target
   `schemas_generate`
-- `backend/schemas_generate.py` — the generation request and its one
+- `backend/schemas/generate.py` — the generation request and its one
   normalisation `applied()`, `GenerateSubmission`/`ThenRefine`,
   `InstructionEditSubmission`, grids and their preview, `JobAccepted`, Load
   settings from PNG's `Png*` models, `default_strength`,
   `default_inpaint_strength`, `effective_true_cfg`, `error_detail`; the leaf
   the other schema modules build on
-- `backend/schemas_outpaint.py` — the outpaint spec as a row stores it
+- `backend/schemas/outpaint.py` — the outpaint spec as a row stores it
   (`OutpaintSpec`, its grid checks and `key()`) and as a request asks for it
   (`Outpaint`), the stored mask's answer (`MaskStored`) and the presets'
   (`OutpaintPreset(s)`); a leaf over `outpaint`'s constants, no settings.
   `schemas_generate` imports `Outpaint` for the request
-- `backend/schemas_mask_crop.py` — only the masked area's spec
+- `backend/schemas/mask_crop.py` — only the masked area's spec
   (`MaskCropSpec`: the frozen rule, the padding, the working tier) and its
   one spelling (`key()`, `bbox16:32@1`, and its inverse `parse_key()`); a
   leaf over `mask_crop`'s constants, no settings
-- `backend/schemas_prompt.py` — Expand, Check (analysis, findings, orders),
+- `backend/schemas/prompt.py` — Expand, Check (analysis, findings, orders),
   the chip count, the critic's critique, Danbooru tag suggestion/validation
-- `backend/schemas_assistant.py` — bounded local prompt-assistant requests,
+- `backend/schemas/assistant.py` — bounded local prompt-assistant requests,
   conversation messages, pinned requirements, continuation briefs, focused
   options, drafts, literal comparisons, candidate tags and lookup verdicts
-- `backend/schemas_encoder.py` — `EncoderReport` (re-exported by
+- `backend/schemas/encoder.py` — `EncoderReport` (re-exported by
   `schemas_prompt`) and the grid preview's `GridPromptBudget(s)`; a leaf, so
   `schemas_generate.GridPreview` can carry them without importing
   `schemas_prompt`
-- `backend/schemas_gallery.py` — `ImageRecord`, run summaries, gallery pages,
+- `backend/schemas/gallery.py` — `ImageRecord`, run summaries, gallery pages,
   Delete unstarred's preview, the recycle bin's bodies and answers, the
   picked cards' stars (`FavoritesBody`, `FavoritesResult`)
-- `backend/schemas_rerun.py` — Re-render, Swap tags, Mass refine and More
+- `backend/schemas/rerun.py` — Re-render, Swap tags, Mass refine and More
   seeds: requests, statuses, results, previews, accepted answers
-- `backend/schemas_model.py` — the model status poll, the prompting guide and
+- `backend/schemas/model.py` — the model status poll, the prompting guide and
   its tag helper, critic/Expand status, the switch request
 - `backend/model_defaults.py` — recommended steps/CFG/mu per checkpoint and
   the control tooltips (`card_words`: the measured card's words on another); each profile hangs its prompting guide from
@@ -277,13 +283,13 @@ paragraphs, never rewording.
 - `backend/prompt_sources.py` — what the critic may cite, per guide constant:
   the guide's own sentences (G) and short verbatim author excerpts (A) with
   their URLs, notes and caveats
-- `backend/critic.py` — the local prompt critic: pinned llama.cpp
+- `backend/critic/__init__.py` — the local prompt critic: pinned llama.cpp
   `llama-server` and Qwen3-4B GGUF, fetched and verified by `prepare()`, one
   server per `critique()`, the answer validated against its sources;
-  `critic_runtime.py` owns pinned installation, `critic_server.py` the process
-  tree and loopback requests, `critic_linux.py` the Linux owner guard and
-  session membership, `critic_context.py` the question and token budget,
-  `critic_reorder.py` pure prompt permutations, and `critic_validation.py`
+  `critic/runtime.py` owns pinned installation, `critic/server.py` the process
+  tree and loopback requests, `critic/linux.py` the Linux owner guard and
+  session membership, `critic/context.py` the question and token budget,
+  `critic/reorder.py` pure prompt permutations, and `critic/validation.py`
   answer grounding and rewrite validation
 - `backend/prompt_assistant.py` — the writing assistant's checkpoint-grounded
   dialogue, structured draft/clarification validation, retention and exact-phrase
@@ -292,7 +298,7 @@ paragraphs, never rewording.
 - `backend/assistant_models.py` — optional writing-model pins, file-only cache
   inspection, verified downloads and per-model context, thinking and sampling
   profiles; the critic's default remains independent
-- `backend/critic_issues.py` — what a critic issue says, for
+- `backend/critic/issues.py` — what a critic issue says, for
   `critic_validation.validate`: the restated-finding vocabulary (`_says`,
   `_restated`, `_MEASURED`, `_PART_COUNT` and the patterns it builds on) and
   an order issue's wants (`_order_wants`, `_reversed`, `_clash`,
@@ -357,10 +363,10 @@ paragraphs, never rewording.
   descriptor and exact recipe geometry before key/admission work
   (`bind_source`, `bind_request`); `load_bound_source` proves and decodes
   through one open handle and returns the prepared working-size RGB; no loading.
-- `backend/detailer.py` — versioned detector/region/plan provenance, canonical
+- `backend/detailer/__init__.py` — versioned detector/region/plan provenance, canonical
   ordering and suppression, frozen box-feather masks and operation identity;
   stored limits are independent of current request ceilings.
-- `backend/detailer_admission.py` — bounded gallery-only RGB decode and source
+- `backend/detailer/admission.py` — bounded gallery-only RGB decode and source
   proof for a detailer's preview and queue admission; no model loading.
 - `backend/spatial_conditioning.py` — versioned regional prompt and
   ControlNet request shapes, stable cell identity, and SQL/PNG agreement.
@@ -373,14 +379,14 @@ paragraphs, never rewording.
 - `backend/backends/controlnet_runner.py` — checks the pinned config and
   weights, borrows the loaded SDXL components and cleans up its separate
   model-offload hook.
-- `backend/detailer_detectors.py` — cold detector status, explicit pinned asset
+- `backend/detailer/detectors.py` — cold detector status, explicit pinned asset
   preparation and lazy CPU-only anime/photographic face and hand detectors.
-- `backend/detailer_hands.py` — the OpenCV Zoo palm/hand ONNX preprocessing,
+- `backend/detailer/hands.py` — the OpenCV Zoo palm/hand ONNX preprocessing,
   inference and landmark-to-box adapter; native DNN calls use CPU only.
-- `backend/api_detailer.py` — detector status/preparation, admitted CPU preview
+- `backend/api/detailer.py` — detector status/preparation, admitted CPU preview
   and bounded single-use region reviews; validates sources and ordinary SDXL
   inpaints before submitting a serial detail operation.
-- `backend/api_instruction_edit.py` — the cold single-source preview and
+- `backend/api/instruction_edit.py` — the cold single-source preview and
   `POST /api/instruction-edit`, the one route that queues an edit, both behind
   the backend's `instruction_edit_qualified()`, the selected checkpoint, the
   measured loader envelope and the source's measured aspect.
@@ -520,19 +526,19 @@ paragraphs, never rewording.
   bounded tokenizer wait), which prompts lose text and the values that tip
   them over; cold, on the route's daemon thread
 - `backend/tag_swap.py` — Swap tags' rewrite of a record's prompt or
-  negative prompt (pure; the routes are `api_swap.py`'s)
+  negative prompt (pure; the routes are `api/swap.py`'s)
 - `backend/refine_batch.py` — Mass refine's plan of one record: the pass
   it becomes, one cell per version, or why not (pure; the routes are
-  `api_refine_batch.py`'s)
+  `api/refine_batch.py`'s)
 - `backend/then_refine.py` — Then refine's pure parts: the strength
   resolved, a cell's stand-in pass for the submit's checks and prices, its
   refusals in words and the pass run id (the passes themselves are
   `refine_batch.plan`'s, built in the worker, `JobManager._passes`)
 - `backend/more_seeds.py` — More seeds' batches of a selection, each one's
-  next seeds, Batch and cells (pure; the routes are `api_more_seeds.py`'s)
+  next seeds, Batch and cells (pure; the routes are `api/more_seeds.py`'s)
 - `backend/more_seeds_planner.py` — More seeds' plan over the app's services
   (`more_seeds_plan`, which carries Then refine through `_carry_then_refine`),
-  called by its routes and by `api_runs.py`'s run details, so no router
+  called by its routes and by `api/runs.py`'s run details, so no router
   imports another
 - `backend/more_seeds_intents.py` - bounded preview-issued More seeds tokens,
   one owned admission per intent, replay receipts, expiry and shutdown drain
@@ -574,7 +580,7 @@ paragraphs, never rewording.
   `krea` keys (and `auradream-mask`'s legacy `local-diffusion-mask`); the
   PNG chunk codec (`PNG_SIGNATURE`, `text_keyword`, `metadata_chunk`) and
   the SQL/PNG edit and execution reconciliation; shared by storage,
-  `png_settings.py` (so `generate.py` and `api_png.py`), `reindex.py` and
+  `png_settings.py` (so `generate.py` and `api/png.py`), `reindex.py` and
   the bundle layer, which never imports the `reindex` CLI
 - `backend/png_settings.py` — settings read back from a PNG's text chunks:
   this app's record (`record`, and `image_settings` for a file on disk,
@@ -606,34 +612,34 @@ paragraphs, never rewording.
   reaches it as `storage.<name>` through `_MOVED`
 - `backend/gallery_lock.py` — reentrant reservation of complete gallery
   operations across threads and cooperating server/CLI processes
-- `backend/bundle_files.py` — listing and deleting saved gallery bundle
+- `backend/bundles/files.py` — listing and deleting saved gallery bundle
   archives (`GAL#26`), reading `bundles`'s directory and path helpers at call
   time
-- `backend/bundle_export.py` — gallery bundle export and its read-ahead
+- `backend/bundles/export.py` — gallery bundle export and its read-ahead
   pipeline (`_ReadAhead`, `export_bundle`), reading `bundles`'s patchable hooks
   at call time
-- `backend/bundles.py` — verified ZIP snapshots (of the whole gallery, or
+- `backend/bundles/__init__.py` — verified ZIP snapshots (of the whole gallery, or
   of chosen rows cut from a private copy: `_chosen`, `_restrict`), source
-  cleanup, skipped for a backup, and staged database/image merges; `bundle_archive.py` the archive format, its one
+  cleanup, skipped for a backup, and staged database/image merges; `bundles/archive.py` the archive format, its one
   verifying read (`_verify_archive`), the decode pool, the staging writer and
-  the free-space check; `bundle_images.py` a tracked PNG's pixel identity,
-  row validation, embedded metadata and tEXt rewrite; `bundle_recovery.py`
+  the free-space check; `bundles/images.py` a tracked PNG's pixel identity,
+  row validation, embedded metadata and tEXt rewrite; `bundles/recovery.py`
   what an import gives back to new rows (an outpaint's rebuilt mask, a mask
   from its staged PNG's copy, stripped outpaint specs and masked areas, a
-  masked area's region proved against its mask); `bundle_common.py` the
+  masked area's region proved against its mask); `bundles/common.py` the
   bundle errors, progress type and read-only database reads every layer
-  shares; `bundle_crypto.py` the optional password layer
-  (streamed chunked AES-256-GCM, scrypt); `api_bundles.py` owns browser routes
+  shares; `bundles/crypto.py` the optional password layer
+  (streamed chunked AES-256-GCM, scrypt); `api/bundles.py` owns browser routes
   (the export's scope resolved through `submission.resolve_selection`; a
   saved file's confirmed delete, `bundles.delete_saved_bundle`);
-  `api_bundle_browse.py` serves views and selective restore of one explicitly
-  chosen archive, `bundle_views.py` owns their short-lived capabilities and
-  leases, `bundle_browse_archive.py` verifies the archive and renders
-  thumbnails, and `bundle_restore.py` plans the chosen rows and replay inputs;
-  `bundle_manager.py` exclusive maintenance admission through background
+  `api/bundle_browse.py` serves views and selective restore of one explicitly
+  chosen archive, `bundles/views.py` owns their short-lived capabilities and
+  leases, `bundles/browse_archive.py` verifies the archive and renders
+  thumbnails, and `bundles/restore.py` plans the chosen rows and replay inputs;
+  `bundles/manager.py` exclusive maintenance admission through background
   completion (`BundleManager`, the ASGI `GalleryAdmission`, the bundle and
   backup route prefixes), which the automatic backup imports instead of a
-  router; `schemas_bundles.py` the export, import and password-check bodies.
+  router; `schemas/bundles.py` the export, import and password-check bodies.
   `api_bundles` re-exports the manager, the admission and the bodies
 - `backend/search.py` — the search box's grammar: `key:value` terms as SQL
   predicates (`size:WxH` both sides exact, orientation or MP comparisons; `lora:none` is IS NULL, every
@@ -662,8 +668,8 @@ paragraphs, never rewording.
   lock, `ensure_loaded`, the load-failure wording, model switching, status,
   the model and adapter routes, the middlewares, and the `services`
   (`app_context.AppServices`) every router factory reads main's state
-  through; `api_gallery.py` owns gallery browsing, runs, stars, the recycle
-  bin and deletion, and `api_jobs.py` job inspection, cancellation, pause and SSE
+  through; `api/gallery.py` owns gallery browsing, runs, stars, the recycle
+  bin and deletion, and `api/jobs.py` job inspection, cancellation, pause and SSE
 - `backend/page_html.py` — expands `<!-- @include partials/... -->`
   directives in `web/index.html` into cached UTF-8 bytes served at `/`
   (`tests/test_page_html.py`)
@@ -737,13 +743,13 @@ paragraphs, never rewording.
   so a new route is closed or the test fails). The page's part is under
   Frontend ("Passcode"); the fake turns a gate on with
   `POST /api/fake/passcode`, its own knobs left open (`open_prefixes`)
-- `backend/api_prompt.py` — the tag helper and prompt routes (suggest,
+- `backend/api/prompt.py` — the tag helper and prompt routes (suggest,
   validate, Expand, Check, measure, the critic) and their refusal wording;
   `backend/prompt_check.py` layer 1 of Check (encoder reports and rule
   findings, the order detail, the chips' order slots, the rewrite's lint),
   blocking and CPU only; `backend/tag_lookup.py` the Danbooru lookup the
   chips and Check share, and owner of the patchable `tag_vocabulary`
-- `backend/api_prompt_assistant.py` — ticketed prompt-writing requests and
+- `backend/api/prompt_assistant.py` — ticketed prompt-writing requests and
   Stop, preparation outside the card gate, shared critic runtime admission,
   bounded conversation, metadata-only phase/transfer status and tag verification
   after the card is released
@@ -757,17 +763,17 @@ paragraphs, never rewording.
   services (`mask_unusable`, `outpaint_unusable`, `missing_masks`, the
   `*_detail` sentences, `cells_by_size`), re-exported by `submission` and
   imported by the CLI, which so never imports FastAPI;
-  `backend/api_generate.py` Generate, Run grid and its preview;
-  `backend/api_rerender.py` Re-render and its preview (`foreign_refusal`,
-  the nested `rerender_plan`); `backend/api_runs.py` run details and Finish
+  `backend/api/generate.py` Generate, Run grid and its preview;
+  `backend/api/rerender.py` Re-render and its preview (`foreign_refusal`,
+  the nested `rerender_plan`); `backend/api/runs.py` run details and Finish
   run (`/api/runs/{id}`, `finish_plan`);
-  `api_swap.py`, `api_refine_batch.py`, `api_more_seeds.py` the Swap tags,
+  `api/swap.py`, `api/refine_batch.py`, `api/more_seeds.py` the Swap tags,
   Mass refine and More seeds plans, previews and submissions
-- `backend/api_png.py` — Load settings from PNG (`POST /api/png/settings`):
+- `backend/api/png.py` — Load settings from PNG (`POST /api/png/settings`):
   a PNG's text chunks, as the page read them, answered as the panel's
   settings after `applied()`, with the notes on what did not carry; the
   body capped at `MAX_BODY`
-- `backend/api_masks.py` — an inpaint's mask: `POST /api/masks` (a PNG
+- `backend/api/masks.py` — an inpaint's mask: `POST /api/masks` (a PNG
   body over gallery image `source`, decoded under `refine_max_pixels`,
   read by `refine.canonical_mask` and kept as `L` by `storage.store_mask`,
   answered by its hash), `POST /api/masks/{hash}/keep` (`storage.touch_mask`:
@@ -1345,7 +1351,7 @@ paragraphs, never rewording.
   `trial_walkthrough.py` writes the agent walkthrough's real-input steps
   for its version 2 manifest (`docs/design/trials/README.md`;
   `tests/test_trial_kit.py` holds the steps to the page cold);
-  `detailer_trial.py` repeats the frozen public-image CPU detector trial in
+  `detailer/trial.py` repeats the frozen public-image CPU detector trial in
   `docs/measurements/detailer-cpu-2026-11-16.json`, checking source and detector
   hashes, labelled box matches, misses, latency and sampled process RSS.
   Only `--download` fetches its pinned public files; it never opens the
@@ -1374,14 +1380,14 @@ paragraphs, never rewording.
   and bundle/bin scale checks `tests/test_storage_interruptions.py` and
   `tests/test_storage_scale.py` run in a disposable process;
   `install_bundle_mode.py` the explicit offline Windows/NTFS shared-download
-  installation (`bundle_mode.py`); `backup_credential.py` explicit
+  installation (`bundles/mode.py`); `backups/credential.py` explicit
   inactive/pending credential setup, local profile inspection and
   independent-password archive recovery verification; see Tests
 - `tests/` — the pytest suite, no GPU and no weights, organized into
   `api/`, `backend/`, `frontend/`, `prompt/`, `scripts/`, `storage/` and
   `tools/`, with shared helpers in `helpers/` and JS/archive fixtures in
   `fixtures/` (`conftest.py`, `fakes.py`, `shard.py` and CI-hashed
-  `test_prompt_encoding.py` stay at `tests/` root): `api_helpers.py` (the fake
+  `test_prompt_encoding.py` stay at `tests/` root): `api/helpers.py` (the fake
   backend's fixtures),
   `test_api*.py` (the HTTP routes, one file per area), and a file per module
   or invariant beside them - `test_refine_schedules.py`, for one, holds a

@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from backend import bundle_crypto as crypto
+from backend.bundles import crypto
 
 CHUNK = 4096
 

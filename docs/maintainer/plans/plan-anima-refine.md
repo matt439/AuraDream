@@ -170,7 +170,7 @@ Built on CPU only, with no weights, downloads or GPU:
 - Nothing imports the module outside its tests; `refine.sibling` still
   answers None for all three text classes and their image-to-image classes.
 
-[`tests/test_anima_refine.py`](../../../tests/test_anima_refine.py) extends the
+[`tests/test_anima_refine.py`](../../../tests/backend/test_anima_refine.py) extends the
 existing Anima CPU fixtures with a VAE whose posterior sample differs from
 its mode and whose latents mean/std are not the identity, and runs every
 pass test against all three classes built through `refine.build`. It checks:

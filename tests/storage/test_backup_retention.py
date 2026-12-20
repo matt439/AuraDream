@@ -12,13 +12,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend import api_bundles, backup_receipts as receipts, backup_settings as settings, bundles, bundle_mode, main
-from backend import backup_retention as retention
-from backend.backup_coordinator import BackupCoordinator, BackupOutcome
-from backend.backup_policy import BackupPolicy, CopyFacts
-from backend.backup_service import BackupService
-from backend.bundle_leases import LeaseRegistry, downloads
-from backend.schemas_backup import BackupSettingsRequest
+from backend.api import bundles as api_bundles
+from backend.backups import receipts, settings
+from backend import bundles, main
+from backend.bundles import mode as bundle_mode
+from backend.backups import retention
+from backend.backups.coordinator import BackupCoordinator, BackupOutcome
+from backend.backups.policy import BackupPolicy, CopyFacts
+from backend.backups.service import BackupService
+from backend.bundles.leases import LeaseRegistry, downloads
+from backend.schemas.backup import BackupSettingsRequest
 from tests.helpers.bundle_helpers import save_source, bundle_snapshot
 
 WINDOWS = pytest.mark.skipif(os.name != "nt", reason="Owned Windows fixed-local-NTFS scratch qualification")
@@ -273,7 +276,7 @@ def test_real_coordinator_backup_success_survives_retention_warning(store, monke
         manager = api_bundles.BundleManager(lambda: main.jobs, lambda: False)
         worker = BackupCoordinator(manager, db_path=store.settings.db_path, directory=directory, leases=LeaseRegistry())
         identity = receipts.ManagedIdentity(chosen.settings.gallery_id, chosen.settings.destination_id, str(uuid4()))
-        monkeypatch.setattr("backend.backup_coordinator.prune_after_success",
+        monkeypatch.setattr("backend.backups.coordinator.prune_after_success",
                             lambda *_a, **_k: retention.RetentionOutcome("warning", "cleanup_incomplete", warning="fixed scratch warning"))
         worker.start_once(chosen.settings.policy(), identity, clock=lambda: datetime.now(timezone.utc),
                           password=None, ownership_trusted=True, retention=chosen.settings.retention)
@@ -305,7 +308,7 @@ def test_no_cleanup_after_failed_unmanaged_empty_or_young_attempt(store, monkeyp
             monkeypatch.setattr(bundles, "export_bundle", lambda **_k: (_ for _ in ()).throw(OSError("synthetic export failure")))
         elif failure == "unmanaged":
             monkeypatch.setattr(bundles, "export_bundle", lambda **_k: {"name": "unmanaged.zip", "managed": False})
-        monkeypatch.setattr("backend.backup_coordinator.prune_after_success", lambda *_a, **_k: pytest.fail("unsuccessful attempt pruned"))
+        monkeypatch.setattr("backend.backups.coordinator.prune_after_success", lambda *_a, **_k: pytest.fail("unsuccessful attempt pruned"))
         worker = BackupCoordinator(api_bundles.BundleManager(lambda: main.jobs, lambda: False),
                                    db_path=store.settings.db_path, directory=directory, leases=LeaseRegistry())
         worker.start_once(policy, identity, clock=lambda: datetime.now(timezone.utc), password=None,

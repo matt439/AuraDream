@@ -8,9 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from backend import bundle_browse_archive, bundle_leases, bundle_views, bundles, main
-from backend.api_bundle_browse import VIEW_HEADER
-from backend.bundle_manager import BROWSE_PREFIX
+from backend.bundles import browse_archive as bundle_browse_archive, leases as bundle_leases, views as bundle_views
+from backend import bundles, main
+from backend.api.bundle_browse import VIEW_HEADER
+from backend.bundles.manager import BROWSE_PREFIX
 from tests.helpers.bundle_helpers import bundle_snapshot, save_source
 
 

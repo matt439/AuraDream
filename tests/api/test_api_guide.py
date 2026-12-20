@@ -7,7 +7,8 @@ from urllib.parse import unquote, urlsplit
 
 from markdown_it import MarkdownIt
 
-from backend import api_guide, main, passcode
+from backend.api import guide as api_guide
+from backend import main, passcode
 
 
 class Page(HTMLParser):

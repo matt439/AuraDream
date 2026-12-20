@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from backend import backup_receipts as receipts
+from backend.backups import receipts
 
 GALLERY = "11111111-1111-4111-8111-111111111111"
 DESTINATION = "22222222-2222-4222-8222-222222222222"

@@ -13,8 +13,10 @@ from zipfile import ZipFile
 import pytest
 from PIL import Image, PngImagePlugin
 
-from backend import backup_receipts, bundle_archive, bundle_images, bundles, reindex, storage
-from backend.bundle_common import BundleError
+from backend.backups import receipts as backup_receipts
+from backend.bundles import archive as bundle_archive, images as bundle_images
+from backend import bundles, reindex, storage
+from backend.bundles.common import BundleError
 from backend.instruction_edit import descriptor_from_image, edit_key
 from tests.helpers.bundle_helpers import use_destination, png_metadata, save_source, bundle_snapshot
 from tests.helpers.instruction_edit_helpers import save_edit

@@ -11,10 +11,8 @@ import pytest
 from pydantic import ValidationError
 
 from backend import preset_portability as portable, presets
-from backend.schemas_preset_portability import (
-    PORTABLE_FORMAT, ImportDecision, PortablePreset, PortablePresets,
-)
-from backend.schemas_presets import MAX_PRESETS, Preset, PresetFields
+from backend.schemas.preset_portability import PORTABLE_FORMAT, ImportDecision, PortablePreset, PortablePresets
+from backend.schemas.presets import MAX_PRESETS, Preset, PresetFields
 
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -475,7 +473,7 @@ sys.path.insert(0, sys.argv[1])
 blocked = {
     "backend.model_selection", "backend.grid", "backend.preset_validation",
     "backend.main", "backend.jobs", "backend.submission", "backend.backends",
-    "backend.backup_credentials", "backend.presets", "backend.storage",
+    "backend.backups.credentials", "backend.presets", "backend.storage",
     "torch", "diffusers", "transformers", "huggingface_hub",
 }
 attempts = []
@@ -489,8 +487,8 @@ class ColdBoundary:
 
 sys.meta_path.insert(0, ColdBoundary())
 from backend import preset_portability as portable
-from backend.schemas_preset_portability import ImportDecision, PORTABLE_FORMAT
-from backend.schemas_presets import Preset
+from backend.schemas.preset_portability import ImportDecision, PORTABLE_FORMAT
+from backend.schemas.presets import Preset
 
 raw = {"name": "Cold", "model_id": "unknown/Exact-Checkpoint", "payload": {
     "prompt": "  untouched raw\n", "seed": None, "steps": None, "guidance_scale": 0,
@@ -528,14 +526,14 @@ print("cold setup codec complete")
 
 
 def test_selected_native_format_and_filename_are_explicit():
-    from backend.schemas_preset_portability import PORTABLE_FILENAME
+    from backend.schemas.preset_portability import PORTABLE_FILENAME
 
     assert PORTABLE_FORMAT == "auradream.generation-presets"
     assert PORTABLE_FILENAME == "auradream-generation-setups.json"
 
 
 def test_constructed_nested_subtypes_and_unchecked_extras_are_rejected_before_serialization():
-    from backend.schemas_presets import PresetCreate
+    from backend.schemas.presets import PresetCreate
 
     original = payload(grid_fields())
     nested = original.items[0]

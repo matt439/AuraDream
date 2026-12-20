@@ -11,9 +11,10 @@ from zipfile import ZipFile
 import pytest
 from PIL import Image, ImageDraw
 
-from backend import bundle_images, bundles, storage, tiled_refine_admission
+from backend.bundles import images as bundle_images
+from backend import bundles, storage, tiled_refine_admission
 from backend import tiled_refine_contract as tiled
-from backend.bundle_common import BundleError
+from backend.bundles.common import BundleError
 from backend.schemas import GenerateRequest
 from tests.helpers.bundle_helpers import bundle_snapshot, png_metadata, save_source, use_destination
 from tests.helpers.instruction_edit_helpers import save_edit

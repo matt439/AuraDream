@@ -8,8 +8,8 @@ import uuid
 from pathlib import Path
 
 from . import gallery_lock, preset_portability, sidecar_io
-from .schemas_preset_portability import PresetImportCommit
-from .schemas_presets import MAX_PRESETS, SETUP_VERSIONS, Preset, PresetFields, PresetUpdate, setup_file_version
+from .schemas.preset_portability import PresetImportCommit
+from .schemas.presets import MAX_PRESETS, SETUP_VERSIONS, Preset, PresetFields, PresetUpdate, setup_file_version
 
 MAX_FILE_BYTES = 8 * 1024 * 1024
 

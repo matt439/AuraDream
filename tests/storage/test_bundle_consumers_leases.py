@@ -15,8 +15,10 @@ from uuid import uuid4
 
 import pytest
 
-from backend import backup_receipts, bundle_crypto, bundle_leases, bundle_mode, bundles, gallery_lock
-from backend.bundle_leases import LeaseBusy, LeaseRegistry
+from backend.backups import receipts as backup_receipts
+from backend.bundles import crypto as bundle_crypto, leases as bundle_leases, mode as bundle_mode
+from backend import bundles, gallery_lock
+from backend.bundles.leases import LeaseBusy, LeaseRegistry
 from tests.helpers.bundle_helpers import use_destination, save_source, bundle_snapshot
 
 WINDOWS = pytest.mark.skipif(os.name != "nt", reason="Installed mode is qualified only on Windows fixed NTFS")
@@ -370,7 +372,7 @@ def test_owned_export_readback_never_creates_partial_companions_or_nested_claims
 _PROBE = r'''
 import json,sys
 from pathlib import Path
-from backend.bundle_leases import LeaseBusy,ModeAwareRegistry
+from backend.bundles.leases import LeaseBusy,ModeAwareRegistry
 try:
     with ModeAwareRegistry().exclusive(Path(sys.argv[1])):
         answer="claimed"

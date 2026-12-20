@@ -11,7 +11,8 @@ import time
 
 import pytest
 
-from backend import api_prompt, hf_sign_in, hub_access, main, tag_lookup
+from backend.api import prompt as api_prompt
+from backend import hf_sign_in, hub_access, main, tag_lookup
 from backend.config import settings
 from backend.model_defaults import defaults_for, hints_for
 from backend.tags import TagLookupUnavailable

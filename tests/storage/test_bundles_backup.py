@@ -10,8 +10,9 @@ from zipfile import ZipFile
 import pytest
 from PIL import Image
 
-from backend import bundle_archive, bundles, gallery_delete
-from backend.bundle_common import BundleError
+from backend.bundles import archive as bundle_archive
+from backend import bundles, gallery_delete
+from backend.bundles.common import BundleError
 from tests.helpers.bundle_helpers import use_destination, save_source, bundle_snapshot
 
 

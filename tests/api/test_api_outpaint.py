@@ -13,7 +13,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from backend import gallery_lock, grid, main, schemas_generate, storage, submission
+from backend import gallery_lock, grid, main, storage, submission
+from backend.schemas import generate as schemas_generate
 from backend.config import settings
 from backend.metadata import PNG_MASK_KEY, PNG_METADATA_KEY
 from backend.schemas import GenerateRequest, Outpaint
@@ -486,7 +487,7 @@ def test_load_settings_from_an_outpaints_png_says_so_and_takes_no_size(client, f
 def test_the_status_types_accept_an_outpaint(status_type):
     from typing import get_args
 
-    from backend import schemas_rerun
+    from backend.schemas import rerun as schemas_rerun
 
     assert "outpaint" in get_args(getattr(schemas_rerun, status_type))
     assert submission.UNUSABLE_STATUS["outpaint"] == "outpaint"

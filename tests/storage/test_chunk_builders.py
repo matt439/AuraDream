@@ -13,7 +13,8 @@ import json
 import pytest
 from PIL import Image
 
-from backend import bundle_images, reindex, storage
+from backend.bundles import images as bundle_images
+from backend import reindex, storage
 from backend.metadata import PNG_METADATA_KEY
 from backend.schemas import GenerateRequest
 

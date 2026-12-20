@@ -15,23 +15,13 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from . import critic_context, critic_runtime, critic_server, critic_validation, prompt_text, tag_lookup
+from .critic import context as critic_context, runtime as critic_runtime, server as critic_server, validation as critic_validation
+from . import prompt_text, tag_lookup
 from .error_text import short_error
 from .model_defaults import defaults_for, guide_for
 from .prompt_order import documented_order
 from .prompt_sources import sources_for
-from .schemas_assistant import (
-    OUTPUT_MAX_CHARS,
-    AssistantDraft,
-    AssistantDraftChanges,
-    AssistantProseChanges,
-    AssistantRequirementCheck,
-    AssistantTag,
-    AssistantTextSegment,
-    PromptAssistantRequest,
-    PromptAssistantResponse,
-    TagStatus,
-)
+from .schemas.assistant import OUTPUT_MAX_CHARS, AssistantDraft, AssistantDraftChanges, AssistantProseChanges, AssistantRequirementCheck, AssistantTag, AssistantTextSegment, PromptAssistantRequest, PromptAssistantResponse, TagStatus
 from .tags import TagLookupUnavailable, normalize_tag
 
 if TYPE_CHECKING:

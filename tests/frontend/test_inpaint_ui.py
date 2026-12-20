@@ -61,7 +61,7 @@ def test_the_outpaint_dialog_names_every_status_the_actions_answer():
     # status their routes answer, `outpaint` among them.
     from typing import get_args
 
-    from backend.schemas_rerun import MoreSeedsStatus, SwapStatus
+    from backend.schemas.rerun import MoreSeedsStatus, SwapStatus
 
     def keys(source: str, table: str) -> set[str]:
         block = source[source.index(f"const {table} = {{"):]

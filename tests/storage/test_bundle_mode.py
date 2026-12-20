@@ -16,8 +16,8 @@ from uuid import uuid4
 
 import pytest
 
-from backend import bundle_file_lock, bundle_leases, bundle_mode as mode
-from backend.bundle_leases import LeaseBusy, LeaseRegistry, LeasedFileResponse, ModeAwareRegistry
+from backend.bundles import file_lock as bundle_file_lock, leases as bundle_leases, mode
+from backend.bundles.leases import LeaseBusy, LeaseRegistry, LeasedFileResponse, ModeAwareRegistry
 
 WINDOWS = pytest.mark.skipif(os.name != "nt", reason="Windows fixed NTFS scratch qualification only")
 
@@ -437,7 +437,7 @@ def test_mapped_network_removable_and_unqualified_filesystems_refuse(tmp_path, m
 _CHILD = r'''
 import asyncio, json, sys
 from pathlib import Path
-from backend.bundle_leases import LeasedFileResponse
+from backend.bundles.leases import LeasedFileResponse
 archive=Path(sys.argv[1])
 scope={"type":"http","method":"GET","path":"/copy.zip","headers":[],"http_version":"1.1","extensions":{"http.response.pathsend":{}}}
 async def receive(): return {"type":"http.request","body":b"","more_body":False}

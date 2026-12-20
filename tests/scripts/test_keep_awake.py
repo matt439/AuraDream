@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend import doctor, keep_awake, main
-from backend.bundle_manager import BACKUP_PREFIX, PREFIX as BUNDLE_PREFIX
+from backend.bundles.manager import BACKUP_PREFIX, PREFIX as BUNDLE_PREFIX
 from backend.doctor import PASS, WARN
 from backend.keep_awake import KeepAwake, NoInhibitor, PowerRequest, counts_as_activity
 from backend.schemas import KeepAwakeStatus

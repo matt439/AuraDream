@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from backend import bundle_images, bundles, reindex, storage, submission
+from backend.bundles import images as bundle_images
+from backend import bundles, reindex, storage, submission
 from backend.metadata import PNG_MASK_KEY
 from backend.schemas import GenerateRequest
 from tests.helpers.bundle_helpers import use_destination, export_all, png_metadata, save_source, bundle_snapshot

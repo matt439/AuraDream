@@ -8,7 +8,8 @@ import unicodedata
 
 import pytest
 
-from backend import critic, critic_context, critic_runtime, prompt_encoding
+from backend import critic, prompt_encoding
+from backend.critic import context as critic_context, runtime as critic_runtime
 
 from tests.helpers.critic_helpers import (
     KLEIN,

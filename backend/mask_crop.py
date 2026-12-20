@@ -206,7 +206,7 @@ def request_region(request: Any) -> Crop | None:
 
         painted = outpaint.mask(request.width, request.height, request.outpaint)
     else:
-        from .schemas_mask_crop import MASK_CROP_NEEDS_A_MASK
+        from .schemas.mask_crop import MASK_CROP_NEEDS_A_MASK
 
         raise ValueError(MASK_CROP_NEEDS_A_MASK)
     return region(painted, spec)

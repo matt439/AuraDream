@@ -6,7 +6,8 @@ import dataclasses
 from PIL import Image
 import pytest
 
-from backend import config, generate, refine_batch, refine_qualification, schemas, schemas_generate, then_refine
+from backend import config, generate, refine_batch, refine_qualification, schemas, then_refine
+from backend.schemas import generate as schemas_generate
 from tests import fakes
 from tests.helpers.cli_helpers import cli, isolated_execution_environment  # noqa: F401 (fixtures by name)
 

@@ -30,7 +30,7 @@ own existing size key and measurement convention.
 
 ## Actual area and nominal labels
 
-The existing [size calculation](../../../web/sizes.js) and [Size facts](../../../web/facts.js)
+The existing [size calculation](../../../web/scripts/sizes.js) and [Size facts](../../../web/scripts/facts.js)
 use width multiplied by height divided by **1,000,000**. Facts and size hints
 round for display; guidance bounds have their own formatting. Preset tiers in
 [sizes.py](../../../backend/sizes.py) are nominal labels on dimensions aligned to the

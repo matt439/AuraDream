@@ -18,7 +18,8 @@ import urllib.request
 
 import pytest
 
-from backend import critic, critic_linux, critic_runtime, critic_server
+from backend import critic
+from backend.critic import linux as critic_linux, runtime as critic_runtime, server as critic_server
 
 from tests.helpers.critic_helpers import (
     critic_answer,
@@ -200,7 +201,7 @@ def test_owner_death_stops_its_critic_session(tmp_path, recording_server, wrappe
     wrapper = _WRAPPER.removesuffix("time.sleep(120)\n") if wrapper_exits else _WRAPPER
     owner_script = (
         "import sys, threading, time\n"
-        "from backend import critic_server\n"
+        "from backend.critic import server as critic_server\n"
         f"command = [sys.executable, '-c', {wrapper!r}]\n"
         "children = []\n"
         "def start():\n"
@@ -463,7 +464,7 @@ def test_loopback_requests_never_go_through_an_environment_proxy(monkeypatch, re
         monkeypatch.delenv(name, raising=False)
     # The module as an app started under that proxy imports it, and urlopen's
     # shared opener rebuilt from the same environment.
-    spec = importlib.util.spec_from_file_location("backend._critic_under_proxy", critic_server.__file__)
+    spec = importlib.util.spec_from_file_location("backend.critic._critic_under_proxy", critic_server.__file__)
     fresh = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, fresh)
     spec.loader.exec_module(fresh)

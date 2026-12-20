@@ -24,8 +24,8 @@ from collections.abc import Callable, Sequence
 
 from . import prompt_encoding
 from .grid import VARIANT, Cell
-from .schemas_encoder import GridPromptBudget, GridPromptBudgets
-from .schemas_generate import GenerateRequest
+from .schemas.encoder import GridPromptBudget, GridPromptBudgets
+from .schemas.generate import GenerateRequest
 
 # A preview can resolve to a thousand prompts; tokenizing each at every
 # pause in typing is not free. Past this the answer says how many it read.

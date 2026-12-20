@@ -12,7 +12,7 @@ import warnings
 
 import pytest
 
-from backend import backup_credentials as credentials
+from backend.backups import credentials
 from tools import backup_credential as cli
 
 GALLERY = "11111111-1111-4111-8111-111111111111"
@@ -259,7 +259,8 @@ def profile(*, state=None, selected=None, revision="old", enabled=False, warning
 
 @pytest.fixture
 def tool_stubs(fake, monkeypatch, tmp_path):
-    from backend import backup_settings, gallery_lock
+    from backend.backups import settings as backup_settings
+    from backend import gallery_lock
 
     current = [profile()]
     directory = tmp_path / "owned-destination"
@@ -315,7 +316,7 @@ def assert_cleared_cli_frame(error, function, *names):
 
 
 def test_unsupported_setup_is_cold_before_input_or_pending_profile(tool_stubs, fake, monkeypatch):
-    from backend import backup_settings
+    from backend.backups import settings as backup_settings
 
     _current, arguments, events = tool_stubs
     args = setup_arguments(arguments)
@@ -336,7 +337,7 @@ def test_unsupported_setup_is_cold_before_input_or_pending_profile(tool_stubs, f
 
 @pytest.mark.parametrize("phase", ["second_prompt", "mismatch", "pending_save", "vault_write", "ready_save", "cancel"])
 def test_setup_failures_clear_own_password_locals_and_preserve_pending(tool_stubs, fake, monkeypatch, phase):
-    from backend import backup_settings
+    from backend.backups import settings as backup_settings
 
     current, arguments, events = tool_stubs
     args = setup_arguments(arguments)
@@ -374,7 +375,7 @@ def test_setup_failures_clear_own_password_locals_and_preserve_pending(tool_stub
 
 @pytest.mark.parametrize("phase", ["invalid_password", "verifier", "cancel", "hidden_cancel"])
 def test_recovery_failures_clear_own_password_and_remain_vault_free(fake, monkeypatch, tmp_path, phase):
-    from backend import bundle_archive, bundle_crypto, bundle_leases
+    from backend.bundles import archive as bundle_archive, crypto as bundle_crypto, leases as bundle_leases
 
     events = []
     error = KeyboardInterrupt("injected recovery cancellation") if "cancel" in phase else RuntimeError("injected verifier failure")
@@ -470,7 +471,7 @@ def test_ready_rotation_requires_fresh_target_and_retains_old_fake_entry(tool_st
 
 @pytest.mark.parametrize("failure", ["pending_save", "vault_write", "ready_save"])
 def test_simulated_provisioning_failures_leave_inactive_intent_and_never_retry(tool_stubs, fake, monkeypatch, capsys, failure):
-    from backend import backup_settings
+    from backend.backups import settings as backup_settings
 
     current, args, events = tool_stubs
 
@@ -505,7 +506,7 @@ def test_inspect_reads_local_metadata_without_any_fake_vault_call(tool_stubs, fa
 
 @pytest.mark.parametrize("recovery_password", [SECRET, "😀" * 700])
 def test_recovery_uses_only_user_password_and_one_borrowed_full_verifier(fake, monkeypatch, tmp_path, capsys, recovery_password):
-    from backend import bundle_archive, bundle_crypto, bundle_leases
+    from backend.bundles import archive as bundle_archive, crypto as bundle_crypto, leases as bundle_leases
 
     owner, events = object(), []
 

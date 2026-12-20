@@ -7,7 +7,10 @@ from uuid import uuid4
 
 import pytest
 
-from backend import api_bundles, backup_receipts as receipts, bundle_leases, bundles
+from backend.api import bundles as api_bundles
+from backend.backups import receipts
+from backend.bundles import leases as bundle_leases
+from backend import bundles
 from tests.helpers.bundle_helpers import save_source
 
 URL = "/api/gallery/bundles/files/{}"

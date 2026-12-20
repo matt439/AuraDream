@@ -20,8 +20,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend import bundle_file_lock as locks
-from backend.bundle_leases import LeaseBusy, LeaseRegistry
+from backend.bundles import file_lock as locks
+from backend.bundles.leases import LeaseBusy, LeaseRegistry
 
 
 WINDOWS = pytest.mark.skipif(os.name != "nt", reason="Windows scratch acceptance; Linux branch is unqualified")
@@ -207,7 +207,7 @@ def test_real_windows_companion_is_empty_persistent_noninheritable_and_preserves
 _CHILD = """
 import json, os, sys
 from pathlib import Path
-from backend.bundle_leases import LeaseBusy, LeaseRegistry
+from backend.bundles.leases import LeaseBusy, LeaseRegistry
 registry = LeaseRegistry(cross_process=True)
 try:
     lease = (registry.exclusive if sys.argv[2] == 'exclusive' else registry.reader)(Path(sys.argv[1]))

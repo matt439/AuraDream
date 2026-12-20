@@ -14,7 +14,8 @@ from zipfile import ZipFile
 import pytest
 from PIL import Image, PngImagePlugin
 
-from backend import bundle_images, bundles, reindex, storage
+from backend.bundles import images as bundle_images
+from backend import bundles, reindex, storage
 from backend.execution import canonical_execution, execution_key
 from backend.metadata import PNG_MASK_KEY, PNG_METADATA_KEYS, require_header_metadata
 from tests.helpers.bundle_helpers import use_destination, png_metadata, save_source, bundle_snapshot

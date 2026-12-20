@@ -349,7 +349,7 @@ def test_two_paddings_over_one_mask_are_two_pictures():
 def test_only_the_masked_area_needs_a_source_and_a_mask():
     from pydantic import ValidationError
 
-    from backend.schemas_mask_crop import MASK_CROP_NEEDS_A_MASK, MASK_CROP_WITH_EDIT
+    from backend.schemas.mask_crop import MASK_CROP_NEEDS_A_MASK, MASK_CROP_WITH_EDIT
     from tests.backend.test_instruction_edit_identity import request as edit_request
 
     for extra in ({}, {"refine": 7}):

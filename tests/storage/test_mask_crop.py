@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from pydantic import ValidationError
 
 from backend import mask_crop, refine
-from backend.schemas_mask_crop import MaskCropSpec
+from backend.schemas.mask_crop import MaskCropSpec
 
 
 def _painted(width: int, height: int, *boxes: tuple[int, int, int, int], level: int = 255) -> Image.Image:

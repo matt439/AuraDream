@@ -7,7 +7,8 @@ import re
 
 import pytest
 
-from backend import config, critic, critic_context, critic_runtime, critic_server
+from backend import config, critic
+from backend.critic import context as critic_context, runtime as critic_runtime, server as critic_server
 
 from tests.helpers.critic_helpers import (
     FakeProcess,

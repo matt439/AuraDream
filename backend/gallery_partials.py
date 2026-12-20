@@ -21,7 +21,7 @@ from pathlib import Path
 from PIL import Image
 
 from . import gallery_lock, storage
-from .bundle_common import BundleError
+from .bundles.common import BundleError
 from .record_fields import mask_hash
 
 log = logging.getLogger(__name__)

@@ -535,7 +535,7 @@ def _main(argv: list[str] | None, awake: contextlib.ExitStack) -> int:
         outpaint_sides = _outpaint_sides(args.outpaint, parser)
     inpainting = args.mask is not None or args.mask_hash is not None
     if args.mask_crop is not None:
-        from backend.schemas_mask_crop import MASK_CROP_NEEDS_A_MASK
+        from backend.schemas.mask_crop import MASK_CROP_NEEDS_A_MASK
 
         if not inpainting and outpaint_sides is None:
             parser.error(f"--mask-crop needs --mask or --outpaint: {MASK_CROP_NEEDS_A_MASK}")

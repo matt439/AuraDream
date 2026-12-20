@@ -8,9 +8,7 @@ import uuid
 from pathlib import Path
 
 from . import gallery_lock, sidecar_io
-from .schemas_saved_searches import (
-    MAX_SAVED_SEARCHES, SavedSearch, SavedSearchFields, SavedSearchUpdate, name_key,
-)
+from .schemas.saved_searches import MAX_SAVED_SEARCHES, SavedSearch, SavedSearchFields, SavedSearchUpdate, name_key
 
 MAX_FILE_BYTES = 1024 * 1024
 _VERSION = 1

@@ -9,8 +9,8 @@ from threading import Barrier
 import pytest
 
 from backend import gallery_lock, main, snippet_portability as portable, snippets
-from backend.schemas_snippet_portability import SnippetImportCommit
-from backend.schemas_snippets import MAX_SNIPPETS, SnippetFields, SnippetUpdate
+from backend.schemas.snippet_portability import SnippetImportCommit
+from backend.schemas.snippets import MAX_SNIPPETS, SnippetFields, SnippetUpdate
 
 
 FORMAT = "auradream.prompt-snippets"
@@ -491,7 +491,7 @@ def test_import_routes_refuse_foreign_origin_before_writing(client, store, route
 
 @pytest.mark.parametrize("declared_length", [None, "1"])
 def test_stream_limit_ignores_missing_or_incorrect_content_length(client, store, monkeypatch, declared_length):
-    from backend import api_snippets
+    from backend.api import snippets as api_snippets
 
     monkeypatch.setattr(api_snippets, "MAX_IMPORT_REQUEST_BYTES", 128)
     headers = {"Content-Type": "application/json"}

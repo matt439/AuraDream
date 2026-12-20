@@ -5,7 +5,8 @@ import json
 
 import pytest
 
-from backend import critic_context, critic_runtime, critic_validation, prompt_sources
+from backend.critic import context as critic_context, runtime as critic_runtime, validation as critic_validation
+from backend import prompt_sources
 from backend.schemas import GenerateRequest, PromptFinding
 
 from tests.helpers.critic_helpers import (

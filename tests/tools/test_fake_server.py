@@ -194,7 +194,7 @@ def test_fake_installer_refuses_without_original_factory_cache_platform_or_dll(
     import ctypes
 
     calls = []
-    credentials = ModuleType("backend.backup_credentials")
+    credentials = ModuleType("backend.backups.credentials")
     credentials._credential_api = _FactoryPoison(calls)
 
     def forbidden(*_args, **_kwargs):
@@ -202,13 +202,13 @@ def test_fake_installer_refuses_without_original_factory_cache_platform_or_dll(
         pytest.fail("fake credential installation reached a platform/provider boundary")
 
     credentials.supported_platform = forbidden
-    backend = ModuleType("backend")
-    backend.backup_credentials = credentials
+    backups = ModuleType("backend.backups")
+    backups.credentials = credentials
     original_import = builtins.__import__
 
     def cold_import(name, *args, **kwargs):
-        if name == "backend":
-            return backend
+        if name == "backend.backups":
+            return backups
         if name.startswith("backend.") or name == "uvicorn":
             forbidden()
         return original_import(name, *args, **kwargs)
@@ -228,7 +228,7 @@ def test_fake_installer_refuses_without_original_factory_cache_platform_or_dll(
 
 @pytest.mark.parametrize("operation", ["read", "setup"])
 def test_fake_refusal_stops_real_adapter_before_any_provider(fake_server, monkeypatch, operation):
-    from backend import backup_credentials
+    from backend.backups import credentials as backup_credentials
 
     calls = []
     refusal_calls = []
@@ -280,10 +280,10 @@ def test_main_installs_persistent_refusal_after_pillow_before_application_import
     monkeypatch.setattr(sys, "argv", ["fake_server.py", "--fresh"])
     monkeypatch.setattr(fake_server.os, "environ", {})
     calls = []
-    credentials = ModuleType("backend.backup_credentials")
+    credentials = ModuleType("backend.backups.credentials")
     credentials._credential_api = _FactoryPoison(calls)
-    backend = ModuleType("backend")
-    backend.backup_credentials = credentials
+    backups = ModuleType("backend.backups")
+    backups.credentials = credentials
     pillow = ModuleType("PIL")
     pillow.Image = pillow.ImageDraw = object()
     original_import = builtins.__import__
@@ -303,10 +303,10 @@ def test_main_installs_persistent_refusal_after_pillow_before_application_import
             assert tuple(fromlist) == ("Image", "ImageDraw")
             events.append("PIL")
             return pillow
+        if name == "backend.backups" and tuple(fromlist) == ("credentials",):
+            events.append("credentials")
+            return backups
         if name == "backend":
-            if tuple(fromlist) == ("backup_credentials",):
-                events.append("credentials")
-                return backend
             if tuple(fromlist) == ("main",):
                 events.append("main-boundary")
                 assert credentials._credential_api is fake_server._refuse_credential_api

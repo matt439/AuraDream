@@ -6,7 +6,8 @@ import os
 
 import pytest
 
-from backend import bundle_file_lock, bundle_mode, bundles
+from backend.bundles import file_lock as bundle_file_lock, mode as bundle_mode
+from backend import bundles
 from starlette.responses import FileResponse
 from tests.helpers.bundle_helpers import save_source
 from tools import install_bundle_mode

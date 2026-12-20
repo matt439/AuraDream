@@ -1,7 +1,7 @@
 """Critic rewrites preserve rendered lettering and expose added and dropped content."""
 from __future__ import annotations
 
-from backend import critic_validation
+from backend.critic import validation as critic_validation
 
 from tests.helpers.critic_helpers import (
     ANIMAGINE,

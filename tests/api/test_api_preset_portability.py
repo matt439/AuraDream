@@ -8,9 +8,10 @@ from threading import Barrier
 
 import pytest
 
-from backend import api_presets, gallery_lock, main, model_selection, preset_portability as portable, presets
-from backend.schemas_preset_portability import PresetImportCommit
-from backend.schemas_presets import MAX_PRESETS, Preset, PresetFields, PresetUpdate
+from backend.api import presets as api_presets
+from backend import gallery_lock, main, model_selection, preset_portability as portable, presets
+from backend.schemas.preset_portability import PresetImportCommit
+from backend.schemas.presets import MAX_PRESETS, Preset, PresetFields, PresetUpdate
 
 
 FORMAT = "auradream.generation-presets"

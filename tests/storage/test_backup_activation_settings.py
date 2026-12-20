@@ -7,8 +7,8 @@ from uuid import uuid4
 
 import pytest
 
-from backend import backup_preferences, backup_receipts, backup_settings
-from backend.backup_policy import BackupPolicy
+from backend.backups import preferences as backup_preferences, receipts as backup_receipts, settings as backup_settings
+from backend.backups.policy import BackupPolicy
 from tests.helpers.backup_helpers import save_v1_policy
 
 

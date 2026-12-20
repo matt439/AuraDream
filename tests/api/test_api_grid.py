@@ -12,7 +12,8 @@ import time
 import pytest
 from PIL import Image
 
-from backend import grid, main, schemas_generate, schemas_presets, storage
+from backend import grid, main, storage
+from backend.schemas import generate as schemas_generate, presets as schemas_presets
 from backend.config import settings
 from backend.model_defaults import defaults_for
 from backend.schemas import GenerateRequest
@@ -128,7 +129,7 @@ def test_random_prompt_budget_counts_complete_original_seed_groups(client, monke
 
 
 def test_random_choices_check_the_actual_single_image_batch_budget(client, monkeypatch):
-    from backend import schemas_generate
+    from backend.schemas import generate as schemas_generate
 
     monkeypatch.setattr(
         schemas_generate, "settings", dataclasses.replace(schemas_generate.settings, max_batch_pixels=256 * 256)

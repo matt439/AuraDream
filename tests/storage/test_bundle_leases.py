@@ -7,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from starlette.background import BackgroundTask
 
-from backend.bundle_leases import LeaseBusy, LeaseRegistry, LeasedFileResponse
-from backend import bundle_file_lock, bundle_leases
+from backend.bundles.leases import LeaseBusy, LeaseRegistry, LeasedFileResponse
+from backend.bundles import file_lock as bundle_file_lock, leases as bundle_leases
 
 
 def test_readers_share_resolved_paths_and_exclude_claims_until_every_release(tmp_path):

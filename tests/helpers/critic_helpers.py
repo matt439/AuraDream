@@ -14,13 +14,8 @@ import zipfile
 
 import pytest
 
-from backend import (
-    critic,
-    critic_context,
-    critic_runtime,
-    critic_server,
-    critic_validation,
-)
+from backend import critic
+from backend.critic import context as critic_context, runtime as critic_runtime, server as critic_server, validation as critic_validation
 from backend.schemas import DocumentedOrder, GenerateRequest, PromptAnalysis
 
 

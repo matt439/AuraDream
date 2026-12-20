@@ -15,7 +15,7 @@ from backend import gallery_lock, model_list, sidecar_io
 ROOT = Path(__file__).resolve().parents[2]
 SIDECARS = (
     "model_list", "snippets", "presets", "saved_searches",
-    "startup_preferences", "backup_settings", "backup_receipts",
+    "startup_preferences", "backups/settings", "backups/receipts",
 )
 
 

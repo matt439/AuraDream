@@ -9,7 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend import execution, grid, jobs, main, schemas_generate, submission
+from backend import execution, grid, jobs, main, submission
+from backend.schemas import generate as schemas_generate
 from backend.backends import diffusers_backend
 from backend.schemas import GenerateRequest, GenerateSubmission, Outpaint
 from tests import fakes

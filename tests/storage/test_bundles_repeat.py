@@ -11,7 +11,8 @@ from zipfile import ZipFile
 import pytest
 from PIL import Image
 
-from backend import bundle_archive, bundle_images, bundles
+from backend.bundles import archive as bundle_archive, images as bundle_images
+from backend import bundles
 from tests.helpers.bundle_helpers import save_source, export_all, use_destination, bundle_snapshot, png_metadata
 
 

@@ -8,11 +8,12 @@ import sys
 
 import pytest
 
-from backend import grid, model_selection, schemas_generate
+from backend import grid, model_selection
+from backend.schemas import generate as schemas_generate
 from backend.model_defaults import defaults_for
 from backend.preset_validation import validate_payload
-from backend.schemas_generate import GenerateRequest, GridRequest
-from backend.schemas_presets import PresetGrid, PresetPayload
+from backend.schemas.generate import GenerateRequest, GridRequest
+from backend.schemas.presets import PresetGrid, PresetPayload
 from backend.seeds import MAX_SEED
 
 
@@ -252,7 +253,7 @@ def test_fresh_process_validation_does_not_import_frameworks_or_hub():
         [sys.executable, "-c", "\n".join([
             "import sys",
             "from backend.preset_validation import validate_payload",
-            "from backend.schemas_presets import PresetPayload, PresetGrid",
+            "from backend.schemas.presets import PresetPayload, PresetGrid",
             "draft = PresetPayload(mode='grid', prompt='a {size} fox', grid=PresetGrid(",
             "    prompt_axis='size = large | small', prompt_mode='random'))",
             "result = validate_payload(draft, 'krea/Krea-2-Turbo')",

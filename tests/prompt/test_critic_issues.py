@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from backend import critic_context, critic_issues, critic_validation, prompt_rules
+from backend.critic import context as critic_context, issues as critic_issues, validation as critic_validation
+from backend import prompt_rules
 from backend.schemas import GenerateRequest, PromptAnalysis, PromptFinding
 
 from tests.helpers.critic_helpers import (

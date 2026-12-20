@@ -11,8 +11,10 @@ from uuid import uuid4
 
 import pytest
 
-from backend import backup_receipts, bundle_archive, bundle_capacity, bundles, grid
-from backend.bundle_common import BundleError
+from backend.backups import receipts as backup_receipts
+from backend.bundles import archive as bundle_archive, capacity as bundle_capacity
+from backend import bundles, grid
+from backend.bundles.common import BundleError
 from backend.schemas import GenerateRequest
 from tests.helpers.bundle_helpers import save_source, bundle_snapshot
 

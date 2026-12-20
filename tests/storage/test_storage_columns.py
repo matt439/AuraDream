@@ -12,7 +12,7 @@ import re
 import sqlite3
 
 from backend import storage
-from backend.bundle_common import _DB_REQUIRED
+from backend.bundles.common import _DB_REQUIRED
 
 
 def _schema_types() -> dict[str, str]:

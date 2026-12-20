@@ -8,8 +8,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from backend import bundle_images, bundles, png_settings, reindex, storage
-from backend.bundle_common import BundleError
+from backend.bundles import images as bundle_images
+from backend import bundles, png_settings, reindex, storage
+from backend.bundles.common import BundleError
 from backend.detailer import CorrectedRegion, DetailerPlan, DetectorFacts, DrawnRegion, Region, StoredDetailer, region_mask
 from backend.instruction_edit import descriptor_from_image
 from backend.schemas import GenerateRequest

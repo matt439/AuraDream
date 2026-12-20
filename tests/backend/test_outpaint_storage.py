@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 from PIL import Image, PngImagePlugin
 
-from backend import bundle_images, bundles, grid, reindex, storage
+from backend.bundles import images as bundle_images
+from backend import bundles, grid, reindex, storage
 from backend.metadata import PNG_MASK_KEY, PNG_METADATA_KEY
 from backend.schemas import GenerateRequest, Outpaint
 from tests.helpers.bundle_helpers import use_destination, png_metadata, save_source

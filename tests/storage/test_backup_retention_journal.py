@@ -10,7 +10,8 @@ from uuid import uuid4
 
 import pytest
 
-from backend import backup_receipts as receipts, bundle_mode
+from backend.backups import receipts
+from backend.bundles import mode as bundle_mode
 
 GALLERY = "11111111-1111-4111-8111-111111111111"
 DESTINATION = "22222222-2222-4222-8222-222222222222"

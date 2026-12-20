@@ -13,7 +13,7 @@ from PIL import Image
 from pydantic import ValidationError
 
 from backend import bundles, png_settings, reindex, storage
-from backend.bundle_common import BundleError
+from backend.bundles.common import BundleError
 from backend.grid import Cell, cell_key
 from backend.metadata import PNG_METADATA_KEY
 from backend.refine import CROP_ANCHORS

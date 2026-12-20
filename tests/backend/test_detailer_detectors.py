@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 import pytest
 
-from backend import detailer_detectors as detectors
+from backend.detailer import detectors
 from backend.backends.base import Cancelled
 
 

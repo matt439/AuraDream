@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend import backup_credentials as credentials  # noqa: E402
+from backend.backups import credentials  # noqa: E402
 
 _SETUP_ERROR = ("Credential setup did not finish cleanly. Inspect the local inactive profile before another action. "
                 "No uncertain credential or profile is automatically deleted, overwritten or retried.")
@@ -54,7 +54,8 @@ def _check_generation(loaded, new_generation: bool) -> None:
 
 
 def _setup(args) -> dict:
-    from backend import backup_settings, gallery_lock
+    from backend.backups import settings as backup_settings
+    from backend import gallery_lock
 
     if not credentials.supported_platform():
         raise SetupError("Credential setup requires Windows; no profile or vault change was attempted.")
@@ -104,7 +105,7 @@ def _setup(args) -> dict:
 
 
 def _inspect(args) -> dict:
-    from backend import backup_settings
+    from backend.backups import settings as backup_settings
 
     loaded = backup_settings.load(args.database)
     reference = loaded.settings.credential_reference
@@ -117,7 +118,7 @@ def _inspect(args) -> dict:
 
 
 def _recovery(args) -> dict:
-    from backend import bundle_archive, bundle_crypto, bundle_leases
+    from backend.bundles import archive as bundle_archive, crypto as bundle_crypto, leases as bundle_leases
 
     password: str | None = None
     try:

@@ -16,12 +16,13 @@ from pathlib import Path
 import pytest
 from PIL import Image, PngImagePlugin
 
-from backend import bundle_images, bundles, gallery_reports, grid, mask_crop, reindex, storage
+from backend.bundles import images as bundle_images
+from backend import bundles, gallery_reports, grid, mask_crop, reindex, storage
 from backend import submission, then_refine
 from backend.metadata import PNG_MASK_KEY, PNG_METADATA_KEY
 from backend.png_settings import record as png_record
 from backend.schemas import GenerateRequest, ThenRefine
-from backend.schemas_mask_crop import MaskCropSpec
+from backend.schemas.mask_crop import MaskCropSpec
 from tests.helpers.api_helpers import run_one, stream_job
 from tests.helpers.bundle_helpers import png_metadata, save_source, use_destination
 
@@ -482,7 +483,7 @@ def test_a_bundle_carries_the_columns_and_the_chunk(store, monkeypatch, tmp_path
     # Edit-free and crop-carrying, the bundle stays version 1.
     import zipfile
 
-    from backend.bundle_archive import _MANIFEST
+    from backend.bundles.archive import _MANIFEST
 
     with zipfile.ZipFile(archive["path"]) as bundle:
         assert json.loads(bundle.read(_MANIFEST))["version"] == 1

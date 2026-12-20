@@ -12,10 +12,12 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from backend import api_bundles, backup_receipts, bundles, gallery_lock, main
-from backend.backup_coordinator import BackupCoordinator
-from backend.backup_policy import BackupPolicy
-from backend.bundle_leases import LeaseRegistry, LeasedFileResponse
+from backend.api import bundles as api_bundles
+from backend.backups import receipts as backup_receipts
+from backend import bundles, gallery_lock, main
+from backend.backups.coordinator import BackupCoordinator
+from backend.backups.policy import BackupPolicy
+from backend.bundles.leases import LeaseRegistry, LeasedFileResponse
 from tests.helpers.bundle_helpers import save_source, bundle_snapshot
 
 

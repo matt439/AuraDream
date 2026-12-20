@@ -19,7 +19,8 @@ import pytest
 from huggingface_hub import constants, file_download
 from huggingface_hub.utils import _http
 
-from backend import api_runs, hub_access, main, model_benchmarks, model_info, model_selection, startup_preferences
+from backend.api import runs as api_runs
+from backend import hub_access, main, model_benchmarks, model_info, model_selection, startup_preferences
 from backend.hub_access import _ask as REAL_ASK  # before conftest's stub replaces it
 from backend.launch import CHECKPOINTS, FORMATS, _match, catalogue_entry, written_id
 from tests.helpers.model_switch_helpers import fresh_selection  # noqa: F401  (autouse, by name)

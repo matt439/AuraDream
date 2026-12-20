@@ -2,8 +2,8 @@
 import pytest
 
 from backend import tiled_refine_admission
-from backend.api_bundle_browse import VIEW_HEADER
-from backend.bundle_manager import BROWSE_PREFIX
+from backend.api.bundle_browse import VIEW_HEADER
+from backend.bundles.manager import BROWSE_PREFIX
 from tests.helpers.api_helpers import until
 from tests.helpers.bundle_helpers import png_metadata, save_source, use_destination
 from tests.backend.test_tiled_refine_bundles import backup, save_tiled_refine

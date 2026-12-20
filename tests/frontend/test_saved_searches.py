@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from backend import gallery_lock, saved_searches
-from backend.schemas_saved_searches import MAX_SAVED_SEARCHES, SavedSearchFields, SavedSearchUpdate
+from backend.schemas.saved_searches import MAX_SAVED_SEARCHES, SavedSearchFields, SavedSearchUpdate
 from tests.helpers.bundle_helpers import holding_child
 
 
@@ -261,7 +261,7 @@ def test_cross_process_reservation_serializes_create_update_delete_and_stays_ind
 import sys
 from pathlib import Path
 from backend import saved_searches
-from backend.schemas_saved_searches import SavedSearchFields, SavedSearchUpdate
+from backend.schemas.saved_searches import SavedSearchFields, SavedSearchUpdate
 db = Path(sys.argv[1])
 original = saved_searches.read(db)[0]
 fields = SavedSearchFields(name='child', query='date:yesterday', favorites=False, all_models=True)

@@ -184,7 +184,7 @@ def test_card_busy_preflight_is_explicit_and_admits_only_the_recorded_idle_basel
 
 def test_pins_and_guard_snapshot_match_the_current_source_without_importing_backend():
     root = Path(__file__).resolve().parents[2]
-    tree = ast.parse((root / "backend" / "critic_runtime.py").read_text(encoding="utf-8"))
+    tree = ast.parse((root / "backend" / "critic" / "runtime.py").read_text(encoding="utf-8"))
     pins = {node.targets[0].id: ast.literal_eval(node.value) for node in tree.body
             if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
             and node.targets[0].id in {"RELEASE", "MODEL_SHA256", "MODEL_LABEL"}}

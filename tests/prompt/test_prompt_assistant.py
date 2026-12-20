@@ -7,8 +7,9 @@ from dataclasses import replace
 import pytest
 from pydantic import ValidationError
 
-from backend import critic_context, critic_runtime, critic_server, prompt_assistant, tag_lookup
-from backend.schemas_assistant import PromptAssistantRequest, PromptAssistantResponse
+from backend.critic import context as critic_context, runtime as critic_runtime, server as critic_server
+from backend import prompt_assistant, tag_lookup
+from backend.schemas.assistant import PromptAssistantRequest, PromptAssistantResponse
 from backend.tags import TagLookupUnavailable
 
 

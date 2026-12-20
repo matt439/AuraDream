@@ -432,7 +432,7 @@ def test_close_drains_work_refuses_fresh_operations_and_keeps_accepted_replay():
 def test_a_replayed_intent_keeps_the_then_refine_choice():
     # The tick is one of the dumped fields: an intent issued for bases only
     # replays bases only, and a body that would now carry the pass is refused.
-    from backend.api_more_seeds import _intent_payload
+    from backend.api.more_seeds import _intent_payload
     from backend.schemas import MoreSeedsRequest
 
     async def scenario():

@@ -56,7 +56,7 @@ from .record_fields import (  # noqa: F401 - re-exported for storage.<name>
 )
 from .search import fts_prefix_match, parse_search, word_match
 from .schemas import ImageRecord, OutpaintSpec, effective_true_cfg
-from .schemas_mask_crop import MaskCropSpec
+from .schemas.mask_crop import MaskCropSpec
 from .tiled_refine_contract import descriptor_from_image as tiled_descriptor_from_image
 from .tiled_refine_contract import tiled_refine_key
 from .spatial_conditioning import (

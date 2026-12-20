@@ -9,7 +9,8 @@ import zipfile
 
 import pytest
 
-from backend import backup_receipts, bundle_capacity as capacity, bundle_crypto
+from backend.backups import receipts as backup_receipts
+from backend.bundles import capacity, crypto as bundle_crypto
 
 
 BASE = {"format": "auradream-gallery", "version": 1, "records": 1,

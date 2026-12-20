@@ -15,7 +15,8 @@ import uuid
 from PIL import Image
 import pytest
 
-from backend import config, grid, jobs, main, refine_batch, schemas, schemas_generate, then_refine
+from backend import config, grid, jobs, main, refine_batch, schemas, then_refine
+from backend.schemas import generate as schemas_generate
 from backend.backends import loading
 from backend.execution import ExecutionSpec
 from backend.model_defaults import defaults_for

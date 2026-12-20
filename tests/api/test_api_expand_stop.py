@@ -8,7 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from backend import api_prompt, main
+from backend.api import prompt as api_prompt
+from backend import main
 from backend.schemas import PromptExpansionRequest
 from tests.helpers.api_helpers import stream_job
 

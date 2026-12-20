@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone, tzinfo
 
 import pytest
 
-from backend.backup_policy import MAX_KEEP_LAST, BackupPolicy, CopyFacts, backup_due, retention_plan
+from backend.backups.policy import MAX_KEEP_LAST, BackupPolicy, CopyFacts, backup_due, retention_plan
 
 NOW = datetime(2026, 10, 26, 12, tzinfo=timezone.utc)
 SCOPE = {"gallery_id": "gallery-a", "destination_id": "destination-a", "ownership_trusted": True}

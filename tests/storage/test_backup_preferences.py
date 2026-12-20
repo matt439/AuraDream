@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from backend import backup_preferences as preferences
+from backend.backups import preferences
 
 
 def test_databases_in_one_directory_have_independent_sidecars(tmp_path: Path) -> None:

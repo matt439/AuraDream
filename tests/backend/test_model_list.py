@@ -8,9 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from backend import model_list, sidecar_io
-from backend.schemas_model_list import (
-    MAX_MODEL_LIST, ModelListChange, ModelListImport,
-)
+from backend.schemas.model_list import MAX_MODEL_LIST, ModelListChange, ModelListImport
 
 KREA = "black-forest-labs/FLUX.1-Krea-dev"
 KREA_LITE = "lite-infer/flux.1-krea-dev-nunchaku-lite-int4_r32-bnb4-text-encoder"

@@ -122,7 +122,7 @@ def _refuse_credential_api() -> NoReturn:
 
 def _install_credential_refusal() -> None:
     """Keep the fake's credential factory refused for all later workers."""
-    from backend import backup_credentials
+    from backend.backups import credentials as backup_credentials
 
     backup_credentials._credential_api = _refuse_credential_api
 
@@ -545,7 +545,8 @@ def main() -> int:
     # lets the held operation finish. Answers the state.
     from starlette.middleware import Middleware
 
-    from backend import api_bundles, bundles
+    from backend.api import bundles as api_bundles
+    from backend import bundles
 
     bundle_gate = threading.Event()
     bundle_gate.set()

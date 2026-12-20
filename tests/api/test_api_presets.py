@@ -7,9 +7,10 @@ from threading import Event
 
 import pytest
 
-from backend import api_presets, main, model_selection, presets
+from backend.api import presets as api_presets
+from backend import main, model_selection, presets
 from backend.execution import ExecutionSpec
-from backend.schemas_presets import PresetUpdate
+from backend.schemas.presets import PresetUpdate
 
 OTHER = "cagliostrolab/animagine-xl-4.0"
 

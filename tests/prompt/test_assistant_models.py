@@ -8,7 +8,8 @@ import re
 import huggingface_hub
 import pytest
 
-from backend import assistant_models, critic_runtime
+from backend import assistant_models
+from backend.critic import runtime as critic_runtime
 
 
 def test_catalogue_models_are_immutable_and_keep_the_critic_default():

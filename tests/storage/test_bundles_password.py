@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from backend import bundle_crypto, bundles
+from backend.bundles import crypto as bundle_crypto
+from backend import bundles
 from tests.helpers.bundle_helpers import save_source, use_destination, bundle_snapshot
 
 

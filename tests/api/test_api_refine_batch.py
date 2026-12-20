@@ -8,7 +8,8 @@ import json
 
 from PIL import Image
 
-from backend import api_refine_batch, refine as refine_module, refine_batch, submission
+from backend.api import refine_batch as api_refine_batch
+from backend import refine as refine_module, refine_batch, submission
 from backend.config import settings
 from backend.model_defaults import defaults_for
 from backend.model_selection import current_model_id

@@ -12,7 +12,7 @@ from backend import grid, refine_batch
 from backend.config import settings
 from backend.model_defaults import defaults_for
 from backend.schemas import ImageRecord, OutpaintSpec
-from backend.schemas_mask_crop import MaskCropSpec
+from backend.schemas.mask_crop import MaskCropSpec
 from backend.submission_rules import pass_note
 
 RUNNING = settings.model_id

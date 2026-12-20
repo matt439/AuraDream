@@ -11,7 +11,7 @@ from PIL import Image
 
 from backend import clear, gallery_delete, gallery_reports, saved_searches, search
 from backend.schemas import GenerateRequest
-from backend.schemas_saved_searches import SavedSearchFields
+from backend.schemas.saved_searches import SavedSearchFields
 
 ROOT = Path(__file__).resolve().parents[2]
 

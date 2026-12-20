@@ -410,7 +410,7 @@ def test_actual_entrypoint_orders_bootstrap_before_project_workers_and_lifespan(
     ast.parse(source)
     startup = source.index("compiler_cache._owned_startup()")
     sealed = source.index("compiler_cache._seal_startup()")
-    imports = source.index("from . import api_backup")
+    imports = source.index("from .api import backup as api_backup")
     assert startup < imports and sealed < imports
     assert startup < source.index('backend = get_backend("diffusers")') < source.index("jobs = JobManager(")
     assert startup < source.index("await asyncio.to_thread(backup_service.prepare)") < source.index("backup_service.start_once()")

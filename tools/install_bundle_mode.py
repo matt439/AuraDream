@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend import bundle_mode  # noqa: E402
+from backend.bundles import mode as bundle_mode  # noqa: E402
 
 
 def main(arguments: list[str] | None = None) -> int:

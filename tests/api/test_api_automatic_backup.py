@@ -12,8 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from backend import api_backup, api_bundles, backup_preferences, backup_receipts, backup_settings, bundles, main
-from backend.backup_policy import BackupPolicy
+from backend.api import backup as api_backup, bundles as api_bundles
+from backend.backups import preferences as backup_preferences, receipts as backup_receipts, settings as backup_settings
+from backend import bundles, main
+from backend.backups.policy import BackupPolicy
 from backend.jobs import JobManager
 from backend.schemas import GenerateRequest
 from tests.helpers.api_helpers import ORIGIN

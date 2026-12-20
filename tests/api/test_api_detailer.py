@@ -7,8 +7,9 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from PIL import Image
 
-from backend import api_detailer, detailer, grid, main, model_selection
-from backend.detailer_detectors import DetailerDetectorError
+from backend.api import detailer as api_detailer
+from backend import detailer, grid, main, model_selection
+from backend.detailer.detectors import DetailerDetectorError
 from tests.helpers.api_helpers import run_one, stream_job
 
 

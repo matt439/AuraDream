@@ -9,7 +9,8 @@ import json
 import pytest
 from PIL import Image
 
-from backend import api_png, png_settings
+from backend.api import png as api_png
+from backend import png_settings
 from backend.config import settings
 from backend.model_defaults import defaults_for
 from backend.schemas import GenerateRequest

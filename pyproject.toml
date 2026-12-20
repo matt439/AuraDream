@@ -32,7 +32,7 @@ dependencies = [
     "kernels>=0.16,<0.17; sys_platform == 'linux'",
     "bitsandbytes>=0.50; sys_platform == 'linux'",
     "peft>=0.20.0",
-    # Password-protected gallery bundles (backend/bundle_crypto.py).
+    # Password-protected gallery bundles (backend/bundles/crypto.py).
     "cryptography>=44",
     # CPU-only face/hand region review; model assets download only on explicit request.
     "opencv-python-headless==4.13.0.92",

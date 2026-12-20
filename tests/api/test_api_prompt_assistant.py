@@ -13,7 +13,9 @@ from types import SimpleNamespace
 import pytest
 import httpx
 
-from backend import api_prompt_assistant, critic_runtime, main, model_selection, prompt_assistant, tag_lookup
+from backend.api import prompt_assistant as api_prompt_assistant
+from backend.critic import runtime as critic_runtime
+from backend import main, model_selection, prompt_assistant, tag_lookup
 from backend.critic import CriticError, PromptCritic
 from tests.fakes import FakeCritic
 from tests.helpers.api_analysis_helpers import Vocabulary

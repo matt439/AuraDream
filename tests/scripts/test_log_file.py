@@ -355,8 +355,8 @@ def test_the_log_is_not_gallery_data(fake):
     path = log_file.path_for(main.settings.db_path)
     assert path.parent == main.settings.db_path.parent and path.suffix == ".log"
     sources = [
-        "bundles.py", "bundle_archive.py", "bundle_images.py", "bundle_manager.py",
-        "backup_coordinator.py", "gallery_delete.py", "storage.py", "clear.py",
+        "bundles/__init__.py", "bundles/archive.py", "bundles/images.py", "bundles/manager.py",
+        "backups/coordinator.py", "gallery_delete.py", "storage.py", "clear.py",
     ]
     for name in sources:
         text = (ROOT / "backend" / name).read_text(encoding="utf-8")

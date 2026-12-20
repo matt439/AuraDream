@@ -6,8 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from backend import backup_preferences
-from backend.backup_policy import BackupPolicy
+from backend.backups import preferences as backup_preferences
+from backend.backups.policy import BackupPolicy
 
 
 def save_v1_policy(db_path: Path, policy: BackupPolicy) -> Path:

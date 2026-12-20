@@ -6,10 +6,11 @@ from dataclasses import replace
 
 import pytest
 
-from backend import critic_context, critic_runtime, prompt_assistant, prompt_order
+from backend.critic import context as critic_context, runtime as critic_runtime
+from backend import prompt_assistant, prompt_order
 from backend.launch import CHECKPOINTS
 from backend.prompt_sources import Excerpt, GuideSentence
-from backend.schemas_assistant import PromptAssistantRequest
+from backend.schemas.assistant import PromptAssistantRequest
 
 
 MODELS = [entry.repo for entry in CHECKPOINTS]

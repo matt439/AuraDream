@@ -13,7 +13,8 @@ import threading
 import huggingface_hub
 import pytest
 
-from backend import critic, critic_runtime, main
+from backend import critic, main
+from backend.critic import runtime as critic_runtime
 
 from tests.helpers.critic_helpers import (
     Release,

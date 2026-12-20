@@ -7,14 +7,8 @@ import unicodedata
 
 import pytest
 
-from backend import (
-    critic_context,
-    critic_reorder,
-    critic_validation,
-    guides,
-    prompt_rules,
-    prompt_weighting,
-)
+from backend.critic import context as critic_context, reorder as critic_reorder, validation as critic_validation
+from backend import guides, prompt_rules, prompt_weighting
 from backend.schemas import GenerateRequest, PromptAnalysis
 
 from tests.helpers.critic_helpers import (

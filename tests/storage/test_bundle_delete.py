@@ -16,7 +16,8 @@ from uuid import uuid4
 
 import pytest
 
-from backend import backup_receipts as receipts, bundle_delete as deletion, bundle_leases, bundle_mode
+from backend.backups import receipts
+from backend.bundles import delete as deletion, leases as bundle_leases, mode as bundle_mode
 
 WINDOWS = pytest.mark.skipif(os.name != "nt", reason="Windows fixed-local-NTFS scratch mechanism only")
 
@@ -472,7 +473,7 @@ def test_unknown_mark_result_is_quarantined_and_never_claims_preserved(candidate
 _PROBE = """
 import json, sys
 from pathlib import Path
-from backend.bundle_leases import ModeAwareRegistry, LeaseBusy
+from backend.bundles.leases import ModeAwareRegistry, LeaseBusy
 try:
     with ModeAwareRegistry().reader(Path(sys.argv[1])):
         result = 'claimed'

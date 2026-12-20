@@ -5,7 +5,7 @@ import pytest
 
 from backend import main, model_selection, startup_preferences
 from backend.execution import ExecutionSpec, UNAVAILABLE
-from backend.schemas_model import ModelSwitchRequest
+from backend.schemas.model import ModelSwitchRequest
 
 ANIMAGINE = "cagliostrolab/animagine-xl-4.0"
 NONEMPTY = [

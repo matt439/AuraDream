@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend import api_generate, api_png, execution, generate, grid, jobs, main, model_selection, submission
+from backend.api import generate as api_generate, png as api_png
+from backend import execution, generate, grid, jobs, main, model_selection, submission
 from backend.backends.base import GenerationBackend
 from backend.backends.diffusers_backend import DiffusersBackend
 from backend.schemas import GenerateRequest, GenerateSubmission, GridRequest, Outpaint

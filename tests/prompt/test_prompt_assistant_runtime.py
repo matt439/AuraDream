@@ -8,9 +8,10 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from backend import assistant_models, critic, critic_runtime, critic_server
+from backend import assistant_models, critic
+from backend.critic import runtime as critic_runtime, server as critic_server
 from backend.backends.base import Cancelled
-from backend.schemas_assistant import PromptAssistantRequest
+from backend.schemas.assistant import PromptAssistantRequest
 from tests.helpers.critic_helpers import Server, configure_critic, prepared  # noqa: F401 - shared fixture
 
 

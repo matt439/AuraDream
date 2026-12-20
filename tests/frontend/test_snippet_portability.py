@@ -8,8 +8,8 @@ import pytest
 from pydantic import ValidationError
 
 from backend import snippet_portability as portable
-from backend.schemas_snippet_portability import ImportDecision, PortableSnippet, PortableSnippets
-from backend.schemas_snippets import MAX_SNIPPETS, Snippet
+from backend.schemas.snippet_portability import ImportDecision, PortableSnippet, PortableSnippets
+from backend.schemas.snippets import MAX_SNIPPETS, Snippet
 
 
 FORMAT = "auradream.prompt-snippets"

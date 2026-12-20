@@ -6,7 +6,7 @@ import io
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from . import storage
-from .schemas_gallery import ImageRecord
+from .schemas.gallery import ImageRecord
 
 MAX_UPLOAD_BYTES = 32 << 20
 MAX_PIXELS = 32_000_000

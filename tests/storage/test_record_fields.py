@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 
 from backend import outpaint, record_fields
-from backend.schemas_outpaint import OutpaintSpec
+from backend.schemas.outpaint import OutpaintSpec
 
 SPEC = OutpaintSpec(fill=outpaint.FILL, left=64, top=0, right=32, bottom=16, band=16)
 SOURCE = (256, 256)

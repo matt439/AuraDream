@@ -17,7 +17,8 @@ from PIL import Image
 import pytest
 import torch
 
-from backend import card_facts, config, model_selection, refine, refine_admission, schemas_generate
+from backend import card_facts, config, model_selection, refine, refine_admission
+from backend.schemas import generate as schemas_generate
 from backend.backends import Cancelled, base, diffusers_backend
 from backend.backends.base import _refine_native_observed
 from backend.backends.anima_pipeline import AnimaAestheticPipeline, AnimaPreviewPipeline, AnimaTurboPipeline

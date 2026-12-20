@@ -38,7 +38,7 @@ def test_an_upscaler_is_only_an_ordinary_refine_setting(fields, reason):
 def test_applied_keeps_the_gan_only_with_a_documented_ordinary_pass(monkeypatch):
     import dataclasses
 
-    from backend import schemas_generate
+    from backend.schemas import generate as schemas_generate
 
     request = GenerateRequest(prompt="a fox", refine=7, upscaler=refine.ANIME6B)
     for model_id, expected in (
@@ -197,8 +197,8 @@ def test_gan_time_is_never_estimated_from_lanczos_history(store):
     {"model_id": "cagliostrolab/animagine-xl-4.0"},
 ])
 def test_a_bundle_refuses_an_invalid_persisted_upscaler(store, changes):
-    from backend import bundle_images
-    from backend.bundle_common import BundleError
+    from backend.bundles import images as bundle_images
+    from backend.bundles.common import BundleError
 
     source, _ = _save_gan(store)
     record, _ = _save_gan(store, source.id, upscaler=refine.ANIME6B)

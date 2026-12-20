@@ -7,7 +7,8 @@ import json
 import pytest
 from PIL import Image
 
-from backend import jobs, main, schemas, schemas_generate
+from backend import jobs, main, schemas
+from backend.schemas import generate as schemas_generate
 from backend.backends import loading
 from backend.backends.anima_loading import NOVA_MODEL_ID, PREVIEW_MODEL_ID
 from backend.model_defaults import defaults_for

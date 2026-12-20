@@ -109,9 +109,9 @@ def test_threads_waiting_on_another_process_share_one_deadline(store):
 
 def _sidecar_writers():
     from backend import model_list, presets, saved_searches, snippets
-    from backend.schemas_presets import PresetFields, PresetPayload
-    from backend.schemas_saved_searches import SavedSearchFields
-    from backend.schemas_snippets import SnippetFields
+    from backend.schemas.presets import PresetFields, PresetPayload
+    from backend.schemas.saved_searches import SavedSearchFields
+    from backend.schemas.snippets import SnippetFields
     return [
         (presets, lambda db: presets.change(db, PresetFields(
             name="setup", model_id="model", payload=PresetPayload(prompt="a cat"),

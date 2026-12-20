@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from backend import bundle_archive, bundles, storage
+from backend.bundles import archive as bundle_archive
+from backend import bundles, storage
 from tests.helpers.bundle_helpers import save_source, export_all, use_destination
 
 

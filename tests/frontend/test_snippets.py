@@ -8,7 +8,7 @@ from threading import Barrier
 import pytest
 
 from backend import main, snippets
-from backend.schemas_snippets import MAX_SNIPPETS, SnippetFields, SnippetUpdate
+from backend.schemas.snippets import MAX_SNIPPETS, SnippetFields, SnippetUpdate
 
 
 def test_missing_collection_is_read_without_creating_files(tmp_path):

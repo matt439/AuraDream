@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 from . import gallery_lock, model_info, sidecar_io
-from .schemas_model_list import MAX_MODEL_LIST, checked_model_id
+from .schemas.model_list import MAX_MODEL_LIST, checked_model_id
 
 MAX_FILE_BYTES = 256 * 1024
 _VERSION = 1

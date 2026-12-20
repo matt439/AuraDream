@@ -10,11 +10,8 @@ import hashlib
 import json
 import unicodedata
 
-from .schemas_snippet_portability import (
-    MAX_JSON_DEPTH, MAX_PORTABLE_BYTES, PORTABLE_FORMAT,
-    ImportDecision, MergeRowResponse, PortableSnippet, PortableSnippets, SnippetImportPreview,
-)
-from .schemas_snippets import MAX_SNIPPETS, Snippet
+from .schemas.snippet_portability import MAX_JSON_DEPTH, MAX_PORTABLE_BYTES, PORTABLE_FORMAT, ImportDecision, MergeRowResponse, PortableSnippet, PortableSnippets, SnippetImportPreview
+from .schemas.snippets import MAX_SNIPPETS, Snippet
 
 
 class PortabilityError(ValueError):

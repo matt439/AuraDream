@@ -12,7 +12,8 @@ from PIL import Image
 import pytest
 import torch
 
-from backend import config, grid, jobs, model_selection, refine, schemas_generate, tiled_refine
+from backend import config, grid, jobs, model_selection, refine, tiled_refine
+from backend.schemas import generate as schemas_generate
 from backend import tiled_refine_admission as admission
 from backend import tiled_refine_contract as contract
 from backend.backends import Cancelled, diffusers_backend

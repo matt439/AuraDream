@@ -8,7 +8,8 @@ import pytest
 from huggingface_hub.errors import GatedRepoError, RepositoryNotFoundError
 from PIL import Image
 
-from backend import jobs, main, schemas, schemas_generate
+from backend import jobs, main, schemas
+from backend.schemas import generate as schemas_generate
 from backend.backends import loading
 from backend.model_defaults import defaults_for
 from tests import fakes

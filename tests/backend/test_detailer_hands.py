@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from backend.backends.base import Cancelled
-from backend.detailer_hands import decode_palms, detect_hands, palm_anchors, restore_landmarks
+from backend.detailer.hands import decode_palms, detect_hands, palm_anchors, restore_landmarks
 
 
 def palm_output(entries):

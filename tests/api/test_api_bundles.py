@@ -12,7 +12,9 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from backend import api_bundles, bundle_crypto, bundle_manager, bundles, main, refusal_codes
+from backend.api import bundles as api_bundles
+from backend.bundles import crypto as bundle_crypto, manager as bundle_manager
+from backend import bundles, main, refusal_codes
 from tests.helpers.api_helpers import ORIGIN, run_one
 from tests.helpers.bundle_helpers import holding_child
 

@@ -8,9 +8,10 @@ import time
 
 import uvicorn
 
-from backend import bundle_browse_archive, bundle_leases, bundle_views, main
-from backend.bundle_common import BrowseUnavailable
-from backend.bundle_manager import BROWSE_PREFIX
+from backend.bundles import browse_archive as bundle_browse_archive, leases as bundle_leases, views as bundle_views
+from backend import main
+from backend.bundles.common import BrowseUnavailable
+from backend.bundles.manager import BROWSE_PREFIX
 
 
 def test_disconnect_during_bundle_verification_releases_the_reader(fake, tmp_path, monkeypatch):

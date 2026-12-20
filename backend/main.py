@@ -39,12 +39,15 @@ if __name__ == "__main__":
 else:
     compiler_cache._seal_startup()
 
-from . import api_backup, api_bundles, api_gallery, api_generate, api_jobs, api_masks, api_model_list, api_more_seeds, api_png, api_presets, api_prompt, api_prompt_assistant, api_refine_batch, api_rerender, api_runs, api_saved_searches, api_snippets, api_swap, app_context, bundle_common, bundles, card_facts, gallery_lock, hf_sign_in, hub_access, keep_awake, model_selection, passcode, prompt_encoding, response_headers, startup_preferences, storage  # noqa: E402
-from .backup_service import BackupService  # noqa: E402
-from . import api_bundle_browse  # noqa: E402
-from .bundle_views import BundleViews  # noqa: E402
-from .api_guide import router as guide_router  # noqa: E402
-from . import api_model_storage, model_cache_delete, model_cache_storage  # noqa: E402
+from .api import backup as api_backup, bundles as api_bundles, gallery as api_gallery, generate as api_generate, jobs as api_jobs, masks as api_masks, model_list as api_model_list, more_seeds as api_more_seeds, png as api_png, presets as api_presets, prompt as api_prompt, prompt_assistant as api_prompt_assistant, refine_batch as api_refine_batch, rerender as api_rerender, runs as api_runs, saved_searches as api_saved_searches, snippets as api_snippets, swap as api_swap  # noqa: E402
+from . import app_context, bundles, card_facts, gallery_lock, hf_sign_in, hub_access, keep_awake, model_selection, passcode, prompt_encoding, response_headers, startup_preferences, storage  # noqa: E402
+from .bundles import common as bundle_common  # noqa: E402
+from .backups.service import BackupService  # noqa: E402
+from .api import bundle_browse as api_bundle_browse  # noqa: E402
+from .bundles.views import BundleViews  # noqa: E402
+from .api.guide import router as guide_router  # noqa: E402
+from .api import model_storage as api_model_storage  # noqa: E402
+from . import model_cache_delete, model_cache_storage  # noqa: E402
 from .build_info import read_commit as _read_commit  # noqa: E402
 from .server_probe import (  # noqa: E402, F401
     auradream_at as _auradream_at,
@@ -65,7 +68,7 @@ from .launch import CHECKPOINTS, warn_legacy_env  # noqa: E402
 from .instruction_edit import (  # noqa: E402
     INSTRUCTION_EDIT_UNAVAILABLE, is_edit_only, option_refusals, require_model_available,
 )
-from . import api_detailer, api_instruction_edit  # noqa: E402
+from .api import detailer as api_detailer, instruction_edit as api_instruction_edit  # noqa: E402
 from . import log_file, page_html  # noqa: E402
 from .idle_unload import IdleUnload  # noqa: E402
 from . import server_transport  # noqa: E402
@@ -81,7 +84,7 @@ from .schemas import (  # noqa: E402
     ModelSwitchRequest,
     PromptGuide,
 )
-from .schemas_model import RefineStrengthSuggestions  # noqa: E402
+from .schemas.model import RefineStrengthSuggestions  # noqa: E402
 from .tiled_refine_contract import TiledRefineCapability  # noqa: E402
 from .translation import MODEL_BYTES as TRANSLATOR_BYTES  # noqa: E402, F401
 from .translation import prompt_translator  # noqa: E402
