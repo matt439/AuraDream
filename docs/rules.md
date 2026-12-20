@@ -29,9 +29,9 @@ paragraphs, never rewording.
   shared catalogue references on a daemon thread, keeps the scan's
   per-file index (`CacheIndex`) behind its unchanged answer, and names the
   Hub cache's delete trash (`trash_dir`);
-  `backend/model_cache_delete.py` plans deleting one whole catalogue entry
-  from that index (`plan()`, read-only) and runs the delete's worker
-  (`delete()`: every converted tree and repository the entry owns
+  `backend/model_cache_plan.py` holds the read-only delete planner (`NotOnDisk`,
+  `PlanContext`, `Part`, `Plan`, `entry_of`, `annotate_holds`, `plan`),
+  `backend/model_cache_delete.py` runs the delete's worker (`delete()`: every converted tree and repository the entry owns
   outright renamed aside before any is removed, then its files inside
   shared repositories unlinked one by one; `GEN#72` stages 1-4), and
   gives the inventory each entry's hold (`annotate_holds`).
@@ -598,6 +598,12 @@ paragraphs, never rewording.
   reaches it as `storage.<name>` through `_MOVED`
 - `backend/gallery_lock.py` — reentrant reservation of complete gallery
   operations across threads and cooperating server/CLI processes
+- `backend/bundle_files.py` — listing and deleting saved gallery bundle
+  archives (`GAL#26`), reading `bundles`'s directory and path helpers at call
+  time
+- `backend/bundle_export.py` — gallery bundle export and its read-ahead
+  pipeline (`_ReadAhead`, `export_bundle`), reading `bundles`'s patchable hooks
+  at call time
 - `backend/bundles.py` — verified ZIP snapshots (of the whole gallery, or
   of chosen rows cut from a private copy: `_chosen`, `_restrict`), source
   cleanup, skipped for a backup, and staged database/image merges; `bundle_archive.py` the archive format, its one
@@ -639,6 +645,11 @@ paragraphs, never rewording.
 
 ### Backend: the app and its routes
 
+- `backend/model_views.py` — read-only model view helpers (`_expander_status`,
+  `_merged_defaults`, `_listed_loras`, `_disk_free_mb`, `_gallery_timing`) and
+  Hub load-refusal classification (`_HUB_FAILURES`, `_hub_failure`) for `main.py`
+- `backend/server_run.py` — the `Server` uvicorn wrapper, `_open_when_listening`,
+  `SETTINGS_REFUSED_STATUS` and `run()` entrypoint for `main.py`
 - `backend/main.py` — app lifecycle and model ownership: load state and
   lock, `ensure_loaded`, the load-failure wording, model switching, status,
   the model and adapter routes, the middlewares, and the `services`
@@ -777,6 +788,9 @@ paragraphs, never rewording.
 - `backend/stats.py` — the starred *rate* per setting (`gallery_reports.keep_rates`),
   scoped to a run by default; `--by variant` gives a comparison's rate
   per version
+- `backend/reindex_helpers.py` — pure metadata, mask, pass-preflight and
+  database-row helpers (`_Masks`, `_Destination`, `_database_meta`, `_read`,
+  `_copy_in`, `_with_auradream_metadata`) for `reindex.py`
 - `backend/reindex.py` — rows rebuilt from the PNGs' `auradream` chunk, in place or
   copied in from another gallery; idempotent on the UNIQUE filename
 - `backend/doctor.py` — `python -m backend.doctor`, read-only machine checks
