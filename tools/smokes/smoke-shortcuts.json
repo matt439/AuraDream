@@ -134,6 +134,7 @@
   {"expect":"__until(() => !els.refineDialog.open)"},
   {"eval":"if (els.lightbox.open) dismissLightbox();"},
   {"expect":"__until(() => !els.lightbox.open)"},
+  {"expect":"new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))"},
   {"log":"'the dialog padding is not the backdrop; an actual outside click closes help without scrolling or activating the page'"},
   {"eval":"els.shortcuts.focus({preventScroll: true}); window.__helpBackdropY = scrollY;"},
   {"key":"?"},

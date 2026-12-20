@@ -229,7 +229,7 @@
   {"expect": "els.editDraft.hidden && !els.editUnavailable.hidden && /Select FLUX.1 Kontext/.test(els.editUnavailableText.textContent)"},
   {"eval": "els.editInstruction.focus(); replaceBoxText(els.editInstruction, 'make it autumn'); els.editSeed.value = '11'; els.editSteps.value = '30'; els.editGuidance.value = '3'; editChanged()"},
   {"click": "#edit-open-models"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelChoice() === EDIT_MODEL_ID && els.modelSave.getAttribute('aria-disabled') === 'false')", "fatal": true},
+  {"expect": "__until(() => !els.modelPicker.hidden && modelChoice() === EDIT_MODEL_ID && modelCatalogueLoaded && !modelCataloguePending && !modelSwitchSending && modelState !== 'loading' && els.modelSave.getAttribute('aria-disabled') === 'false')", "fatal": true},
   {"click": "#btn-model-save"},
   {"expect": "__until(() => loadedModel === EDIT_MODEL_ID && !galleryPending && !galleryRecords.some((r) => r.id === 2) && !els.modelContinueEdit.hidden && els.modelContinueEdit.textContent === 'Continue editing #2')", "fatal": true},
   {"expect": "__post('/api/images/bin', {ids: [2]}).then((r) => r.ok)", "fatal": true},
