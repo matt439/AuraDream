@@ -1377,8 +1377,12 @@ paragraphs, never rewording.
   installation (`bundle_mode.py`); `backup_credential.py` explicit
   inactive/pending credential setup, local profile inspection and
   independent-password archive recovery verification; see Tests
-- `tests/` — the pytest suite, no GPU and no weights: `conftest.py`,
-  `fakes.py` and `api_helpers.py` (the fake backend and its fixtures),
+- `tests/` — the pytest suite, no GPU and no weights, organized into
+  `api/`, `backend/`, `frontend/`, `prompt/`, `scripts/`, `storage/` and
+  `tools/`, with shared helpers in `helpers/` and JS/archive fixtures in
+  `fixtures/` (`conftest.py`, `fakes.py`, `shard.py` and CI-hashed
+  `test_prompt_encoding.py` stay at `tests/` root): `api_helpers.py` (the fake
+  backend's fixtures),
   `test_api*.py` (the HTTP routes, one file per area), and a file per module
   or invariant beside them - `test_refine_schedules.py`, for one, holds a
   pass's start index and start sigma to the installed diffusers; see Tests

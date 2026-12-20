@@ -36,7 +36,7 @@ for _name in [name for name in os.environ if name.startswith("LOCAL_DIFFUSION_")
 
 from backend import bundle_crypto, main, prompt_encoding, storage  # noqa: E402
 from backend.jobs import JobManager  # noqa: E402
-from tests.api_helpers import ORIGIN  # noqa: E402
+from tests.helpers.api_helpers import ORIGIN  # noqa: E402
 from tests.fakes import FakeBackend, FakeCritic, FakeTranslator, fake_tokenizer  # noqa: E402
 from tests import shard  # noqa: E402
 
