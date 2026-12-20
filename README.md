@@ -217,7 +217,7 @@ If setup installs uv, follow its printed instruction to add uv to the current sh
 
 Nunchaku mode downloads and runs Hugging Face kernels. An explicit
 `DIFFUSERS_TRUST_REMOTE_KERNELS=false` disables that permission. See the
-[WSL design notes](docs/design-notes.md#nunchaku-lite-pre-quantized-repos-linux-only)
+[WSL design notes](docs/design-notes/architecture-and-loaders.md#nunchaku-lite-pre-quantized-repos-linux-only)
 for details.
 
 ## Native Linux (a server on your network)
@@ -419,7 +419,7 @@ scripts send the passcode from `AURADREAM_PASSCODE` in their own
 environment.
 
 Custom critic binaries must support the pinned server's flags and authentication;
-see the [critic design notes](docs/design-notes.md#the-prompt-analyser).
+see the [critic design notes](docs/design-notes/prompt-analyser.md#the-prompt-analyser).
 All settings are defined in [backend/config.py](backend/config.py).
 
 ## Output

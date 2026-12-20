@@ -39,7 +39,7 @@ do not invent a second maintenance flag or acquire locks in reverse order.
 These facts were checked in `api_bundles.py`, `bundles.py`,
 `gallery_lock.py`, `storage.bundle_directory`, the app lifespan and
 `tests/test_bundles_backup.py`, against the rules' Gallery bundles contract
-and design notes' [bundle section](../../design-notes.md#gallery-bundles-verify-before-clearing-stage-before-merging).
+and design notes' [bundle section](../../design-notes/gallery-and-storage.md#gallery-bundles-verify-before-clearing-stage-before-merging).
 
 ## Explicit startup/configuration slice
 

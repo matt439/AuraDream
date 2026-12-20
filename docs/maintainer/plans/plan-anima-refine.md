@@ -255,7 +255,7 @@ Qualify Refine, Mass refine, Then refine, rerun/recovery and the CLI through
 their existing paths. Add a fake-browser check for the newly available
 Refine controls, preview, size/strength holds and saved source/strength;
 reuse the existing Anima smokes for unchanged unsupported features. Update
-the [rules](../../rules.md), [design notes](../../design-notes.md#the-refine-pass),
+the [rules](../../rules.md), [design notes](../../design-notes/passes-and-editing.md#the-refine-pass),
 usage and catalogue wording, regenerating any generated capability table
 through its owner tool. Run the relevant automated gates and record their
 bounded results here. Remove `GEN#48` only when its implemented and measured

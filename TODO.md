@@ -48,7 +48,7 @@ The [peer review](docs/maintainer/reviews/review-2026-11-10-peers.md) owns the p
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `DEV#32` | USER | MED | S | The opt-in passcode (`AURADREAM_PASSCODE`) is built through stage 3, 2026-11-10. Left: stage 4 on the machines, Matt's: the Linux service from a phone and another PC, Safari's autofill, a session across a restart and an update, the scripts through the passcode, a wrong passcode's lock. [Build order](docs/design-notes.md#build-order); [S2](docs/maintainer/reviews/review-2026-11-10-peers.md#s2-passcode-beyond-loopback). |
+| `DEV#32` | USER | MED | S | The opt-in passcode (`AURADREAM_PASSCODE`) is built through stage 3, 2026-11-10. Left: stage 4 on the machines, Matt's: the Linux service from a phone and another PC, Safari's autofill, a session across a restart and an update, the scripts through the passcode, a wrong passcode's lock. [Build order](docs/design-notes/security-and-operations.md#build-order); [S2](docs/maintainer/reviews/review-2026-11-10-peers.md#s2-passcode-beyond-loopback). |
 | `DEV#39` | USER | LOW | M | Local shellcheck/PSScriptAnalyzer audit is built. Left: Matt's deliberate CI ruleset edit, then a hosted installer job up to the GPU check. [T2](docs/maintainer/reviews/review-2026-11-10-peers.md#t2-the-scripts-in-ci). |
 
 
@@ -64,11 +64,11 @@ The [peer review](docs/maintainer/reviews/review-2026-11-10-peers.md) owns the p
 | `CARD#14` | CARD | MED | S+card | On the 3070 server: a suspend with a model loaded, and whether the loaded pipeline survives the resume (`NVreg_PreserveVideoMemoryAllocations=1` is set). [RTX 3070](docs/verified.md#rtx-3070-8-gb-native-ubuntu-2026-11-03). |
 | `CARD#15` | CARD | LOW | S+card | Nunchaku int4 on the 3070 (sm_86): whether the lite-infer kernels load and render, its time and peak. [RTX 3070](docs/verified.md#rtx-3070-8-gb-native-ubuntu-2026-11-03). |
 | `CARD#16` | CARD | LOW | S+card | The prompt critic's pinned CUDA 13.4 llama.cpp build under the 3070's 13.2 driver (first use, a critique). [RTX 3070](docs/verified.md#rtx-3070-8-gb-native-ubuntu-2026-11-03). |
-| `CARD#21` | DEFERRED | LOW | M+card | FLUX 3 on the 8 GB 3070 as lite-infer int4 (its index points at nvfp4, which sm_86 cannot run): wire the int4 load, then fit and time; the upsampler cannot fit. Only if Matt wants FLUX 3 there. [FLUX 3](docs/design-notes.md#flux-3-klein-an-app-owned-pipeline-over-pinned-folders). |
+| `CARD#21` | DEFERRED | LOW | M+card | FLUX 3 on the 8 GB 3070 as lite-infer int4 (its index points at nvfp4, which sm_86 cannot run): wire the int4 load, then fit and time; the upsampler cannot fit. Only if Matt wants FLUX 3 there. [FLUX 3](docs/design-notes/checkpoints.md#flux-3-klein-an-app-owned-pipeline-over-pinned-folders). |
 
 ## Inpainting, outpainting and edits
 
-**Owner:** [docs/maintainer/plans/plan-inpainting.md](docs/maintainer/plans/plan-inpainting.md#phases) and [docs/maintainer/plans/plan-outpainting.md](docs/maintainer/plans/plan-outpainting.md#phases), their Phases; what was built differently is in the design notes' [Inpainting](docs/design-notes.md#inpainting) and [Outpainting](docs/design-notes.md#outpainting). `INP#11` and `INP#12`: the [instruction-editing plan](docs/maintainer/plans/plan-instruction-editing.md) and [detailer plan](docs/maintainer/plans/plan-detailer.md), requested 2026-10-27.
+**Owner:** [docs/maintainer/plans/plan-inpainting.md](docs/maintainer/plans/plan-inpainting.md#phases) and [docs/maintainer/plans/plan-outpainting.md](docs/maintainer/plans/plan-outpainting.md#phases), their Phases; what was built differently is in the design notes' [Inpainting](docs/design-notes/passes-and-editing.md#inpainting) and [Outpainting](docs/design-notes/passes-and-editing.md#outpainting). `INP#11` and `INP#12`: the [instruction-editing plan](docs/maintainer/plans/plan-instruction-editing.md) and [detailer plan](docs/maintainer/plans/plan-detailer.md), requested 2026-10-27.
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
@@ -103,11 +103,11 @@ Each row links to its current measurement or dependency. The [original speed rev
 
 ## Prompt analyser
 
-**Owner:** the design notes' [prompt analyser](docs/design-notes.md#the-prompt-analyser) for the deferred item; its [open questions](docs/design-notes.md#open-questions-from-the-analyser) for decisions.
+**Owner:** the design notes' [prompt analyser](docs/design-notes/prompt-analyser.md#the-prompt-analyser) for the deferred item; its [open questions](docs/design-notes/prompt-analyser.md#open-questions-from-the-analyser) for decisions.
 
 | id | status | sev | size | item |
 |---|---|---|---|---|
-| `PA#9` | DEFERRED | LOW | L | Scoring comparison images automatically with a VLM (does each element appear); accuracy unmeasured. [Prompt analyser](docs/design-notes.md#the-prompt-analyser). |
+| `PA#9` | DEFERRED | LOW | L | Scoring comparison images automatically with a VLM (does each element appear); accuracy unmeasured. [Prompt analyser](docs/design-notes/prompt-analyser.md#the-prompt-analyser). |
 | `PA#18` | CARD | MED | M+card | The assistant conversation and draft tools are built. The remaining GPU checks cover latency, memory, process cleanup and prompt quality. Matt explicitly holds these runs. [Plan and test handoff](docs/maintainer/plans/plan-prompt-assistant.md). |
 
 ## The page
@@ -138,7 +138,7 @@ Each review's remaining work is indexed above; closed findings stay in their own
 | 2026-10-26 sizing/Bundles | Password association (`UI#14`), clear-count explanation (`UI#15`) and frequent secondary target sizing (`UI#16`) fixed and qualified. [Evidence and results](docs/maintainer/reviews/review-2026-10-26-sizing-bundles.md). |
 | 2026-10-26 TODO audit | [Owner/code reconciliation](docs/maintainer/reviews/review-2026-10-26-todo.md): Marian chunk truncation (`GEN#26`), portable screenshots (`DEV#7`), restored critic decision (`PA#11`) and bounded tooling/planning stages. |
 | 2026-10-26 overnight | `GEN#26`, `DEV#5`-`DEV#7` built and locally qualified; all four feature plans written. [Tooling evidence](docs/maintainer/plans/plan-tooling.md). Linux browser qualification (`DEV#4`) closed with PR #15 (hosted, 77 of 77); no GPU acceptance is claimed. |
-| 2026-10-27 decisions | Matt deferred `GEN#20`; the requested [instruction-editing](docs/maintainer/plans/plan-instruction-editing.md) and [detailer](docs/maintainer/plans/plan-detailer.md) plans are written. Matt then commissioned starting `INP#11` without the card; `INP#12` was deferred at the time and commissioned on 2026-11-16. `PA#11` closed by keeping critic rewrites available with the existing [omission warning](docs/design-notes.md#open-questions-from-the-analyser). |
+| 2026-10-27 decisions | Matt deferred `GEN#20`; the requested [instruction-editing](docs/maintainer/plans/plan-instruction-editing.md) and [detailer](docs/maintainer/plans/plan-detailer.md) plans are written. Matt then commissioned starting `INP#11` without the card; `INP#12` was deferred at the time and commissioned on 2026-11-16. `PA#11` closed by keeping critic rewrites available with the existing [omission warning](docs/design-notes/prompt-analyser.md#open-questions-from-the-analyser). |
 | 2026-10-28 TODO audit | [Reconciliation and new work](docs/maintainer/reviews/review-2026-10-28-todo.md): corrected stale edit/design status and `CARD#4` scope; added the requested named setups, saved searches, snippet portability and separate compiler preparation. Named setups (`GEN#27`, [plan](docs/maintainer/plans/plan-generation-presets.md#browser-acceptance-2026-10-28)) and saved gallery searches (`GAL#7`, [plan](docs/maintainer/plans/plan-saved-searches.md#browser-acceptance)) are built and locally qualified. |
 | 2026-10-28 PNG | Named [JSON decoder refusals (`UI#26`)](docs/maintainer/reviews/review-2026-10-28-png-json-refusals.md) and [unreadable-size fallback (`UI#27`)](docs/maintainer/reviews/review-2026-10-28-png-size-refusals.md). |
 | 2026-10-28 library | Recovery owners: [snippet/setup libraries and remaining owner audit](docs/maintainer/reviews/review-2026-10-28-library-recovery.md), [setup list recovery (`UI#23`)](docs/maintainer/reviews/review-2026-10-28-setup-list-recovery.md), [saved searches (`UI#24`)](docs/maintainer/reviews/review-2026-10-28-saved-search-recovery.md). |

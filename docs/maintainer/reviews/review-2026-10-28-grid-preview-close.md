@@ -26,7 +26,7 @@ are complete. No model or pixel acceptance is claimed.
 The reported-use evidence is prompt variables Often (`C7`) and steps, CFG,
 consecutive seeds and crossed axes Sometimes (`C1/C2/C5/C8`) in
 [preferences](../../design/preferences.md). The existing
-[preview design](../../design-notes.md#grid-preview-and-the-per-step-estimate)
+[preview design](../../design-notes/jobs-grids-and-cli.md#grid-preview-and-the-per-step-estimate)
 describes its server counts and resolved settings as planning feedback.
 
 ## Reachable presentation effect

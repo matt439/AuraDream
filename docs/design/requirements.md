@@ -91,7 +91,7 @@ answers and exceptions.
 - **Acceptance:** cold start, save without load, successful load, failed load and another-tab switch each show the effective checkpoint/options and an available next action.
 - **Acceptance:** checkpoint changes update supported controls and defaults; a stale dialog or submission cannot silently use the previous model's assumptions.
 - **Acceptance:** model guidance, favourite status and Load automatically on startup are direct within Models; quantization, offload, save-without-loading and manual load/unload remain accessible secondarily. Failures still expose an intelligible recovery action even though manual loading is not a routine task.
-- **Trace:** [usage: models](../usage.md#load-and-switch-models), [switching owner](../design-notes.md#switching-checkpoints-while-the-server-stays-open); `GEN#1`'s offline cache/download facts are built, recorded in [F7](../maintainer/reviews/review-2026-10-12.md#f7-show-each-checkpoints-download-size-and-whether-it-is-already-in-the-hf-cache).
+- **Trace:** [usage: models](../usage.md#load-and-switch-models), [switching owner](../design-notes/architecture-and-loaders.md#switching-checkpoints-while-the-server-stays-open); `GEN#1`'s offline cache/download facts are built, recorded in [F7](../maintainer/reviews/review-2026-10-12.md#f7-show-each-checkpoints-download-size-and-whether-it-is-already-in-the-hf-cache).
 - **Dependency:** current model revision and load lifecycle rules remain authoritative.
 
 ### UX#3 — Judge preparation cost before committing time · P1 · Proposed
@@ -100,7 +100,7 @@ answers and exceptions.
 - **Story:** I can distinguish a ready local choice from one that may need downloads, approval or unmeasured resource use.
 - **Acceptance:** a candidate model row separates cached/download information where known, access requirements, recorded speed references and unmeasured combinations; unknown values remain explicit.
 - **Acceptance:** a reference timing is never presented as an ETA for my prompt or as proof that a size fits the card.
-- **Trace:** [usage: models](../usage.md#load-and-switch-models), [verified measurements](../verified.md); `GEN#1` is built, while remaining card measurements are indexed in TODO. A switch's live access preflight is built ([Switching](../design-notes.md#switching-checkpoints-while-the-server-stays-open), 2026-10-19), while the rows' access labels stay the static catalogue word.
+- **Trace:** [usage: models](../usage.md#load-and-switch-models), [verified measurements](../verified.md); `GEN#1` is built, while remaining card measurements are indexed in TODO. A switch's live access preflight is built ([Switching](../design-notes/architecture-and-loaders.md#switching-checkpoints-while-the-server-stays-open), 2026-10-19), while the rows' access labels stay the static catalogue word.
 - **Dependency:** use existing sourced facts and local cache inspection; no model download or benchmark is required to explore the design.
 
 ## Prompting and immediate iteration
@@ -112,7 +112,7 @@ answers and exceptions.
 - **Acceptance:** documented guidance retains its source; heuristics and unchecked/unavailable results are identified; the critic's rewrite remains reviewable before adoption.
 - **Acceptance:** inactive negative guidance, literal weighting syntax, network tag lookup and cold Check behavior are understandable in their relevant controls.
 - **Acceptance:** Examples, guide/help, autocomplete, recommended Tags, chips and Check are directly reachable beside the prompt; autocomplete and chip edits preserve keyboard access and text undo. Token/truncation details, corrections, critic/rewrite, shared-seed comparison and ERNIE Expand remain contextual secondary actions; PNG settings is secondary. Prominence never implies that advice has been applied automatically.
-- **Trace:** [usage: prompts](../usage.md#write-and-check-prompts), [analyser owner](../design-notes.md#the-prompt-analyser); no new TODO row; `PA#9` automatic image scoring stays deferred.
+- **Trace:** [usage: prompts](../usage.md#write-and-check-prompts), [analyser owner](../design-notes/prompt-analyser.md#the-prompt-analyser); no new TODO row; `PA#9` automatic image scoring stays deferred.
 - **Dependency:** checkpoint-specific guidance and current validation boundaries.
 
 ### UX#5 — Recover my text and settings after replacements · P0 · Current
@@ -121,7 +121,7 @@ answers and exceptions.
 - **Story:** I can try advice or reuse an image without losing the prompt and controls I was editing.
 - **Acceptance:** each replacement uses the established text undo path; Reuse/PNG restoration offers the documented settings Undo and names replaced prompt text and omitted inputs.
 - **Acceptance:** edits made while Expand is waiting survive its answer; stale advice cannot silently overwrite newer text.
-- **Trace:** [usage: prompts](../usage.md#write-and-check-prompts), [PNG settings](../usage.md#load-settings-from-a-png), [Reuse owner](../design-notes.md#per-control-defaults-and-reuse); Expand cancellation (`GEN#2`) is built, recorded in [Stop Expand](../design-notes.md#stop-expand-2026-10-18). Saved setups' Restore and whole-draft Undo are built ([usage](../usage.md#save-generation-and-grid-setups), `GEN#27`).
+- **Trace:** [usage: prompts](../usage.md#write-and-check-prompts), [PNG settings](../usage.md#load-settings-from-a-png), [Reuse owner](../design-notes/ui-layout-and-viewer.md#per-control-defaults-and-reuse); Expand cancellation (`GEN#2`) is built, recorded in [Stop Expand](../design-notes/checkpoints.md#stop-expand-2026-10-18). Saved setups' Restore and whole-draft Undo are built ([usage](../usage.md#save-generation-and-grid-setups), `GEN#27`).
 - **Dependency:** preserve separate prompt-text undo and whole-settings restoration semantics.
 
 ### UX#6 — Iterate from the result I am judging · P0 · Current
@@ -141,8 +141,8 @@ answers and exceptions.
 - **Acceptance:** representative loading, queued, paused, canceling, failed and completed states identify the work and relevant available action; a held action explains its reason when pressed.
 - **Acceptance:** closing/reopening a tab reconnects to surviving server work; a server restart does not imply that queued jobs survived.
 - **Acceptance:** progress/elapsed/estimates, watched-job identity, running and queued cancel actions, and retry/remainder remain direct without opening advanced job controls. Live preview can be shown contextually; Pause is secondary and retains its existing semantics. New arrivals do not displace the watched job or move its cancel target.
-- **Trace:** [usage: jobs](../usage.md#generate-and-manage-jobs), [queue owner](../design-notes.md#the-browsers-queue); notifications (`UI#2`) and Expand cancellation (`GEN#2`) are built. Actual native notification delivery remains a hands-on check under `UI#7`. A job whose cancel was requested shows Cancel as Stopping…, held, in every tab watching it (2026-11-03).
-- **Note, 2026-11-03:** choosing the watched job is not built, and that part of the story is **Proposed**, not Current (Matt's decision, 2026-11-03): the rest of UX#7 stays Current. The page watches the running job, else the oldest queued ([the browser's queue](../design-notes.md#the-browsers-queue)); Move to front steers what runs next. The workbench's watch selector remains a candidate; no entry point on queued rows is planned.
+- **Trace:** [usage: jobs](../usage.md#generate-and-manage-jobs), [queue owner](../design-notes/jobs-grids-and-cli.md#the-browsers-queue); notifications (`UI#2`) and Expand cancellation (`GEN#2`) are built. Actual native notification delivery remains a hands-on check under `UI#7`. A job whose cancel was requested shows Cancel as Stopping…, held, in every tab watching it (2026-11-03).
+- **Note, 2026-11-03:** choosing the watched job is not built, and that part of the story is **Proposed**, not Current (Matt's decision, 2026-11-03): the rest of UX#7 stays Current. The page watches the running job, else the oldest queued ([the browser's queue](../design-notes/jobs-grids-and-cli.md#the-browsers-queue)); Move to front steers what runs next. The workbench's watch selector remains a candidate; no entry point on queued rows is planned.
 - **Dependency:** single-worker lifecycle and cooperative cancel/pause contracts; no background auto-queueing.
 
 ## Experiments, comparison and continuation
@@ -153,7 +153,7 @@ answers and exceptions.
 - **Story:** I can plan a bounded experiment and understand how many images it will create before using the card.
 - **Acceptance:** prompt variables are immediately available inside explicit experiment planning. A fixture crossing Steps/CFG, consecutive seeds and prompt variables shows resolved prompts, total images, existing/queued cells and invalid or duplicate effective settings. Mu/LoRA sweeps, explicit lists and time budgets remain secondary rather than prerequisites to ordinary experiments.
 - **Acceptance:** budget wording describes starting no further cell, and unavailable estimates remain unavailable rather than inferred from unrelated measurements.
-- **Trace:** [usage: grid](../usage.md#sweep-settings-with-grid-search), [preview owner](../design-notes.md#grid-preview-and-the-per-step-estimate); no new TODO row.
+- **Trace:** [usage: grid](../usage.md#sweep-settings-with-grid-search), [preview owner](../design-notes/jobs-grids-and-cli.md#grid-preview-and-the-per-step-estimate); no new TODO row.
 - **Dependency:** server expansion and normalization stay authoritative; existing image and batch guards remain intact.
 
 ### UX#9 — Compare a controlled experiment intelligibly · P0 · Current
@@ -163,7 +163,7 @@ answers and exceptions.
 - **Acceptance:** prompt versions remain identified within their submission, shared settings and changing axes are visible, and source/refine comparisons retain a meaningful crop.
 - **Acceptance:** sheets and exported labels describe their scope; a small seed sample or a rewrite changing multiple things is not presented as conclusive evidence.
 - **Acceptance:** full-size navigation/zoom, full prompt/settings, star, source comparison, contact-sheet entry and Fill width are direct in their review contexts. Sheet axes/slices and CFG/mode controls remain contextual; export is secondary. Gallery beside is not required to reach them (E11 Never).
-- **Trace:** [usage: prompts](../usage.md#write-and-check-prompts), [usage: gallery](../usage.md#browse-compare-and-keep-results), [sheet owner](../design-notes.md#the-contact-sheet); Seeds to grid (`UI#3`) and sheet keyboard navigation (`UI#4`) are built.
+- **Trace:** [usage: prompts](../usage.md#write-and-check-prompts), [usage: gallery](../usage.md#browse-compare-and-keep-results), [sheet owner](../design-notes/ui-layout-and-viewer.md#the-contact-sheet); Seeds to grid (`UI#3`) and sheet keyboard navigation (`UI#4`) are built.
 - **Dependency:** distinguish same-seed experimental comparison from arbitrary aesthetic preference.
 
 ### UX#10 — Finish interrupted work after a restart · P0 · Current
@@ -181,7 +181,7 @@ answers and exceptions.
 - **Story:** before I act, I know which images are included, including those hidden by the current view.
 - **Acceptance:** Re-render, Swap tags, Mass refine and footer More seeds identify picks versus filter; run continuation identifies the whole run and ignores Starred as documented.
 - **Acceptance:** bundle scope explains its all-checkpoint behavior; previews report counts, exclusions and resulting images without silently changing the target.
-- **Trace:** [usage: selection/actions](../usage.md#browse-compare-and-keep-results), [bundles](../usage.md#gallery-bundles), [selection owner](../design-notes.md#the-gallery-selection); no new TODO row.
+- **Trace:** [usage: selection/actions](../usage.md#browse-compare-and-keep-results), [bundles](../usage.md#gallery-bundles), [selection owner](../design-notes/gallery-and-storage.md#the-gallery-selection); no new TODO row.
 - **Dependency:** retain deliberate scope semantics; a consistent presentation pattern is evaluated in the workbench, not an assumed backend unification.
 
 ### UX#12 — Curate a set across searches without losing it · P1 · Proposed
@@ -191,7 +191,7 @@ answers and exceptions.
 - **Acceptance:** design trials retain picks and anchor across search/paging and a bin visit; hidden-pick counts remain understandable and Clear is deliberate.
 - **Acceptance:** existing pick-all/run controls state their loaded/run scope and cap before action; they do not quietly select an unlimited gallery.
 - **Acceptance:** browse/older images, prompt search, Stars, All models, Runs, density/Fit/Crop and picked-star actions are directly available in gallery review; searches from an image's prompt/settings preserve the relevant route back. Technical search syntax remains available, while LoRA/source/mask/edit-type search (E8 Never) is secondary.
-- **Trace:** [usage: gallery](../usage.md#browse-compare-and-keep-results), [selection owner](../design-notes.md#the-gallery-selection); `UI#6`, saved searches (`GAL#7`, [plan](../maintainer/plans/plan-saved-searches.md#browser-acceptance)) and Pick this run (`UI#37`) are built. A sheet of the picks is deliberately not built ([No sheet of the picks](../design-notes.md#the-gallery-selection)); a run's sheet is its `run:` or `job:` search. This requirement evaluates the curation journey rather than creating another implementation row.
+- **Trace:** [usage: gallery](../usage.md#browse-compare-and-keep-results), [selection owner](../design-notes/gallery-and-storage.md#the-gallery-selection); `UI#6`, saved searches (`GAL#7`, [plan](../maintainer/plans/plan-saved-searches.md#browser-acceptance)) and Pick this run (`UI#37`) are built. A sheet of the picks is deliberately not built ([No sheet of the picks](../design-notes/gallery-and-storage.md#the-gallery-selection)); a run's sheet is its `run:` or `job:` search. This requirement evaluates the curation journey rather than creating another implementation row.
 - **Dependency:** UX#11; keep current per-card star behavior and the separate temporary bin selection.
 
 ### UX#13 — Compare two chosen candidates · P1 · Current
@@ -200,7 +200,7 @@ answers and exceptions.
 - **Story:** when I have two candidates, I can inspect their visual and recorded-setting differences directly.
 - **Acceptance:** Compare picked opens exactly two picked images with matching aspect ratios, labels the pair and differing settings, and supports the existing fit/zoom and comparison modes.
 - **Acceptance:** missing/binned inputs and an unsupported picked count have explicit recoverable outcomes; closing comparison returns to the retained selection and focus.
-- **Trace:** [usage: lightbox](../usage.md#keyboard-and-lightbox), [comparison owner](../design-notes.md#the-lightbox-zooms), `UI#1`.
+- **Trace:** [usage: lightbox](../usage.md#keyboard-and-lightbox), [comparison owner](../design-notes/ui-layout-and-viewer.md#the-lightbox-zooms), `UI#1`.
 - **Dependency:** UX#9, UX#11 and UX#12; preserve the implemented interaction and evaluate its placement in any candidate layout.
 
 ## Editing, retention and recovery
@@ -231,7 +231,7 @@ answers and exceptions.
 - **Acceptance:** whole-gallery backup, subset backup and bundle-and-clear distinguish retained/deleted contents, scope, omitted links and encryption behavior before action.
 - **Acceptance:** only verified export permits clear; failures retain a reviewable result, and archive progress remains recoverable after closing the browser.
 - **Acceptance:** whole-gallery backup, password entry, bundle-and-clear, saved download and import are direct within the archive flow. Its whole-gallery scope remains apparent even with picks, Starred or a model filter active; unused subset export remains secondary and is never silently selected.
-- **Trace:** [usage: bundles](../usage.md#gallery-bundles), [bundle owner](../design-notes.md#gallery-bundles-verify-before-clearing-stage-before-merging); `GAL#3`'s bounded CPU scale/interruption checks are complete in the [storage review](../maintainer/reviews/review-2026-10-12.md#storage-scale-and-interruption-checks).
+- **Trace:** [usage: bundles](../usage.md#gallery-bundles), [bundle owner](../design-notes/gallery-and-storage.md#gallery-bundles-verify-before-clearing-stage-before-merging); `GAL#3`'s bounded CPU scale/interruption checks are complete in the [storage review](../maintainer/reviews/review-2026-10-12.md#storage-scale-and-interruption-checks).
 - **Dependency:** gallery maintenance admission and existing verification/staging; no automatic inclusion of unchosen images.
 
 ### UX#17 — Find and understand restored work · P1 · Current
@@ -240,7 +240,7 @@ answers and exceptions.
 - **Story:** after importing an archive, I can inspect the images just added and tell which dependencies were recovered or omitted.
 - **Acceptance:** import results distinguish added, skipped and restored images, omitted links and failures; a Show imported route reaches the returned imported-image scope without manual id reconstruction.
 - **Acceptance:** importing duplicate content preserves the documented current-gallery star/bin state; an empty import provides an intelligible result.
-- **Trace:** [usage: bundles](../usage.md#gallery-bundles), [bundle owner](../design-notes.md#gallery-bundles-verify-before-clearing-stage-before-merging); `GAL#2` and the bounded CPU checks for `GAL#3` are complete.
+- **Trace:** [usage: bundles](../usage.md#gallery-bundles), [bundle owner](../design-notes/gallery-and-storage.md#gallery-bundles-verify-before-clearing-stage-before-merging); `GAL#2` and the bounded CPU checks for `GAL#3` are complete.
 - **Dependency:** server import identity/range answer and UX#11; permanent archive browsing or project management needs separate evidence.
 
 ### UX#18 — Recover deletion and understand permanent loss · P0 · Current
@@ -249,7 +249,7 @@ answers and exceptions.
 - **Story:** I can discard rejects quickly, recover mistakes and recognize which permanent deletion would prevent later reproduction.
 - **Acceptance:** single/bulk binning offers Restore, bin search stays within the bin, and visiting it preserves gallery picks; source dependencies remain visible.
 - **Acceptance:** permanent actions confirm their actual scope and lineage consequence; changed contents cannot be removed under a stale confirmation.
-- **Trace:** [usage: recovery](../usage.md#clear-or-recover-a-gallery), [bin owner](../design-notes.md#recycle-bin-why-the-per-image-confirm-went); picked permanent deletion (`GAL#1`, 2026-10-18) and age-scoped Empty recycle bin (`GAL#5`, 2026-10-19) are built, recorded in the same bin owner section. There is no automatic purge.
+- **Trace:** [usage: recovery](../usage.md#clear-or-recover-a-gallery), [bin owner](../design-notes/gallery-and-storage.md#recycle-bin-why-the-per-image-confirm-went); picked permanent deletion (`GAL#1`, 2026-10-18) and age-scoped Empty recycle bin (`GAL#5`, 2026-10-19) are built, recorded in the same bin owner section. There is no automatic purge.
 - **Dependency:** UX#11 and UX#15; keep scale claims within `GAL#3`'s completed, bounded CPU checks and record new limits separately.
 
 ## Cross-cutting use
@@ -260,7 +260,7 @@ answers and exceptions.
 - **Story:** I can generate, judge, edit and recover work when my desktop window is wide, narrow or scaled.
 - **Acceptance:** workbench trials cover existing smoke dimensions plus realistic short/scaled windows; critical status, action targets, dialogs and focus remain reachable without clipped content.
 - **Acceptance:** layout changes do not move controls under the pointer, introduce panel scrolling or bypass existing under-1800px rules; any conflict is recorded for a deliberate decision.
-- **Trace:** [layout owner](../design-notes.md#the-panels-sampling-and-output-rows), [tokens](../design-notes.md#design-tokens), `UI#8` (done 2026-10-20, the panel alone, under 900 px tall).
+- **Trace:** [layout owner](../design-notes/ui-layout-and-viewer.md#the-panels-sampling-and-output-rows), [tokens](../design-notes/ui-layout-and-viewer.md#design-tokens), `UI#8` (done 2026-10-20, the panel alone, under 900 px tall).
 - **Dependency:** select design options first; retain current tokens and component ownership during any later implementation.
 
 ### UX#20 — Complete the same cycle with keyboard and assistive technology · P0 · Proposed
@@ -269,7 +269,7 @@ answers and exceptions.
 - **Story:** I can navigate, judge, select, edit and recover work without relying on a mouse, colour alone or visual status alone.
 - **Acceptance:** validate complete tasks with an actual screen reader and keyboard; held-action reasons, status updates, modal focus/return and mask controls are understandable in use.
 - **Acceptance:** forced colours, reduced motion and touch are exercised; sheet navigation is evaluated against `UI#4`, and arbitrary feature shortcuts are not presumed necessary.
-- **Trace:** [usage: keyboard](../usage.md#keyboard-and-lightbox), [landmarks owner](../design-notes.md#headings-and-landmarks), [review limits](../maintainer/reviews/review-2026-10-12.md#review--2026-10-12), `UI#4`, `UI#5`, `UI#7`, `UI#9`.
+- **Trace:** [usage: keyboard](../usage.md#keyboard-and-lightbox), [landmarks owner](../design-notes/ui-layout-and-viewer.md#headings-and-landmarks), [review limits](../maintainer/reviews/review-2026-10-12.md#review--2026-10-12), `UI#4`, `UI#5`, `UI#7`, `UI#9`.
 - **Dependency:** [validation](validation.md) records observed outcomes; accessibility-tree inspection and fake-server success alone do not establish this outcome.
 
 ## Candidate delivery stages and dependencies

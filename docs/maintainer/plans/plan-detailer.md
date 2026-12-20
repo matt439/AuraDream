@@ -13,7 +13,7 @@ commissions no implementation, dependency installation, detector download,
 gallery scan or card run. Detector selection and qualification are open
 (the 2026-11-12 status below records the desk half since).
 The proposal follows [R10](../reviews/review-2026-10-25.md#r10-a-face-and-hand-detailer);
-the existing machinery is described in [Inpainting](../../design-notes.md#inpainting)
+the existing machinery is described in [Inpainting](../../design-notes/passes-and-editing.md#inpainting)
 and [Generate, then refine](plan-then-refine.md).
 
 **Status, 2026-11-12:** Matt commissioned Stage 1's desk half only. Its

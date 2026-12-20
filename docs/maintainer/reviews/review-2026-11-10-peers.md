@@ -379,7 +379,7 @@ First step: a design note listing every unauthenticated surface before any
 code.
 
 Design note written 2026-11-10, no code yet:
-[A passcode beyond loopback](../../design-notes.md#a-passcode-beyond-loopback)
+[A passcode beyond loopback](../../design-notes/security-and-operations.md#a-passcode-beyond-loopback)
 lists the surfaces (88 API operations on 77 paths, the stream, both mounts,
 `/sw.js`, four documentation routes, and every script and tool that calls
 the server) and fixes the design and a four-stage build order. The code is
@@ -403,7 +403,7 @@ built the same day: `backend/passcode.py`, the setting, the layer in
 block, `web/passcode.html`, `passcode` in the status, and `main.run`'s
 refusal and log lines, with a test that walks the app's route table so a
 route added later is closed or the test fails. What stage 1 settled is in
-the note under [Stage 1 as built](../../design-notes.md#stage-1-as-built).
+the note under [Stage 1 as built](../../design-notes/security-and-operations.md#stage-1-as-built).
 
 Stage 2, the callers, is built the same day. Everything that is not a
 browser reads `AURADREAM_PASSCODE` from its own environment and sends it as
@@ -420,7 +420,7 @@ new file names the setting in a commented line. The title probes needed
 nothing. `tests/test_linux_scripts.py` was run under WSL. Still to build:
 the page (the signed-out notice, Sign out), the fake's knob, the smoke and
 the docs; until then the setting is not named in the README. What stage 2
-settled is under [Stage 2 as built](../../design-notes.md#stage-2-as-built).
+settled is under [Stage 2 as built](../../design-notes/security-and-operations.md#stage-2-as-built).
 
 Built 2026-11-10, stages 1 to 3. Stage 3, the page, the same day: a session
 that ends under an open page shows "signed out" in the top bar with a Sign
@@ -433,7 +433,7 @@ session, Sign out and the sign-in page under the phone audit, and
 setup guide now name `AURADREAM_PASSCODE` and say what plain http leaves
 readable: it keeps out the household, not anyone who can capture the
 network's traffic. What stage 3 settled is under
-[Stage 3 as built](../../design-notes.md#stage-3-as-built).
+[Stage 3 as built](../../design-notes/security-and-operations.md#stage-3-as-built).
 
 **Stage 4, the real machines, is Matt's and untried.** Everything above
 was checked with tests, a fake server and a headless browser on one PC.

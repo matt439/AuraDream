@@ -25,7 +25,7 @@ requirements.md was reconciled on 2026-10-28; research.md never was.
   front, Only the masked area, and Edit by instruction. **J08** and the
   **Edit** journey listed only Refine, Inpaint and Outpaint.
 - **UX#12** said a sheet of the picks was built. It is deliberately not built
-  ([design notes](../../design-notes.md#the-gallery-selection)).
+  ([design notes](../../design-notes/gallery-and-storage.md#the-gallery-selection)).
 - **docs/usage.md** never mentioned Edit by instruction, the Compilation and
   Attention selects, or the no-token preselect. It misplaced the cache badge
   and Notify paragraphs, and it understated where Space, Ctrl+A and Select

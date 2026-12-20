@@ -16,7 +16,7 @@ definition. It is neither a recorded image nor a retained run.
 
 Existing [personal snippets](plan-prompt-snippets.md) remain named text pieces
 that Append or Prepend. A setup replaces a defined set of composer fields with
-Undo. Existing [panel persistence](../../design-notes.md#panel-persistence) still
+Undo. Existing [panel persistence](../../design-notes/ui-layout-and-viewer.md#panel-persistence) still
 remembers the current browser draft; opening or editing a saved setup does not
 replace that draft until Restore is pressed. The
 [reported use](../../design/preferences.md) supports prompt variables, fixed seeds,

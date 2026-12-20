@@ -3154,10 +3154,10 @@ and WSL owner-death results above. [Curated receipt](measurements/card11-critic-
 
 Every measurement above was taken on diffusers 0.40.0, except where its
 section says otherwise. The app now installs
-0.42.1 (`GEN#45`, [the bump](design-notes.md#newer-checkpoints-and-the-diffusers-042-bump),
+0.42.1 (`GEN#45`, [the bump](design-notes/checkpoints.md#newer-checkpoints-and-the-diffusers-042-bump),
 re-measured in [diffusers 0.42.1 against 0.40.0](#diffusers-0421-against-0400-2026-11-10)),
 and adds FLUX 3 [Klein], Klein Base and FLUX 3's prompt upsampler as Expand
-([FLUX 3](design-notes.md#flux-3-klein-an-app-owned-pipeline-over-pinned-folders)).
+([FLUX 3](design-notes/checkpoints.md#flux-3-klein-an-app-owned-pipeline-over-pinned-folders)).
 
 `CARD#19` and `CARD#20`, run with Matt's OK once the licences were accepted.
 Windows 11, RTX 5080 (16,303 MiB; the desktop held about 1.2-2.3 GB), 64 GB

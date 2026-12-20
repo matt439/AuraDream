@@ -20,7 +20,7 @@ an independent cross-process lock and per-item revisions. The CRUD API in
 `api_snippets.py` now also provides snapshot export, stateless merge preview
 and explicit atomic import; the browser integration remains stage 3. Gallery bundles and
 automatic gallery backups do not include this sidecar, as recorded in
-[the design notes](../../design-notes.md#personal-prompt-snippets).
+[the design notes](../../design-notes/ui-layout-and-viewer.md#personal-prompt-snippets).
 
 This is snippet portability, not a change to gallery backup scope. Imported
 text is data and is inserted only through the existing explicit Append or

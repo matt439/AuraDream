@@ -78,7 +78,7 @@ evidence, and `H` a hypothesis that still needs a personal task check.
 | E09 | B | [Browse and keep](../usage.md#browse-compare-and-keep-results), lines 417-518 | Model scope, run/job scope, sheets, picks and batch actions |
 | E10 | B | [Editing](../usage.md#refine-an-existing-image), lines 270-363 | Separate edit dialogs, source links, masks, padding and capability limits |
 | E11 | B | [Bundles](../usage.md#gallery-bundles), lines 651-732; [recycle bin](../usage.md#clear-or-recover-a-gallery), lines 736-759 | Export scope, verified clearing, import and reversible triage |
-| E12 | B | [Panel persistence](../design-notes.md#panel-persistence), lines 4533-4577; [Expand text ownership](../../web/prompt-expand.js#L146), lines 146-152 | Remembered work, Undo and preserving intervening edits |
+| E12 | B | [Panel persistence](../design-notes/ui-layout-and-viewer.md#panel-persistence), lines 4533-4577; [Expand text ownership](../../web/prompt-expand.js#L146), lines 146-152 | Remembered work, Undo and preserving intervening edits |
 | E13 | B | [Rules](../rules.md#rules), lines 1632-1686, 2024-2037, 2124-2134, 3061-3066 | Cold sourced checking, browser verification, discoverable holds, stable layout |
 | E14 | B | [NOW and open work](../../TODO.md#now), lines 11-16, 56-63, 90-97 | As of 2026-11-03: durable recovery (`GEN#11`) and the model cache/Expand gaps (`GEN#1`, `GEN#2`) are closed; open work is `CARD` rows and what needs Matt (`DEV#1` trials, `UI#7` hands-on checks) |
 | E15 | M | [Measured evidence](../verified.md); [measurement policy](../../TODO.md#measurements-on-the-card), lines 16-20 | Card evidence is distinct from design or fake-server checks |
@@ -228,7 +228,7 @@ design decision or task trial needs them. Do not send the entire list again.
 6. **Workspace:** which window size, display scaling and input methods should
    the primary layout be judged on, alongside the existing smoke sizes?
    *Partly answered:* Matt chose to fit 1536x864, 1080p at 125%
-   ([design notes, `UI#8`](../design-notes.md#the-panels-sampling-and-output-rows),
+   ([design notes, `UI#8`](../design-notes/ui-layout-and-viewer.md#the-panels-sampling-and-output-rows),
    2026-10-20). Input methods remain open.
 7. **Archive:** what tells you a session is ready to bundle, and what do you
    need to recognise when bringing an old bundle back?

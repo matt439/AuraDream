@@ -19,8 +19,8 @@ controls directly. `backend/search.py` owns their query grammar;
 `AppServices.model_scope` supplies the running checkpoint's exact scope.
 `web/gallery-search.js` adds facts to the existing search, and `runs.js`
 opens recent runs. None stores named filters. The rules and history are in
-[gallery scope](../../design-notes.md#the-gallery-is-the-running-checkpoints) and
-[search grammar](../../design-notes.md#the-search-grammar).
+[gallery scope](../../design-notes/gallery-and-storage.md#the-gallery-is-the-running-checkpoints) and
+[search grammar](../../design-notes/gallery-and-storage.md#the-search-grammar).
 
 ## Saved definition and limits
 

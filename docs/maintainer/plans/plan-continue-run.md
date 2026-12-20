@@ -798,7 +798,7 @@ recovery phase 1 shipped and phase 2's server-backed Finish run replaced
 (`GEN#11`, `3c8353a`). Only links are adjusted to point back into
 design-notes; "below" and "above" in the moved text mean design-notes
 as it stood. Current behaviour is in design-notes'
-[More seeds where the run ends](../../design-notes.md#more-seeds-where-the-run-ends)
+[More seeds where the run ends](../../design-notes/gallery-and-storage.md#more-seeds-where-the-run-ends)
 and `docs/rules.md`.
 
 ### The finish line's Retry and Resume
@@ -807,7 +807,7 @@ From design-notes' "A cell's failure is the cell's".
 
 **Skipped-cell recovery before phase 2 (historical).** The Retry/Resume
 route below depended on page memory. The 2026-10-18
-[phase 2 build](../../design-notes.md#more-seeds-where-the-run-ends) replaced those actions with
+[phase 2 build](../../design-notes/gallery-and-storage.md#more-seeds-where-the-run-ends) replaced those actions with
 server-backed Finish run, retaining the skipped-cell explanation and focus
 behavior.
 
@@ -898,7 +898,7 @@ From design-notes' "The contact sheet".
 
 **Historical sheet recovery, before phase 2.** The panel-filling route
 below was replaced by server-backed Finish run; the current behavior is in
-[More seeds where the run ends](../../design-notes.md#more-seeds-where-the-run-ends).
+[More seeds where the run ends](../../design-notes/gallery-and-storage.md#more-seeds-where-the-run-ends).
 
 A sheet of one run opened on `run:<id>` offers Resume this
 run: the run's base seed from `/api/runs` into the Seed box and its size into

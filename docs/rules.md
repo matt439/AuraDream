@@ -1410,9 +1410,9 @@ paragraphs, never rewording.
   again, a value equal to its marker is worked out afresh, one that differs
   is the user's and loses its marker (`DEV#70`,
   `tests/test_wsl_env.py`, bash only)
-- `docs/design-notes.md` — why each part is the way it is, one section per
-  area, with the history behind every rule below; read the section for an
-  area before changing it
+- `docs/design-notes.md` (index) and `docs/design-notes/*.md` (topic files) —
+  why each part is the way it is, one section per area, with the history
+  behind every rule below; read the topic file for an area before changing it
 - `docs/verified.md` — what has been measured on the card, per checkpoint
   and per feature, and when
 
@@ -10476,7 +10476,7 @@ to `ci-guard.yml` takes effect from the next pull request.
 `tests/test_ci_changes.py` exercises the path policy and real temporary
 Git histories: full pushed ranges, PR merge bases, deletions/renames and
 the full-test fallback when classification cannot be established. The
-design notes' [CI range policy](design-notes.md#ci-compares-the-whole-change-range)
+design notes' [CI range policy](design-notes/security-and-operations.md#ci-compares-the-whole-change-range)
 explains why the workflow itself is never path-filtered away.
 
 `uv run --group dev python tools/typecheck.py` checks Pyright's standard

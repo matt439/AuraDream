@@ -789,7 +789,7 @@ viewer Edit tool stays a recorded follow-up.
 **Slice 10 (built): the docs closed.** This plan's status and its stages' closing paragraph,
 the [carry inventory](instruction-edit-carry.md) and
 [bundle contract](instruction-edit-bundles.md) states, the design notes'
-[instruction-editing section](../../design-notes.md#instruction-editing-starts-with-a-distinct-source-contract),
+[instruction-editing section](../../design-notes/passes-and-editing.md#instruction-editing-starts-with-a-distinct-source-contract),
 `docs/verified.md`'s not-measured line and the `TODO.md` `INP#11` row now
 say what the branch does and point at the card step below. No code changed.
 

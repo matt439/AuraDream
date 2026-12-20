@@ -23,7 +23,7 @@ the queue, the page says nothing about how long it will take:
   must be running. `showCell` measures it from the job's own pace
   (`web/job-progress.js:201-216`). It appears only after a second progress
   event (`etaFrom`, `web/job-progress.js:139-147`;
-  [design notes](../../design-notes.md#grid-preview-and-the-per-step-estimate) and
+  [design notes](../../design-notes/jobs-grids-and-cli.md#grid-preview-and-the-per-step-estimate) and
   the progress section give the reason: extrapolating from the first step said
   28 s for a 9.5 s pass).
 - A plain Generate has no preview, unlike Run grid, so nothing prices it
@@ -39,7 +39,7 @@ returns None when any cell has no matching history. The grid preview uses both
 (`backend/generate.py:1808-1809`). More seeds (`backend/api_more_seeds.py:230`)
 and Mass refine (`backend/api_refine_batch.py:158`) price their previews through
 `estimate_seconds` too. Rule: no matching history means no estimate
-([design notes](../../design-notes.md#grid-preview-and-the-per-step-estimate)).
+([design notes](../../design-notes/jobs-grids-and-cli.md#grid-preview-and-the-per-step-estimate)).
 
 ## Design
 

@@ -174,7 +174,7 @@ zero-output recovery path calls `retained_run_jobs` separately for each
 candidate. A scratch database with 200 zero-image runs of 40 cells used 202
 gallery sessions for one expanded list. Review unfinished work reads 20
 summaries initially and up to 200 on request. [Runs list](../../../backend/gallery_reports.py) ·
-[Recovery workflow](../../design-notes.md#finding-older-unfinished-runs-2026-11-15)
+[Recovery workflow](../../design-notes/jobs-grids-and-cli.md#finding-older-unfinished-runs-2026-11-15)
 
 **Done when** listing 20 or 200 zero-image runs uses a bounded session count
 independent of the number listed. Preserve summary values, ordering, model

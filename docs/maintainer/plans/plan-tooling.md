@@ -68,7 +68,7 @@ passed.
 **Evidence.** `web/index.html` currently lists 52 local classic scripts;
 `app.js` is last and owns the wiring and boot. `tests/test_docs_maps.py`
 checks the script count and module map, not JavaScript syntax or duplicate
-bindings. The [classic-scope design contract](../../design-notes.md#the-page-scripts-share-one-classic-scope)
+bindings. The [classic-scope design contract](../../design-notes/ui-layout-and-viewer.md#the-page-scripts-share-one-classic-scope)
 requires top-level bindings to remain shared. `app.js` itself declares
 bindings, including `searchTimer`, `galleryHead` and `TOKENS_AIMED`, so
 excluding it entirely would miss collisions.
