@@ -307,3 +307,155 @@ function shortcutKey(event) {
   event.preventDefault();
   openShortcuts();
 }
+
+// Native buttons also repeat Enter clicks. Discrete actions own one press;
+// navigation, zoom, numeric stepping and the mask's held stroke still repeat.
+function handleDocumentKeydownCapture(e) {
+  if (assistantDraftRepeat(e)) return;
+  if (keyboardEventHeld(e)) return;
+  const activation = e.key === 'Enter' || e.key === ' ';
+  const button = e.target.closest?.('button, summary, [role="button"], [role="menuitem"], input[type="button"], input[type="submit"]');
+  const nativeButton = e.target.closest?.('button, summary, input[type="button"], input[type="submit"]');
+  // Chromium activates a focused button even on Alt+Enter/Shift+Enter. These
+  // are not alternate submit bindings; only the exact primary chord routes.
+  if (activation && nativeButton && (keyboardCommandModifier(e) || e.shiftKey) && !keyboardSubmit(e)) {
+    e.preventDefault();
+    return;
+  }
+  if (!e.repeat) return;
+  const repeatControl = e.target.closest?.('#lb-prev, #lb-next, #lb-fit, #lb-one, #lb-cfg-lower, #lb-cfg-higher, #lb-steps-lower, #lb-steps-higher, .sheet-zoom button');
+  if (activation && button && !repeatControl && !keyboardCommandModifier(e) && !e.shiftKey) {
+    e.preventDefault();
+  }
+  if (e.key === 'Escape' && !keyboardCommandModifier(e) && !e.shiftKey) e.preventDefault();
+}
+
+// P's route back to the prompt: the caret at the end, the text, Undo, Check
+// and the suggestions as they were (those open on input, a click or caret
+// keys). Brought into view as `/` brings the search, only where the narrow
+// layout left the box under the topbar or below the window.
+function focusPromptBox() {
+  const box = els.prompt;
+  box.focus({ preventScroll: true });
+  box.setSelectionRange(box.value.length, box.value.length);
+  const rect = box.getBoundingClientRect();
+  const band = viewBand();
+  if (rect.top < band.top || rect.bottom > band.bottom) {
+    box.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
+  }
+}
+
+function handleDocumentKeydown(e) {
+  if (keyboardEventHeld(e)) return;
+  shortcutKey(e);
+  if (e.defaultPrevented) return;
+
+  // The event's modal owns its commands. An unknown settings dialog blocks
+  // background actions too; adding another dialog cannot opt into Generate.
+  const dialog = e.target.closest?.('dialog[open]');
+  const modal = dialog || document.querySelector('dialog[open]');
+  if (els.shortcutsDialog.open || els.snippetsDialog.open || els.setupsDialog.open || els.savedSearchDialog.open) {
+    if (keyboardSubmit(e)) e.preventDefault();
+    return;
+  }
+  if (modelListOpen()) return;
+  // An automatic Models suggestion deliberately leaves the draft caret (or
+  // body focus) alone. Its selected checkpoint is still only a draft.
+  if (!modal && !els.modelPicker.hidden && keyboardSubmit(e)) {
+    e.preventDefault();
+    if (!e.repeat && !els.modelPicker.contains(document.activeElement)) focusModelChoice();
+    return;
+  }
+  // This companion is nonmodal: workspace keys retain their normal routes.
+  if (!modal && assistantSidebarOpen() && els.assistantSidebar.contains(e.target)) {
+    if (assistantDraftKey(e)) return;
+    if (keyboardSubmit(e)) {
+      e.preventDefault();
+      if (!e.repeat) void askPromptAssistant();
+    } else if (e.key === 'Escape' && !keyboardCommandModifier(e) && !e.shiftKey && !e.repeat) {
+      e.preventDefault(); closePromptAssistant();
+    }
+    return;
+  }
+  const inMenu = e.target.closest?.('[role="menu"], [role="listbox"]');
+  if (keyboardSubmit(e)) {
+    e.preventDefault();
+    if (e.repeat || inMenu || e.target.closest?.('.tag-editor')
+        || (!dialog && e.target.closest?.('[role="dialog"], #model-picker'))) return;
+    if (modal) {
+      if (dialog === els.refineDialog) void runRefine();
+      else if (dialog === els.inpaintDialog) void runInpaint();
+      else if (dialog === els.outpaintDialog) void runOutpaint();
+      else if (dialog === els.editDialog) void runEdit();
+      else if (dialog === els.detailerDialog) void runDetailer();
+      else if (dialog === els.refineBatchDialog) void runRefineBatch();
+      else if (dialog === els.swapDialog) void queueSwap();
+      else if (dialog === els.moreSeedsDialog) void runMoreSeeds();
+    } else if (els.gridSection.open && e.target.closest?.('#grid-section')) els.gridRun.click();
+    else generate();
+    return;
+  }
+  // Native Escape cancels the top dialog; only the lightbox has a custom
+  // close path so that browsing returns focus to the image actually reached.
+  if (modal && dialog !== els.lightbox) return;
+  const plainEscape = e.key === 'Escape' && !keyboardCommandModifier(e) && !e.shiftKey && !e.repeat;
+  if (plainEscape && els.lightbox.open) { dismissLightbox(); return; }
+  if (!modal && plainEscape) {
+    if (!els.modelPicker.hidden) {
+      e.preventDefault();
+      if (modelPickerMode === 'browse') setModelPickerMode('list');
+      else showModelPicker(false);
+      return;
+    }
+    if (!els.examplesMenu.hidden) { showExamples(false); return; }
+    if (!els.tagsMenu.hidden) { showTagHelper(false); return; }
+    if (!els.tagFinderMenu.hidden) { showTagFinder(false); return; }
+    if (!els.promptAnalysis.hidden && !(e.target.matches?.('input[type="search"]') && e.target.value)) {
+      escapeAnalysis();
+      return;
+    }
+  }
+  // Three small routes, scoped to the current work. A literal slash may need
+  // Shift on a localized keyboard; M is an unshifted image command, and P
+  // (either case, so Caps Lock still works) an unshifted way back to the
+  // prompt - nothing in a modal, the lightbox included.
+  const popup = e.target.closest?.('[role="dialog"], #model-picker')
+    || (!modal && !els.modelPicker.hidden)
+    || (!els.examplesMenu.hidden && e.target.closest?.('#examples'))
+    || (!els.pickedMenu.hidden && e.target.closest?.('#picked'));
+  if (!e.repeat && !inMenu && !popup && !keyboardEditingTarget(e.target) && !keyboardCommandModifier(e)) {
+    if (e.key === '/' && !modal) { e.preventDefault(); focusGallerySearch(); return; }
+    if (!e.shiftKey && !modal && e.key.toLowerCase() === 'p') { e.preventDefault(); focusPromptBox(); return; }
+    if (!e.shiftKey && e.key.toLowerCase() === 'm' && openMoreSeedsFromKey(e.target)) {
+      e.preventDefault();
+      return;
+    }
+    if (!e.shiftKey && e.key.toLowerCase() === 'u' && reuseFromKey(e.target)) {
+      e.preventDefault();
+      return;
+    }
+  }
+  if (!els.lightbox.open || inMenu || keyboardEditingTarget(e.target) || keyboardCommandModifier(e)) return;
+  // Shift+arrows belongs to an active swipe. Alt/Ctrl/Meta arrows keep their
+  // browser/OS meaning, and fields/selects retain all of their editing keys.
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    const delta = e.key === 'ArrowLeft' ? -1 : 1;
+    if (e.shiftKey ? nudgeSplit(delta) : stepPicked(delta) || stepPass(delta) || stepLadder(delta)) return;
+    void stepLightbox(delta);
+    return;
+  }
+  const key = e.key.toLowerCase();
+  if (['f', 'r', 's', 'x', 'delete'].includes(key)) {
+    if (e.shiftKey || e.repeat) return;
+    e.preventDefault();
+    if (key === 'f') { const rec = lbList[lbIndex]; if (rec) void setFavorite(rec, !rec.favorite, { say: true }); }
+    else if (key === 'x') pickFromLightbox();
+    else if (key === 'r') els.lbRefine.click();
+    else if (key === 's') void toggleCompare();
+    else els.lbDelete.click();
+  } else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomLightbox(ZOOM_STEP); }
+  else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomLightbox(1 / ZOOM_STEP); }
+  else if (!e.shiftKey && e.key === '0') { e.preventDefault(); zoomFit(); }
+  else if (!e.shiftKey && e.key === '1') { e.preventDefault(); zoomOneToOne(); }
+}

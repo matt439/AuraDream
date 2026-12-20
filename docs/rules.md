@@ -1034,7 +1034,7 @@ paragraphs, never rewording.
 
 ### The page (`web/`)
 
-- `web/` - served as-is from `/static`; `index.html` loads 92 classic
+- `web/` - served as-is from `/static`; `index.html` loads 96 classic
   scripts in order, sharing one global scope; only `app.js`, the last, runs
   the wiring and boot. `state.js` owns shared state; `page-helpers.js`, right
   after it, the page-wide pure helpers (`plural`, `excerpt`, `units`,
@@ -1055,9 +1055,11 @@ paragraphs, never rewording.
   buttons and an empty search's mistyped-key hint; `sheet.js`, `sheet-render.js` and
   `sheet-export.js` the contact sheet, `sheet-zoom.js` its zoom and pan; `facts.js` a record's settings line
   and facts list (`settingsLine`, `factsList`), shared by the lightbox and
-  the viewer; `lightbox.js` the lightbox's view, layout, walk and gestures,
+  the viewer; `lightbox.js` the lightbox's view, layout and walk,
+  `lightbox-gestures.js` its wheel, pointer, touch pinch/swipe and double-click
+  handlers,
   `lightbox-compare.js` its comparison's controls, divider and pass
-  stepping, `lightbox-cfg.js` its comparison across CFG and across steps; `refine-rules.js` the refine pass's shared rules (its bounds and sizes, `refinePrefs`, `SINGLE_STRENGTH`, `refineDefaultStrength`, `refineKept`, `sourceGoneKind`/`sourceGoneWords`, a gone source's words, and what the pass dialogs share: `stepStrength`, `dropPassLora` and `PASS_IN_FLIGHT`, and what the inpaint class's dialogs share: `inpaintNone`, `inpaintUnavailableText`, `inpaintLibraryStrength`, `inpaintStartStrength`, `inpaintStrengthNote`, `libraryStrengthInto`, `syncPassSampling`, `maskCropAsked`, `maskCropText`, `INPAINT_FAMILIES`, `MASK_CROP_*`), which every pass dialog, Mass refine, Then refine, the lightbox and the panel read; `refine.js` and `refine-prompt.js` the Refine dialog, `refine-prompt.js` also the check lines the Inpaint and Outpaint dialogs share (`renderPassCheck`, `syncPassCheck`, `selectPassFrom`); `inpaint.js` the Inpaint dialog (its mask's
+  stepping, `lightbox-cfg.js` its comparison across CFG and across steps; `refine-rules.js` the refine pass's shared rules (its bounds and sizes, `refinePrefs`, `SINGLE_STRENGTH`, `refineDefaultStrength`, `refineKept`, `sourceGoneKind`/`sourceGoneWords`, a gone source's words, and what the pass dialogs share: `stepStrength`, `dropPassLora` and `PASS_IN_FLIGHT`, and what the inpaint class's dialogs share: `inpaintNone`, `inpaintUnavailableText`, `inpaintLibraryStrength`, `inpaintStartStrength`, `inpaintStrengthNote`, `libraryStrengthInto`, `syncPassSampling`, `maskCropAsked`, `maskCropText`, `INPAINT_FAMILIES`, `MASK_CROP_*`), which every pass dialog, Mass refine, Then refine, the lightbox and the panel read; `refine-compare.js` the Refine dialog's scale/strength comparisons and the source's existing passes strip; `refine.js` and `refine-prompt.js` the Refine dialog, `refine-prompt.js` also the check lines the Inpaint and Outpaint dialogs share (`renderPassCheck`, `syncPassCheck`, `selectPassFrom`); `inpaint.js` the Inpaint dialog (its mask's
   upload, preview, submit and Reuse) and `inpaint-mask.js` its canvas,
   Fit/1:1/pan transform, tools, strokes and export
   (`styles/inpaint.css`); `outpaint.js` the Outpaint dialog (the side, band and preset
@@ -1083,7 +1085,9 @@ paragraphs, never rewording.
   ownership and scoped undo-aware editor writes; `analysis.js`,
   `analysis-critic.js` and `comparison.js` the check and critic. `sizes.js`
   and `status.js` retain their control/profile roles; `model-switch.js` owns
-  checkpoint selection and retiring state prepared under the old model;
+  checkpoint selection and switching, `model-table.js` the picker's checkpoint
+  table, filtering, grouping, capabilities and mode switching, and
+  `checkpoint-change.js` retiring state prepared under the old model;
   `regional-prompts.js` the region editor and saved recipe restore,
   `controlnet.js` the guide selector and ControlNet recipe,
   `execution.js` owns inspectable unavailable performance choices, composer
@@ -1120,7 +1124,7 @@ paragraphs, never rewording.
   on the Notify row and its dialog, `more-seeds.js` More seeds and `bin.js` the
   recycle bin's view, undo note and Empty; `context-menu.js` the right-click
   menu on an image (`styles/context-menu.css`); `shortcuts.js` the keyboard
-  help dialog; `prompt-snippets.js` the personal snippet dialog and insertion;
+  help dialog and document keydown dispatchers; `prompt-snippets.js` the personal snippet dialog and insertion;
   `snippet-import.js` the explicit portable export and file-index merge dialog;
   `generation-presets.js` the named generation/grid setup dialog, raw capture,
   explicit validated Restore and whole-draft Undo;
@@ -1240,7 +1244,8 @@ paragraphs, never rewording.
   (and the rules both merge dialogs share) and `setups.css` the named setup
   dialog, followed by `saved-searches.css`
   for the saved gallery search dialog and its footer opener, then
-  `touch.css`, the phone and tablet tier, then `phone.css`, the
+  `touch.css`, the shared touch and tablet tier, then `phone-touch.css`, the
+  phone tier's touch rules and tab bar, then `phone.css`, the
   phone's own hosts that `phone.js` and `phone-compose.js` fill - the
   action bar, the results' place, the queue's sheet, More options' row and
   sheet, the topbar's chip, the prompt's toolbar, the check's sheet, Shape -

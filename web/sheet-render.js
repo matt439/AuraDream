@@ -264,30 +264,7 @@ function openSheetSwipe(kind, button) {
   void toggleCompare('swipe', kind);
 }
 
-function drawSheet() {
-  // Where the box and the page were scrolled, for fitSheet to put back:
-  // emptying the grid, below, lets a layout clamp both - a zoomed sheet
-  // panned to its far corner went back to the first cell at every redraw.
-  const scrolled = sheetScrolled();
-  sheetRecords = galleryRecords;
-  sheetAxesList = axesFor(sheetRecords);
-  const current = (held) => (held && held.epoch === galleryEpoch ? held : null);
-  const whole = current(sheetWritten)?.records;
-  const values = sheetValues(sheetRecords, whole);
-  const adapters = new Set(sheetRecords.filter((r) => r.lora_scale != null).map((r) => r.lora));
-  const [adapter] = adapters;
-  sheetAdapter = adapters.size === 1 && adapter ? adapterName(adapter) : null;
-  // Re-derive columns and rows when the image set changes shape, and only
-  // then, so switching filters lands on something sensible while a hand-picked
-  // axis survives a redraw. Pins are reconciled every time - see above. The
-  // axis names are part of the shape: a variable run and a plain one with the
-  // same cardinalities are different sheets.
-  const signature = sheetAxesList.map((a) => `${a.key}:${values[a.key].length}`).join('/');
-  if (sheetAxes.signature !== signature) {
-    sheetAxes = { ...chooseAxes(values, sheetRecords.length), signature };
-  }
-  reconcileAxes(values);
-
+function buildSheetControls(values) {
   const axisOptions = [['', '—']].concat(
     sheetAxesList.filter((a) => values[a.key].length > 1).map((a) => [a.key, a.label]),
   );
@@ -379,6 +356,107 @@ function drawSheet() {
   }
   // On a phone the run's actions in a foot over the tab bar (phone-runs.js).
   placePhoneSheetFoot();
+  return barRun;
+}
+
+function buildSheetCell(rec, caption, badge, heads, { wrap, walk }) {
+    const cell = document.createElement('div');
+    cell.className = 'sheet-cell';
+    cell.setAttribute('role', wrap ? 'listitem' : 'cell');
+    if (!rec) {
+      cell.classList.add('empty');
+      return cell;
+    }
+    cell.classList.toggle('fav', !!rec.favorite);
+    cell.dataset.id = rec.id;
+    const img = thumb(rec, walk);
+    img.tabIndex = -1;
+    if (heads.length) {
+      img.setAttribute('aria-label', [`Open #${rec.id}`, ...heads].join(' · '));
+      titleImage(img, rec);
+    }
+    // The full PNG beside the thumbnail, for a cell drawn wider than the
+    // thumbnail is (fitSheet sets `sizes`): 384 px shown at 520 was soft
+    // exactly where a CFG or steps sweep differs. Lazy loading still fetches
+    // only the cells on screen.
+    const thumbWidth = thumbWidthOf(rec);
+    if (rec.thumb_url && rec.width > thumbWidth) {
+      img.srcset = `${rec.thumb_url} ${thumbWidth}w, ${rec.url} ${rec.width}w`;
+    }
+    // What a zoomed sheet shows instead (sizeSheetImages).
+    img.dataset.full = rec.url;
+    img.setAttribute('aria-keyshortcuts',
+      'ArrowLeft ArrowRight ArrowUp ArrowDown Home End Control+Home Control+End F M Delete Plus - 0 1');
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'star fav-badge';
+    star.tabIndex = -1;
+    star.setAttribute('aria-keyshortcuts', 'F');
+    star.onclick = () => { void starCell(cell, rec); };
+    syncStar(star, !!rec.favorite, rec.id);
+    cell.append(img, star);
+    markReference(cell, referenceAt(rec.id));
+    if (badge && rec.refine != null) {
+      cell.classList.add('refined');
+      cell.dataset.strength = rec.strength;
+    }
+    if (rec.tiled_refine) cell.classList.add('refined', 'tiled-refined');
+    if (caption) {
+      const cap = document.createElement('span');
+      cap.className = 'cap';
+      cap.textContent = caption;
+      cell.appendChild(cap);
+    }
+    return cell;
+}
+
+function sheetNoteText({ pins, repeats, crowded, shownCount, values, sourceId, candidate, commonCrop, notice }) {
+  const pinned = pins
+    .map(([axis, v]) => `${axis.label.toLowerCase()} ${clip(sheetText(axis, v))}`)
+    .join(', ');
+  const turned = [
+    repeats && `${repeats} ${repeats === 1 ? 'repeats' : 'repeat'} a shown image's settings `
+      + '(the same grid run again, a Re-render)',
+    crowded && `${crowded} `
+      + `${crowded === 1 ? 'shares a cell with another image and differs' : 'share a cell with another image and differ'} `
+      + 'in something the sheet does not lay out (size, checkpoint, quantization…)',
+  ].filter(Boolean);
+  const count = turned.length
+    ? `${shownCount} of ${sheetRecords.length} shown · ${turned.join(' · ')}`
+    : `${shownCount} of ${sheetRecords.length} loaded`;
+  return count + (pinned ? ` · pinned to ${pinned}` : '') +
+    (total > sheetRecords.length ? ` · ${total} match the search` : '') +
+    (sourceId !== null && sheetSources.get(sourceId) === null ? ` · source #${sourceId} (deleted)` : '') +
+    (ownSeeds(values, sheetRecords) ? ` · ${OWN_SEEDS}` : '') +
+    (candidate && !commonCrop ? ' \u00b7 Source crops vary; open an image to compare its source.' : '') +
+    (notice ? ` · ${notice.text}` : '');
+}
+
+function drawSheet() {
+  // Where the box and the page were scrolled, for fitSheet to put back:
+  // emptying the grid, below, lets a layout clamp both - a zoomed sheet
+  // panned to its far corner went back to the first cell at every redraw.
+  const scrolled = sheetScrolled();
+  sheetRecords = galleryRecords;
+  sheetAxesList = axesFor(sheetRecords);
+  const current = (held) => (held && held.epoch === galleryEpoch ? held : null);
+  const whole = current(sheetWritten)?.records;
+  const values = sheetValues(sheetRecords, whole);
+  const adapters = new Set(sheetRecords.filter((r) => r.lora_scale != null).map((r) => r.lora));
+  const [adapter] = adapters;
+  sheetAdapter = adapters.size === 1 && adapter ? adapterName(adapter) : null;
+  // Re-derive columns and rows when the image set changes shape, and only
+  // then, so switching filters lands on something sensible while a hand-picked
+  // axis survives a redraw. Pins are reconciled every time - see above. The
+  // axis names are part of the shape: a variable run and a plain one with the
+  // same cardinalities are different sheets.
+  const signature = sheetAxesList.map((a) => `${a.key}:${values[a.key].length}`).join('/');
+  if (sheetAxes.signature !== signature) {
+    sheetAxes = { ...chooseAxes(values, sheetRecords.length), signature };
+  }
+  reconcileAxes(values);
+
+  const barRun = buildSheetControls(values);
   els.sheetFixed.textContent = fixedSettings(values);
   els.sheetFixed.hidden = !els.sheetFixed.textContent;
 
@@ -466,56 +544,7 @@ function drawSheet() {
   // the setting each cell is there to show was nowhere in it. Where nothing
   // is laid out (one image), the name is thumb's. A pin's value is every
   // cell's, and the sheet's controls say it.
-  const cellFor = (rec, caption, badge, heads = []) => {
-    const cell = document.createElement('div');
-    cell.className = 'sheet-cell';
-    cell.setAttribute('role', wrap ? 'listitem' : 'cell');
-    if (!rec) {
-      cell.classList.add('empty');
-      return cell;
-    }
-    cell.classList.toggle('fav', !!rec.favorite);
-    cell.dataset.id = rec.id;
-    const img = thumb(rec, walk);
-    img.tabIndex = -1;
-    if (heads.length) {
-      img.setAttribute('aria-label', [`Open #${rec.id}`, ...heads].join(' · '));
-      titleImage(img, rec);
-    }
-    // The full PNG beside the thumbnail, for a cell drawn wider than the
-    // thumbnail is (fitSheet sets `sizes`): 384 px shown at 520 was soft
-    // exactly where a CFG or steps sweep differs. Lazy loading still fetches
-    // only the cells on screen.
-    const thumbWidth = thumbWidthOf(rec);
-    if (rec.thumb_url && rec.width > thumbWidth) {
-      img.srcset = `${rec.thumb_url} ${thumbWidth}w, ${rec.url} ${rec.width}w`;
-    }
-    // What a zoomed sheet shows instead (sizeSheetImages).
-    img.dataset.full = rec.url;
-    img.setAttribute('aria-keyshortcuts',
-      'ArrowLeft ArrowRight ArrowUp ArrowDown Home End Control+Home Control+End F M Delete Plus - 0 1');
-    const star = document.createElement('button');
-    star.type = 'button';
-    star.className = 'star fav-badge';
-    star.tabIndex = -1;
-    star.setAttribute('aria-keyshortcuts', 'F');
-    star.onclick = () => { void starCell(cell, rec); };
-    syncStar(star, !!rec.favorite, rec.id);
-    cell.append(img, star);
-    markReference(cell, referenceAt(rec.id));
-    if (badge && rec.refine != null) {
-      cell.classList.add('refined');
-      cell.dataset.strength = rec.strength;
-    }
-    if (rec.tiled_refine) cell.classList.add('refined', 'tiled-refined');
-    if (caption) {
-      const cap = document.createElement('span');
-      cap.className = 'cap';
-      cap.textContent = caption;
-      cell.appendChild(cap);
-    }
-    return cell;
-  };
+  const cellFor = (rec, caption, badge, heads = []) => buildSheetCell(rec, caption, badge, heads, { wrap, walk });
   // A matrix is a table to a screen reader: each of its rows a role=row of
   // its own that lays nothing out (`.sheet-row`, display: contents), so the
   // heads and cells are still the grid's items, the heads are column and row
@@ -630,26 +659,9 @@ function drawSheet() {
   sheetLayout.cells = shown;
   syncSheetSwipes();
 
-  const pinned = pins
-    .map(([axis, v]) => `${axis.label.toLowerCase()} ${clip(sheetText(axis, v))}`)
-    .join(', ');
-  const notice = current(sheetNotice);
-  const turned = [
-    repeats && `${repeats} ${repeats === 1 ? 'repeats' : 'repeat'} a shown image's settings `
-      + '(the same grid run again, a Re-render)',
-    crowded && `${crowded} `
-      + `${crowded === 1 ? 'shares a cell with another image and differs' : 'share a cell with another image and differ'} `
-      + 'in something the sheet does not lay out (size, checkpoint, quantization…)',
-  ].filter(Boolean);
-  const count = turned.length
-    ? `${shown.length} of ${sheetRecords.length} shown · ${turned.join(' · ')}`
-    : `${shown.length} of ${sheetRecords.length} loaded`;
-  els.sheetNote.textContent = count + (pinned ? ` · pinned to ${pinned}` : '') +
-    (total > sheetRecords.length ? ` · ${total} match the search` : '') +
-    (sourceId !== null && sheetSources.get(sourceId) === null ? ` · source #${sourceId} (deleted)` : '') +
-    (ownSeeds(values, sheetRecords) ? ` · ${OWN_SEEDS}` : '') +
-    (candidate && !commonCrop ? ' \u00b7 Source crops vary; open an image to compare its source.' : '') +
-    (notice ? ` · ${notice.text}` : '');
+  els.sheetNote.textContent = sheetNoteText({
+    pins, repeats, crowded, shownCount: shown.length, values, sourceId, candidate, commonCrop, notice: current(sheetNotice),
+  });
   fitSheet(scrolled);
 }
 

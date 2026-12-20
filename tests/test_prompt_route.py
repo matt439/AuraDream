@@ -13,7 +13,7 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 
 
 def _route_block() -> str:
-    app = (WEB / "app.js").read_text(encoding="utf-8")
+    app = (WEB / "shortcuts.js").read_text(encoding="utf-8")
     start = app.index("if (!e.repeat && !inMenu && !popup && !keyboardEditingTarget(e.target) && !keyboardCommandModifier(e)) {")
     return app[start:app.index("\n  }\n", start)]
 
@@ -26,7 +26,7 @@ def test_p_shares_the_slash_routes_guards():
 
 
 def test_route_focuses_without_writing_the_box():
-    app = (WEB / "app.js").read_text(encoding="utf-8")
+    app = (WEB / "shortcuts.js").read_text(encoding="utf-8")
     start = app.index("function focusPromptBox() {")
     body = app[start:app.index("\n}\n", start)]
     assert "focus({ preventScroll: true })" in body

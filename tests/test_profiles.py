@@ -1002,7 +1002,7 @@ def test_the_strength_sweep_is_the_dialogs_compare_3():
     assert strength_sweep(0.1, 10) == [0.1, 0.15]
     assert strength_sweep(0.8, 28) == [0.4, 0.8]
     assert "such as 0.05,0.1,0.15," in hints_for("black-forest-labs/FLUX.1-Krea-dev")["refine"]
-    src = (ROOT / "web" / "refine.js").read_text(encoding="utf-8")
+    src = (ROOT / "web" / "refine-compare.js").read_text(encoding="utf-8")
     assert "Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05" in src
     # The FLUX.1 note under Strength rides with the pass, and only there.
     assert "sigma 0.75" in hints_for("black-forest-labs/FLUX.1-Krea-dev")["refine_large"]
@@ -1018,7 +1018,7 @@ def test_compare_scales_sends_the_scale_buttons_own_sizes():
     from backend import grid, refine
 
     state = (ROOT / "web" / "state.js").read_text(encoding="utf-8")
-    src = (ROOT / "web" / "refine.js").read_text(encoding="utf-8")
+    src = (ROOT / "web" / "refine-compare.js").read_text(encoding="utf-8")
     rules = (ROOT / "web" / "refine-rules.js").read_text(encoding="utf-8")
     scales = [float(v) for v in re.search(r"const REFINE_SCALES = \[([^\]]*)\];", state).group(1).split(",")]
     factors = [float(v) for v in re.search(r"const REFINE_COMPARE_SCALES = \[([^\]]*)\];", src).group(1).split(",")]
@@ -1030,7 +1030,8 @@ def test_compare_scales_sends_the_scale_buttons_own_sizes():
     assert "for (const factor of REFINE_COMPARE_SCALES)" in body
     # Past the guard and past the tight line are left out, each named.
     assert "!refineFits(size)" in body and "refineTight(...size)" in body
-    assert "body.size_axis = compared.map(([w, h]) => `${w}x${h}`).join(',')" in src
+    refine_src = (ROOT / "web" / "refine.js").read_text(encoding="utf-8")
+    assert "body.size_axis = compared.map(([w, h]) => `${w}x${h}`).join(',')" in refine_src
 
     def page(side: int, factor: float) -> int:
         # The page's expression, evaluated as JS would (floats, floor).

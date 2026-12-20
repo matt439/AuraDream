@@ -156,8 +156,8 @@ def test_the_expand_rule_by_id_is_the_one_the_backend_and_the_fake_ask():
     assert not loading.prompt_expander_by_id(KREA_DEV)
     for entry in CHECKPOINTS:
         assert expands(entry.repo) == loading.prompt_expander_by_id(entry.repo)
-    source = (ROOT / "backend" / "backends" / "diffusers_backend.py").read_text(encoding="utf-8")
-    assert "return loading.prompt_expander_by_id(current_model_id(settings))" in source
+    source = (ROOT / "backend" / "backends" / "diffusers_loading.py").read_text(encoding="utf-8")
+    assert "return _db().loading.prompt_expander_by_id(_db().current_model_id(_db().settings))" in source
     assert '"ernie-image" in' not in source
 
 
@@ -236,7 +236,7 @@ def test_the_tool_rewrites_only_between_its_markers():
 
 
 def test_the_page_says_the_note_with_refine_and_adds_no_column():
-    source = (ROOT / "web" / "model-switch.js").read_text(encoding="utf-8")
+    source = (ROOT / "web" / "model-table.js").read_text(encoding="utf-8")
     assert "return [info.refine_note, info.capabilities_note].filter(Boolean).join(' ');" in source
     assert "modelFactCell('Refine', info.refine, '', modelRefineNote(info))" in source
     assert "['Refine', modelRefineNote(info)]" in source
