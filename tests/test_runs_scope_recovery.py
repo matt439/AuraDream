@@ -319,7 +319,7 @@ CASES = {
 @pytest.mark.parametrize("case", CASES)
 def test_actual_runs_scope_and_recovery_handlers(case):
     done = subprocess.run(
-        ["node", "-e", HARNESS, str(ROOT / "web/runs.js"), CASES[case]],
+        ["node", "-e", HARNESS, str(ROOT / "web/scripts/runs.js"), CASES[case]],
         capture_output=True, text=True, timeout=15,
     )
     assert done.returncode == 0, done.stdout + done.stderr

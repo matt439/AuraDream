@@ -40,7 +40,7 @@ def test_the_note_is_out_of_the_flow_in_its_grid():
 
 
 def test_only_the_modifier_state_is_read_and_nothing_is_stored():
-    js = (WEB / "bundles.js").read_text(encoding="utf-8")
+    js = (WEB / "scripts" / "bundles.js").read_text(encoding="utf-8")
     start = js.index("let bundleCapsLock")
     end = js.index("function ", js.index("function watchBundleCapsLock") + 1)
     watcher = js[start:end]

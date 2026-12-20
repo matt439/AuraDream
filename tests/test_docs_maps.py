@@ -51,7 +51,7 @@ def test_every_backend_module_and_page_script_is_in_the_layout():
     layout = _layout()
     files = [
         *(p for p in (ROOT / "backend").rglob("*.py") if p.name != "__init__.py"),
-        *(ROOT / "web").glob("*.js"),
+        *(ROOT / "web").rglob("*.js"),
     ]
     missing = [p.relative_to(ROOT).as_posix() for p in files if p.name not in layout]
     assert missing == []

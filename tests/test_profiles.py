@@ -721,7 +721,7 @@ def test_the_page_writes_the_cfg_label_on_both_cfg_boxes():
     html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
     assert '<label for="cfg" id="cfg-label">CFG</label>' in html
     assert '<label for="grid-cfg" id="grid-cfg-label">CFG</label>' in html
-    status = (ROOT / "web" / "status.js").read_text(encoding="utf-8")
+    status = (ROOT / "web" / "scripts" / "status.js").read_text(encoding="utf-8")
     apply = status[status.index("function applyHints"):status.index("function applyGuide")]
     assert "hints.cfg_label ?? 'CFG'" in apply
     assert "els.cfgLabel" in apply and "els.gridCfgLabel" in apply
@@ -730,7 +730,7 @@ def test_the_page_writes_the_cfg_label_on_both_cfg_boxes():
 def test_the_size_table_is_the_same_in_the_browser_and_the_cli():
     # completed_cells keys on width and height, so a preset that differs
     # between the two makes --resume unable to continue a browser grid.
-    src = (ROOT / "web" / "state.js").read_text(encoding="utf-8")
+    src = (ROOT / "web" / "scripts" / "state.js").read_text(encoding="utf-8")
     block = re.search(r"const SIZES = \{(.*?)\n\};", src, re.S).group(1)
     found = {}
     for aspect, body in re.findall(r"'([\d:]+)':\s*\{([^}]*)\}", block):
@@ -907,7 +907,7 @@ def test_a_refine_pass_reaches_every_2_mp_preset_at_2x():
             GenerateRequest(
                 prompt="x", width=width, height=height, refine=1, num_images=MAX_BATCH
             ).check_budget()
-    src = (ROOT / "web" / "refine-rules.js").read_text(encoding="utf-8")
+    src = (ROOT / "web" / "scripts" / "refine-rules.js").read_text(encoding="utf-8")
     assert "const REFINE_MAX_SIDE = 2 * Math.max(...ASPECTS.flatMap((a) => SIZES[a][2]));" in src
     assert (
         "const REFINE_MAX_PIXELS = 4 * Math.max(...ASPECTS.map((a) => SIZES[a][2][0] * SIZES[a][2][1]));"
@@ -1002,7 +1002,7 @@ def test_the_strength_sweep_is_the_dialogs_compare_3():
     assert strength_sweep(0.1, 10) == [0.1, 0.15]
     assert strength_sweep(0.8, 28) == [0.4, 0.8]
     assert "such as 0.05,0.1,0.15," in hints_for("black-forest-labs/FLUX.1-Krea-dev")["refine"]
-    src = (ROOT / "web" / "refine-compare.js").read_text(encoding="utf-8")
+    src = (ROOT / "web" / "scripts" / "refine-compare.js").read_text(encoding="utf-8")
     assert "Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05" in src
     # The FLUX.1 note under Strength rides with the pass, and only there.
     assert "sigma 0.75" in hints_for("black-forest-labs/FLUX.1-Krea-dev")["refine_large"]
@@ -1017,9 +1017,9 @@ def test_compare_scales_sends_the_scale_buttons_own_sizes():
     # grid's paired `size_axis`, which `grid.parse_sizes` reads back in order.
     from backend import grid, refine
 
-    state = (ROOT / "web" / "state.js").read_text(encoding="utf-8")
-    src = (ROOT / "web" / "refine-compare.js").read_text(encoding="utf-8")
-    rules = (ROOT / "web" / "refine-rules.js").read_text(encoding="utf-8")
+    state = (ROOT / "web" / "scripts" / "state.js").read_text(encoding="utf-8")
+    src = (ROOT / "web" / "scripts" / "refine-compare.js").read_text(encoding="utf-8")
+    rules = (ROOT / "web" / "scripts" / "refine-rules.js").read_text(encoding="utf-8")
     scales = [float(v) for v in re.search(r"const REFINE_SCALES = \[([^\]]*)\];", state).group(1).split(",")]
     factors = [float(v) for v in re.search(r"const REFINE_COMPARE_SCALES = \[([^\]]*)\];", src).group(1).split(",")]
     assert factors == [1, 1.5, 2] and all(f in scales for f in factors) and factors == sorted(factors)
@@ -1030,7 +1030,7 @@ def test_compare_scales_sends_the_scale_buttons_own_sizes():
     assert "for (const factor of REFINE_COMPARE_SCALES)" in body
     # Past the guard and past the tight line are left out, each named.
     assert "!refineFits(size)" in body and "refineTight(...size)" in body
-    refine_src = (ROOT / "web" / "refine.js").read_text(encoding="utf-8")
+    refine_src = (ROOT / "web" / "scripts" / "refine.js").read_text(encoding="utf-8")
     assert "body.size_axis = compared.map(([w, h]) => `${w}x${h}`).join(',')" in refine_src
 
     def page(side: int, factor: float) -> int:

@@ -66,7 +66,7 @@
   {"eval": "els.besideTick.click();"},
   {"expect": "__when(() => (async () => { const y = scrollY; await new Promise((r) => setTimeout(r, 100)); return scrollY === y && !besideOn && els.galleryTop.hidden === (document.querySelector('.gallery-head').getBoundingClientRect().bottom >= -innerHeight); })())"},
   {"log": "'A page error is said: the listener app.js adds first writes one line to the panel slot, once per error. The events are made by hand - a real throw would fail this run, as the driver now does for any page error'"},
-  {"eval": "showError(''); window.__thrown = (msg) => window.dispatchEvent(new ErrorEvent('error', {message: 'Uncaught Error: ' + msg, error: Object.assign(new Error(msg), {stack: 'Error: ' + msg + '\\n    at press (' + location.origin + '/static/gallery.js:12:3)'})})); __thrown('made up by the smoke'); true"},
+  {"eval": "showError(''); window.__thrown = (msg) => window.dispatchEvent(new ErrorEvent('error', {message: 'Uncaught Error: ' + msg, error: Object.assign(new Error(msg), {stack: 'Error: ' + msg + '\\n    at press (' + location.origin + '/static/scripts/gallery.js:12:3)'})})); __thrown('made up by the smoke'); true"},
   {"expect": "!els.error.hidden && !els.error.classList.contains('note') && els.error.textContent === 'Page error: made up by the smoke (gallery.js:12). Reload the page if something has stopped working.'"},
   {"eval": "showError('something else since'); __thrown('made up by the smoke'); true"},
   {"expect": "els.error.textContent === 'something else since'"},

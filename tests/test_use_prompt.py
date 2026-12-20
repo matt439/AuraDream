@@ -17,7 +17,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = process.argv[2];
-const read = name => fs.readFileSync(path.join(root, 'web', name), 'utf8').replace(/\r\n/g, '\n');
+const read = name => fs.readFileSync(path.join(root, 'web', 'scripts', name), 'utf8').replace(/\r\n/g, '\n');
 const source = read('reuse.js');
 const start = '// Use prompt (the image menu', end = '// Reuse restores what made a record.';
 assert.equal(source.split(start).length - 1, 1);

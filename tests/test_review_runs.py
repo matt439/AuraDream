@@ -106,6 +106,6 @@ CASES = {
 
 @pytest.mark.parametrize("case", CASES)
 def test_actual_recovery_read_ownership(case):
-    done = subprocess.run(["node", "-e", RECOVERY_HARNESS, str(ROOT / "web/runs.js"), "(async()=>{" + CASES[case] + "})()"],
+    done = subprocess.run(["node", "-e", RECOVERY_HARNESS, str(ROOT / "web/scripts/runs.js"), "(async()=>{" + CASES[case] + "})()"],
                           capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stdout + done.stderr

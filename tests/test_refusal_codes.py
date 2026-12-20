@@ -295,7 +295,7 @@ def test_storage_and_the_adapter_directory_raise_coded_value_errors(store, tmp_p
 
 
 def _scripts() -> dict[str, str]:
-    return {path.name: path.read_text(encoding="utf-8") for path in sorted(WEB.glob("*.js"))}
+    return {path.name: path.read_text(encoding="utf-8") for path in sorted((WEB / "scripts").glob("*.js"))}
 
 
 def test_the_page_reads_every_code_the_server_gives_and_no_other():

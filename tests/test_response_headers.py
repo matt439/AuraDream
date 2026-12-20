@@ -37,7 +37,7 @@ def test_the_policy_lets_the_page_frame_itself_and_nobody_else():
     ("/api/jobs", 200),
     ("/openapi.json", 200),
     ("/docs", 200),
-    ("/static/app.js", 200),
+    ("/static/scripts/app.js", 200),
     ("/static/style.css", 200),
     ("/static/offline.html", 200),
     ("/static/no-such-file.js", 404),
@@ -84,7 +84,7 @@ def test_it_is_the_outermost_of_the_apps_own_layers():
 
 def test_the_pages_scripts_and_stylesheets_keep_their_types(client):
     # nosniff refuses a script, stylesheet, font or SVG served as anything else.
-    assert client.get("/static/app.js").headers["content-type"].startswith("text/javascript")
+    assert client.get("/static/scripts/app.js").headers["content-type"].startswith("text/javascript")
     assert client.get("/sw.js").headers["content-type"].startswith("text/javascript")
     assert client.get("/static/style.css").headers["content-type"].startswith("text/css")
     assert client.get("/static/icons/icon.svg").headers["content-type"].startswith("image/svg+xml")

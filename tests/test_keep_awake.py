@@ -198,7 +198,7 @@ def test_hold_while_holds_for_the_block_and_never_raises_a_refusal():
     ("PUT", BACKUP_PREFIX, True),
     ("POST", "/api/masks/" + "a" * 64 + "/keep", False),
     ("POST", "/api/masks", True),
-    ("GET", "/static/app.js", False),
+    ("GET", "/static/scripts/app.js", False),
     ("GET", "/sw.js", False),
     ("GET", "/outputs/thumbnails/1.webp", False),
     ("HEAD", "/", False),
@@ -212,9 +212,9 @@ def test_the_polls_named_are_the_routes_the_page_polls():
     # The prefixes are spelled out in keep_awake (stdlib only); held to the routes.
     assert BUNDLE_PREFIX == "/api/gallery/bundles" and BACKUP_PREFIX == "/api/gallery/automatic-backup"
     web = ROOT / "web"
-    assert "setInterval(refreshStatus" in (web / "app.js").read_text(encoding="utf-8")
-    assert "api('/api/gallery/bundles/status')" in (web / "bundles.js").read_text(encoding="utf-8")
-    assert "/keep`" in (web / "inpaint.js").read_text(encoding="utf-8")
+    assert "setInterval(refreshStatus" in (web / "scripts" / "app.js").read_text(encoding="utf-8")
+    assert "api('/api/gallery/bundles/status')" in (web / "scripts" / "bundles.js").read_text(encoding="utf-8")
+    assert "/keep`" in (web / "scripts" / "inpaint.js").read_text(encoding="utf-8")
 
 
 def test_a_marked_poll_is_never_activity_and_a_marked_write_still_is():
@@ -234,13 +234,13 @@ def test_the_page_marks_its_timed_retries_as_polls():
     # pictures strip's retry kept an idle tab's PC awake. The browser half is
     # smoke-idle-activity; this holds the names together.
     web = ROOT / "web"
-    state = (web / "state.js").read_text(encoding="utf-8")
+    state = (web / "scripts" / "state.js").read_text(encoding="utf-8")
     assert keep_awake.POLL_HEADER == "x-auradream-poll" and "const POLL_HEADER = 'X-AuraDream-Poll';" in state
-    switch = (web / "model-switch.js").read_text(encoding="utf-8")
+    switch = (web / "scripts" / "model-switch.js").read_text(encoding="utf-8")
     assert "void refreshModelCatalogue({ polled: true });" in switch
     assert "polled ? polledRead() : undefined" in switch
     assert switch.count("polledRead()") == 2              # the retry and the cache facts
-    shots = (web / "model-shots.js").read_text(encoding="utf-8")
+    shots = (web / "scripts" / "model-shots.js").read_text(encoding="utf-8")
     assert "syncModelShots({ fresh: true, polled: true });" in shots and "polledRead({ signal" in shots
 
 
@@ -262,14 +262,14 @@ def test_the_status_polls_previews_carry_the_mark():
     # The browser half is smoke-idle-activity's unload step; this holds every
     # preview a status transition schedules, and every send, to the mark.
     web = ROOT / "web"
-    status = (web / "status.js").read_text(encoding="utf-8")
+    status = (web / "scripts" / "status.js").read_text(encoding="utf-8")
     for call in ("schedulePreview({ polled: true });",
                  "scheduleRefinePreview(250, { polled: true });",
                  "scheduleInpaintPreview(250, { polled: true });",
                  "scheduleOutpaintPreview(250, { polled: true });"):
         assert call in status
     for name in ("grid-preview", "comparison", "refine", "inpaint", "outpaint"):
-        source = (web / f"{name}.js").read_text(encoding="utf-8")
+        source = (web / "scripts" / f"{name}.js").read_text(encoding="utf-8")
         assert source.count("api('/api/grid/preview', polledIf(polled, {") == 1, name
         assert source.count("api('/api/grid/preview'") == 1, name
         assert "takePreviewMark(" in source and "markPreview(" in source, name
@@ -313,7 +313,7 @@ def test_requests_note_activity_but_the_page_polls_do_not(client, monkeypatch):
     client.get(BUNDLE_PREFIX + "/status")
     client.get(BACKUP_PREFIX)
     client.post("/api/masks/" + "0" * 64 + "/keep")
-    client.get("/static/app.js")
+    client.get("/static/scripts/app.js")
     client.head("/")
     client.get("/api/models", headers={"X-AuraDream-Poll": "1"})
     assert noted == []

@@ -311,7 +311,7 @@ def test_the_open_list_is_exact_paths_for_reading_only():
         assert gate.is_open("GET", path) and gate.is_open("HEAD", path)
         assert not gate.is_open("POST", path) and not gate.is_open("DELETE", path)
         assert not gate.is_open("GET", path + "/") and not gate.is_open("GET", path + "x")
-    for closed in ["/", "/static/", "/static/icons/", "/static/app.js", "/static/offline.html",
+    for closed in ["/", "/static/", "/static/icons/", "/static/scripts/app.js", "/static/offline.html",
                    "/static/icons/../app.js", "/sw.js", "/api/status", "/api/fake/passcode"]:
         assert not gate.is_open("GET", closed), closed
     # The fake server's knobs stay open on the fake alone.

@@ -66,8 +66,8 @@
      <p class="rf-source-line" id="edit-checkpoint"></p>
      <!-- What the card trial measured, always said (guides.py's _KONTEXT_DRIFT,
           held equal by tests/test_instruction_edit_ui.py): one fixed line. -->
---- a/web/state.js
-+++ b/web/state.js
+--- a/web/scripts/state.js
++++ b/web/scripts/state.js
 @@ -325,7 +325,7 @@
    editOpenModels: $('edit-open-models'), editInstruction: $('edit-instruction'),
    modelContinueEdit: $('model-continue-edit'), galleryContinueEdit: $('gallery-continue-edit'),
@@ -77,8 +77,8 @@
    editSteps: $('edit-steps'), editGuidance: $('edit-guidance'),
    editPreview: $('edit-preview'), editError: $('edit-error'),
    editCancel: $('edit-cancel'), editRun: $('edit-run'),
---- a/web/app.js
-+++ b/web/app.js
+--- a/web/scripts/app.js
++++ b/web/scripts/app.js
 @@ -689,6 +689,7 @@
 
  // Edit by instruction (instruction-edit.js): Enter in a number box and
@@ -87,8 +87,8 @@
  els.editRun.onclick = () => { void runEdit(); };
  els.detailerRun.onclick = () => { void runDetailer(); };
  els.detailerDetect.onclick = () => { void detectDetailer(); };
---- a/web/instruction-edit.js
-+++ b/web/instruction-edit.js
+--- a/web/scripts/instruction-edit.js
++++ b/web/scripts/instruction-edit.js
 @@ -160,6 +160,7 @@
    const values = from
      ? { instruction: from.prompt ?? '', seed: String(from.seed ?? ''), steps: String(from.steps ?? ''), guidance: String(from.guidance_scale ?? '') }
@@ -168,8 +168,8 @@
    }
    if (!editSource) return;
    editPreviewStale = true;
---- a/web/reuse.js
-+++ b/web/reuse.js
+--- a/web/scripts/reuse.js
++++ b/web/scripts/reuse.js
 @@ -113,8 +113,8 @@
  function editReuseReason(rec) {
    const edit = rec.edit;

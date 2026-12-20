@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const context = vm.createContext({ assert });
-const load = (name) => vm.runInContext(fs.readFileSync(`web/${name}`, 'utf8'), context, { filename: name });
+const load = (name) => vm.runInContext(fs.readFileSync(`web/scripts/${name}`, 'utf8'), context, { filename: name });
 const run = (source) => vm.runInContext(source, context);
 run(`
   class InertElement {

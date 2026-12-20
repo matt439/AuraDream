@@ -72,10 +72,10 @@ function fixture() {
     api: (url, options) => { const request = { ...deferred(), url, options }; calls.requests.push(request); return request.promise; },
   });
   for (const name of ['sizes.js', 'grid-preview.js']) {
-    new vm.Script(fs.readFileSync(path.join(root, 'web', name), 'utf8'), { filename: name }).runInContext(sandbox);
+    new vm.Script(fs.readFileSync(path.join(root, 'web', 'scripts', name), 'utf8'), { filename: name }).runInContext(sandbox);
   }
   const wiring = "els.gridSection.addEventListener('toggle', previewGrid);";
-  const boot = fs.readFileSync(path.join(root, 'web', 'app.js'), 'utf8');
+  const boot = fs.readFileSync(path.join(root, 'web', 'scripts', 'app.js'), 'utf8');
   assert.equal(boot.split(wiring).length - 1, 1, 'actual boot must wire the real preview function to toggle');
   vm.runInContext(wiring, sandbox); // Capture that exact registration, without executing page boot.
   vm.runInContext('syncCfg()', sandbox);

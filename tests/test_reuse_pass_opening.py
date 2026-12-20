@@ -175,7 +175,7 @@ function fixture() {
   // Same order as the actual HTML. No source extraction or copied action logic.
   for (const name of ['generation.js', 'panel.js', 'reuse.js', 'refine-rules.js', 'refine-tiled.js', 'refine-compare.js', 'refine.js',
     'generation-presets.js']) {
-    new vm.Script(fs.readFileSync(path.join(root, 'web', name), 'utf8'), { filename: name }).runInContext(sandbox);
+    new vm.Script(fs.readFileSync(path.join(root, 'web', 'scripts', name), 'utf8'), { filename: name }).runInContext(sandbox);
   }
   // Loading declaration-only collaborators can define the presentation ports
   // listed above. Reapply those inert ports, keeping pure snapshots and all

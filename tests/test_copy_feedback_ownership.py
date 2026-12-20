@@ -111,7 +111,7 @@ function fixture() {
     pickRun: poison('pickRun'),
     touchQuery: { matches: false }, selectMode: false, selectFromCard: poison('selectFromCard'),
   });
-  const read = name => fs.readFileSync(path.join(root, 'web', name), 'utf8').replace(/\r\n/g, '\n');
+  const read = name => fs.readFileSync(path.join(root, 'web', 'scripts', name), 'utf8').replace(/\r\n/g, '\n');
   new vm.Script(exactSlice(read('state.js'), 'const offlineSlots = new Map();',
     '// The server answers again:'), { filename: 'actual-state-showError.js' }).runInContext(sandbox);
   new vm.Script(exactSlice(read('gallery.js'), 'function refuseInCard(div, message, short) {',

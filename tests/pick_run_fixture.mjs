@@ -33,7 +33,7 @@ const sandbox = vm.createContext({
     return { items: rows.slice(0, limit), total: rows.length };
   },
 });
-const source = fs.readFileSync(path.join(root, 'web', 'gallery-select.js'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'web', 'scripts', 'gallery-select.js'), 'utf8');
 // The picks' marks, count and listeners are the browser's (smoke-select).
 new vm.Script(`${source}\n;syncSelection = () => {};\nglobalThis.__sel = { selection, pickRun, clearSelection, stashSelection, selectOnly, setCap: (n) => { selectionCap = () => n; } };`,
   { filename: 'gallery-select.js' }).runInContext(sandbox);

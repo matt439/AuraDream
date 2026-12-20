@@ -207,7 +207,7 @@ def test_the_right_passcode_is_a_204_and_the_cookie(client, gate, clocks):
     assert status.status_code == 200 and status.json()["passcode"] is True
     page = client.get("/")
     assert page.content == page_html.render_index_bytes(WEB)
-    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/scripts/app.js").status_code == 200
     assert client.get("/sw.js").status_code == 200
     assert client.get("/static/offline.html").status_code == 200
     assert client.get("/openapi.json").status_code == 200
@@ -350,7 +350,7 @@ def test_the_page_renews_a_cookie_a_day_old_and_is_never_served_cached(client, g
     clocks[1].at += 24 * 3600 + 60
     # A poll or a file does not renew: an idle open tab is not someone using it.
     assert "set-cookie" not in client.get("/api/status").headers
-    assert "set-cookie" not in client.get("/static/app.js").headers
+    assert "set-cookie" not in client.get("/static/scripts/app.js").headers
     assert "cache-control" not in client.get("/api/status").headers
     page = client.get("/")
     assert page.status_code == 200 and page.headers["cache-control"] == "no-cache"
@@ -373,7 +373,7 @@ def test_a_counted_api_request_renews_a_cookie_a_day_old_for_a_tab_left_open(cli
     # Under a day old: nothing is renewed, counted or not.
     assert "set-cookie" not in client.get("/api/gallery").headers
     clocks[1].at += 24 * 3600 + 60
-    for path in ("/api/status", "/api/jobs", "/api/gallery/bundles/status", "/static/app.js"):
+    for path in ("/api/status", "/api/jobs", "/api/gallery/bundles/status", "/static/scripts/app.js"):
         assert "set-cookie" not in client.get(path).headers, path
     assert "set-cookie" not in client.head("/api/gallery").headers
     answer = client.get("/api/gallery")
@@ -536,7 +536,7 @@ def test_a_refusal_and_the_sign_in_page_carry_the_response_headers(client, gate)
     refusal = client.get("/sw.js")
     assert refusal.status_code == 401 and refusal.headers["cache-control"] == "no-store"
     for response in [refusal, client.get("/api/status"), client.get("/"), sign_in(client, WRONG),
-                     client.get("/static/app.js"), client.get("/outputs/x.png"), sign_in(client)]:
+                     client.get("/static/scripts/app.js"), client.get("/outputs/x.png"), sign_in(client)]:
         assert response.headers.get_list("content-security-policy") == [FRAME_POLICY], response.url
         assert response.headers["x-content-type-options"] == "nosniff"
 
@@ -772,10 +772,10 @@ def test_the_page_reads_the_gates_code_and_draws_nothing_until_it_is_asked():
     gate's own, never its sentence; Sign in and Sign out are in the page
     hidden, so a server that asks for nothing draws neither; and the fake's
     knob builds the same gate with its own knobs left open."""
-    state = (WEB / "state.js").read_text(encoding="utf-8")
+    state = (WEB / "scripts" / "state.js").read_text(encoding="utf-8")
     assert f"res.status === 401 && code === '{passcode.REQUIRED_CODE}'" in state
     assert passcode.REQUIRED_DETAIL not in state
-    status = (WEB / "status.js").read_text(encoding="utf-8")
+    status = (WEB / "scripts" / "status.js").read_text(encoding="utf-8")
     assert f"api('{passcode.SIGN_OUT_PATH}', {{ method: 'POST' }})" in status
     assert "els.signOutRow.hidden = s.passcode !== true;" in status
     page = page_html.render_index(WEB)

@@ -281,7 +281,7 @@ def test_the_page_knows_every_search_key(store):
 
     from backend.search import FILTERS
 
-    source = (Path(__file__).resolve().parents[1] / "web" / "gallery-search.js").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "web" / "scripts" / "gallery-search.js").read_text(encoding="utf-8")
     listed = re.search(r"SEARCH_KEYS = new Set\(\[([^\]]*)\]\)", source).group(1)
     known = set(re.findall(r"'([a-z]+)'", listed))
     assert known == set(FILTERS)

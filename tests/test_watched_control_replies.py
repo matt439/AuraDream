@@ -49,7 +49,7 @@ function fixture() {
     calls,
   });
   for (const name of ['job-progress.js', 'job-stream.js']) {
-    new vm.Script(fs.readFileSync(path.join(root, 'web', name), 'utf8'), { filename: name })
+    new vm.Script(fs.readFileSync(path.join(root, 'web', 'scripts', name), 'utf8'), { filename: name })
       .runInContext(sandbox);
   }
   // These are presentation dependencies, outside the asynchronous functions

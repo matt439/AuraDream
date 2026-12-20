@@ -19,7 +19,7 @@ from backend import main, passcode
 PASSCODE = "walk-the-table-9"
 DOCUMENTATION = {"/docs", "/redoc", "/docs/oauth2-redirect", "/openapi.json"}
 # One file under each mount: a page file, the offline page, a stored image.
-MOUNTED = ["/static/app.js", "/static/offline.html", "/static/no-such-file.js", "/outputs/no-such-image.png"]
+MOUNTED = ["/static/scripts/app.js", "/static/offline.html", "/static/no-such-file.js", "/outputs/no-such-image.png"]
 
 
 @pytest.fixture(autouse=True)
@@ -137,7 +137,7 @@ def test_with_the_passcode_asked_every_surface_is_closed_but_the_open_list(clien
 
 def test_signed_in_the_same_walk_reaches_the_app_again(client, gate):
     headers = {"Authorization": f"Bearer {PASSCODE}"}
-    for method, path in [("GET", "/api/status"), ("GET", "/static/app.js"), ("GET", "/sw.js"),
+    for method, path in [("GET", "/api/status"), ("GET", "/static/scripts/app.js"), ("GET", "/sw.js"),
                          ("GET", "/openapi.json"), ("GET", "/docs"), ("GET", "/api/gallery")]:
         assert client.request(method, path, headers=headers).status_code == 200, (method, path)
     assert client.get("/outputs/no-such-image.png", headers=headers).status_code == 404

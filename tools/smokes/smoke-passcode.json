@@ -28,7 +28,7 @@
   {"expect": "document.getElementById('where').textContent === location.host && document.getElementById('passcode').type === 'password' && document.getElementById('passcode').autocomplete === 'current-password' && document.querySelector('label[for=passcode]').textContent === 'Passcode'"},
   {"expect": "document.scripts.length === 1 && !document.scripts[0].src && !document.querySelector('link[rel=stylesheet]')"},
   {"expect": "(async () => { const r = await fetch('/api/status'); const b = await r.json(); return r.status === 401 && b.code === 'passcode_required' && b.detail === 'This server asks for a passcode. Reload the page and sign in.' && r.headers.get('www-authenticate') === 'Bearer'; })()"},
-  {"expect": "(async () => { const got = []; for (const path of ['/static/app.js', '/static/style.css', '/static/offline.html', '/sw.js', '/outputs/none.png', '/docs', '/openapi.json', '/api/gallery', '/api/jobs']) got.push((await fetch(path)).status); return got.every((s) => s === 401); })()"},
+  {"expect": "(async () => { const got = []; for (const path of ['/static/scripts/app.js', '/static/style.css', '/static/offline.html', '/sw.js', '/outputs/none.png', '/docs', '/openapi.json', '/api/gallery', '/api/jobs']) got.push((await fetch(path)).status); return got.every((s) => s === 401); })()"},
   {"expect": "(async () => (await fetch('/static/manifest.webmanifest')).status === 200 && (await fetch('/static/icons/icon-192.png')).status === 200)()"},
 
   {"log": "'Nothing typed, then a wrong passcode: each said in the page, which stays'"},
@@ -58,7 +58,7 @@
   {"expect": "location.pathname === '/' && !document.cookie && !signedOut && els.signIn.hidden"},
   {"expect": "(async () => { const r = await fetch('/api/status'); return r.status === 200 && (await r.json()).passcode === true; })()"},
   {"expect": "(async () => { const r = await fetch('/'); return r.status === 200 && r.headers.get('cache-control') === 'no-cache' && (await r.text()).includes('id=\"status-dot\"'); })()"},
-  {"expect": "(async () => (await fetch('/static/app.js')).status === 200 && (await fetch('/sw.js')).status === 200)()"},
+  {"expect": "(async () => (await fetch('/static/scripts/app.js')).status === 200 && (await fetch('/sw.js')).status === 200)()"},
   {"log": "'The service worker installs behind the passcode: its fetch of offline.html carried the cookie'"},
   {"expect": "__until(() => navigator.serviceWorker.controller?.scriptURL === location.origin + '/sw.js', 15000)"},
 

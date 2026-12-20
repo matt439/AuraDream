@@ -29,7 +29,7 @@ const context = vm.createContext({
   showError(text) { els.lbError.textContent = text; els.lbError.hidden = !text; },
   syncLightboxCopyScope() {}, forgetLadders() {},
 });
-vm.runInContext(fs.readFileSync(process.argv[2] + '/web/lightbox.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync(process.argv[2] + '/web/scripts/lightbox.js', 'utf8'), context);
 const evaluate = source => vm.runInContext(source, context);
 const records = Array.from({ length: 5 }, (_, id) => ({ id, url: `/full-${id}.png`, thumb_url: `/thumb-${id}.webp` }));
 context.lbList = records;

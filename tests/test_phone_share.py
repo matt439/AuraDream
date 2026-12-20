@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1] / "web"
-VIEWER = (WEB / "phone-viewer.js").read_text(encoding="utf-8")
+VIEWER = (WEB / "scripts" / "phone-viewer.js").read_text(encoding="utf-8")
 
 
 def _function(name: str) -> str:

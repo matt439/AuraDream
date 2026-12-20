@@ -366,7 +366,7 @@ def test_the_pages_prompt_length_for_expand_is_the_requests():
 
     from backend.schemas import PromptExpansionRequest
 
-    source = (Path(__file__).resolve().parents[1] / "web" / "prompt-expand.js").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "web" / "scripts" / "prompt-expand.js").read_text(encoding="utf-8")
     match = re.search(r"^const EXPAND_MAX_CHARS = (\d+);$", source, re.M)
     field = PromptExpansionRequest.model_fields["prompt"]
     limits = [m.max_length for m in field.metadata if hasattr(m, "max_length")]

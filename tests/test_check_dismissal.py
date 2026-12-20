@@ -77,7 +77,7 @@ function fixture() {
     galleryMaintenance:err=>err?.code==='gallery_maintenance',GALLERY_MAINTENANCE_WORDS:'A gallery bundle operation is running',
   });
   for (const name of ['page-helpers.js','analysis.js','analysis-critic.js']) {
-    new vm.Script(fs.readFileSync(path.join(root,'web',name),'utf8'),{filename:name}).runInContext(sandbox);
+    new vm.Script(fs.readFileSync(path.join(root, 'web', 'scripts', name),'utf8'),{filename:name}).runInContext(sandbox);
   }
   // Preserve real request/cache/stale/close/escape/focus/critic-chain handlers.
   // Presentation builders and clock/model dependencies are inert fixture ports.

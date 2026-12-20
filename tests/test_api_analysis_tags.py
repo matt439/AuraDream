@@ -351,7 +351,7 @@ def test_a_grid_variable_is_no_tag_to_look_up_or_place(client, fake, monkeypatch
 def test_the_pages_measured_length_is_every_requests(client):
     # tag-tokens.js measures the first PROMPT_MAX_CHARS code points: a prompt past
     # it was refused whole, and the line said "cut unknown".
-    source = (Path(__file__).resolve().parents[1] / "web" / "tag-tokens.js").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "web" / "scripts" / "tag-tokens.js").read_text(encoding="utf-8")
     match = re.search(r"^const PROMPT_MAX_CHARS = (\d+);$", source, re.M)
     assert match
     for model in (PromptMeasureRequest, GenerateRequest):

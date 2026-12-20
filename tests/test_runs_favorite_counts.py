@@ -214,7 +214,7 @@ CASES = {
 @pytest.mark.parametrize("case", CASES)
 def test_confirmed_favorite_callers_refresh_runs_once(case):
     done = subprocess.run(
-        ["node", "-e", HARNESS, str(ROOT / "web/gallery-actions.js"), CASES[case]],
+        ["node", "-e", HARNESS, str(ROOT / "web/scripts/gallery-actions.js"), CASES[case]],
         capture_output=True, text=True, timeout=15,
     )
     assert done.returncode == 0, done.stdout + done.stderr

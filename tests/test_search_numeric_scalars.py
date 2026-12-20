@@ -168,7 +168,7 @@ const terms = vm.runInContext('factSearchTerms(record).Sampling', context);
 console.log(JSON.stringify(terms));
 '''
     done = subprocess.run(
-        ["node", "-e", script, str(ROOT / "web/gallery-search.js"), json.dumps(record.model_dump(mode="json"))],
+        ["node", "-e", script, str(ROOT / "web/scripts/gallery-search.js"), json.dumps(record.model_dump(mode="json"))],
         capture_output=True, text=True, timeout=15,
     )
     assert done.returncode == 0, done.stdout + done.stderr

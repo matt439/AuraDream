@@ -707,7 +707,7 @@ def test_the_sheet_knows_the_variable_the_labels_ride_under():
     # `chooseAxes` gives the variant axis the rows by its name alone - widest
     # first put 3 variants x 3 seeds in columns - and web/ has no test suite,
     # so the one thing that can drift unseen is the spelling on each side.
-    sheet = (Path(__file__).resolve().parents[1] / "web" / "sheet.js").read_text(encoding="utf-8")
+    sheet = (Path(__file__).resolve().parents[1] / "web" / "scripts" / "sheet.js").read_text(encoding="utf-8")
     assert f"const VARIANT_AXIS = 'var:{grid.VARIANT}';" in sheet
 
 
@@ -811,10 +811,10 @@ def test_the_page_reads_a_placeholder_and_a_none_as_the_grid_does():
     # chip read a `{name}` by the page's copy of the pattern, and the chip's
     # tip leaves the deliberately empty values unasked by its copy of these.
     web = Path(__file__).resolve().parents[1] / "web"
-    generation = (web / "generation.js").read_text(encoding="utf-8")
+    generation = (web / "scripts" / "generation.js").read_text(encoding="utf-8")
     match = re.search(r"^const GRID_PLACEHOLDER = /(.+)/;$", generation, re.M)
     unnamed = grid.PLACEHOLDER.pattern.replace("(", "").replace(")", "")
     assert match and match.group(1).replace(r"\w", "[A-Za-z0-9_]") == unnamed
-    chips = (web / "tag-chips.js").read_text(encoding="utf-8")
+    chips = (web / "scripts" / "tag-chips.js").read_text(encoding="utf-8")
     match = re.search(r"^const NONE_VALUES = new Set\(\[(.+)\]\);$", chips, re.M)
     assert match and set(re.findall(r"'([^']*)'", match.group(1))) == grid.NONE_TOKENS

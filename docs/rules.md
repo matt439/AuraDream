@@ -1038,7 +1038,8 @@ paragraphs, never rewording.
 ### The page (`web/`)
 
 - `web/` - served as-is from `/static`; `index.html` loads 96 classic
-  scripts in order (with the SVG sprite and dialog markup included from
+  scripts from `web/scripts/` (served at `/static/scripts/*.js`; `web/sw.js`
+  stays at `web/sw.js`) in order (with the SVG sprite and dialog markup included from
   `web/partials/*.html` by `backend/page_html.py`), sharing one global scope; only `app.js`, the last, runs
   the wiring and boot. `state.js` owns shared state; `page-helpers.js`, right
   after it, the page-wide pure helpers (`plural`, `excerpt`, `units`,

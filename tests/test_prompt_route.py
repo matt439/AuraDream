@@ -13,7 +13,7 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 
 
 def _route_block() -> str:
-    app = (WEB / "shortcuts.js").read_text(encoding="utf-8")
+    app = (WEB / "scripts" / "shortcuts.js").read_text(encoding="utf-8")
     start = app.index("if (!e.repeat && !inMenu && !popup && !keyboardEditingTarget(e.target) && !keyboardCommandModifier(e)) {")
     return app[start:app.index("\n  }\n", start)]
 
@@ -26,7 +26,7 @@ def test_p_shares_the_slash_routes_guards():
 
 
 def test_route_focuses_without_writing_the_box():
-    app = (WEB / "shortcuts.js").read_text(encoding="utf-8")
+    app = (WEB / "scripts" / "shortcuts.js").read_text(encoding="utf-8")
     start = app.index("function focusPromptBox() {")
     body = app[start:app.index("\n}\n", start)]
     assert "focus({ preventScroll: true })" in body
@@ -38,7 +38,7 @@ def test_route_focuses_without_writing_the_box():
 
 
 def test_help_row_and_prompt_box_name_the_key():
-    shortcuts = (WEB / "shortcuts.js").read_text(encoding="utf-8")
+    shortcuts = (WEB / "scripts" / "shortcuts.js").read_text(encoding="utf-8")
     group = shortcuts[shortcuts.index("id: 'prompt',"):]
     group = group[:group.index("\n  },")]
     assert "[['P'], 'Focus the prompt box from the workspace, with the caret at the end." in group

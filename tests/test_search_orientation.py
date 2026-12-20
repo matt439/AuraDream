@@ -35,7 +35,7 @@ vm.runInContext(`
 `, context);
 '''
     done = subprocess.run(
-        ["node", "-e", script, str(ROOT / "web/gallery-search.js")],
+        ["node", "-e", script, str(ROOT / "web/scripts/gallery-search.js")],
         capture_output=True, text=True, timeout=15,
     )
     assert done.returncode == 0, done.stdout + done.stderr

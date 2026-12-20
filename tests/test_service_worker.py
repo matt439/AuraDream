@@ -24,7 +24,7 @@ def test_served_at_the_root_uncached(client):
 
 
 def test_registered_only_in_a_secure_context():
-    app = (WEB / "app.js").read_text(encoding="utf-8")
+    app = (WEB / "scripts" / "app.js").read_text(encoding="utf-8")
     assert "if ('serviceWorker' in navigator && window.isSecureContext) {" in app
     assert app.count("navigator.serviceWorker.register('/sw.js')") == 1
     index = (WEB / "index.html").read_text(encoding="utf-8")
@@ -81,7 +81,7 @@ def test_the_offline_page_stands_alone():
 def test_notify_when_done_goes_through_the_worker_and_its_tap_opens_the_page():
     # UI#55: Chrome on Android throws on the Notification constructor, so a
     # controlled page asks the registration; the tap is the worker's.
-    progress = (WEB / "job-progress.js").read_text(encoding="utf-8")
+    progress = (WEB / "scripts" / "job-progress.js").read_text(encoding="utf-8")
     assert "registration.showNotification(title, shown)" in progress
     assert ".catch(construct)" in progress
     assert "self.addEventListener('notificationclick'" in SW

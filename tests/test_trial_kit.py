@@ -20,7 +20,7 @@ from tools.trials import trial_fixture, trial_walkthrough
 ROOT = Path(__file__).resolve().parents[1]
 
 INDEX = page_html.render_index(ROOT / "web")
-SCRIPTS = "\n".join(path.read_text(encoding="utf-8") for path in sorted((ROOT / "web").glob("*.js")))
+SCRIPTS = "\n".join(path.read_text(encoding="utf-8") for path in sorted((ROOT / "web" / "scripts").glob("*.js")))
 
 
 def _manifest(variant: str = "A", version: int = 2) -> dict:

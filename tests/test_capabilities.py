@@ -236,7 +236,7 @@ def test_the_tool_rewrites_only_between_its_markers():
 
 
 def test_the_page_says_the_note_with_refine_and_adds_no_column():
-    source = (ROOT / "web" / "model-table.js").read_text(encoding="utf-8")
+    source = (ROOT / "web" / "scripts" / "model-table.js").read_text(encoding="utf-8")
     assert "return [info.refine_note, info.capabilities_note].filter(Boolean).join(' ');" in source
     assert "modelFactCell('Refine', info.refine, '', modelRefineNote(info))" in source
     assert "['Refine', modelRefineNote(info)]" in source

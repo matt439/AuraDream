@@ -372,7 +372,7 @@ def test_the_sheet_finds_xml_blocks_as_the_critic_does():
     # Unicode \w out as letters, numbers and the underscore; [\s\S] is DOTALL's
     # dot. A block one side reads and the other does not would name a move
     # the critic never made.
-    sheet = (Path(__file__).resolve().parents[1] / "web" / "sheet.js").read_text(encoding="utf-8")
+    sheet = (Path(__file__).resolve().parents[1] / "web" / "scripts" / "sheet.js").read_text(encoding="utf-8")
     match = re.search(r"^const XML_BLOCK = /(.+)/gu;$", sheet, re.M)
     assert match
     written = match.group(1).replace(r"\p{L}\p{N}_", r"\w").replace(r"[\s\S]", ".").replace(r"<\/", "</")
