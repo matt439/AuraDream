@@ -723,7 +723,7 @@ for (const [n, step] of steps.entries()) {
       await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * i / 8, y: y1 + (y2 - y1) * i / 8 }] });
     }
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await sleep(200);
+    await sleep(450);
   } else if (step.pinch) {
     const [x, y, d1, d2] = step.pinch;
     const at = (d) => [{ x: x - d / 2, y, id: 0 }, { x: x + d / 2, y, id: 1 }];

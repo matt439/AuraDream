@@ -33,8 +33,9 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
+from ..config import settings  # noqa: F401
+
 if TYPE_CHECKING:
-    from ..config import settings  # noqa: F401
     from ..instruction_edit import InstructionEditSpec, InstructionEditSource, StoredInstructionEdit  # noqa: F401
     from .snippets import Snippet, SnippetCollection, SnippetFields, SnippetUpdate  # noqa: F401
     from .generate import (  # noqa: F401
@@ -70,7 +71,6 @@ if TYPE_CHECKING:
     )
 
 _EXPORTS: dict[str, str] = {
-    "settings": "..config",
     "InstructionEditSpec": "..instruction_edit",
     "InstructionEditSource": "..instruction_edit",
     "StoredInstructionEdit": "..instruction_edit",
