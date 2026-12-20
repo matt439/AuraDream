@@ -86,5 +86,7 @@ def test_every_repository_document_anchor_linked_by_the_usage_guide_exists():
 
 
 def test_help_links_the_guide_without_navigating_the_composer():
-    page = Page((Path(__file__).resolve().parent.parent / "web" / "index.html").read_text(encoding="utf-8"))
+    from backend import page_html
+
+    page = Page(page_html.render_index(Path(__file__).resolve().parent.parent / "web"))
     assert "/guide" in page.links

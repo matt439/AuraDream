@@ -51,9 +51,9 @@
          return None
      return INSTRUCTION_EDIT_ASPECT_UNQUALIFIED.format(
          a=aspect[0], b=aspect[1], w=resolved.width, h=resolved.height,
---- a/web/index.html
-+++ b/web/index.html
-@@ -2032,6 +2032,12 @@
+--- a/web/partials/dialogs-editing.html
++++ b/web/partials/dialogs-editing.html
+@@ -537,6 +537,12 @@
        <textarea id="edit-instruction" rows="3" spellcheck="true" autocomplete="off"
                  placeholder="What to change - &quot;make it night, keep the composition&quot;"></textarea>
      </label>

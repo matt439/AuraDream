@@ -1,0 +1,654 @@
+<!-- The refine pass, apart from the panel: a gallery image scaled up and
+     re-denoised part of the way, opened by a card's ⤢, the lightbox's Refine
+     and Reuse on a refined image. It has its own size, strength, versions and
+     seed, and starts from the source's own prompt and sampling, so the
+     panel's Seed, Batch, Repeat and grid never reach a pass and Generate never
+     runs one. Modal like the lightbox: focus stays inside, Escape closes it.
+     refine.js fills it from the record each time it opens. One column under
+     1600 px; from there two panes, the source large on the left - .rf-source
+     and .rf-controls are wrappers the grid sees through, so the tab order is
+     the tree's at every width. -->
+<dialog class="refine-dialog" id="refine-dialog" aria-labelledby="refine-title"
+        aria-describedby="refine-source-line refine-reused">
+  <div class="rf-head dialog-head">
+    <h2 id="refine-title">Refine</h2>
+    <div class="presets rf-method" role="group" aria-label="Refine method">
+      <button type="button" class="active" id="refine-whole" aria-pressed="true">Whole image</button>
+      <button type="button" id="refine-tiled" aria-pressed="false" aria-disabled="true">Tiled Refine</button>
+    </div>
+    <button type="button" class="close dialog-close" id="refine-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="rf-source">
+    <!-- The picture being refined: a thumbnail in one column, the full PNG
+         in two, with the part a reshaped size keeps framed on it. -->
+    <div class="rf-figure" id="refine-figure">
+      <img id="refine-thumb" alt="">
+      <div class="rf-kept" id="refine-kept" hidden></div>
+    </div>
+    <div class="rf-source-text">
+      <p class="rf-source-line" id="refine-source-line"></p>
+      <!-- Reuse of a pass opens on its source: which pass, and what it ran at. -->
+      <p class="rf-source-line" id="refine-reused" hidden></p>
+      <p class="rf-prompt"><span class="rf-caption">Source prompt</span> <span id="refine-prompt-line"></span></p>
+      <!-- What a close without Refine left behind on this image, put back. -->
+      <p class="hint rf-draft" id="refine-draft" hidden><span id="refine-draft-text"></span>
+        <button type="button" class="ghost tiny" id="refine-start-over">Start over</button></p>
+      <div class="rf-passes" id="refine-passes" hidden>
+        <p class="rf-source-line" id="refine-passes-head"></p>
+        <div class="rf-pass-list" id="refine-pass-list"></div>
+      </div>
+    </div>
+  </div>
+  <div class="rf-controls">
+    <!-- Says why Refine is dead when the checkpoint has no pass: a refined
+         image's Reuse opens the dialog even then, so the pass is kept until a
+         loaded model can run it. -->
+    <p class="hint warn" id="refine-unavailable" hidden></p>
+
+    <p class="hint" id="refine-tiled-hint" hidden></p>
+
+    <div class="field" id="refine-size-field">
+      <!-- Both badges open upward: down, they cover the controls they explain. -->
+      <span>Size
+        <span class="help above" tabindex="0" role="note" aria-label="Refine size help" aria-describedby="refine-size-tip">?<span
+          class="tip wide" id="refine-size-tip">The source is scaled to cover this size and cropped to its shape, never stretched. A pass may go past the 4 MP a direct render takes, to any 2 MP preset at 2×, since it keeps the source's composition. What fits on the card is the checkpoint's.</span></span>
+        <!-- 1×, 1.5× and 2× side by side as one sheet, less any past the
+             guard or the tight line (refine.js, compareScales). In the
+             caption, floated: the scale row has no room for a fifth button,
+             and a line of its own would grow the dialog. -->
+        <button type="button" class="ghost tiny" id="refine-compare-scales" aria-pressed="false">Compare scales</button></span>
+      <div class="presets" id="refine-scales" role="group"
+           aria-label="Size, as a multiple of the source image's"></div>
+      <div class="row">
+        <label class="sub grow"><i>W</i><input type="number" id="refine-width" inputmode="numeric" aria-label="Width" step="16" min="256"></label>
+        <label class="sub grow"><i>H</i><input type="number" id="refine-height" inputmode="numeric" aria-label="Height" step="16" min="256"></label>
+        <!-- Typing one side moves the other to the source's shape; off, a
+             size of another shape is a reframing, which the line below says. -->
+        <label class="check rf-lock" title="Typing W or H keeps the source's shape"><input type="checkbox" id="refine-lock" checked> Keep shape</label>
+      </div>
+      <p class="hint" id="refine-size-hint"></p>
+      <div class="rf-crop" id="refine-crop-field" hidden>
+        <label class="sub grow"><i>Crop anchor</i>
+          <select id="refine-crop-anchor" aria-describedby="refine-crop-hint">
+            <option value="center">Center</option>
+            <option value="top">Top</option><option value="bottom">Bottom</option>
+            <option value="left">Left</option><option value="right">Right</option>
+            <option value="top-left">Top left</option><option value="top-right">Top right</option>
+            <option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option>
+          </select>
+        </label>
+        <p class="hint" id="refine-crop-hint">When the shapes differ, choose which part of the source to keep.</p>
+      </div>
+    </div>
+
+    <div class="field" id="refine-upscaler-field" hidden>
+      <span><label for="refine-upscaler">Upscaler</label></span>
+      <select id="refine-upscaler" autocomplete="off" aria-describedby="refine-upscaler-note">
+        <option value="" selected>Lanczos</option>
+        <option value="realesrgan-x4plus-anime6b">R-ESRGAN 4x+ Anime6B</option>
+      </select>
+      <p class="hint" id="refine-upscaler-note">Anime6B: ~18 MB author download on first use; tiled 4x upscale, then resized to the target. Sources: up to 4.19 MP and 4096 pixels per side. Quality, time and memory on this card are unmeasured.</p>
+    </div>
+
+    <!-- Strength, Versions and Seed, with their lines close under them: the
+         seeds the versions take, how a sweep is written, and the
+         checkpoint's own word on a larger pass (`hints.refine_large`),
+         shown past the size the size line warns at. -->
+    <div class="field rf-strength">
+      <div class="row">
+        <div class="sub grow" id="refine-strength-field">
+          <i><label for="refine-strength">Strength</label>
+            <span class="help above" tabindex="0" role="note" aria-label="Refine strength help" aria-describedby="refine-strength-tip">?<span
+              class="tip wide" id="refine-strength-tip">Strength: how much of the source is redrawn - low keeps the picture, 1 keeps nothing.</span></span>
+            <button type="button" class="ghost tiny" id="refine-compare">Compare 3</button></i>
+          <!-- Text, not a number: several strengths are a sweep. autofocus:
+               showModal() would otherwise focus the cross, the first control in
+               the tree, and this is what the dialog is opened to set
+               (openRefine selects its value, so a typed number replaces it). -->
+          <input type="text" id="refine-strength" autocomplete="off" inputmode="decimal" autofocus
+                 aria-describedby="refine-strength-tip refine-sweep-hint">
+        </div>
+        <div class="sub narrow">
+          <i><label for="refine-versions">Versions</label></i>
+          <select id="refine-versions" autocomplete="off" aria-describedby="refine-seed-hint">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div class="sub grow">
+          <i><label for="refine-seed">Seed</label></i>
+          <input type="number" id="refine-seed" inputmode="numeric" min="0" placeholder="random" aria-describedby="refine-seed-hint">
+        </div>
+        <button type="button" class="ghost square" id="refine-dice" title="Clear the seed (random)"
+                aria-label="Clear the seed, so the pass draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
+      </div>
+      <p class="hint" id="refine-seed-hint"></p>
+      <p class="hint" id="refine-sweep-hint"></p>
+      <p class="hint rf-recipe-fix" id="refine-recipe-fix" hidden><button type="button" class="ghost tiny" id="refine-fix-recipe">Reset to measured recipe</button></p>
+      <p class="hint warn" id="refine-large" hidden></p>
+    </div>
+
+    <!-- The source's own prompt and sampling, folded: a pass usually wants
+         them as they were. Open from the start where they could not carry -
+         an image made on another checkpoint. -->
+    <details class="section rf-more" id="refine-more">
+      <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg><span id="refine-more-label">Prompt and sampling</span> <em id="refine-more-note"></em></summary>
+      <!-- A div with a label for the box, as the panel's negative field is: a
+           button inside a label becomes the label's control. From panel
+           copies the panel's prompt and negative into this pass's boxes - a
+           critic's rewrite or a comparison's winner reaches a pass that way -
+           and never writes the panel; what a press did not do is said on
+           the line under it (empty, it takes no room). On a tag checkpoint
+           the box suggests tags as the panel's prompt does, from the list
+           under it. -->
+      <div class="field rf-prompt-field" id="refine-prompt-field">
+        <span><label for="refine-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="refine-from-panel">From panel</button>
+          <em class="rf-from-note" id="refine-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="refine-prompt" rows="3" spellcheck="false" aria-autocomplete="list"
+                    aria-controls="refine-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="refine-tag-suggestions" role="listbox" aria-label="Tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <!-- A tag checkpoint's unknown comma items, as the panel's chips mark
+           them; advisory, and silent when the lookup fails. -->
+      <p class="hint warn" id="refine-tags" hidden></p>
+      <label class="field" id="refine-negative-field">
+        <span>Negative prompt <em id="refine-neg-note"></em></span>
+        <textarea id="refine-negative" rows="2" spellcheck="false"></textarea>
+      </label>
+      <div class="row" id="refine-sampling-fields">
+        <label class="sub grow"><i>Steps</i><input type="number" id="refine-steps" inputmode="numeric" min="1" max="100"></label>
+        <label class="sub grow"><i id="refine-cfg-label">CFG</i><input type="number" id="refine-cfg" inputmode="decimal" min="0" max="20" step="0.1"></label>
+        <label class="sub grow" id="refine-mu-field"><i>Mu</i><input type="number" id="refine-mu" inputmode="decimal" min="0" max="10" step="0.05"></label>
+        <label class="sub grow" id="refine-true-cfg-field"><i>True CFG</i><input type="number" id="refine-true-cfg" inputmode="decimal"
+               min="1" max="20" step="0.1" placeholder="off"></label>
+      </div>
+      <p class="hint" id="refine-carried"></p>
+    </details>
+
+    <!-- The prompt check on the pass's own prompt: what the encoders never
+         read, and a rule's whole-field fix. Outside the fold, so a cut shows
+         with it closed; it never holds Refine. Rebuilt on every reply, so not
+         a live region itself: the line under it says its text to a screen
+         reader when that text changes. -->
+    <div class="rf-check" id="refine-check" hidden></div>
+    <p class="sr-only" id="refine-check-said" aria-live="polite"></p>
+    <p class="hint pre" id="refine-preview" aria-live="polite"></p>
+    <p class="error" id="refine-error" role="alert" hidden></p>
+    <div class="rf-actions dialog-actions">
+      <button type="button" class="ghost" id="refine-cancel">Cancel</button>
+      <button type="button" class="primary" id="refine-run" aria-keyshortcuts="Control+Enter">Refine</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Inpainting, apart from the Refine dialog: a mask painted over a gallery
+     image, and only what it covers denoised again - at the source's own
+     size, the rest of the picture kept pixel for pixel (the server
+     composites the result over the source with the mask). Opened by the
+     lightbox's Inpaint…, a card's and a result's ✎, and Reuse on an
+     inpainted image; inpaint.js fills it from the record each time. The
+     canvas's bitmap is the source's own pixels, and the brush is in them
+     (inpaint-mask.js); its keys act only while the canvas has focus, so
+     typing in the prompt never paints. The tools row and the status line
+     have fixed heights, so nothing moves under the pointer while painting.
+     Anchored at a fixed top and grown downward, as the Refine dialog is;
+     from 1800 px the picture is a pane of its own. -->
+<dialog class="inpaint-dialog" id="inpaint-dialog" aria-labelledby="inpaint-title"
+        aria-describedby="inpaint-source-line">
+  <div class="ip-head dialog-head">
+    <h2 id="inpaint-title">Inpaint</h2>
+    <button type="button" class="close dialog-close" id="inpaint-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="ip-paint">
+    <!-- The source, the mask drawn over it as a tint and an outline on a
+         canvas of the source's own size, and the brush's ring. -->
+    <div class="ip-stage" id="inpaint-stage">
+      <div class="ip-picture" id="inpaint-picture">
+        <img id="inpaint-image" alt="" draggable="false">
+        <canvas id="inpaint-canvas" tabindex="0" aria-roledescription="mask editor"
+                aria-describedby="inpaint-keys inpaint-status"></canvas>
+        <!-- Only the masked area's box, where the server's preview put it. -->
+        <div class="ip-crop-box" id="inpaint-crop-box" aria-hidden="true" hidden></div>
+      </div>
+      <div class="ip-brush" id="inpaint-brush" aria-hidden="true" hidden></div>
+    </div>
+    <div class="ip-tools" id="inpaint-tools" role="toolbar" aria-label="Mask tools" aria-controls="inpaint-canvas">
+      <div class="ip-row">
+        <div class="ip-group" role="group" aria-label="Tool">
+          <button type="button" class="ghost small" id="inpaint-brush-tool" aria-pressed="true" aria-keyshortcuts="B"
+                  title="Brush: paint the part to repaint (B)">Brush</button>
+          <button type="button" class="ghost small" id="inpaint-eraser-tool" aria-pressed="false" aria-keyshortcuts="E"
+                  title="Eraser: take part of the mask back (E)">Eraser</button>
+        </div>
+        <button type="button" class="ghost small" id="inpaint-invert" aria-keyshortcuts="I"
+                title="Invert: repaint what is unmasked instead (I)">Invert</button>
+        <button type="button" class="ghost small" id="inpaint-clear" title="Clear the mask (Undo brings it back)">Clear</button>
+        <button type="button" class="ghost small" id="inpaint-undo" aria-keyshortcuts="Control+Z">Undo</button>
+        <button type="button" class="ghost small" id="inpaint-redo" aria-keyshortcuts="Control+Shift+Z Control+Y">Redo</button>
+        <!-- Only the masked area (mask_crop): a box around the mask, its
+             extent plus Padding, denoised at about 1 MP and pasted back. In
+             the tools row, which wraps with the available width; unticked,
+             the padding is greyed, never hidden. The box the server works out is
+             drawn dashed over the picture once the preview answers. -->
+        <div class="ip-crop off" id="inpaint-crop-field" role="group" aria-label="Only the masked area">
+          <label class="check"><input type="checkbox" id="inpaint-crop" aria-describedby="inpaint-crop-tip"> Only the masked area</label>
+          <span class="help above" tabindex="0" role="note" aria-label="Only the masked area help" aria-describedby="inpaint-crop-tip">?<span
+            class="tip wide" id="inpaint-crop-tip">Denoise just a box around the mask - its extent plus Padding - at about 1 MP, then paste it back. A small region gets the checkpoint's full detail; a large picture stays within the card. Outside the mask nothing changes either way. Padding 32 has not been measured on the card.</span></span>
+          <label class="ip-crop-pad" title="Padding around the mask's extent, in the picture's pixels: 0 to 256 in steps of 8"><span>Pad</span>
+            <input type="number" id="inpaint-crop-pad" aria-disabled="true" min="0" max="256" step="8" placeholder="32" inputmode="numeric"
+                   aria-label="Padding, px"> px</label>
+        </div>
+        <label class="check ip-show" title="Show the mask over the picture"><input type="checkbox" id="inpaint-show" checked> Show mask</label>
+      </div>
+      <div class="ip-row">
+        <div class="ip-group" role="group" aria-label="Image view">
+          <button type="button" class="ghost small" id="inpaint-fit" aria-pressed="true" aria-keyshortcuts="0"
+                  title="Fit the whole image in the frame (0)">Fit</button>
+          <button type="button" class="ghost small" id="inpaint-actual" aria-label="Actual pixels (1:1)" aria-pressed="false" aria-keyshortcuts="1"
+                  title="One image pixel per screen pixel (1)">1:1</button>
+          <button type="button" class="ghost small" id="inpaint-pan" aria-pressed="false" aria-keyshortcuts="H"
+                  title="Drag to move the image (H)">Pan</button>
+        </div>
+        <label class="ip-slider" title="The brush's diameter in the source's pixels: [ and ], or Alt+wheel over the picture">
+          <span>Size</span><input type="range" id="inpaint-size" min="2" max="512" step="1" aria-keyshortcuts="[ ]">
+          <output id="inpaint-size-out" for="inpaint-size"></output></label>
+        <label class="ip-slider" title="Soften the mask's edge, in the source's pixels: the result blends into the picture across it">
+          <span>Feather</span><input type="range" id="inpaint-feather" min="0" max="64" step="1" value="0">
+          <output id="inpaint-feather-out" for="inpaint-feather"></output></label>
+        <span class="help above ip-keys-help" tabindex="0" role="note" aria-label="Canvas shortcuts help" aria-describedby="inpaint-keys-tip">?<span
+          class="tip wide" id="inpaint-keys-tip">Canvas shortcuts: B brush · E eraser · [ / ] or Alt+wheel size · I invert · 0 fit · 1 actual pixels · H, middle-drag or Space-drag pan · Ctrl+Z undo · Ctrl+Y redo.</span></span>
+      </div>
+    </div>
+    <!-- What the mask is now and where its upload is: one line, never more. -->
+    <p class="ip-status" id="inpaint-status" role="status"></p>
+    <p class="sr-only" id="inpaint-keys">With the picture focused: B brush, E eraser, [ and ] size, I invert,
+      Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo. Press 0 to fit the whole image or 1 for actual pixels.
+      H selects Pan (or hold Space or middle-drag at 1:1), where dragging or the arrow keys move the image.
+      With Brush or Eraser selected, the arrow keys move the brush and Space paints.</p>
+  </div>
+  <div class="ip-controls">
+    <p class="rf-source-line" id="inpaint-source-line"></p>
+    <!-- Reuse of an inpaint opens on its source: which one, and what it ran at. -->
+    <p class="rf-source-line" id="inpaint-reused" hidden></p>
+    <!-- What a close without Inpaint left behind on this image, put back. -->
+    <p class="hint rf-draft" id="inpaint-draft" hidden><span id="inpaint-draft-text"></span>
+      <button type="button" class="ghost tiny" id="inpaint-start-over">Start over</button></p>
+    <!-- Says why Inpaint is dead where the checkpoint has none: Reuse of an
+         inpainted image opens the dialog even then. -->
+    <p class="hint warn" id="inpaint-unavailable" hidden></p>
+    <div class="field rf-strength">
+      <div class="row">
+        <div class="sub grow">
+          <i><label for="inpaint-strength">Strength</label>
+            <span class="help above" tabindex="0" role="note" aria-label="Inpaint strength help" aria-describedby="inpaint-strength-tip">?<span
+              class="tip wide" id="inpaint-strength-tip">How much of the masked part is redrawn - low keeps its picture, 1 keeps nothing of it. Outside the mask nothing changes. Several values, comma-separated, run side by side and open as a sheet.<span id="inpaint-strength-tip-note"></span></span></span>
+            <button type="button" class="ghost tiny" id="inpaint-compare">Compare 3</button></i>
+          <!-- Text, not a number: several strengths are a sweep. -->
+          <input type="text" id="inpaint-strength" autocomplete="off" inputmode="decimal"
+                 aria-describedby="inpaint-strength-note">
+        </div>
+        <div class="sub narrow">
+          <i><label for="inpaint-versions">Versions</label></i>
+          <select id="inpaint-versions" autocomplete="off" aria-describedby="inpaint-seed-hint">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div class="sub grow">
+          <i><label for="inpaint-seed">Seed</label></i>
+          <input type="number" id="inpaint-seed" inputmode="numeric" min="0" placeholder="random" aria-describedby="inpaint-seed-hint">
+        </div>
+        <button type="button" class="ghost square" id="inpaint-dice" title="Clear the seed (random)"
+                aria-label="Clear the seed, so the inpaint draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
+      </div>
+      <p class="hint" id="inpaint-seed-hint"></p>
+      <p class="hint" id="inpaint-strength-note"></p>
+    </div>
+    <!-- The source's own prompt and sampling, folded, as the Refine dialog's. -->
+    <details class="section rf-more" id="inpaint-more">
+      <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Prompt and sampling <em id="inpaint-more-note"></em></summary>
+      <div class="field rf-prompt-field" id="inpaint-prompt-field">
+        <span><label for="inpaint-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="inpaint-from-panel">From panel</button>
+          <em class="rf-from-note" id="inpaint-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="inpaint-prompt" rows="3" spellcheck="false" aria-autocomplete="list"
+                    aria-controls="inpaint-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="inpaint-tag-suggestions" role="listbox" aria-label="Inpaint tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="inpaint-tags" hidden></p>
+      <label class="field" id="inpaint-negative-field">
+        <span>Negative prompt <em id="inpaint-neg-note"></em></span>
+        <textarea id="inpaint-negative" rows="2" spellcheck="false"></textarea>
+      </label>
+      <div class="row">
+        <label class="sub grow"><i>Steps</i><input type="number" id="inpaint-steps" inputmode="numeric" min="1" max="100"></label>
+        <label class="sub grow"><i>CFG</i><input type="number" id="inpaint-cfg" inputmode="decimal" min="0" max="20" step="0.1"></label>
+        <label class="sub grow" id="inpaint-mu-field"><i>Mu</i><input type="number" id="inpaint-mu" inputmode="decimal" min="0" max="10" step="0.05"></label>
+        <label class="sub grow" id="inpaint-true-cfg-field"><i>True CFG</i><input type="number" id="inpaint-true-cfg" inputmode="decimal"
+               min="1" max="20" step="0.1" placeholder="off"></label>
+      </div>
+      <p class="hint" id="inpaint-carried"></p>
+    </details>
+    <!-- The prompt check on the inpaint's own prompt, as the Refine dialog's:
+         what the encoders never read, and a rule's whole-field fix. -->
+    <div class="rf-check" id="inpaint-check" hidden></div>
+    <p class="sr-only" id="inpaint-check-said" aria-live="polite"></p>
+    <p class="hint pre" id="inpaint-preview" aria-live="polite"></p>
+    <p class="error" id="inpaint-error" role="alert" hidden></p>
+    <div class="rf-actions dialog-actions">
+      <button type="button" class="ghost" id="inpaint-cancel">Cancel</button>
+      <button type="button" class="primary" id="inpaint-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Inpaint</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Outpainting, a dialog of its own (outpaint.js): a gallery image's canvas
+     extended past its edges and the new area painted - an inpaint over a
+     padded copy of the source, run through the same inpaint pipeline. The
+     server fills the new area (the source's edge pixels stretched and
+     blurred) and builds the mask (the new border and a feathered band
+     reaching into the original); nothing is painted here. Opened by the
+     lightbox's Outpaint…, a viewer result's, and Reuse on an outpainted
+     image. The frame shows where the original lands on the new canvas, in a
+     box of a fixed size whatever the canvas's shape, with the four side
+     boxes round it at fixed places; every line under it has a fixed height,
+     so nothing moves under the pointer as a number changes. It wears the
+     Inpaint dialog's box and panes (inpaint.css), and its own frame
+     (outpaint.css). -->
+<dialog class="inpaint-dialog outpaint-dialog" id="outpaint-dialog" aria-labelledby="outpaint-title"
+        aria-describedby="outpaint-source-line">
+  <div class="ip-head dialog-head">
+    <h2 id="outpaint-title">Outpaint</h2>
+    <button type="button" class="close dialog-close" id="outpaint-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="ip-paint op-extend">
+    <!-- The new canvas letterboxed into the frame: its new area hatched (the
+         fill is the server's, never drawn here), the source at its place,
+         and the band's inner edge dashed. -->
+    <div class="op-cross" role="group" aria-label="Extend each side, in pixels">
+      <label class="op-side op-top"><span>Top</span>
+        <input type="number" id="outpaint-top" min="0" step="16" inputmode="numeric" aria-describedby="outpaint-status"></label>
+      <label class="op-side op-left"><span>Left</span>
+        <input type="number" id="outpaint-left" min="0" step="16" inputmode="numeric" aria-describedby="outpaint-status"></label>
+      <div class="op-frame" id="outpaint-frame" aria-hidden="true">
+        <div class="op-canvas" id="outpaint-canvas">
+          <img id="outpaint-image" alt="" draggable="false">
+          <div class="op-band" id="outpaint-band-edge"></div>
+          <!-- Only the masked area's box, where the server's preview put it. -->
+          <div class="ip-crop-box" id="outpaint-crop-box" aria-hidden="true" hidden></div>
+        </div>
+      </div>
+      <label class="op-side op-right"><span>Right</span>
+        <input type="number" id="outpaint-right" min="0" step="16" inputmode="numeric" aria-describedby="outpaint-status"></label>
+      <label class="op-side op-bottom"><span>Bottom</span>
+        <input type="number" id="outpaint-bottom" min="0" step="16" inputmode="numeric" aria-describedby="outpaint-status"></label>
+    </div>
+    <!-- The canvas and where the source sits on it, then what a commit
+         rounded or a preset said: one line each, never more. -->
+    <p class="ip-status" id="outpaint-frame-line"></p>
+    <p class="ip-status" id="outpaint-status" role="status"></p>
+    <div class="op-toolbar">
+      <div class="op-presets" role="group" aria-label="Presets: each replaces the four sides">
+        <button type="button" class="ghost small" id="outpaint-grow" data-preset="+25%">+25% all round</button>
+        <button type="button" class="ghost small" id="outpaint-wide" data-preset="16:9">to 16:9</button>
+        <button type="button" class="ghost small" id="outpaint-tall" data-preset="2:3">to 2:3</button>
+        <select id="outpaint-shape" aria-label="To shape: pick another aspect, then Apply">
+          <option value="" selected>To shape…</option>
+        </select>
+        <button type="button" class="ghost small" id="outpaint-shape-apply" aria-disabled="true"
+                title="Pick a shape first">Apply</button>
+      </div>
+      <div class="op-band-row">
+        <label class="op-side" for="outpaint-band"><span>Band</span></label>
+        <input type="number" id="outpaint-band" min="0" max="256" step="8" inputmode="numeric"
+               aria-describedby="outpaint-band-note outpaint-band-tip">
+        <span class="help above" tabindex="0" role="note" aria-label="Outpaint band help" aria-describedby="outpaint-band-tip">?<span
+          class="tip wide" id="outpaint-band-tip"></span></span>
+        <p class="hint" id="outpaint-band-note"></p>
+        <!-- Only the masked area (mask_crop), as the Inpaint dialog's: a box
+             around the new area and its band, denoised at about 1 MP and
+             pasted back. At the end of the band's row, whose note gives way,
+             so it costs the dialog no height; unticked, the padding is
+             greyed, never hidden. -->
+        <div class="ip-crop op-crop off" id="outpaint-crop-field" role="group" aria-label="Only the masked area">
+          <label class="check"><input type="checkbox" id="outpaint-crop" aria-describedby="outpaint-crop-tip"> Only the masked area</label>
+          <span class="help above" tabindex="0" role="note" aria-label="Outpaint: only the masked area help" aria-describedby="outpaint-crop-tip">?<span
+            class="tip wide" id="outpaint-crop-tip">Denoise just a box around the new area and the band - their extent plus Padding - at about 1 MP, then paste it back onto the canvas. A thin strip gets the checkpoint's full detail; a large canvas stays within the card. The kept original is unchanged either way. Padding 32 has not been measured on the card.</span></span>
+          <label class="ip-crop-pad" title="Padding around the new area's extent, in the canvas's pixels: 0 to 256 in steps of 8"><span>Pad</span>
+            <input type="number" id="outpaint-crop-pad" aria-disabled="true" min="0" max="256" step="8" placeholder="32" inputmode="numeric"
+                   aria-label="Padding, px"> px</label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ip-controls">
+    <p class="rf-source-line" id="outpaint-source-line"></p>
+    <!-- Reuse of an outpaint opens on its source: which one, and what it ran at. -->
+    <p class="rf-source-line" id="outpaint-reused" hidden></p>
+    <!-- What a close without Outpaint left behind on this image, put back. -->
+    <p class="hint rf-draft" id="outpaint-draft" hidden><span id="outpaint-draft-text"></span>
+      <button type="button" class="ghost tiny" id="outpaint-start-over">Start over</button></p>
+    <p class="hint warn" id="outpaint-unavailable" hidden></p>
+    <div class="field rf-strength">
+      <div class="row">
+        <div class="sub grow">
+          <i><label for="outpaint-strength">Strength</label>
+            <span class="help above" tabindex="0" role="note" aria-label="Outpaint strength help" aria-describedby="outpaint-strength-tip">?<span
+              class="tip wide" id="outpaint-strength-tip">How much of the new area and the band is redrawn. The new area starts as the server's fill, so a high strength is what is expected there. The original inward of the band is kept pixel for pixel. Several values, comma-separated, run side by side and open as a sheet.<span id="outpaint-strength-tip-note"></span></span></span>
+            <button type="button" class="ghost tiny" id="outpaint-compare">Compare 3</button></i>
+          <input type="text" id="outpaint-strength" autocomplete="off" inputmode="decimal"
+                 aria-describedby="outpaint-strength-note">
+        </div>
+        <div class="sub narrow">
+          <i><label for="outpaint-versions">Versions</label></i>
+          <select id="outpaint-versions" autocomplete="off" aria-describedby="outpaint-seed-hint">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div class="sub grow">
+          <i><label for="outpaint-seed">Seed</label></i>
+          <input type="number" id="outpaint-seed" inputmode="numeric" min="0" placeholder="random" aria-describedby="outpaint-seed-hint">
+        </div>
+        <button type="button" class="ghost square" id="outpaint-dice" title="Clear the seed (random)"
+                aria-label="Clear the seed, so the outpaint draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
+      </div>
+      <p class="hint" id="outpaint-seed-hint"></p>
+      <p class="hint" id="outpaint-strength-note"></p>
+    </div>
+    <details class="section rf-more" id="outpaint-more">
+      <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Prompt and sampling <em id="outpaint-more-note"></em></summary>
+      <div class="field rf-prompt-field" id="outpaint-prompt-field">
+        <span><label for="outpaint-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="outpaint-from-panel">From panel</button>
+          <em class="rf-from-note" id="outpaint-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="outpaint-prompt" rows="3" spellcheck="false" aria-autocomplete="list"
+                    aria-controls="outpaint-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="outpaint-tag-suggestions" role="listbox" aria-label="Outpaint tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="outpaint-tags" hidden></p>
+      <label class="field" id="outpaint-negative-field">
+        <span>Negative prompt <em id="outpaint-neg-note"></em></span>
+        <textarea id="outpaint-negative" rows="2" spellcheck="false"></textarea>
+      </label>
+      <div class="row">
+        <label class="sub grow"><i>Steps</i><input type="number" id="outpaint-steps" inputmode="numeric" min="1" max="100"></label>
+        <label class="sub grow"><i>CFG</i><input type="number" id="outpaint-cfg" inputmode="decimal" min="0" max="20" step="0.1"></label>
+        <label class="sub grow" id="outpaint-mu-field"><i>Mu</i><input type="number" id="outpaint-mu" inputmode="decimal" min="0" max="10" step="0.05"></label>
+        <label class="sub grow" id="outpaint-true-cfg-field"><i>True CFG</i><input type="number" id="outpaint-true-cfg" inputmode="decimal"
+               min="1" max="20" step="0.1" placeholder="off"></label>
+      </div>
+      <p class="hint" id="outpaint-carried"></p>
+    </details>
+    <div class="rf-check" id="outpaint-check" hidden></div>
+    <p class="sr-only" id="outpaint-check-said" aria-live="polite"></p>
+    <p class="hint pre" id="outpaint-preview" aria-live="polite"></p>
+    <p class="error" id="outpaint-error" role="alert" hidden></p>
+    <div class="rf-actions dialog-actions">
+      <button type="button" class="ghost" id="outpaint-cancel">Cancel</button>
+      <button type="button" class="primary" id="outpaint-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Outpaint</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Edit by instruction (instruction-edit.js): one gallery image changed by a
+     written instruction through the frozen FLUX.1 Kontext [dev] recipe -
+     the whole picture redrawn at the size the server resolves from the
+     source's aspect, never a mask, a strength or the panel's prompt. Opened
+     from the image's right-click menu and by Reuse on an edit; it opens
+     wherever the editor is held too, and says why with a way to Models. The
+     size, steps and guidance are the server's preview of the source; the
+     preview's line and a refusal share one slot of a fixed height, so Edit
+     never moves under the pointer. Wears the Inpaint dialog's box and panes
+     (inpaint.css), the picture read-only. -->
+<dialog class="inpaint-dialog edit-dialog" id="edit-dialog" aria-labelledby="edit-title"
+        aria-describedby="edit-source-line">
+  <div class="ip-head dialog-head">
+    <h2 id="edit-title">Edit by instruction</h2>
+    <button type="button" class="close dialog-close" id="edit-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="ip-paint">
+    <div class="ip-stage edit-stage" id="edit-stage">
+      <img id="edit-image" alt="" draggable="false">
+    </div>
+  </div>
+  <div class="ip-controls">
+    <p class="rf-source-line" id="edit-source-line"></p>
+    <!-- Reuse of an edit opens on its source: which one, and what it ran at. -->
+    <p class="rf-source-line" id="edit-reused" hidden></p>
+    <!-- What a close without Edit left behind on this image, put back. -->
+    <p class="hint" id="edit-draft" hidden></p>
+    <!-- Why no edit can run here now, in the server's words, and the way to
+         Models (opening the picker only: it switches nothing). -->
+    <p class="hint warn rf-draft" id="edit-unavailable" hidden><span id="edit-unavailable-text"></span>
+      <button type="button" class="ghost tiny" id="edit-open-models">Open Models…</button></p>
+    <label class="field">
+      <span>Instruction</span>
+      <textarea id="edit-instruction" rows="3" spellcheck="true" autocomplete="off"
+                placeholder="What to change - &quot;make it night, keep the composition&quot;"></textarea>
+    </label>
+    <p class="rf-source-line" id="edit-checkpoint"></p>
+    <!-- What the card trial measured, always said (guides.py's _KONTEXT_DRIFT,
+         held equal by tests/test_instruction_edit_ui.py): one fixed line. -->
+    <p class="hint" id="edit-drift">Measured on this card, the rest of the picture still drifts: a recoloured ball also grew and moved.</p>
+    <div class="field">
+      <div class="row">
+        <div class="sub grow">
+          <i><label for="edit-steps">Steps</label></i>
+          <input type="number" id="edit-steps" inputmode="numeric" min="1" max="100" step="1">
+        </div>
+        <div class="sub grow">
+          <i><label for="edit-guidance">Guidance</label></i>
+          <input type="number" id="edit-guidance" inputmode="decimal" min="0" max="20" step="0.1">
+        </div>
+        <div class="sub grow">
+          <i><label for="edit-seed">Seed</label></i>
+          <input type="number" id="edit-seed" inputmode="numeric" min="0" placeholder="random">
+        </div>
+        <button type="button" class="ghost square" id="edit-dice" title="Clear the seed (random)"
+                aria-label="Clear the seed, so the edit draws a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
+      </div>
+    </div>
+    <div class="edit-said">
+      <p class="hint pre" id="edit-preview" aria-live="polite"></p>
+      <p class="error" id="edit-error" role="alert" hidden></p>
+    </div>
+    <div class="rf-actions dialog-actions">
+      <button type="button" class="ghost" id="edit-cancel">Cancel</button>
+      <button type="button" class="primary" id="edit-run" aria-keyshortcuts="Control+Enter" aria-disabled="true">Edit</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- One image, CPU detection and an explicit review before serial inpaints. -->
+<dialog class="inpaint-dialog detailer-dialog" id="detailer-dialog" aria-labelledby="detailer-title"
+        aria-describedby="detailer-source-line">
+  <div class="ip-head dialog-head">
+    <h2 id="detailer-title">Detail faces/hands</h2>
+    <button type="button" class="close dialog-close" id="detailer-close" aria-label="Close (Escape)"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <div class="ip-paint">
+    <div class="ip-stage detailer-stage" id="detailer-stage">
+      <img id="detailer-image" alt="" draggable="false">
+      <div class="detailer-boxes" id="detailer-boxes" role="group" aria-label="Reviewed regions on the source"></div>
+      <div class="detailer-draft-box" id="detailer-draft-box" hidden></div>
+    </div>
+    <div class="detailer-draw-tools">
+      <button type="button" class="ghost small" id="detailer-draw-face">Draw face</button>
+      <button type="button" class="ghost small" id="detailer-draw-hand">Draw hand</button>
+    </div>
+    <div class="detailer-draw-edit" id="detailer-draw-edit" hidden>
+      <label class="field"><span>Drag on the image or enter pixel bounds (left, top, right, bottom)</span>
+        <input type="text" id="detailer-bounds" autocomplete="off" spellcheck="false">
+      </label>
+      <button type="button" class="ghost small" id="detailer-draw-cancel">Cancel box</button>
+      <button type="button" class="primary small" id="detailer-draw-apply">Apply box</button>
+    </div>
+  </div>
+  <div class="ip-controls">
+    <p class="rf-source-line" id="detailer-source-line"></p>
+    <p class="hint warn" id="detailer-unavailable" hidden></p>
+    <label class="field"><span>Detector</span><select id="detailer-detectors"></select></label>
+    <p class="hint" id="detailer-detector-note"></p>
+    <div class="detailer-detector-actions">
+      <button type="button" class="ghost small" id="detailer-detect">Detect regions</button>
+      <button type="button" class="ghost small" id="detailer-prepare">Download detector</button>
+      <button type="button" class="ghost small" id="detailer-refresh">Refresh status</button>
+    </div>
+    <p class="sr-only" id="detailer-busy" role="status"></p>
+    <ol class="detailer-region-list" id="detailer-regions" aria-label="Regions in pass order"></ol>
+    <p class="hint detailer-order-note" id="detailer-order-note">The marked areas are the masks. Passes run in list order; overlaps keep earlier edits. Each pass is saved.</p>
+    <div class="field"><div class="row">
+      <div class="sub grow">
+        <i><label for="detailer-strength">Strength</label>
+          <span class="help above" tabindex="0" role="note" aria-label="Detailer strength help" aria-describedby="detailer-strength-tip">?<span
+            class="tip wide" id="detailer-strength-tip">How much of each marked region is redrawn - low keeps the original detail, 1 redraws the region from scratch. Outside each feathered mask nothing changes.</span></span></i>
+        <input id="detailer-strength" type="number" min="0.01" max="1" step="0.05" inputmode="decimal">
+      </div>
+      <div class="sub grow"><i><label for="detailer-seed">Base seed</label></i><input id="detailer-seed" type="number" min="0" step="1" placeholder="random" inputmode="numeric"></div>
+      <button type="button" class="ghost square" id="detailer-dice" title="Clear the base seed (random)"
+              aria-label="Clear the base seed, so the detail passes draw a random one"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-dice"></use></svg></button>
+    </div></div>
+    <details class="section rf-more detailer-recipe" id="detailer-recipe">
+      <summary><svg class="ico ico-sm ico-chevron" aria-hidden="true"><use href="#ico-chevron-right"></use></svg>Prompt and sampling <em id="detailer-recipe-note"></em></summary>
+      <div class="field rf-prompt-field" id="detailer-prompt-field">
+        <span><label for="detailer-prompt">Prompt</label>
+          <button type="button" class="ghost tiny rf-from-panel" id="detailer-from-panel">From panel</button>
+          <em class="rf-from-note" id="detailer-from-note" role="status"></em></span>
+        <div class="rf-prompt-editor">
+          <textarea id="detailer-prompt" rows="3" spellcheck="true" aria-autocomplete="list"
+                    aria-controls="detailer-tag-suggestions" aria-expanded="false"></textarea>
+          <ul class="tag-suggestions" id="detailer-tag-suggestions" role="listbox" aria-label="Detailer tag suggestions" hidden></ul>
+        </div>
+      </div>
+      <p class="hint warn" id="detailer-tags" hidden></p>
+      <label class="field" id="detailer-negative-field"><span>Negative prompt <em id="detailer-neg-note"></em></span><textarea id="detailer-negative" rows="2" spellcheck="true"></textarea></label>
+      <div class="row">
+        <label class="sub grow"><i>Steps</i><input id="detailer-steps" type="number" min="1" max="100" step="1" inputmode="numeric"></label>
+        <label class="sub grow"><i>CFG</i><input id="detailer-guidance" type="number" min="0" max="20" step="0.1" inputmode="decimal"></label>
+      </div>
+      <p class="hint" id="detailer-carried"></p>
+    </details>
+    <div class="rf-check" id="detailer-check" hidden></div>
+    <p class="sr-only" id="detailer-check-said" aria-live="polite"></p>
+    <div class="detailer-said">
+      <p class="hint" id="detailer-summary" aria-live="polite"></p>
+      <p class="error" id="detailer-error" role="alert" hidden></p>
+    </div>
+    <div class="rf-actions dialog-actions">
+      <button type="button" class="ghost" id="detailer-cancel">Cancel</button>
+      <button type="button" class="primary" id="detailer-run" aria-keyshortcuts="Control+Enter" aria-disabled="true" title="Detect or draw regions, then review them before queuing.">Queue detail passes</button>
+    </div>
+  </div>
+</dialog>
+

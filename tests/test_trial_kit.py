@@ -14,10 +14,12 @@ from pathlib import Path
 
 import pytest
 
+from backend import page_html
 from tools.trials import trial_fixture, trial_walkthrough
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEX = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+INDEX = page_html.render_index(ROOT / "web")
 SCRIPTS = "\n".join(path.read_text(encoding="utf-8") for path in sorted((ROOT / "web").glob("*.js")))
 
 

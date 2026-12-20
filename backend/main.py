@@ -15,6 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import (
     FileResponse,
     JSONResponse,
+    Response,
 )
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -65,7 +66,7 @@ from .instruction_edit import (  # noqa: E402
     INSTRUCTION_EDIT_UNAVAILABLE, is_edit_only, option_refusals, require_model_available,
 )
 from . import api_detailer, api_instruction_edit  # noqa: E402
-from . import log_file  # noqa: E402
+from . import log_file, page_html  # noqa: E402
 from .idle_unload import IdleUnload  # noqa: E402
 from . import server_transport  # noqa: E402
 from .error_text import download_failure, generation_error  # noqa: E402
@@ -713,8 +714,8 @@ app.mount("/static", StaticFiles(directory=settings.web_dir), name="static")
 
 
 @app.get("/", include_in_schema=False)
-async def index() -> FileResponse:
-    return FileResponse(settings.web_dir / "index.html")
+async def index() -> Response:
+    return Response(page_html.render_index_bytes(settings.web_dir), media_type="text/html; charset=utf-8")
 
 
 @app.get("/sw.js", include_in_schema=False)

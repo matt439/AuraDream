@@ -19,7 +19,9 @@ def _grids(html: str) -> list[str]:
 
 
 def test_every_password_grid_holds_one_empty_polite_note():
-    html = (WEB / "index.html").read_text(encoding="utf-8")
+    from backend import page_html
+
+    html = page_html.render_index(WEB)
     grids = _grids(html)
     found = []
     for grid in grids:

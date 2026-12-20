@@ -21,7 +21,7 @@ from starlette.applications import Starlette
 from starlette.routing import WebSocketRoute
 from starlette.websockets import WebSocketDisconnect
 
-from backend import main, passcode
+from backend import main, page_html, passcode
 from backend.response_headers import FRAME_POLICY
 from tests.api_helpers import ORIGIN, run_one, stream_job
 
@@ -72,7 +72,7 @@ def session_cookie(response) -> str:
 def test_with_no_passcode_asked_nothing_changes_and_no_cookie_is_set(client):
     assert main._passcode_gate is None
     page = client.get("/")
-    assert page.status_code == 200 and page.content == (WEB / "index.html").read_bytes()
+    assert page.status_code == 200 and page.content == page_html.render_index_bytes(WEB)
     assert "set-cookie" not in page.headers and "cache-control" not in page.headers
     status = client.get("/api/status")
     assert status.status_code == 200 and status.json()["passcode"] is False
@@ -206,7 +206,7 @@ def test_the_right_passcode_is_a_204_and_the_cookie(client, gate, clocks):
     status = client.get("/api/status")
     assert status.status_code == 200 and status.json()["passcode"] is True
     page = client.get("/")
-    assert page.content == (WEB / "index.html").read_bytes()
+    assert page.content == page_html.render_index_bytes(WEB)
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/sw.js").status_code == 200
     assert client.get("/static/offline.html").status_code == 200
@@ -435,7 +435,7 @@ def test_the_passcode_as_a_bearer_header_passes_each_request(client, gate):
     assert client.get("/api/status", headers={"Authorization": f"bearer   {PASSCODE}  "}).status_code == 200
     assert client.post("/api/model/unload", headers=BEARER).status_code == 200
     page = client.get("/", headers=BEARER)
-    assert page.content == (WEB / "index.html").read_bytes()
+    assert page.content == page_html.render_index_bytes(WEB)
     assert gate.limiter.wrong_in_a_row == 0
 
 
@@ -778,7 +778,7 @@ def test_the_page_reads_the_gates_code_and_draws_nothing_until_it_is_asked():
     status = (WEB / "status.js").read_text(encoding="utf-8")
     assert f"api('{passcode.SIGN_OUT_PATH}', {{ method: 'POST' }})" in status
     assert "els.signOutRow.hidden = s.passcode !== true;" in status
-    page = (WEB / "index.html").read_text(encoding="utf-8")
+    page = page_html.render_index(WEB)
     sign_in = re.search(r'<button[^>]*id="btn-sign-in"[^>]*>', page)
     sign_out = re.search(r'<p[^>]*id="model-sign-out"[^>]*>', page)
     assert sign_in and sign_out

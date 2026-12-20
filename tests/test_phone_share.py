@@ -27,7 +27,9 @@ def test_share_offers_both_files_in_words():
     assert "label: 'Picture only'" in sheet
     assert "label: 'With settings'" in sheet
     assert "sharePhoneImage(false)" in sheet and "sharePhoneImage(true)" in sheet
-    index = (WEB / "index.html").read_text(encoding="utf-8")
+    from backend import page_html
+
+    index = page_html.render_index(WEB)
     assert re.search(r'id="lbp-share" aria-haspopup="menu"', index)
     assert "$('lbp-share').addEventListener('click', openViewerShare)" in VIEWER
 

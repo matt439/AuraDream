@@ -504,5 +504,7 @@ def test_the_drift_line_is_the_guides_measured_sentence():
                 self.text.append(data)
 
     parser = Drift()
-    parser.feed((ROOT / "web" / "index.html").read_text(encoding="utf-8"))
+    from backend import page_html
+
+    parser.feed(page_html.render_index(ROOT / "web"))
     assert "".join(parser.text) == _KONTEXT_DRIFT

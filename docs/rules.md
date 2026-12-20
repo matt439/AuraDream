@@ -664,6 +664,9 @@ paragraphs, never rewording.
   (`app_context.AppServices`) every router factory reads main's state
   through; `api_gallery.py` owns gallery browsing, runs, stars, the recycle
   bin and deletion, and `api_jobs.py` job inspection, cancellation, pause and SSE
+- `backend/page_html.py` — expands `<!-- @include partials/... -->`
+  directives in `web/index.html` into cached UTF-8 bytes served at `/`
+  (`tests/test_page_html.py`)
 - `backend/app_context.py` — `AppServices`, late-bound getters over main's
   globals (settings, backend, jobs, critic, translator, `ensure_loaded`,
   the load lock, the merged defaults), so a test or the fake server that
@@ -1035,7 +1038,8 @@ paragraphs, never rewording.
 ### The page (`web/`)
 
 - `web/` - served as-is from `/static`; `index.html` loads 96 classic
-  scripts in order, sharing one global scope; only `app.js`, the last, runs
+  scripts in order (with the SVG sprite and dialog markup included from
+  `web/partials/*.html` by `backend/page_html.py`), sharing one global scope; only `app.js`, the last, runs
   the wiring and boot. `state.js` owns shared state; `page-helpers.js`, right
   after it, the page-wide pure helpers (`plural`, `excerpt`, `units`,
   `humanTime`, `keyboardEventHeld`, `keyboardEditingTarget`,
