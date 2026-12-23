@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING
 
 from PIL import Image
 
-from . import card_facts, storage, tiled_refine_contract
+from . import card_facts, tiled_refine_contract
 from .controlnet_contract import SIZE, UNRESOLVED, WEIGHTS, ControlMode, ControlNetPreview, ControlNetSpec, weight_info
+from .gallery_source_proof import prove_gallery_source
 from .instruction_edit import InstructionEditSource, descriptor_from_image
 
 if TYPE_CHECKING:
@@ -66,24 +67,26 @@ def guide_matches_path(path: Path, proof: InstructionEditSource) -> bool:
 
 @contextmanager
 def _guide(source: int, expected: InstructionEditSource | None) -> Iterator[tuple[InstructionEditSource, Image.Image]]:
-    (path,) = storage.reference_paths([source], "ControlNet guide")
-    record = storage.get_image(source)
-    if record is None or path.name != record.filename or path.is_symlink() or path.is_junction():
-        raise ValueError(f"ControlNet guide #{source} changed or is a linked file.")
-    try:
-        with Image.open(path, formats=["PNG"]) as handle:
-            if handle.size != SIZE or (record.width, record.height) != SIZE:
-                raise ValueError(f"ControlNet guide #{source} must be 1024 × 1024 pixels.")
-            if storage.content_hash(handle) != record.content_hash:
-                raise ValueError(f"ControlNet guide #{source} no longer matches its gallery pixels.")
-            rgb = handle.convert("RGB")
-    except (OSError, Image.DecompressionBombError) as exc:
-        raise ValueError(f"ControlNet guide #{source} cannot be decoded.") from exc
-    with closing(rgb):
-        proof = descriptor_from_image(record.filename, rgb)
-        if expected is not None and proof != expected:
-            raise ValueError(f"ControlNet guide #{source} no longer matches its recorded RGB pixels.")
-        yield proof, rgb
+    def _require_size(record, handle) -> None:
+        if handle.size != SIZE or (record.width, record.height) != SIZE:
+            raise ValueError(f"ControlNet guide #{source} must be 1024 × 1024 pixels.")
+
+    proven = prove_gallery_source(
+        source,
+        noun="ControlNet guide",
+        linked_message=f"ControlNet guide #{source} changed or is a linked file.",
+        decode_message=f"ControlNet guide #{source} cannot be decoded.",
+        validate_handle=_require_size,
+        dimensions_error=ValueError(f"ControlNet guide #{source} must be 1024 × 1024 pixels."),
+        check_provenance="handle",
+        provenance_message=f"ControlNet guide #{source} no longer matches its gallery pixels.",
+        recorded=expected,
+        recorded_error=ValueError(f"ControlNet guide #{source} no longer matches its recorded RGB pixels."),
+        keep_rgb=True,
+    )
+    assert proven.rgb is not None
+    with closing(proven.rgb):
+        yield proven.proof, proven.rgb
 
 
 def preview(draft: ControlNetPreview) -> ControlNetSpec:

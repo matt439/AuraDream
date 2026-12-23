@@ -4,8 +4,9 @@ from __future__ import annotations
 from PIL import Image
 
 from .. import storage
-from ..instruction_edit import InstructionEditSource, descriptor_from_image
-from ..refusal_codes import DETAILER_STALE, IMAGE_BINNED, IMAGE_UNKNOWN, CodedError
+from ..gallery_source_proof import prove_gallery_source
+from ..instruction_edit import InstructionEditSource
+from ..refusal_codes import DETAILER_STALE, CodedError
 from ..schemas.gallery import ImageRecord
 
 # CPU detection is bounded separately from the diffusion model's size guards.
@@ -20,30 +21,24 @@ def load_source(
     Never interpret a descriptor's filename as an input path. A binned source
     is refused even when its PNG remains on disk.
     """
-    record = storage.get_image(source_id)
-    if record is None:
-        binned = storage.get_image(source_id, True) is not None
-        raise CodedError(
-            f"Detailer source #{source_id} is missing or in the recycle bin.",
-            IMAGE_BINNED if binned else IMAGE_UNKNOWN, [source_id],
-        )
-    InstructionEditSource._bare_png(record.filename)
-    path = storage.reference_paths([source_id], "detailer source")[0]
-    if path.is_symlink() or path.is_junction():
-        raise ValueError("A detailer source cannot be a linked file.")
-    rgb: Image.Image | None = None
-    try:
-        with Image.open(path) as handle:
-            if handle.width * handle.height > min(MAX_SOURCE_PIXELS, storage.settings.refine_max_pixels):
-                raise ValueError(f"The detailer accepts sources up to {MAX_SOURCE_PIXELS:,} pixels.")
-            if handle.size != (record.width, record.height):
-                raise CodedError("The detailer source no longer matches its gallery dimensions; detect regions again.", DETAILER_STALE)
-            rgb = handle.convert("RGB")
-            proof = descriptor_from_image(record.filename, rgb)
-        if recorded is not None and proof != recorded:
-            raise CodedError("The detailer source changed; detect its regions again.", DETAILER_STALE)
-        return record, proof, rgb
-    except BaseException:
-        if rgb is not None:
-            rgb.close()
-        raise
+    def _check_pixels(_record: ImageRecord, handle: Image.Image) -> None:
+        if handle.width * handle.height > min(MAX_SOURCE_PIXELS, storage.settings.refine_max_pixels):
+            raise ValueError(f"The detailer accepts sources up to {MAX_SOURCE_PIXELS:,} pixels.")
+
+    proven = prove_gallery_source(
+        source_id,
+        noun="detailer source",
+        missing_message=f"Detailer source #{source_id} is missing or in the recycle bin.",
+        linked_message="A detailer source cannot be a linked file.",
+        decode_message=f"Detailer source #{source_id} cannot be decoded.",
+        validate_handle=_check_pixels,
+        dimensions_error=CodedError(
+            "The detailer source no longer matches its gallery dimensions; detect regions again.", DETAILER_STALE,
+        ),
+        check_provenance="none",
+        recorded=recorded,
+        recorded_error=CodedError("The detailer source changed; detect its regions again.", DETAILER_STALE),
+        keep_rgb=True,
+    )
+    assert proven.rgb is not None
+    return proven.record, proven.proof, proven.rgb

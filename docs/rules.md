@@ -562,6 +562,11 @@ entrypoints stay at `backend/` top level).
   a load's RAM/paging-file failures; standard library only, so `prompt_check` and `tag_lookup` need
   not import the queue for it (`jobs` re-exports it for every other caller)
 - `backend/storage.py` — SQLite index + PNGs with embedded metadata
+- `backend/gallery_source_proof.py` — shared single-handle PNG proof helper
+  for live gallery source images (bare filename, symlink/junction refusal,
+  PNG-only open, bomb/dimension/provenance/recorded-proof checks) used by
+  instruction-edit, Tiled Refine, ControlNet, detailer, Anima Refine and
+  `job_passes._prove_detailer_source`
 - `backend/gallery_import.py` — bounded decoding of user-supplied photos
   and sketches, normalizes their pixels and sends them through the gallery
   writer as imported sources.

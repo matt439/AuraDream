@@ -69,17 +69,20 @@ class _JobPassesMixin:
     @staticmethod
     def _prove_detailer_source(image_id: int, proof) -> None:
         """A live source must still be the full RGB pixels the plan names."""
-        from PIL import Image
+        from .gallery_source_proof import prove_gallery_source
 
-        from .instruction_edit import descriptor_from_image
-
-        (path,) = _jobs().storage.reference_paths([image_id], noun="detailer source image")
-        with Image.open(path) as image:
-            if image.size != (proof.width, proof.height) or path.name != proof.filename:
-                raise ValueError(f"detailer source image #{image_id} changed; start a new detailer review")
-            actual = descriptor_from_image(path.name, image)
-        if actual != proof:
-            raise ValueError(f"detailer source image #{image_id} changed; start a new detailer review")
+        changed = ValueError(f"detailer source image #{image_id} changed; start a new detailer review")
+        prove_gallery_source(
+            image_id,
+            noun="detailer source image",
+            store=_jobs().storage,
+            linked_message=f"detailer source image #{image_id} cannot be a linked file; start a new detailer review",
+            decode_message=f"detailer source image #{image_id} cannot be decoded; start a new detailer review",
+            dimensions_error=changed,
+            recorded=proof,
+            recorded_error=changed,
+            keep_rgb=False,
+        )
 
     @staticmethod
     def _prove_detailer_mask(request: GenerateRequest) -> None:

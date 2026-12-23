@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING
 from PIL import Image
 
 from . import instruction_edit as edit
-from . import storage
-from .refusal_codes import IMAGE_BINNED, IMAGE_UNKNOWN, CodedError
+from .gallery_source_proof import prove_gallery_source
 
 if TYPE_CHECKING:
     from .schemas.generate import GenerateRequest
@@ -29,41 +28,29 @@ def _prove(
     back too, so nothing can change between the proof and the pixels used.
     The copy owns its pixels; the file handle is closed before returning.
     """
-    source = storage.get_image(spec.source)
-    if source is None:
-        # One sentence for both; the code says which, for the page.
-        binned = storage.get_image(spec.source, True) is not None
-        raise CodedError(
-            f"Instruction-edit source #{spec.source} is missing or in the recycle bin.",
-            IMAGE_BINNED if binned else IMAGE_UNKNOWN, [spec.source],
-        )
-    edit.InstructionEditSource._bare_png(source.filename)
-    path = storage.reference_paths([spec.source], "instruction-edit source")[0]
-    if path.is_symlink() or path.is_junction():
-        raise ValueError(f"Instruction-edit source #{spec.source} cannot be a linked file.")
-    decoded: Image.Image | None = None
+    proven = prove_gallery_source(
+        spec.source,
+        noun="instruction-edit source",
+        missing_message=f"Instruction-edit source #{spec.source} is missing or in the recycle bin.",
+        linked_message=f"Instruction-edit source #{spec.source} cannot be a linked file.",
+        decode_message=f"Instruction-edit source #{spec.source} cannot be decoded.",
+        dimensions_error=ValueError(
+            f"Instruction-edit source #{spec.source} no longer matches its gallery dimensions."
+        ),
+        check_provenance="none",
+        recorded=recorded,
+        recorded_error=ValueError(
+            f"Instruction-edit source #{spec.source} no longer matches its recorded pixels or provenance."
+        ),
+        keep_rgb=keep_image,
+    )
     try:
-        try:
-            with Image.open(path) as image:
-                if keep_image:
-                    decoded = image.convert("RGB")
-                    proof = edit.descriptor_from_image(source.filename, decoded)
-                else:
-                    proof = edit.descriptor_from_image(source.filename, image)
-        except (OSError, ValueError, Image.DecompressionBombError) as exc:
-            raise ValueError(f"Instruction-edit source #{spec.source} cannot be decoded.") from exc
-        if (proof.width, proof.height) != (source.width, source.height):
-            raise ValueError(f"Instruction-edit source #{spec.source} no longer matches its gallery dimensions.")
-        if recorded is not None and proof != recorded:
-            raise ValueError(
-                f"Instruction-edit source #{spec.source} no longer matches its recorded pixels or provenance."
-            )
-        resolved = edit.geometry(proof.width, proof.height, recipe=spec.recipe)
+        resolved = edit.geometry(proven.proof.width, proven.proof.height, recipe=spec.recipe)
     except BaseException:
-        if decoded is not None:
-            decoded.close()
+        if proven.rgb is not None:
+            proven.rgb.close()
         raise
-    return edit.StoredInstructionEdit(source=spec.source, recipe=spec.recipe, edit_source=proof), resolved, decoded
+    return edit.StoredInstructionEdit(source=spec.source, recipe=spec.recipe, edit_source=proven.proof), resolved, proven.rgb
 
 
 def bind_source(value: object) -> tuple[edit.StoredInstructionEdit, edit.InstructionEditGeometry]:

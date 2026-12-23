@@ -615,6 +615,15 @@ def test_a_binned_image_is_refused_as_a_reference_or_source(store):
     assert len(store.reference_paths([live.id, gone.id])) == 2
 
 
+@pytest.mark.parametrize("method", ["is_symlink", "is_junction"])
+def test_reference_paths_refuses_linked_files(store, monkeypatch, method):
+    live = keep(store, seed=1)
+    path = store.settings.outputs_dir / live.filename
+    monkeypatch.setattr(type(path), method, lambda self: self == path)
+    with pytest.raises(ValueError, match="linked file"):
+        store.reference_paths([live.id], "source image")
+
+
 def test_a_pass_says_its_source_is_in_the_bin(store):
     source = keep(store, seed=1)
     made = keep(store, seed=2, refine=source.id, strength=0.5)

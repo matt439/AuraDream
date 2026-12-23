@@ -1543,6 +1543,12 @@ def reference_paths(ids: Sequence[int], noun: str = "reference image") -> list:
             f"{'is' if len(binned) == 1 else 'are'} in the recycle bin; restore {it} to use {it}",
             IMAGE_BINNED, binned,
         )
+    linked = [image_id for image_id in wanted if by_id[image_id].is_symlink() or by_id[image_id].is_junction()]
+    if linked:
+        raise ValueError(
+            f"the file for {noun} "
+            f"{', '.join(str(i) for i in linked)} cannot be a linked file"
+        )
     gone = [image_id for image_id in wanted if not by_id[image_id].exists()]
     if gone:
         raise ValueError(

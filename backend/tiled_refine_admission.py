@@ -1,17 +1,13 @@
 """Prove the live gallery root and its frozen Tiled Refine preparation."""
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
-
 from PIL import Image
 
-from . import card_facts, storage
+from . import card_facts
 from . import tiled_refine_contract as contract
 from .backends.base import GenerationBackend
 from .config import Settings
-from .instruction_edit import InstructionEditSource
-from .refusal_codes import IMAGE_BINNED, IMAGE_UNKNOWN, CodedError
+from .gallery_source_proof import ProvenGallerySource, prove_gallery_source
 
 
 def require_loader(backend: GenerationBackend, selected: Settings, *, check_hardware: bool = True) -> None:
@@ -27,46 +23,39 @@ def require_loader(backend: GenerationBackend, selected: Settings, *, check_hard
         raise ValueError(reason)
 
 
-@contextmanager
-def _open_root(
-    spec: contract.TiledRefineSpec, recorded: contract.StoredTiledRefine | None,
-) -> Iterator[tuple[InstructionEditSource, Image.Image]]:
-    """Read the root proof and its borrowed pixels through one handle."""
-    record = storage.get_image(spec.source)
-    if record is None:
-        binned = storage.get_image(spec.source, True) is not None
-        raise CodedError(
-            f"Tiled Refine source #{spec.source} is missing or in the recycle bin.",
-            IMAGE_BINNED if binned else IMAGE_UNKNOWN, [spec.source],
-        )
-    # The filename is a proof bound to the row. The gallery alone resolves the path.
-    InstructionEditSource._bare_png(record.filename)
-    (path,) = storage.reference_paths([spec.source], "Tiled Refine source")
-    if path.name != record.filename or path.is_symlink() or path.is_junction():
-        raise ValueError(f"Tiled Refine source #{spec.source} changed or is a linked file.")
-    try:
-        handle = Image.open(path, formats=["PNG"])
-    except (OSError, Image.DecompressionBombError) as exc:
-        raise ValueError(f"Tiled Refine source #{spec.source} cannot be decoded.") from exc
-    with closing(handle):
-        try:
-            proof = contract.descriptor_from_image(record.filename, handle)
-        except OSError as exc:
-            raise ValueError(f"Tiled Refine source #{spec.source} cannot be decoded.") from exc
-        if (proof.width, proof.height) != (record.width, record.height):
-            raise ValueError(f"Tiled Refine source #{spec.source} no longer matches its gallery dimensions.")
-        if proof.hash[:16] != record.content_hash:
-            raise ValueError(f"Tiled Refine source #{spec.source} no longer matches its gallery provenance.")
-        if recorded is not None and recorded.root_source != proof:
-            raise ValueError(f"Tiled Refine source #{spec.source} no longer matches its recorded original RGB proof.")
-        yield proof, handle
+def _prove_root(
+    spec: contract.TiledRefineSpec, recorded: contract.StoredTiledRefine | None, *, keep_rgb: bool,
+) -> ProvenGallerySource:
+    """Prove the live gallery root pixels through one PNG handle."""
+    return prove_gallery_source(
+        spec.source,
+        noun="Tiled Refine source",
+        missing_message=f"Tiled Refine source #{spec.source} is missing or in the recycle bin.",
+        linked_message=f"Tiled Refine source #{spec.source} changed or is a linked file.",
+        decode_message=f"Tiled Refine source #{spec.source} cannot be decoded.",
+        validate_handle=lambda _record, handle: contract._require_root(handle),
+        dimensions_error=ValueError(
+            f"Tiled Refine source #{spec.source} no longer matches its gallery dimensions."
+        ),
+        check_provenance="rgb",
+        provenance_message=f"Tiled Refine source #{spec.source} no longer matches its gallery provenance.",
+        recorded=None if recorded is None else recorded.root_source,
+        recorded_error=ValueError(
+            f"Tiled Refine source #{spec.source} no longer matches its recorded original RGB proof."
+        ),
+        keep_rgb=keep_rgb,
+    )
 
 
 def _prepared(
     spec: contract.TiledRefineSpec, recorded: contract.StoredTiledRefine | None,
 ) -> tuple[contract.StoredTiledRefine, Image.Image]:
-    with _open_root(spec, recorded) as (proof, root):
-        canvas = contract.prepare_canvas(root)
+    proven = _prove_root(spec, recorded, keep_rgb=True)
+    assert proven.rgb is not None
+    try:
+        canvas = contract.prepare_canvas(proven.rgb)
+    finally:
+        proven.rgb.close()
     try:
         digest = contract.rgb_sha256(canvas)
         if recorded is not None:
@@ -74,7 +63,7 @@ def _prepared(
                 raise ValueError("Tiled Refine source no longer matches its recorded prepared RGB proof.")
             return recorded, canvas
         return contract.StoredTiledRefine(
-            source=spec.source, recipe=spec.recipe, root_source=proof,
+            source=spec.source, recipe=spec.recipe, root_source=proven.proof,
             preparation=contract.PREPARATION, prepared_rgb_sha256=digest,
         ), canvas
     except BaseException:
@@ -101,5 +90,4 @@ def load_bound_source(value: contract.StoredTiledRefine) -> Image.Image:
 def prove_root(value: contract.StoredTiledRefine) -> None:
     """Reprove the original gallery pixels at every tile boundary."""
     bound = contract.bound_spec(value)
-    with _open_root(bound.request(), bound):
-        pass
+    _prove_root(bound.request(), bound, keep_rgb=False)
