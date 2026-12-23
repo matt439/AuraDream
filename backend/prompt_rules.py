@@ -610,7 +610,8 @@ def _magic(ctx: _Context) -> Iterable[PromptFinding]:
     flat = re.sub(r"[\W_]+", " ", text.lower())
     if "ultra hd 4k cinematic composition" in flat or ("超清" in text and "电影级构图" in text):
         return
-    chinese = len(prompt_text._CJK.findall(text)) > len(prompt_text._WORD.findall(prompt_text._CJK.sub(" ", text)))
+    cjk = prompt_text.cjk_count(text)
+    chinese = cjk > prompt_text.word_count(text) - cjk
     suffix = entry["zh" if chinese else "en"]
     base = text.rstrip()
     if base[-1:] in ".!?":

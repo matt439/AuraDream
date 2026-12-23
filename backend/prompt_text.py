@@ -179,6 +179,25 @@ def detect_style(prompt: str, categories: dict[str, str] | None = None) -> Style
     return _detect_style(prompt, _category_lookup(categories))
 
 
+def unescape_parens(text: str) -> str:
+    """Turn escaped ``\\(`` / ``\\)`` into bare parentheses."""
+    return text.replace(r"\(", "(").replace(r"\)", ")")
+
+
+def is_json(text: str) -> bool:
+    """True when ``text`` parses as a non-empty JSON object or array."""
+    stripped = text.strip()
+    if stripped[:1] not in ("{", "["):
+        return False
+    # A few thousand nested brackets fit inside the 4000-character limit
+    # and exhaust the parser's recursion before it can say "not JSON".
+    try:
+        parsed = json.loads(stripped)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(parsed, (dict, list)) and bool(parsed)
+
+
 def _detect_style(prompt: str, known: dict[str, str] | None) -> Style:
     """`detect_style`, with the pieces the tag index knows read as tags
     whatever their shape: "the legend of zelda" is a series, not a phrase."""
@@ -190,15 +209,8 @@ def _detect_style(prompt: str, known: dict[str, str] | None) -> Style:
         return _is_prose(piece) and not listed(piece)
 
     text = prompt.strip()
-    if text[:1] in ("{", "["):
-        # A few thousand nested brackets fit inside the 4000-character limit
-        # and exhaust the parser's recursion before it can say "not JSON".
-        try:
-            parsed = json.loads(text)
-        except (ValueError, RecursionError):
-            parsed = None
-        if isinstance(parsed, (dict, list)) and parsed:
-            return "json"
+    if is_json(text):
+        return "json"
     if _XML_ELEMENT.search(text) or _XML_START.match(text):
         return "xml"
     pieces = _pieces(text)
@@ -312,7 +324,7 @@ def _norm(tag: str) -> str:
     """A comma item as comparable text: case, underscores, the escaped
     parentheses the tag autocomplete writes and a sentence's closing full stop
     ("..., masterpiece.") do not make it another tag."""
-    text = tag.strip().lower().replace(r"\(", "(").replace(r"\)", ")").replace("_", " ")
+    text = unescape_parens(tag.strip().lower()).replace("_", " ")
     return re.sub(r"(?<=\w)\.$", "", re.sub(r"\s+", " ", text).strip())
 
 

@@ -140,6 +140,9 @@ entrypoints stay at `backend/` top level).
 - `backend/presets.py` - bounded, revisioned named generation/grid drafts in
   their own atomic sidecar; `backend/schemas/presets.py` owns the strict raw
   payload and API capture types
+- `backend/work_dirs.py` — shared stale temporary work-directory matching
+  and best-effort cleanup used by `backends/single_file.py` and
+  `critic/runtime.py`
 - `backend/sidecar_io.py` - the one open-for-read and `os.replace` of every
   JSON sidecar (stars, snippets, setups, saved searches, startup choices,
   backup settings and receipts), retried for about half a second on a

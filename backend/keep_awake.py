@@ -254,22 +254,7 @@ class Inhibitor:
             proc, self._proc = self._proc, None
             if proc is None:
                 return
-            try:
-                if proc.stdin is not None:
-                    proc.stdin.close()      # cat reads the end of its input; systemd-inhibit lets go
-            except OSError:
-                pass
-            for stop in (None, proc.terminate, proc.kill):
-                try:
-                    if stop is not None:
-                        stop()
-                    proc.wait(timeout=self.STOP_WAIT)
-                    break
-                except subprocess.TimeoutExpired:
-                    continue
-                except OSError:
-                    break
-            _close(proc)
+            _stop(proc, self.STOP_WAIT)
 
 
 def _first_error_line(proc: Any) -> str:

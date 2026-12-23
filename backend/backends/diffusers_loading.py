@@ -499,9 +499,10 @@ class _DiffusersLoadingMixin:
         """Private structural refusal before adapter/input/hook preparation."""
         _db().attention_selection.require_native_environment()
         selected = _db().current_settings(_db().settings)
-        # Open: neither this check nor the load-time one passes `then_refine`,
-        # which the pure matrix refuses. Whether a Then refine pass must reach
-        # that refusal here is the execution owner's decision, not settled.
+        # `then_refine` is a job-level spec (`ThenRefine`), never a
+        # `GenerateRequest` field: each follow-up pass arrives as its own
+        # request with `refine=<id>`, which `cache_candidate_reason` refuses.
+        # Job-level `then_refine` + `step_cache` refusal belongs at job admission.
         reason = _db().cache_candidate_reason(
             execution, _db().compiler_metadata(), model_id=selected.model_id,
             quantization=selected.quantization, offload=selected.offload, device=selected.device,

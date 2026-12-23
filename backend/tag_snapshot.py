@@ -1,8 +1,6 @@
 """A dated, bounded copy of popular Danbooru tags and their active aliases."""
 from __future__ import annotations
 
-import os
-import tempfile
 import threading
 import time
 from collections.abc import Callable
@@ -208,19 +206,7 @@ def _publish(path: Path, data: _SnapshotData) -> None:
     encoded = data.model_dump_json().encode("utf-8")
     if len(encoded) > MAX_FILE_BYTES:
         raise ValueError("snapshot exceeds 8 MiB")
-    temporary: Path | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="wb", dir=path.parent, prefix=".auradream.tags.", suffix=".part", delete=False,
-        ) as stream:
-            temporary = Path(stream.name)
-            stream.write(encoded)
-            stream.flush()
-            os.fsync(stream.fileno())
-        sidecar_io.replace(temporary, path)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
+    sidecar_io.write_bytes(path, encoded, prefix=".auradream.tags.", suffix=".part", mkdir=False)
 
 
 def change(database: Path, request: SnapshotChange) -> SnapshotStatus:

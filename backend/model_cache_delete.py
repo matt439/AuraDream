@@ -123,30 +123,31 @@ def delete(model_id: str, pin: str, context: PlanContext | None = None, cache_di
     entry = model_info.catalogue_entry(model_id)
     if entry is None or entry.repo != model_id:
         raise NotOnDisk(model_id)
-    if not model_cache_storage._scan_lock.acquire(blocking=False):
-        raise model_cache_storage.ScanBusy
+    entered = False
     try:
-        with keep_awake.busy(DELETING):
-            result = _plan(entry.repo, context or PlanContext(), cache_dir)
-            _refuse_before_change(result, pin)
-            outcome = Outcome(result.label, result.frees_bytes)
-            volumes = _volumes(result)
-            # What an earlier delete's open file left in the trash goes first,
-            # so the free space measured after counts this delete's alone.
-            if result.hub is not None:
-                sweep_trash(model_cache_storage.trash_dir(result.hub))
-            before = _free(volumes)
-            try:
-                remove(result, outcome, lock_timeout=lock_timeout)
-            finally:
-                after = _free(volumes)
-                if before is not None and after is not None:
-                    # Another writer can move it either way: "about".
-                    outcome.freed_bytes = max(0, after - before)
-            return outcome
+        with model_cache_storage.hold_scan():
+            entered = True
+            with keep_awake.busy(DELETING):
+                result = _plan(entry.repo, context or PlanContext(), cache_dir)
+                _refuse_before_change(result, pin)
+                outcome = Outcome(result.label, result.frees_bytes)
+                volumes = _volumes(result)
+                # What an earlier delete's open file left in the trash goes first,
+                # so the free space measured after counts this delete's alone.
+                if result.hub is not None:
+                    sweep_trash(model_cache_storage.trash_dir(result.hub))
+                before = _free(volumes)
+                try:
+                    remove(result, outcome, lock_timeout=lock_timeout)
+                finally:
+                    after = _free(volumes)
+                    if before is not None and after is not None:
+                        # Another writer can move it either way: "about".
+                        outcome.freed_bytes = max(0, after - before)
+                return outcome
     finally:
-        model_cache_storage._scan_lock.release()
-        model_info.invalidate_cache_facts()
+        if entered:
+            model_info.invalidate_cache_facts()
 
 
 def _refuse_before_change(result: Plan, pin: str) -> None:

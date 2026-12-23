@@ -1367,7 +1367,7 @@ def _model_delete_refusal(plan: model_cache_delete.Plan, context: model_cache_de
         return busy("Another model request is in progress")
     if plan.fetching(prompt_encoding.pending_sources()):
         return busy("Check is reading a tokenizer from its files")
-    if model_cache_storage._scan_lock.locked():
+    if model_cache_storage.scan_locked():
         return busy("A cache inspection is running")
     if _deleting_model is not None:
         return busy(f"{_deleting_model} is being deleted")
@@ -1453,7 +1453,6 @@ async def _run_model_delete(model_id: str, pin: str) -> model_cache_delete.Outco
             lambda: model_cache_delete.delete(model_id, pin, _model_delete_context(_saved_start_entry())),
             name="model-cache-delete")
     finally:
-        invalidate_cache_facts()
         _deleting_model = None
 
 

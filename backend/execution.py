@@ -153,13 +153,17 @@ def loader_configuration_reason(
     return _configuration_placement_reason(model_id, quantization, offload, device)
 
 
+def _is_cuda_device(device: str) -> bool:
+    kind, separator, index = device.partition(":")
+    return kind == "cuda" and (not separator or (index.isascii() and index.isdecimal()))
+
+
 def _configuration_placement_reason(model_id: str, quantization: str, offload: str, device: str) -> str | None:
     if model_id != "black-forest-labs/FLUX.1-Krea-dev":
         return "Experimental recipes require FLUX.1 Krea dev."
     if quantization != "fp8" or offload != "model":
         return "Experimental recipes require fp8 quantization and model offload."
-    kind, separator, index = device.partition(":")
-    if kind != "cuda" or (separator and not (index.isascii() and index.isdecimal())):
+    if not _is_cuda_device(device):
         return "Experimental recipes require a CUDA device."
     return None
 
@@ -273,26 +277,15 @@ def regional_candidate_reason(
         return "The regional compilation candidate needs the regional-v1 recipe."
     if spec.attention_backend is not None or spec.step_cache is not None:
         return "Regional compilation combinations with attention or step caching need separate qualification."
-    if model_id != "black-forest-labs/FLUX.1-Krea-dev":
-        return "The first regional compilation candidate is FLUX.1 Krea dev only."
-    if quantization != "fp8" or offload != "model":
-        return "The first regional compilation candidate needs fp8 and model offload."
-    kind, separator, index = device.partition(":")
-    if kind != "cuda" or (separator and not (index.isascii() and index.isdecimal())):
-        return "The regional compilation candidate needs a CUDA device."
-    if num_images != 1:
-        return "The first regional compilation candidate needs one image per call."
-    if lora is not None or refine is not None or mask is not None or outpaint:
-        return "The first regional compilation candidate is direct generation without a LoRA or edit pass."
-    if facts.platform not in {"win32", "linux"} or facts.python_version != (3, 13):
-        return "The regional compilation candidate needs Windows or Linux with Python 3.13."
-    if not _minor(facts.torch, "2.13") or not (facts.torch or "").endswith("+cu130"):
-        return "The regional compilation candidate needs the torch 2.13 CUDA 13.0 environment."
-    inspected_diffusers = (_minor(facts.diffusers, _CANDIDATE_DIFFUSERS)
-                          or facts.diffusers == _REGIONAL_CANDIDATE_DIFFUSERS)
-    if not inspected_diffusers or not _minor(facts.torchao, "0.18"):
-        return ("The regional compilation candidate was checked only on diffusers 0.40 or 0.42.1 with torchao 0.18;"
-                " it is not re-checked on this install.")
+    reason = _flux_candidate_reason(
+        facts, model_id=model_id, quantization=quantization, offload=offload,
+        device=device, num_images=num_images, lora=lora, refine=refine, mask=mask,
+        outpaint=outpaint, then_refine=False, external_attention_backend=None,
+        label="regional compilation candidate",
+        candidate_diffusers=_REGIONAL_CANDIDATE_DIFFUSERS,
+    )
+    if reason is not None:
+        return reason
     if facts.platform == "win32" and facts.triton_windows != "3.7.1.post27":
         return "The Windows regional compilation candidate needs triton-windows 3.7.1.post27."
     if facts.platform == "linux" and not _minor(facts.triton, "3.7"):
@@ -305,29 +298,30 @@ def _flux_candidate_reason(
     device: str, num_images: int, lora: str | None, refine: int | None,
     mask: str | None, outpaint: bool, then_refine: bool,
     external_attention_backend: str | None,
+    label: str = "attention/cache candidate",
+    candidate_diffusers: str = _ATTENTION_CACHE_CANDIDATE_DIFFUSERS,
 ) -> str | None:
-    """Shared cold limits for the initial attention/cache experiments."""
+    """Shared cold limits for the initial FLUX experimental recipes."""
     if model_id != "black-forest-labs/FLUX.1-Krea-dev":
-        return "The first attention/cache candidate is FLUX.1 Krea dev only."
+        return f"The first {label} is FLUX.1 Krea dev only."
     if quantization != "fp8" or offload != "model":
-        return "The first attention/cache candidate needs fp8 and model offload."
-    kind, separator, index = device.partition(":")
-    if kind != "cuda" or (separator and not (index.isascii() and index.isdecimal())):
-        return "The attention/cache candidate needs a CUDA device."
+        return f"The first {label} needs fp8 and model offload."
+    if not _is_cuda_device(device):
+        return f"The {label} needs a CUDA device."
     if num_images != 1:
-        return "The first attention/cache candidate needs one image per call."
+        return f"The first {label} needs one image per call."
     if lora is not None or refine is not None or mask is not None or outpaint or then_refine:
-        return "The first attention/cache candidate is direct generation without a LoRA or edit pass."
+        return f"The first {label} is direct generation without a LoRA or edit pass."
     if external_attention_backend not in (None, "native"):
         return "A nonnative external attention override needs a separate execution policy."
     if facts.platform not in {"win32", "linux"} or facts.python_version != (3, 13):
-        return "The attention/cache candidate needs Windows or Linux with Python 3.13."
+        return f"The {label} needs Windows or Linux with Python 3.13."
     if not _minor(facts.torch, "2.13") or not (facts.torch or "").endswith("+cu130"):
-        return "The attention/cache candidate needs the torch 2.13 CUDA 13.0 environment."
+        return f"The {label} needs the torch 2.13 CUDA 13.0 environment."
     inspected_diffusers = (_minor(facts.diffusers, _CANDIDATE_DIFFUSERS)
-                          or facts.diffusers == _ATTENTION_CACHE_CANDIDATE_DIFFUSERS)
+                          or facts.diffusers == candidate_diffusers)
     if not inspected_diffusers or not _minor(facts.torchao, "0.18"):
-        return ("The attention/cache candidate was checked only on diffusers 0.40 or 0.42.1 with torchao 0.18;"
+        return (f"The {label} was checked only on diffusers 0.40 or 0.42.1 with torchao 0.18;"
                 " it is not re-checked on this install.")
     return None
 

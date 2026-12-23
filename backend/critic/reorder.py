@@ -39,7 +39,7 @@ _ABBREVIATION = re.compile(
 )
 _PIECE_TRIM = " \t\r\n.,;:!?。，、；：！？"
 # NewBie's top-level blocks, <character_1>...</character_1> and <general_tags>.
-_XML_BLOCK = re.compile(r"<([A-Za-z_][\w.-]*)>.*?</\1>", re.DOTALL)
+_XML_BLOCK = re.compile(r"<([A-Za-z_][\w.-]*)>.*?</\1\s*>", re.DOTALL)
 # How a prompt pasted from a word processor or a phone writes an apostrophe,
 # a quotation mark or a dash, against one typed on a keyboard - and the
 # critic writes either. Folded one character for one, so an offset into the

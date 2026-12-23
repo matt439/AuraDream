@@ -11,7 +11,7 @@ import backend.critic.reorder as critic_reorder
 from backend.critic.issues import _MEASURED, _clash, _described, _order_wants, _restated, _reversed
 from ..prompt_order import order_checked, reorder_problem, scene_ahead
 from ..prompt_rules import order_finding
-from ..prompt_text import QUOTED, _WORD_NOT_CJK, _capitalised, _is_prose, _norm, rendered_targets
+from ..prompt_text import QUOTED, _CJK, _WORD_NOT_CJK, _capitalised, _is_prose, _norm, rendered_targets, unescape_parens
 from ..schemas import CritiqueIssue, PromptCritique, PromptFinding
 
 # A letter or digit of a script that spaces its words. A quote that starts or
@@ -285,7 +285,6 @@ _FILLER = frozenset(
     "were be been its their his her this that these those as it while which".split()
 )
 _CONTENT_WORD = re.compile(r"[^\W\d_][\w'’-]*")
-_CJK_TEXT = re.compile(r"[぀-ヿ㐀-䶿一-鿿]")
 # New content words past which a rewrite is said to add content: a handful
 # is rewording ("no people" -> "empty"), more is scenery and mood.
 _ADDED_WORDS = 6
@@ -400,12 +399,12 @@ def _keep_tag_escapes(rewrite: str, prompt: str) -> str:
             start < high and end > low for low, high in protected
         ):
             continue
-        key = item.replace(r"\(", "(").replace(r"\)", ")")
+        key = unescape_parens(item)
         originals.setdefault(key, set()).add(item)
     protected = [(start, end) for start, end, _, _ in rendered_targets(rewrite)]
     for start, end, _ in reversed(critic_reorder._piece_spans(rewrite, "tags")):
         item = rewrite[start:end]
-        key = item.replace(r"\(", "(").replace(r"\)", ")")
+        key = unescape_parens(item)
         choices = originals.get(key, set())
         if len(choices) == 1 and not any(
             start < high and end > low for low, high in protected
@@ -478,7 +477,7 @@ def _check_rewrite(
     # content, and a comparison against it as testing more than wording.
     # Chinese and Japanese put no spaces between words, so they are not
     # counted this way.
-    if not _CJK_TEXT.search(prompt):
+    if not _CJK.search(prompt):
         added = _added_words(rewrite, prompt)
         if len(added) >= _ADDED_WORDS:
             shown = ", ".join(added[:8]) + ("…" if len(added) > 8 else "")

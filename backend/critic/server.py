@@ -610,7 +610,11 @@ def _error_message(payload: Any) -> str:
 
 # The Ubuntu build's libraries from outside its tree (its RUNPATH is $ORIGIN),
 # by the Ubuntu package that installs each.
-_APT_PACKAGES = {"libgomp.so.1": "libgomp1", "libssl.so.3": "libssl3", "libcrypto.so.3": "libssl3"}
+_APT_PACKAGES = {
+    soname: package
+    for build in critic_runtime.BUILDS.values()
+    for soname, package in build.libraries
+}
 
 
 def _exited(code: int, log_path: Path) -> str:

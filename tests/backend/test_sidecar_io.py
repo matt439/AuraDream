@@ -121,10 +121,16 @@ def test_nothing_is_retried_off_windows(tmp_path, monkeypatch, no_sleep):
 def test_every_sidecar_reads_and_publishes_through_the_helper(module):
     source = (ROOT / "backend" / f"{module}.py").read_text(encoding="utf-8")
     assert "sidecar_io.open_read(" in source or "sidecar_io.read_json(" in source
-    assert "sidecar_io.replace(" in source or "sidecar_io.write_json(" in source
+    assert (
+        "sidecar_io.replace(" in source
+        or "sidecar_io.write_json(" in source
+        or "sidecar_io.write_bytes(" in source
+    )
     assert "sidecar_io.reserved_read(" in source
     assert not re.search(r"\bos\.replace\(", source), module
     assert not re.search(r"\.open\(\s*\"rb\"", source), module
+    if module == "startup_preferences":
+        assert "sidecar_io.unlink_missing(" in source
 
 
 def test_read_json_enforces_bounds_and_rejects_duplicate_keys(tmp_path):
@@ -147,6 +153,43 @@ def test_write_json_rejects_nonfinite_numbers(tmp_path, bad):
             too_large=lambda: ValueError("too large"),
         )
     assert not path.exists()
+
+
+def test_unlink_missing_retries_sharing_violations_and_ignores_missing(tmp_path, monkeypatch, no_sleep):
+    target = tmp_path / "gone.json"
+    sidecar_io.unlink_missing(target)
+    target.write_bytes(b"{}")
+    calls = 0
+    real_unlink = Path.unlink
+
+    def flaky(self, missing_ok=False):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise sharing_violation(winerror=32)
+        return real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", flaky)
+    sidecar_io.unlink_missing(target)
+    assert calls == 2 and not target.exists() and len(no_sleep) == 1
+
+
+def test_write_bytes_and_canonical_nonzero_uuid(tmp_path):
+    target = tmp_path / "nested" / "side.bin"
+    sidecar_io.write_bytes(target, b"abc", prefix=".test.")
+    assert target.read_bytes() == b"abc"
+    assert not list(target.parent.glob(".test.*"))
+
+    good = "12345678-1234-5678-abcd-567812345678"
+    assert sidecar_io.canonical_nonzero_uuid(good) == good
+    for bad in (
+        "00000000-0000-0000-0000-000000000000",
+        good.upper(),
+        good.replace("-", ""),
+        "not-a-uuid",
+        None,
+    ):
+        assert sidecar_io.canonical_nonzero_uuid(bad) is None
 
 
 def test_write_json_retries_replace_and_cleans_temp_on_failure(tmp_path, monkeypatch, no_sleep):

@@ -235,7 +235,7 @@ function tagLine(lead, tags) {
 // alone), held equal by tests/test_critic.py. Each block's tag and its text,
 // its spaces collapsed, and `gaps`, the text before, between and after them,
 // each in its place: loose text that moves past a block is an edit too.
-const XML_BLOCK = /<([A-Za-z_][\p{L}\p{N}_.-]*)>[\s\S]*?<\/\1>/gu;
+const XML_BLOCK = /<([A-Za-z_][\p{L}\p{N}_.-]*)>[\s\S]*?<\/\1\s*>/gu;
 function xmlBlocks(text) {
   const blocks = [];
   const gaps = [];

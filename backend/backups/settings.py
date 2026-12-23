@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 import stat
-import tempfile
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
@@ -96,19 +95,6 @@ class LoadedSettings:
     version: int = 2
 
 
-def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate field")
-        result[key] = value
-    return result
-
-
-def _constant(_value: str) -> None:
-    raise ValueError("nonfinite field")
-
-
 def _decode(value: object) -> BackupSettings:
     if (not isinstance(value, dict) or type(value.get("version")) is not int
             or value.get("version") not in (2, 3, 4)
@@ -188,7 +174,11 @@ def load(db_path: Path) -> LoadedSettings:
     try:
         data = sidecar_io.reserved_read(path, _read)
         revision = hashlib.sha256(data).hexdigest()
-        payload = json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_constant)
+        payload = json.loads(
+            data.decode("utf-8"),
+            object_pairs_hook=sidecar_io.unique_json_object,
+            parse_constant=sidecar_io.reject_json_constant,
+        )
         if isinstance(payload, dict) and type(payload.get("version")) is int and payload["version"] == 1:
             # Version 1 was deliberately inactive, even when hand-edited enabled.
             return LoadedSettings(BackupSettings(), revision, _LEGACY, True, True)
@@ -297,35 +287,13 @@ def _persist(db_path: Path, chosen: BackupSettings, version: int) -> LoadedSetti
         raise SettingsError("The backup settings exceed the supported file size; choose a shorter destination path.")
     path = backup_preferences.path_for(db_path)
     with gallery_lock.local(path, wait=gallery_lock.SESSION_WAIT):
-        temporary: Path | None = None
-        owned: tuple[int, int] | None = None
-        body_error: BaseException | None = None
-        try:
-            with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent, prefix=".auradream.backup-policy.", suffix=".tmp", delete=False) as stream:
-                temporary = Path(stream.name)
-                value = os.fstat(stream.fileno())
-                owned = value.st_dev, value.st_ino
-                stream.write(data)
-                stream.flush()
-                os.fsync(stream.fileno())
-            sidecar_io.replace(temporary, path)
-            temporary = None
-        except BaseException as exc:
-            body_error = exc
-            raise
-        finally:
-            if temporary is not None:
-                try:
-                    value = temporary.lstat()
-                    if owned is not None and owned[1] and (value.st_dev, value.st_ino) == owned:
-                        temporary.unlink()
-                except FileNotFoundError:
-                    pass
-                except OSError as cleanup_exc:
-                    if body_error is not None:
-                        body_error.add_note(f"temporary settings cleanup failed: {cleanup_exc}")
-                    else:
-                        raise
+        sidecar_io.write_bytes(
+            path,
+            data,
+            prefix=".auradream.backup-policy.",
+            mkdir=False,
+            cleanup_note="temporary settings cleanup failed",
+        )
     return LoadedSettings(chosen, hashlib.sha256(data).hexdigest(), version=version)
 
 

@@ -18,8 +18,9 @@ from pathlib import Path
 import stat
 import tempfile
 import threading
-from uuid import UUID, uuid4
+from uuid import uuid4
 
+from .. import sidecar_io
 import backend.bundles.file_lock as bundle_file_lock
 
 # The marker name and format are frozen from the old name (Local Diffusion).
@@ -65,8 +66,7 @@ _observed_lock = threading.Lock()
 _failed_directory_close: dict[str, int] = {}
 
 
-def _linked(value: os.stat_result) -> bool:
-    return stat.S_ISLNK(value.st_mode) or bool(getattr(value, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+_linked = bundle_file_lock.is_linked
 
 
 def _directory_identity(directory: Path) -> tuple[int, int]:
@@ -157,12 +157,10 @@ def _pin_directory(directory: Path, identity: tuple[int, int]):
 
 
 def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ModeError("The shared-mode marker has duplicate fields.")
-        result[key] = value
-    return result
+    try:
+        return sidecar_io.unique_json_object(pairs)
+    except ValueError:
+        raise ModeError("The shared-mode marker has duplicate fields.") from None
 
 
 def _constant(_value: str) -> None:
@@ -177,8 +175,8 @@ def _decode(data: bytes, directory: Path, directory_identity: tuple[int, int], m
                 or value["platform"] != "windows-fixed-ntfs"
                 or value["other_servers_stopped"] != "operator_confirmed" or value["machine_verified"] is not False):
             raise ValueError
-        identifier = value["installation_id"]
-        if not isinstance(identifier, str) or len(identifier) != 36 or str(UUID(identifier)) != identifier or not UUID(identifier).int:
+        identifier = sidecar_io.canonical_nonzero_uuid(value["installation_id"])
+        if identifier is None:
             raise ValueError
         if (not isinstance(value["directory"], str)
                 or os.path.normcase(value["directory"]) != os.path.normcase(str(directory))

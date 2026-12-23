@@ -31,9 +31,13 @@ class _Overlapped(ctypes.Structure):
     ]
 
 
-def _linked(value: os.stat_result) -> bool:
+def is_linked(value: os.stat_result) -> bool:
+    """True for symlinks or Windows reparse points (junctions)."""
     return (stat.S_ISLNK(value.st_mode)
             or bool(getattr(value, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT))
+
+
+_linked = is_linked
 
 
 def _identity(value: os.stat_result) -> tuple[int, int]:

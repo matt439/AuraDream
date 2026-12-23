@@ -11,7 +11,6 @@ import json
 import logging
 import os
 import sys
-import tempfile
 from collections.abc import MutableMapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -106,7 +105,7 @@ def restore_snapshot(db_path: Path, snapshot: PreferenceSnapshot) -> None:
     path = path_for(db_path)
     with gallery_lock.local(path, wait=gallery_lock.SESSION_WAIT):
         if checked.data is None:
-            path.unlink(missing_ok=True)
+            sidecar_io.unlink_missing(path)
         else:
             _write_bytes(db_path, checked.data)
 
@@ -187,30 +186,7 @@ def _write_bytes(db_path: Path, data: bytes) -> None:
     PreferenceSnapshot(data)
     path = path_for(db_path)
     with gallery_lock.local(path, wait=gallery_lock.SESSION_WAIT):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary: Path | None = None
-        owned: tuple[int, int] | None = None
-        try:
-            with tempfile.NamedTemporaryFile(
-                mode="wb", dir=path.parent,
-                prefix=".auradream.settings.", suffix=".tmp", delete=False,
-            ) as stream:
-                temporary = Path(stream.name)
-                opened = os.fstat(stream.fileno())
-                owned = opened.st_dev, opened.st_ino
-                stream.write(data)
-                stream.flush()
-                os.fsync(stream.fileno())
-            sidecar_io.replace(temporary, path)
-            temporary = None
-        finally:
-            if temporary is not None:
-                try:
-                    value = temporary.lstat()
-                    if owned is not None and owned[1] and (value.st_dev, value.st_ino) == owned:
-                        temporary.unlink()
-                except OSError:
-                    pass
+        sidecar_io.write_bytes(path, data, prefix=".auradream.settings.")
 
 
 # env.sh supplies Linux-friendly defaults for the server and CLI. It marks

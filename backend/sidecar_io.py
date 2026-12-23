@@ -22,7 +22,7 @@ import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import BinaryIO, Protocol, TypeVar
+from typing import BinaryIO, Never, Protocol, TypeVar
 
 from . import gallery_lock
 
@@ -90,6 +90,18 @@ def replace(source: Path, target: Path) -> None:
             time.sleep(delay)
 
 
+def unlink_missing(path: Path) -> None:
+    """`path.unlink(missing_ok=True)`, retried while a Windows handle holds it."""
+    for delay in (*RETRY_DELAYS, None):
+        try:
+            path.unlink(missing_ok=True)
+            return
+        except PermissionError as exc:
+            if delay is None or not transient(exc):
+                raise
+            time.sleep(delay)
+
+
 def unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     """`object_pairs_hook` that rejects duplicate JSON object keys."""
     result: dict[str, object] = {}
@@ -98,6 +110,24 @@ def unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
             raise ValueError("duplicate JSON key")
         result[key] = value
     return result
+
+
+def reject_json_constant(_value: str) -> Never:
+    """`parse_constant` hook rejecting NaN/Infinity tokens."""
+    raise ValueError("nonfinite JSON constant")
+
+
+def canonical_nonzero_uuid(value: object) -> str | None:
+    """Return ``value`` iff it is a canonical lowercase nonzero UUID string."""
+    if not isinstance(value, str) or len(value) != 36:
+        return None
+    try:
+        parsed = uuid.UUID(value)
+    except ValueError:
+        return None
+    if not parsed.int or str(parsed) != value:
+        return None
+    return value
 
 
 def read_json(
@@ -118,6 +148,53 @@ def read_json(
     return json.loads(source, object_pairs_hook=unique_json_object)
 
 
+def write_bytes(
+    path: Path,
+    data: bytes,
+    *,
+    prefix: str,
+    suffix: str = ".tmp",
+    mkdir: bool = True,
+    cleanup_note: str | None = None,
+) -> None:
+    """Atomically write ``data`` to ``path`` with fsync, retry and owned cleanup."""
+    temporary: Path | None = None
+    owned: tuple[int, int] | None = None
+    body_error: BaseException | None = None
+    try:
+        if mkdir:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="wb", dir=path.parent, prefix=prefix,
+            suffix=suffix, delete=False,
+        ) as stream:
+            temporary = Path(stream.name)
+            opened = os.fstat(stream.fileno())
+            owned = opened.st_dev, opened.st_ino
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        replace(temporary, path)
+        temporary = None  # Ownership moved; never clean a recreated old name.
+    except BaseException as exc:
+        body_error = exc
+        raise
+    finally:
+        if temporary is not None:
+            try:
+                value = temporary.lstat()
+                if owned is not None and owned[1] and (value.st_dev, value.st_ino) == owned:
+                    temporary.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError as cleanup_exc:
+                if cleanup_note is not None:
+                    if body_error is not None:
+                        body_error.add_note(f"{cleanup_note}: {cleanup_exc}")
+                    else:
+                        raise
+
+
 def write_json(
     path: Path,
     payload: object,
@@ -132,24 +209,7 @@ def write_json(
     ) + "\n").encode("utf-8")
     if len(data) > max_bytes:
         raise too_large()
-    temporary: Path | None = None
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            mode="wb", dir=path.parent, prefix=prefix,
-            suffix=".tmp", delete=False,
-        ) as stream:
-            temporary = Path(stream.name)
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        replace(temporary, path)
-    finally:
-        if temporary is not None:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
+    write_bytes(path, data, prefix=prefix)
 
 
 def change_collection(

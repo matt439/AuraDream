@@ -9,13 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import re
-import shutil
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import NotRequired, TypedDict
+
+from .. import work_dirs
 
 log = logging.getLogger(__name__)
 
@@ -125,14 +125,7 @@ def _is_work(path: Path, target: Path) -> bool:
     but the `tree` a converter saves into - never a published tree, nor a
     user's copy named like one.
     """
-    if not re.fullmatch(re.escape(target.name) + r"-[a-z0-9_]{8}", path.name):
-        return False
-    if path.is_symlink() or path.is_junction() or not path.is_dir():
-        return False
-    try:
-        return {entry.name for entry in path.iterdir()} <= {"tree"}
-    except OSError:
-        return False
+    return work_dirs.is_work_dir(path, target, entry_ok=lambda name: name == "tree")
 
 
 def sweep_work(target: Path) -> None:
@@ -147,16 +140,7 @@ def sweep_work(target: Path) -> None:
     Local and best-effort: nothing here fails a load, and what cannot go yet
     is tried again on the next.
     """
-    try:
-        found = [path for path in target.parent.iterdir() if _is_work(path, target)]
-    except OSError:
-        return
-    for stale in found:
-        shutil.rmtree(stale, ignore_errors=True)
-        if stale.exists():
-            log.warning("could not remove an interrupted conversion yet: %s", stale)
-        else:
-            log.warning("removed an interrupted conversion: %s", stale)
+    work_dirs.sweep_work_dirs(target, is_work=_is_work, label="conversion", logger=log)
 
 
 def _convert(destination: Path, model_id: str = ILLUSTRIOUS_ID) -> None:

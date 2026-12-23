@@ -14,13 +14,11 @@ import json
 import os
 import re
 import stat
-import tempfile
 from collections.abc import Buffer
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Literal, Never
-from uuid import UUID
 
 from .. import gallery_lock, legacy_names, sidecar_io
 from .policy import Protection
@@ -40,15 +38,10 @@ class ReceiptError(ValueError):
 
 
 def _uuid(value: object) -> str:
-    if not isinstance(value, str) or len(value) != 36:
+    checked = sidecar_io.canonical_nonzero_uuid(value)
+    if checked is None:
         raise ReceiptError("managed identities must be canonical nonzero UUIDs")
-    try:
-        parsed = UUID(value)
-    except ValueError:
-        raise ReceiptError("managed identities must be canonical nonzero UUIDs") from None
-    if str(parsed) != value or not parsed.int:
-        raise ReceiptError("managed identities must be canonical nonzero UUIDs")
-    return value
+    return checked
 
 
 def _integer(value: object, *, minimum: int = 0) -> int:
@@ -283,12 +276,10 @@ def path_for(db_path: Path) -> Path:
 
 
 def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ReceiptError(_ERROR)
-        result[key] = value
-    return result
+    try:
+        return sidecar_io.unique_json_object(pairs)
+    except ValueError:
+        raise ReceiptError(_ERROR) from None
 
 
 def _constant(_value: str) -> Never:
@@ -501,27 +492,7 @@ def _store(db_path: Path, gallery_id: str, journal: Journal) -> None:
         raise ReceiptError(_ERROR)
     path = path_for(db_path)
     with gallery_lock.local(path, wait=gallery_lock.SESSION_WAIT):
-        temporary: Path | None = None
-        temporary_identity: tuple[int, int] | None = None
-        try:
-            with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent,
-                                             prefix=".auradream.backup-receipts.", suffix=".tmp", delete=False) as stream:
-                temporary = Path(stream.name)
-                opened = os.fstat(stream.fileno())
-                temporary_identity = (opened.st_dev, opened.st_ino)
-                stream.write(data)
-                stream.flush()
-                os.fsync(stream.fileno())
-            sidecar_io.replace(temporary, path)
-            temporary = None  # Ownership moved; never clean a recreated old name.
-        finally:
-            if temporary is not None:
-                try:
-                    value = temporary.lstat()
-                    if temporary_identity is not None and temporary_identity[1] and (value.st_dev, value.st_ino) == temporary_identity:
-                        temporary.unlink()
-                except OSError:
-                    pass
+        sidecar_io.write_bytes(path, data, prefix=".auradream.backup-receipts.", mkdir=False)
 
 
 def append(db_path: Path, receipt: Receipt) -> None:

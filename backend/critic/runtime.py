@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
 
-from .. import sidecar_io
+from .. import sidecar_io, work_dirs
 
 log = logging.getLogger(__name__)
 
@@ -476,16 +476,12 @@ def _is_work(path: Path, target: Path) -> bool:
     (`b11206-win-cuda-13.4-x64-backup01` is a name `tempfile` could make, and
     a copy of an install holds the server itself).
     """
-    if not re.fullmatch(re.escape(target.name) + r"-[a-z0-9_]{8}", path.name):
-        return False
-    if path.name in {_target(key).name for key in BUILDS}:
-        return False
-    if path.is_symlink() or path.is_junction() or not path.is_dir():
-        return False
-    try:
-        return all(_WORK_ENTRY.fullmatch(entry.name) for entry in path.iterdir())
-    except OSError:
-        return False
+    return work_dirs.is_work_dir(
+        path,
+        target,
+        entry_ok=lambda name: _WORK_ENTRY.fullmatch(name) is not None,
+        excluded={_target(key).name for key in BUILDS},
+    )
 
 
 def _sweep_work(target: Path) -> None:
@@ -498,16 +494,7 @@ def _sweep_work(target: Path) -> None:
     extracts, so under it every one is stale. Best-effort: nothing here fails
     an install, and what cannot go yet is tried again on the next.
     """
-    try:
-        found = [path for path in target.parent.iterdir() if _is_work(path, target)]
-    except OSError:
-        return
-    for stale in found:
-        shutil.rmtree(stale, ignore_errors=True)
-        if stale.exists():
-            log.warning("could not remove an interrupted llama.cpp install yet: %s", stale)
-        else:
-            log.warning("removed an interrupted llama.cpp install: %s", stale)
+    work_dirs.sweep_work_dirs(target, is_work=_is_work, label="llama.cpp install", logger=log)
 
 
 def install_server(key: str) -> Path:

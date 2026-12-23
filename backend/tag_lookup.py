@@ -25,6 +25,7 @@ from .tags import (
     grid_variable_result,
     is_model_tag,
     normalize_tag,
+    special_tags,
     tag_vocabulary,
     too_long,
     too_long_result,
@@ -50,16 +51,6 @@ def active_vocabulary() -> TagVocabulary:
 
 def snapshot_date(index: TagVocabulary) -> str | None:
     return index.snapshot_date if isinstance(index, tag_snapshot.OfflineTagVocabulary) else None
-
-
-def special_tags(helper: dict) -> set[str]:
-    tags = {
-        tag.lower()
-        for group in helper.get("groups", [])
-        for tag in group.get("tags", [])
-    }
-    tags.update(tag.lower() for tag in helper.get("recommended_suffix", []))
-    return tags
 
 
 def model_tag_suggestions(helper: dict, query: str) -> list[dict]:
