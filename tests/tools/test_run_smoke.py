@@ -706,6 +706,17 @@ def test_converted_smokes_poll_their_expects_instead_of_sleeping(name):
     assert bare == [], "fixed waits before an expect, with no why"
 
 
+@pytest.mark.parametrize("name", CONDITION_WAIT_SMOKES)
+def test_every_smoke_wait_carries_a_why(name):
+    steps = json.loads((ROOT / "tools" / "smokes" / f"{name}.json").read_text(encoding="utf-8"))
+    bare = [
+        (index, step["wait"])
+        for index, step in enumerate(steps)
+        if "wait" in step and (not isinstance(step.get("why"), str) or not step["why"].strip())
+    ]
+    assert bare == [], "fixed waits without a non-empty why"
+
+
 def test_an_unreadable_costs_file_leaves_every_row_equal(tmp_path):
     runner = _runner()
     assert runner.load_costs(tmp_path / "missing.json") == {}

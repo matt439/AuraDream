@@ -138,7 +138,6 @@
   {"expect": "__until(() => !els.contextMenu.hidden && [...els.contextMenu.querySelectorAll('[role=menuitem]:not(.cancel)')].some((li) => li.querySelector('span').textContent === 'Sign out'))", "fatal": true},
   {"key": "Escape"},
   {"expect": "__until(() => els.contextMenu.hidden && backDepth === 0 && !backGoing)", "fatal": true},
-  {"wait": 300},
   {"tap": "#btn-models"},
   {"expect": "__until(() => !els.modelPicker.hidden && isShown(els.signOut), 5000)", "fatal": true},
   {"eval": "els.signOut.scrollIntoView({block: 'center'});"},

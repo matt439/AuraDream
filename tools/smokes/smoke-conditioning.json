@@ -107,7 +107,7 @@
   {"expect": "__when(() => els.lora.value === 'demo-style.safetensors' && +els.loraScale.value === 0.5)"},
   {"log": "'and the panel remembers both across a reload'"},
   {"eval": "els.gridLoraScale.value = '0-1x0.25'; persistPanel();"},
-  {"wait": 600},
+  {"expect": "__until(() => storedPanel()?.gridLoraScale === '0-1x0.25')"},
   {"navigate": "http://127.0.0.1:7864/"},
   {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => (async () => { const end = Date.now() + 20000; while (Date.now() < end) { if (document.getElementById('status-dot').className.includes('ready') && !!lastHints) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })())"},

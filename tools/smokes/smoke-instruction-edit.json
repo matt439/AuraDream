@@ -161,7 +161,7 @@
   {"expect": "__until(() => els.editDialog.open && editPreview && editPreview.available)"},
   {"eval": "replaceBoxText(els.editInstruction, 'make it rain'); void runEdit()"},
   {"expect": "__until(() => busy && currentJob && currentJob !== __a && /instruction edit of #1/.test(els.progressNow.textContent))"},
-  {"wait": 1000},
+  {"wait": 1000, "why": "let the slowed instruction-edit job advance past its start before cancelling mid-run"},
   {"eval": "window.__c = currentJob; els.cancel.click()"},
   {"expect": "__until(async () => !busy && (await (await fetch('/api/jobs/' + __c)).json()).status === 'cancelled', 20000)"},
   {"eval": "__post('/api/fake/step', {seconds: 0})"},
