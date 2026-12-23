@@ -19,7 +19,7 @@ from uuid import uuid4
 
 from . import credentials as backup_credentials, preferences as backup_preferences, receipts as backup_receipts
 from ..bundles import mode as bundle_mode
-from .. import sidecar_io
+from .. import gallery_lock, sidecar_io
 from .policy import MAX_KEEP_LAST, BackupPolicy
 
 MAX_AGE_HOURS = 876_000
@@ -169,13 +169,13 @@ def load(db_path: Path) -> LoadedSettings:
     """Bounded, strict, read-only load; no implicit legacy activation/migration."""
     path = backup_preferences.path_for(db_path)
     revision: str | None = None
-    try:
-        if path.is_symlink() or path.is_junction():
+    def _read(target: Path) -> bytes:
+        if target.is_symlink() or target.is_junction():
             raise ValueError("linked settings")
-        before = path.stat()
+        before = target.stat()
         if not stat.S_ISREG(before.st_mode) or before.st_size > _MAX_BYTES:
             raise ValueError("invalid settings file")
-        with sidecar_io.open_read(path) as stream:
+        with sidecar_io.open_read(target) as stream:
             opened = os.fstat(stream.fileno())
             data = stream.read(_MAX_BYTES + 1)
             after = os.fstat(stream.fileno())
@@ -183,6 +183,10 @@ def load(db_path: Path) -> LoadedSettings:
             opened.st_dev, opened.st_ino, opened.st_size, opened.st_mtime_ns,
         ) or (opened.st_size, opened.st_mtime_ns) != (after.st_size, after.st_mtime_ns) or len(data) > _MAX_BYTES:
             raise ValueError("settings changed while reading")
+        return data
+
+    try:
+        data = sidecar_io.reserved_read(path, _read)
         revision = hashlib.sha256(data).hexdigest()
         payload = json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_constant)
         if isinstance(payload, dict) and type(payload.get("version")) is int and payload["version"] == 1:
@@ -200,7 +204,7 @@ def load(db_path: Path) -> LoadedSettings:
         return LoadedSettings(settings, revision, version=payload["version"])
     except FileNotFoundError:
         return LoadedSettings(BackupSettings(), "missing")
-    except (OSError, UnicodeError, ValueError, TypeError, OverflowError, RecursionError):
+    except (gallery_lock.GalleryBusy, OSError, UnicodeError, ValueError, TypeError, OverflowError, RecursionError):
         return LoadedSettings(BackupSettings(), revision, _UNREADABLE, True)
 
 
@@ -292,35 +296,36 @@ def _persist(db_path: Path, chosen: BackupSettings, version: int) -> LoadedSetti
     if len(data) > _MAX_BYTES:
         raise SettingsError("The backup settings exceed the supported file size; choose a shorter destination path.")
     path = backup_preferences.path_for(db_path)
-    temporary: Path | None = None
-    owned: tuple[int, int] | None = None
-    body_error: BaseException | None = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent, prefix=".auradream.backup-policy.", suffix=".tmp", delete=False) as stream:
-            temporary = Path(stream.name)
-            value = os.fstat(stream.fileno())
-            owned = value.st_dev, value.st_ino
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        sidecar_io.replace(temporary, path)
-        temporary = None
-    except BaseException as exc:
-        body_error = exc
-        raise
-    finally:
-        if temporary is not None:
-            try:
-                value = temporary.lstat()
-                if owned is not None and owned[1] and (value.st_dev, value.st_ino) == owned:
-                    temporary.unlink()
-            except FileNotFoundError:
-                pass
-            except OSError as cleanup_exc:
-                if body_error is not None:
-                    body_error.add_note(f"temporary settings cleanup failed: {cleanup_exc}")
-                else:
-                    raise
+    with gallery_lock.local(path, wait=gallery_lock.SESSION_WAIT):
+        temporary: Path | None = None
+        owned: tuple[int, int] | None = None
+        body_error: BaseException | None = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent, prefix=".auradream.backup-policy.", suffix=".tmp", delete=False) as stream:
+                temporary = Path(stream.name)
+                value = os.fstat(stream.fileno())
+                owned = value.st_dev, value.st_ino
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            sidecar_io.replace(temporary, path)
+            temporary = None
+        except BaseException as exc:
+            body_error = exc
+            raise
+        finally:
+            if temporary is not None:
+                try:
+                    value = temporary.lstat()
+                    if owned is not None and owned[1] and (value.st_dev, value.st_ino) == owned:
+                        temporary.unlink()
+                except FileNotFoundError:
+                    pass
+                except OSError as cleanup_exc:
+                    if body_error is not None:
+                        body_error.add_note(f"temporary settings cleanup failed: {cleanup_exc}")
+                    else:
+                        raise
     return LoadedSettings(chosen, hashlib.sha256(data).hexdigest(), version=version)
 
 

@@ -16,14 +16,16 @@ import threading
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 
 from .common import sentence
-from ..jobs import JobManager
 from ..refusal_codes import GALLERY_MAINTENANCE
+
+if TYPE_CHECKING:
+    from ..jobs import JobManager
 
 log = logging.getLogger(__name__)
 PREFIX = "/api/gallery/bundles"

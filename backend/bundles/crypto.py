@@ -31,7 +31,7 @@ import unicodedata
 from contextlib import ExitStack
 from pathlib import Path
 
-from . import leases as bundle_leases
+import backend.bundles.leases as bundle_leases
 from .failure_state import retained_failure
 
 from cryptography.exceptions import InvalidTag

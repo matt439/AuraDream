@@ -17,7 +17,8 @@ from pathlib import Path
 from starlette.responses import FileResponse, JSONResponse
 from starlette.types import Receive, Scope, Send
 
-from . import file_lock as bundle_file_lock, mode as bundle_mode
+import backend.bundles.file_lock as bundle_file_lock
+import backend.bundles.mode as bundle_mode
 from .failure_state import retained_failure
 
 

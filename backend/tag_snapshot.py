@@ -147,25 +147,28 @@ def path_for(database: Path) -> Path:
 
 
 def _load(path: Path) -> OfflineTagVocabulary | None:
-    global _cache
-    with _cache_lock:
-        try:
-            stat = path.stat()
+    def _read(target: Path) -> OfflineTagVocabulary | None:
+        global _cache
+        with _cache_lock:
+            stat = target.stat()
             signature = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
-            if _cache is not None and _cache[:2] == (path, signature):
+            if _cache is not None and _cache[:2] == (target, signature):
                 return _cache[2]
-            with sidecar_io.open_read(path) as stream:
+            with sidecar_io.open_read(target) as stream:
                 raw = stream.read(MAX_FILE_BYTES + 1)
             if len(raw) > MAX_FILE_BYTES:
                 raise ValueError("snapshot exceeds 8 MiB")
             data = _SnapshotData.model_validate_json(raw)
             index = OfflineTagVocabulary(data)
-            _cache = (path, signature, index)
+            _cache = (target, signature, index)
             return index
-        except FileNotFoundError:
-            return None
-        except (OSError, ValueError) as exc:
-            raise SnapshotError("The offline tag index could not be read. Download a fresh copy.") from exc
+
+    try:
+        return sidecar_io.reserved_read(path, _read)
+    except FileNotFoundError:
+        return None
+    except (gallery_lock.GalleryBusy, OSError, ValueError) as exc:
+        raise SnapshotError("The offline tag index could not be read. Download a fresh copy.") from exc
 
 
 def enabled(database: Path) -> OfflineTagVocabulary | None:

@@ -20,7 +20,9 @@ from datetime import timezone
 from pathlib import Path, PurePosixPath
 
 from ..backups import receipts as backup_receipts
-from . import capacity as bundle_capacity, crypto as bundle_crypto, images as bundle_images
+import backend.bundles.capacity as bundle_capacity
+import backend.bundles.crypto as bundle_crypto
+import backend.bundles.images as bundle_images
 from .. import gallery_lock, storage
 from .archive import _DATABASE, _FORMAT, _MANIFEST, _READ_AHEAD_MAX
 from .common import _CHUNK, _WORKERS, BundleChanged, BundleError, Progress, _mask_rows, _quiet

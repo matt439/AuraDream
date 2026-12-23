@@ -26,7 +26,7 @@ from .. import gallery_lock, legacy_names, sidecar_io
 from .policy import Protection
 
 if TYPE_CHECKING:
-    from ..bundles import mode as bundle_mode
+    import backend.bundles.mode as bundle_mode
 
 MARKER = "managed_backup"
 MAX_RECEIPTS = 20_000
@@ -244,7 +244,7 @@ class Journal:
 
 def shared_mode_wire(mode: bundle_mode.SharedMode) -> dict[str, object]:
     """Pure full-mode binding; no qualification, resolution or native I/O."""
-    from ..bundles import mode as bundle_mode
+    import backend.bundles.mode as bundle_mode
 
     if not isinstance(mode, bundle_mode.SharedMode):
         raise ReceiptError(_ERROR)
@@ -254,7 +254,7 @@ def shared_mode_wire(mode: bundle_mode.SharedMode) -> dict[str, object]:
 
 
 def read_shared_mode(value: object) -> bundle_mode.SharedMode:
-    from ..bundles import mode as bundle_mode
+    import backend.bundles.mode as bundle_mode
 
     fields = _object(value, {"installation_id", "directory", "directory_identity", "marker_identity", "digest"})
     identifier = _uuid(fields["installation_id"])
@@ -423,19 +423,22 @@ _MISSING = object()
 
 def _read_journal_payload(path: Path) -> object:
     """Read and strictly decode a journal file once; `_MISSING` only if absent."""
-    try:
-        if path.is_symlink() or path.is_junction():
+    def _read(target: Path) -> object:
+        if target.is_symlink() or target.is_junction():
             raise ReceiptError(_ERROR)
-        if not stat.S_ISREG(path.lstat().st_mode):
+        if not stat.S_ISREG(target.lstat().st_mode):
             raise ReceiptError(_ERROR)
-        with sidecar_io.open_read(path) as stream:
+        with sidecar_io.open_read(target) as stream:
             data = stream.read(_MAX_BYTES + 1)
         if len(data) > _MAX_BYTES:
             raise ReceiptError(_ERROR)
         return json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_constant)
+
+    try:
+        return sidecar_io.reserved_read(path, _read)
     except FileNotFoundError:
         return _MISSING
-    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
+    except (gallery_lock.GalleryBusy, OSError, ValueError, TypeError, OverflowError, RecursionError):
         raise ReceiptError(_ERROR) from None
 
 
@@ -497,27 +500,28 @@ def _store(db_path: Path, gallery_id: str, journal: Journal) -> None:
     if len(data) > _MAX_BYTES:
         raise ReceiptError(_ERROR)
     path = path_for(db_path)
-    temporary: Path | None = None
-    temporary_identity: tuple[int, int] | None = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent,
-                                         prefix=".auradream.backup-receipts.", suffix=".tmp", delete=False) as stream:
-            temporary = Path(stream.name)
-            opened = os.fstat(stream.fileno())
-            temporary_identity = (opened.st_dev, opened.st_ino)
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        sidecar_io.replace(temporary, path)
-        temporary = None  # Ownership moved; never clean a recreated old name.
-    finally:
-        if temporary is not None:
-            try:
-                value = temporary.lstat()
-                if temporary_identity is not None and temporary_identity[1] and (value.st_dev, value.st_ino) == temporary_identity:
-                    temporary.unlink()
-            except OSError:
-                pass
+    with gallery_lock.local(path, wait=gallery_lock.SESSION_WAIT):
+        temporary: Path | None = None
+        temporary_identity: tuple[int, int] | None = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent,
+                                             prefix=".auradream.backup-receipts.", suffix=".tmp", delete=False) as stream:
+                temporary = Path(stream.name)
+                opened = os.fstat(stream.fileno())
+                temporary_identity = (opened.st_dev, opened.st_ino)
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            sidecar_io.replace(temporary, path)
+            temporary = None  # Ownership moved; never clean a recreated old name.
+        finally:
+            if temporary is not None:
+                try:
+                    value = temporary.lstat()
+                    if temporary_identity is not None and temporary_identity[1] and (value.st_dev, value.st_ino) == temporary_identity:
+                        temporary.unlink()
+                except OSError:
+                    pass
 
 
 def append(db_path: Path, receipt: Receipt) -> None:

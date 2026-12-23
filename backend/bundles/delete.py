@@ -20,7 +20,9 @@ import threading
 from typing import Literal
 
 from ..backups import receipts
-from . import file_lock as bundle_file_lock, leases as bundle_leases, mode as bundle_mode
+import backend.bundles.file_lock as bundle_file_lock
+import backend.bundles.leases as bundle_leases
+import backend.bundles.mode as bundle_mode
 from .failure_state import retained_failure
 
 _CHUNK = 1024 * 1024

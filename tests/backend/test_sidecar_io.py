@@ -15,7 +15,7 @@ from backend import gallery_lock, model_list, sidecar_io
 ROOT = Path(__file__).resolve().parents[2]
 SIDECARS = (
     "model_list", "snippets", "presets", "saved_searches",
-    "startup_preferences", "backups/settings", "backups/receipts",
+    "startup_preferences", "tag_snapshot", "backups/settings", "backups/receipts",
 )
 
 
@@ -121,6 +121,7 @@ def test_nothing_is_retried_off_windows(tmp_path, monkeypatch, no_sleep):
 def test_every_sidecar_reads_and_publishes_through_the_helper(module):
     source = (ROOT / "backend" / f"{module}.py").read_text(encoding="utf-8")
     assert "sidecar_io.open_read(" in source and "sidecar_io.replace(" in source
+    assert "sidecar_io.reserved_read(" in source
     assert not re.search(r"\bos\.replace\(", source), module
     assert not re.search(r"\.open\(\s*\"rb\"", source), module
 
@@ -144,6 +145,48 @@ def test_a_read_waits_for_this_process_save_and_creates_no_file(tmp_path):
     assert done.wait(30)
     reader.join(30)
     assert answers == [([], 0, False)]
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("kind", ["startup_preferences", "tag_snapshot", "backup_settings", "backup_receipts"])
+def test_sidecar_readers_wait_for_in_process_local_lock_without_creating_files(tmp_path, kind):
+    from backend import startup_preferences, tag_snapshot
+    from backend.backups import preferences as backup_preferences, receipts as backup_receipts, settings as backup_settings
+
+    database = tmp_path / "gallery.db"
+    if kind == "startup_preferences":
+        sidecar = startup_preferences.path_for(database)
+        reader_call = lambda: startup_preferences.load_result(database).preferences
+        expected = None
+    elif kind == "tag_snapshot":
+        sidecar = tag_snapshot.path_for(database)
+        reader_call = lambda: tag_snapshot.status(database).snapshot_date
+        expected = None
+    elif kind == "backup_settings":
+        sidecar = backup_preferences.path_for(database)
+        reader_call = lambda: backup_settings.load(database).revision
+        expected = "missing"
+    else:
+        sidecar = backup_receipts.path_for(database)
+        reader_call = lambda: backup_receipts.counted_archives(database, tmp_path)
+        expected = frozenset()
+
+    saving, done = threading.Event(), threading.Event()
+    answers: list[object] = []
+
+    def read():
+        saving.wait(30)
+        answers.append(reader_call())
+        done.set()
+
+    reader = threading.Thread(target=read)
+    reader.start()
+    with gallery_lock.local(sidecar, wait=30):
+        saving.set()
+        assert not done.wait(0.2)
+    assert done.wait(30)
+    reader.join(30)
+    assert answers == [expected]
     assert list(tmp_path.iterdir()) == []
 
 

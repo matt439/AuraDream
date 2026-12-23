@@ -20,7 +20,7 @@ import tempfile
 import threading
 from uuid import UUID, uuid4
 
-from . import file_lock as bundle_file_lock
+import backend.bundles.file_lock as bundle_file_lock
 
 # The marker name and format are frozen from the old name (Local Diffusion).
 # The marker is destination-wide and immutable, and receipts bind its identity

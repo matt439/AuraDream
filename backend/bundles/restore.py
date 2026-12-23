@@ -8,7 +8,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import crypto as bundle_crypto, images as bundle_images
+import backend.bundles.crypto as bundle_crypto
+import backend.bundles.images as bundle_images
 from .. import bundles, storage
 from .archive import ArchiveSelection
 from .common import BrowseUnavailable, BundleError, Progress, _rows

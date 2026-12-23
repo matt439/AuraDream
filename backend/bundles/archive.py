@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from ..backups import receipts as backup_receipts
-from . import crypto as bundle_crypto, leases as bundle_leases
+import backend.bundles.crypto as bundle_crypto
+import backend.bundles.leases as bundle_leases
 from .. import tiled_refine_contract
 from .common import _CHUNK, _WORKERS, MASK_HASH, BrowseUnavailable, BundleError, Progress, _basename, _mask_rows, _quiet, _rows
 from .images import _inspect_mask, _inspect_source
