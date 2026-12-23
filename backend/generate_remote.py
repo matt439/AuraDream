@@ -64,10 +64,9 @@ def _server_json(base: str, path: str, *, body=None, data=None, headers=None, ti
         except (OSError, ValueError, AttributeError):
             detail = str(exc)
         if isinstance(detail, list):
-            detail = "; ".join(
-                f"{'.'.join(str(part) for part in item.get('loc', [])[1:])}: {item.get('msg', 'invalid request')}"
-                for item in detail if isinstance(item, dict)
-            )
+            from backend.schemas.generate import format_error_items
+
+            detail = format_error_items(detail, drop_first_loc=True)
         raise _ServerError(str(detail), exc.code) from None
     except (OSError, ValueError) as exc:
         raise _ServerError(f"no usable answer from {base}: {exc}") from None
@@ -201,7 +200,7 @@ def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_ima
         dropped = check_carried_source(args, remote, parser)
         if dropped:
             outpaint_sides = None
-        from backend import grid, refine
+        from backend import grid, refine, submission_rules
 
         references = grid.parse_axis(args.reference, int, label="reference")
         if source is not None and not args.reference_given:
@@ -218,14 +217,15 @@ def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_ima
                     )
         inpainting = args.mask is not None or args.mask_hash is not None
         if args.upscaler not in (None, "lanczos"):
-            reason = refine.upscaler_reason(SimpleNamespace(
-                upscaler=args.upscaler, refine=args.refine, mask=args.mask or args.mask_hash,
-                outpaint=outpaint_sides,
-            ), status["model_id"])
-            if reason:
-                raise _ServerError(reason, 422)
-            held = record(args.refine)
             try:
+                submission_rules.check_cli_upscaler(
+                    args.upscaler,
+                    refine_id=args.refine,
+                    mask=args.mask or args.mask_hash,
+                    outpaint_value=outpaint_sides,
+                    model_id=status["model_id"],
+                )
+                held = record(args.refine)
                 refine.check_upscaler_size(held.width, held.height)
             except ValueError as exc:
                 raise _ServerError(str(exc), 422) from exc
@@ -269,10 +269,14 @@ def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_ima
                                     "band": args.band if args.band is not None else presets["band"]}
                 if args.carried_outpaint_mask is not None:
                     from backend.schemas import Outpaint
-                    from backend.storage import outpaint_mask_hash
 
-                    if outpaint_mask_hash(body["width"], body["height"], Outpaint(**body["outpaint"])) != args.carried_outpaint_mask:
-                        raise _ServerError("--from-image: this build builds an outpaint's mask differently from the one that made this image", 422)
+                    try:
+                        submission_rules.verify_carried_outpaint_mask(
+                            body["width"], body["height"], Outpaint(**body["outpaint"]),
+                            args.carried_outpaint_mask,
+                        )
+                    except ValueError as exc:
+                        raise _ServerError(str(exc), 422) from exc
             elif inpainting:
                 if not sized:
                     body.update(width=held.width, height=held.height)
@@ -296,21 +300,16 @@ def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_ima
             # where --from-image carried one; the server decides the region
             # and refuses one that gains nothing. A carried one is held to
             # the region this build decides over the same mask first.
-            carried_spec = args.carried_mask_crop or {}
-            body["mask_crop"] = {
-                "rule": carried_spec.get("rule", "bbox16"), "pad": args.mask_crop,
-                "tier": carried_spec.get("tier", 1),
-            }
+            spec = submission_rules.carried_mask_crop_spec(args.carried_mask_crop, args.mask_crop)
+            body["mask_crop"] = spec.model_dump()
             held_region = args.carried_mask_crop_region
             if held_region is not None and not args.mask_crop_given and (
                 "outpaint" not in body or args.carried_outpaint_mask is not None
             ):
                 from backend import mask_crop, outpaint
-                from backend.schemas import MaskCropSpec, Outpaint
-                from backend.submission_rules import mask_crop_mismatch
+                from backend.schemas import Outpaint
 
                 try:
-                    spec = MaskCropSpec(**body["mask_crop"])
                     painted = (
                         outpaint.mask(body["width"], body["height"], Outpaint(**body["outpaint"]))
                         if "outpaint" in body else mask_image
@@ -318,8 +317,18 @@ def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_ima
                     crop = mask_crop.region(painted, spec) if painted is not None else None
                 except ValueError:
                     crop = None
-                if crop is not None and (tuple(crop.box), tuple(crop.working)) != held_region:
-                    raise _ServerError(mask_crop_mismatch(body["mask_crop"]["rule"], "outpaint" in body), 422)
+                try:
+                    submission_rules.verify_carried_mask_crop_region(
+                        spec,
+                        region=crop,
+                        held_region=held_region,
+                        mask_crop_given=args.mask_crop_given,
+                        outpainting="outpaint" in body,
+                        carried_outpaint_mask=args.carried_outpaint_mask,
+                        require_region=False,
+                    )
+                except ValueError as exc:
+                    raise _ServerError(str(exc), 422) from exc
         path = "/api/generate"
         if gridding or args.resume or args.budget is not None:
             path = "/api/grid"

@@ -280,7 +280,8 @@ def _then_refine_passes(p, backend, records, spec, pass_run, job_id, on_progress
     them (`JobManager._passes`): Mass refine's of that record, saved under
     the pass run; a failure keeps its base, and three in a row end the run.
     (records made, passes failed, streak)."""
-    from backend.refine_batch import QUEUED, plan
+    from backend.refine_batch import plan
+    from backend.then_refine import queued_cell
 
     made, failed = [], 0
     for record in records:
@@ -295,9 +296,7 @@ def _then_refine_passes(p, backend, records, spec, pass_run, job_id, on_progress
             print(f"  pass of #{record.id}", flush=True)
         started = time.perf_counter()
         try:
-            if outcome.status != QUEUED:
-                raise ValueError(outcome.detail or outcome.status)
-            cell = outcome.cell
+            cell = queued_cell(outcome)
             images = backend.generate(
                 cell.request, seed=cell.seed, on_progress=on_progress, should_cancel=should_cancel,
             )

@@ -75,6 +75,27 @@ def test_the_submit_check_over_a_held_picture(store):
     assert submission_rules.mask_crop_unusable(request).startswith("Only the masked area: ")
 
 
+def test_shared_cli_and_server_helpers_stay_aligned(store):
+    from backend import mask_crop
+    from backend.schemas.generate import format_error_items
+
+    spec = submission_rules.carried_mask_crop_spec(None, 32)
+    assert (spec.rule, spec.pad, spec.tier) == (mask_crop.RULE, 32, mask_crop.TIER)
+    assert format_error_items(
+        [{"loc": ("body", "width"), "msg": "bad"}, {"loc": (), "msg": "oops"}],
+        drop_first_loc=True,
+    ) == "width: bad; : oops"
+    assert format_error_items([{"loc": (), "msg": "oops"}]) == "request: oops"
+
+    source = to_refine(store)
+    outpaint_req = GenerateRequest(
+        prompt="x", width=320, height=384, refine=source.id, strength=0.6,
+        outpaint={"left": 64, "top": 0, "right": 0, "bottom": 0},
+    ).model_copy(update={"mask": "f" * 64})
+    with pytest.raises(ValueError, match="the outpaint's mask has gone from this gallery; submit it again"):
+        submission_rules.require_cell_mask(outpaint_req, store=store)
+
+
 # ------------------------------------------------------------------ over HTTP
 
 

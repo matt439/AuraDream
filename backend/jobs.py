@@ -13,12 +13,12 @@ import sqlite3
 import threading
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
-from . import gallery_lock, gallery_reports, storage, tiled_refine_admission
+from . import gallery_lock, gallery_reports, storage, submission_rules, tiled_refine_admission
 from .backends import Cancelled, GenerationBackend
 from .model_selection import current_settings
 from .config import settings
@@ -123,6 +123,103 @@ def _retain_outcome(job_id: str, outcome: dict[str, Any], database) -> None:
 
 
 from .job_passes import _JobPassesMixin  # noqa: E402
+
+@dataclass(frozen=True)
+class _SubmitOptions:
+    run_id: str | None
+    budget_minutes: float | None
+    grid: bool
+    prompt_template: str | None
+    comparison: bool
+    swap: str | None
+    refine_batch: float | None
+    more_seeds: int | None
+    then_refine: ThenRefine | None
+    pass_sources: list[int] | None
+    detailer: DetailerPlan | None
+    then_refine_cells: frozenset[int] | None
+
+
+def _require_cells_execution(cells: Iterable[Cell]) -> None:
+    """Reject non-default execution or unresolved composer step cache before admission."""
+    for cell in cells:
+        require_default_execution(cell.request.execution)
+        if "step_cache" in cell.request.model_fields_set:
+            raise ValueError("Resolve composer step cache before submitting expanded cells.")
+
+
+def _validate_detailer_cells(
+    cells: list[Cell],
+    detailer: DetailerPlan,
+    sources: list[int],
+    then_refine: ThenRefine | None,
+    run_id: str | None,
+) -> tuple[DetailerPlan, str, bool]:
+    """Validate that a detailer job matches its complete frozen plan."""
+    validated = DetailerPlan.model_validate(detailer)
+    if (sources or then_refine is not None or not cells
+            or len(cells) != len(validated.accepted) or validated.source_id is None):
+        raise ValueError("a detailer queues one complete accepted plan without other passes")
+    if run_id is not None and run_id != validated.group_id:
+        raise ValueError("a detailer's run id must match its frozen plan")
+    for index, cell in enumerate(cells):
+        req = cell.request
+        if (req.refine != validated.source_id or req.mask != validated.masks[index]
+                or (req.width, req.height) != (validated.source.width, validated.source.height)
+                or cell.seed != wrap_seed(validated.base_seed + index)
+                or req.num_images != 1 or req.runs != 1 or req.edit is not None
+                or req.outpaint is not None or req.mask_crop is not None
+                or req.detailer is None or req.detailer.plan != validated
+                or req.detailer.pass_index != index):
+            raise ValueError("a detailer cell must match its frozen source, mask and region")
+    return validated, validated.group_id, False
+
+
+def _build_run_definition(
+    job: Job,
+    selected: Any,
+    options: _SubmitOptions,
+    sources: list[int],
+) -> dict[str, Any]:
+    """Build the retained `run_jobs` metadata payload for a queued job."""
+    origin = (
+        "detailer" if options.detailer is not None else
+        "more_seeds" if options.more_seeds is not None else
+        "refine_batch" if options.refine_batch is not None else
+        "swap" if options.swap is not None else
+        "comparison" if options.comparison else
+        "grid" if options.prompt_template is not None else
+        "generate" if not options.grid else "cells"
+    )
+    return {
+        "job_id": job.id, "run_id": job.run_id, "created_at": job.created_at,
+        "origin": origin, "model_id": selected.model_id, "quantization": selected.quantization,
+        "width": job.request.width, "height": job.request.height,
+        "batch": job.request.num_images, "comparison": options.comparison,
+        "metadata": {
+            "grid": options.grid, "prompt_template": options.prompt_template, "swap": options.swap,
+            "refine_batch": options.refine_batch, "more_seeds": options.more_seeds,
+            "budget_minutes": options.budget_minutes,
+            "then_refine": None if options.then_refine is None else {
+                **options.then_refine.model_dump(), "pass_run_id": job.pass_run_id,
+            },
+            **({"then_refine_cells": sorted(options.then_refine_cells)} if options.then_refine_cells is not None else {}),
+            **({"pass_sources": sources} if sources else {}),
+            **({"detailer": options.detailer.model_dump(mode="json")} if options.detailer is not None else {}),
+        },
+    }
+
+
+def _check_loaded_refine_support(backend: GenerationBackend, job: Job) -> None:
+    """Confirm the loaded pipeline supports every queued cell, source pass, and inline pass."""
+    for cell in [*job.cells, *job.source_passes]:
+        backend.check_refine_supported(cell.request)
+    if job.then_refine is not None:
+        for index, cell in enumerate(job.cells):
+            if job.refines_cell(index):
+                backend.check_refine_supported(stand_in(cell.request, job.then_refine))
+                break
+
 
 class JobManager(_JobPassesMixin):
     def __init__(
@@ -567,6 +664,118 @@ class JobManager(_JobPassesMixin):
             bound.append(replace(cell, request=cell.request.model_copy(update={"tiled_refine": sources[key]})))
         return split_tiled_batches(bound)
 
+    async def _validate_submission_admission(
+        self,
+        cells: list[Cell],
+        source_passes: list[Cell],
+        options: _SubmitOptions,
+    ) -> tuple[list[Cell], Any]:
+        """Run cold admission checks on expanded cells and source passes before queueing."""
+        from . import refine_admission, refine_qualification
+
+        selected = current_settings(settings)
+        require_configured_loader_available(selected)
+        if any(cell.request.tiled_refine is not None for cell in cells):
+            if options.then_refine is not None or options.detailer is not None or source_passes:
+                raise ValueError("Tiled Refine cannot queue together with another image pass.")
+            cells = await self._bind_tiled_cells(cells)
+        conditioned = [cell.request for cell in cells if cell.request.spatial_conditioning is not None]
+        if conditioned:
+            from .spatial_admission import require_available as require_spatial_available
+
+            if options.then_refine is not None or options.detailer is not None or source_passes:
+                raise ValueError("Spatial conditioning cannot be queued with another image pass.")
+            for request in dict((item.spatial_conditioning, item) for item in conditioned).values():
+                await asyncio.to_thread(require_spatial_available, self.backend, selected, request)
+        for cell in [*cells, *source_passes]:
+            reason = self.backend.refine_refusal(selected, cell.request)
+            if refine_qualification.applies(selected.model_id) and cell.request.inpainting:
+                reason = reason or refine_qualification.request_refusal(selected.model_id, cell.request)
+            if reason is not None:
+                raise ValueError(reason)
+        if options.then_refine is not None and refine_qualification.applies(selected.model_id):
+            for index, cell in enumerate(cells):
+                if options.then_refine_cells is not None and index not in options.then_refine_cells:
+                    continue
+                probe = stand_in(cell.request, options.then_refine)
+                reason = (
+                    self.backend.refine_refusal(selected, probe)
+                    or refine_qualification.source_refusal(selected.model_id, (cell.request.width, cell.request.height))
+                )
+                if reason is not None:
+                    raise ValueError(reason)
+        for cell in [*cells, *source_passes]:
+            if cell.request.refine is not None and refine_qualification.applies(selected.model_id):
+                await asyncio.to_thread(refine_admission.check_source, cell.request, selected.model_id)
+        for cell in cells:
+            if cell.request.edit is not None:
+                from .instruction_edit import bound_geometry_refusal, require_execution_available
+
+                bound = cell.request.validate_edit(require_bound=True)
+                require_execution_available(bound, qualified=self.backend.instruction_edit_qualified())
+                reason = self.backend.instruction_edit_refusal(current_settings(settings)) or (
+                    bound_geometry_refusal(bound)
+                )
+                if reason is not None:
+                    raise ValueError(reason)
+        selected = current_settings(settings)
+        require_configured_loader_available(selected)
+        cells = [replace(cell, request=cell.request.model_copy(update={
+            "execution": resolve_execution(selected.loader_execution, cell.request.execution),
+        })) for cell in cells]
+        return cells, selected
+
+    @staticmethod
+    async def _stamp_outpaint_cells(cells: list[Cell]) -> list[Cell]:
+        if not any(cell.request.outpaint is not None for cell in cells):
+            return cells
+        try:
+            return await asyncio.to_thread(storage.stamp_outpaints, cells)
+        except gallery_lock.GalleryBusy as exc:
+            raise OutpaintStampFailed(
+                "the gallery is busy with another operation; submit the outpaint again"
+            ) from exc
+        except OSError as exc:
+            raise OutpaintStampFailed(
+                f"the outpaint's mask could not be written: {exc.strerror or exc}"
+            ) from exc
+
+    @staticmethod
+    async def _hold_cell_masks(job: Job, cells: list[Cell]) -> None:
+        masks = _cell_masks(cells)
+        if not masks:
+            return
+        gone = await asyncio.to_thread(storage.hold_masks, job.id, masks)
+        if gone:
+            await asyncio.to_thread(storage.release_masks, job.id)
+            built = any(
+                cell.request.mask == gone[0] and cell.request.outpaint is not None for cell in cells
+            )
+            raise MaskGone(
+                f"mask {gone[0][:16]} has just gone from this gallery; "
+                + ("submit it again" if built else "paint it again")
+            )
+        job.holds_masks = True
+
+    @staticmethod
+    async def _retain_job_cells(job: Job, definition: dict[str, Any], raw_cells: list[Cell]) -> None:
+        try:
+            while True:
+                try:
+                    await asyncio.to_thread(storage.retain_run_job, definition, raw_cells)
+                    break
+                except gallery_lock.GalleryBusy:
+                    log.warning("job %s: gallery busy; still waiting to record its cells", job.id)
+        except BaseException as exc:
+            if job.holds_masks:
+                await asyncio.to_thread(_release_masks, job.id)
+            if isinstance(exc, (OSError, sqlite3.Error)):
+                detail = getattr(exc, "strerror", None) or str(exc)
+                raise RunPersistenceFailed(
+                    f"the job's cells could not be recorded; nothing was queued: {detail}"
+                ) from exc
+            raise
+
     async def submit_cells(
         self,
         cells: list[Cell],
@@ -583,56 +792,16 @@ class JobManager(_JobPassesMixin):
         detailer: DetailerPlan | None = None,
         then_refine_cells: frozenset[int] | None = None,
     ) -> Job:
-        """Queue an already-expanded list of pipeline calls - a grid, usually.
-
-        `run_id` names the run the cells belong to. A resumed grid hands in the
-        id of the *whole* grid, computed before the finished cells were
-        subtracted, so its images join the night they continue; left out, the
-        cells themselves are the definition. `budget_minutes` is plumbed here
-        rather than read off `job.request`: GridRequest-only fields are gone
-        by the time the cells are built - as is the grid's own prompt, which
-        `prompt_template` carries for the snapshot to name the job by, and
-        whether its prompts were a comparison's versions (`comparison`), and
-        Swap tags' rows (`swap`), Mass refine's scale (`refine_batch`),
-        More seeds' count (`more_seeds`) and Then refine's pass of every image
-        (`then_refine`, its strength resolved by the route).
-
-        `pass_sources` are Finish run's missing passes: the gallery ids of
-        bases of this run saved without their Then refine pass, each run as
-        a unit of its own before the first cell. They need `then_refine` and
-        `run_id`, and `cells` may then be empty - a run missing only passes -
-        where the job's request is its first pass's.
-        `then_refine_cells` limits inline passes to those cell indices for
-        mixed Finish jobs. None follows every cell if a spec was supplied.
-        """
+        """Queue an already-expanded list of pipeline calls - a grid, usually."""
         if then_refine_cells is not None and (
             then_refine is None or any(type(index) is not int or not 0 <= index < len(cells)
                                        for index in then_refine_cells)
         ):
             raise ValueError("Then refine cells must select indices in a job with a pass specification")
-        for cell in cells:
-            require_default_execution(cell.request.execution)
-            if "step_cache" in cell.request.model_fields_set:
-                raise ValueError("Resolve composer step cache before submitting expanded cells.")
+        _require_cells_execution(cells)
         sources = list(dict.fromkeys(pass_sources or []))
         if detailer is not None:
-            detailer = DetailerPlan.model_validate(detailer)
-            if (sources or then_refine is not None or not cells
-                    or len(cells) != len(detailer.accepted) or detailer.source_id is None):
-                raise ValueError("a detailer queues one complete accepted plan without other passes")
-            if run_id is not None and run_id != detailer.group_id:
-                raise ValueError("a detailer's run id must match its frozen plan")
-            run_id, grid = detailer.group_id, False
-            for index, cell in enumerate(cells):
-                req = cell.request
-                if (req.refine != detailer.source_id or req.mask != detailer.masks[index]
-                        or (req.width, req.height) != (detailer.source.width, detailer.source.height)
-                        or cell.seed != wrap_seed(detailer.base_seed + index)
-                        or req.num_images != 1 or req.runs != 1 or req.edit is not None
-                        or req.outpaint is not None or req.mask_crop is not None
-                        or req.detailer is None or req.detailer.plan != detailer
-                        or req.detailer.pass_index != index):
-                    raise ValueError("a detailer cell must match its frozen source, mask and region")
+            detailer, run_id, grid = _validate_detailer_cells(cells, detailer, sources, then_refine, run_id)
         if sources and (then_refine is None or run_id is None):
             raise ValueError("missing passes need their run's Then refine and run id")
         source_passes = (
@@ -641,91 +810,26 @@ class JobManager(_JobPassesMixin):
         )
         if not cells and not source_passes:
             raise ValueError("nothing to queue: every base whose pass was missing has gone since the check")
-        from . import refine_admission, refine_qualification
-
-        for cell in source_passes:
-            # Reject the whole batch before any source proof or other I/O,
-            # including copied inpaint requests outside the Turbo pass gate.
-            require_default_execution(cell.request.execution)
-            if "step_cache" in cell.request.model_fields_set:
-                raise ValueError("Resolve composer step cache before submitting expanded cells.")
-        selected = current_settings(settings)
-        require_configured_loader_available(selected)
-        if any(cell.request.tiled_refine is not None for cell in cells):
-            if then_refine is not None or detailer is not None or source_passes:
-                raise ValueError("Tiled Refine cannot queue together with another image pass.")
-            cells = await self._bind_tiled_cells(cells)
-        conditioned = [cell.request for cell in cells if cell.request.spatial_conditioning is not None]
-        if conditioned:
-            from .spatial_admission import require_available as require_spatial_available
-
-            if then_refine is not None or detailer is not None or source_passes:
-                raise ValueError("Spatial conditioning cannot be queued with another image pass.")
-            for request in dict((item.spatial_conditioning, item) for item in conditioned).values():
-                await asyncio.to_thread(require_spatial_available, self.backend, selected, request)
-        for cell in [*cells, *source_passes]:
-            reason = self.backend.refine_refusal(selected, cell.request)
-            if refine_qualification.applies(selected.model_id) and cell.request.inpainting:
-                reason = reason or refine_qualification.request_refusal(selected.model_id, cell.request)
-            if reason is not None:
-                raise ValueError(reason)
-        if then_refine is not None and refine_qualification.applies(selected.model_id):
-            for index, cell in enumerate(cells):
-                if then_refine_cells is not None and index not in then_refine_cells:
-                    continue
-                probe = stand_in(cell.request, then_refine)
-                reason = (self.backend.refine_refusal(selected, probe)
-                          or refine_qualification.source_refusal(selected.model_id, (cell.request.width, cell.request.height)))
-                if reason is not None:
-                    raise ValueError(reason)
-        for cell in [*cells, *source_passes]:
-            if cell.request.refine is not None and refine_qualification.applies(selected.model_id):
-                await asyncio.to_thread(refine_admission.check_source, cell.request, selected.model_id)
-        # Internal model_copy cells bypass request validation. Refuse the
-        # whole batch before stamping masks, retaining work or starting a load,
-        # including callers that supply their own run id. Stamped outpaints
-        # deliberately cannot go through whole-request validation again.
-        for cell in cells:
-            if cell.request.edit is not None:
-                from .instruction_edit import bound_geometry_refusal, require_execution_available
-
-                # Only a bound edit (proved by `bind_request`) queues, and
-                # only behind the backend instance's own gate, inside the
-                # measured envelope: its loader and its source's aspect.
-                bound = cell.request.validate_edit(require_bound=True)
-                require_execution_available(bound, qualified=self.backend.instruction_edit_qualified())
-                reason = self.backend.instruction_edit_refusal(current_settings(settings)) or (
-                    bound_geometry_refusal(bound)
-                )
-                if reason is not None:
-                    raise ValueError(reason)
-        selected = current_settings(settings)
-        require_configured_loader_available(selected)
-        # Expanded/stored cells already describe complete requests. Missing
-        # legacy execution is Eager replay here, never fresh composer intent.
-        cells = [replace(cell, request=cell.request.model_copy(update={
-            "execution": resolve_execution(selected.loader_execution, cell.request.execution),
-        })) for cell in cells]
+        _require_cells_execution(source_passes)
+        options = _SubmitOptions(
+            run_id=run_id,
+            budget_minutes=budget_minutes,
+            grid=grid,
+            prompt_template=prompt_template,
+            comparison=comparison,
+            swap=swap,
+            refine_batch=refine_batch,
+            more_seeds=more_seeds,
+            then_refine=then_refine,
+            pass_sources=pass_sources,
+            detailer=detailer,
+            then_refine_cells=then_refine_cells,
+        )
+        cells, selected = await self._validate_submission_admission(cells, source_passes, options)
         self._loop = asyncio.get_running_loop()
         raw_cells = list(cells)
-        # An outpaint's mask, built and stored before anything reads the
-        # cells - the job's own list, its request, the holds below - so the
-        # worker runs the stamped cell (`storage.stamp_outpaints`). The run
-        # id keys an outpaint by its spec, so it is the same either side.
-        if any(cell.request.outpaint is not None for cell in cells):
-            try:
-                cells = await asyncio.to_thread(storage.stamp_outpaints, cells)
-            except gallery_lock.GalleryBusy as exc:
-                raise OutpaintStampFailed(
-                    "the gallery is busy with another operation; submit the outpaint again"
-                ) from exc
-            except OSError as exc:
-                raise OutpaintStampFailed(
-                    f"the outpaint's mask could not be written: {exc.strerror or exc}"
-                ) from exc
+        cells = await self._stamp_outpaint_cells(cells)
         resolved_run_id = run_id or _run_id(cells, selected.model_id, selected.quantization)
-        # A job of missing passes alone reads its first pass where a job
-        # reads its first cell: its request, seed, size and batch.
         first = (cells or source_passes)[0]
         job = Job(
             id=uuid.uuid4().hex[:12],
@@ -753,78 +857,17 @@ class JobManager(_JobPassesMixin):
         job.estimate_seconds = await self._price(
             job.id, cells, then_refine, selected.model_id, source_passes, then_refine_cells,
         )
-        # Held where every process's mask sweep looks, before the job is
-        # queued: a CLI `clear --bin` an hour on must not take the mask of a
-        # cell still waiting its turn (`storage.hold_masks`).
-        masks = _cell_masks(cells)
-        if masks:
-            gone = await asyncio.to_thread(storage.hold_masks, job.id, masks)
-            if gone:
-                await asyncio.to_thread(storage.release_masks, job.id)
-                # An outpaint's user never painted: its mask is built again
-                # by submitting it again.
-                built = any(
-                    cell.request.mask == gone[0] and cell.request.outpaint is not None for cell in cells
-                )
-                raise MaskGone(
-                    f"mask {gone[0][:16]} has just gone from this gallery; "
-                    + ("submit it again" if built else "paint it again")
-                )
-            job.holds_masks = True
-        origin = (
-            "detailer" if detailer is not None else
-            "more_seeds" if more_seeds is not None else
-            "refine_batch" if refine_batch is not None else
-            "swap" if swap is not None else
-            "comparison" if comparison else
-            "grid" if prompt_template is not None else
-            "generate" if not grid else "cells"
-        )
-        definition = {
-            "job_id": job.id, "run_id": job.run_id, "created_at": job.created_at,
-            "origin": origin, "model_id": selected.model_id, "quantization": selected.quantization,
-            "width": job.request.width, "height": job.request.height,
-            "batch": job.request.num_images, "comparison": comparison,
-            "metadata": {
-                "grid": grid, "prompt_template": prompt_template, "swap": swap,
-                "refine_batch": refine_batch, "more_seeds": more_seeds,
-                "budget_minutes": budget_minutes,
-                "then_refine": None if then_refine is None else {
-                    **then_refine.model_dump(), "pass_run_id": job.pass_run_id,
-                },
-                **({"then_refine_cells": sorted(then_refine_cells)} if then_refine_cells is not None else {}),
-                **({"pass_sources": sources} if sources else {}),
-                **({"detailer": detailer.model_dump(mode="json")} if detailer is not None else {}),
-            },
-        }
-        try:
-            while True:
-                try:
-                    await asyncio.to_thread(storage.retain_run_job, definition, raw_cells)
-                    break
-                except gallery_lock.GalleryBusy:
-                    log.warning("job %s: gallery busy; still waiting to record its cells", job.id)
-        except BaseException as exc:
-            if job.holds_masks:
-                await asyncio.to_thread(_release_masks, job.id)
-            if isinstance(exc, (OSError, sqlite3.Error)):
-                detail = getattr(exc, "strerror", None) or str(exc)
-                raise RunPersistenceFailed(
-                    f"the job's cells could not be recorded; nothing was queued: {detail}"
-                ) from exc
-            raise
+        await self._hold_cell_masks(job, cells)
+        definition = _build_run_definition(job, selected, options, sources)
+        await self._retain_job_cells(job, definition, raw_cells)
         self._jobs[job.id] = job
         self._pending.append(job.id)
         self._wake_order()
-        # A line at the start, one per cell and one at the end: an overnight
-        # grid started from the browser used to leave nothing in the log unless
-        # it broke, where the CLI writes one line per cell when redirected.
         log.info(
             "job %s queued: %d cell(s)%s, run %s, seed %s, %dx%d",
             job.id, len(cells), f" and {len(sources)} missing pass(es)" if sources else "",
             job.run_id, job.seed, job.request.width, job.request.height,
         )
-        # Keep the dict from growing without bound over a long session.
         if len(self._jobs) > 200:
             for stale in list(self._jobs)[:-100]:
                 if self._jobs[stale].status in _TERMINAL:
@@ -1052,31 +1095,7 @@ class JobManager(_JobPassesMixin):
         return consecutive >= JobManager.MAX_CONSECUTIVE_FAILURES or total > max(3, cells // 3)
 
 
-    def _generate(self, job: Job, loop: asyncio.AbstractEventLoop) -> bool:
-        """Run the job's cells back to back, publishing images as they land.
-
-        Returns True if it left the loop early - a cancel - and False if every
-        cell was reached, so the caller can label the job honestly.
-
-        The loop cannot tell a sweep from a grid, which is the point: the
-        cancellation checks, the progress events and the per-image seed maths
-        are written once and both paths get them.
-        """
-
-        # The live class may disagree with the profile used at submit. Check
-        # the entire job before it saves anything, rather than fail each cell
-        # or quietly normalize its source away.
-        for cell in [*job.cells, *job.source_passes]:
-            self.backend.check_refine_supported(cell.request)
-        # And a stand-in of the passes Then refine will run: a profile's guess
-        # a load contradicts fails here, before the first base image. A job
-        # of missing passes alone has checked its passes themselves above.
-        if job.then_refine is not None:
-            for index, cell in enumerate(job.cells):
-                if job.refines_cell(index):
-                    self.backend.check_refine_supported(stand_in(cell.request, job.then_refine))
-                    break
-
+    def _make_job_callbacks(self, job: Job, loop: asyncio.AbstractEventLoop):
         def should_cancel() -> bool:
             return job.cancel_requested
 
@@ -1093,11 +1112,6 @@ class JobManager(_JobPassesMixin):
                     "run": job.run,
                     "total_runs": job.total_runs,
                     "label": job.label,
-                    # Seconds since the job started running, on the server's
-                    # clock, so the browser's elapsed time and its ETA do not
-                    # depend on the two clocks agreeing. The ETA is the job's
-                    # own finished-cell timing, not the gallery's per-step
-                    # median: it tracks the slowdown it is meant to reveal.
                     "elapsed": time.time() - (job.started_at or job.created_at),
                     **({"execution_diagnostics": asdict(value)}
                        if (value := job.execution_diagnostics()) is not None else {}),
@@ -1105,13 +1119,6 @@ class JobManager(_JobPassesMixin):
             )
 
         def on_preview(jpeg: bytes, step: int, total: int) -> None:
-            # A few kilobytes of JPEG as a data URL, straight into the stream:
-            # the transport to the browser is already built, and an <img> takes
-            # the string as it is. Only ever to subscribers - nothing is kept -
-            # and checked *here*, per frame: the browser opens its stream after
-            # the POST that queued the job returns, by which time an idle
-            # server is already inside the first cell, so deciding once at the
-            # cell's start would have skipped every first cell.
             if not job.subscribers:
                 return
             self._emit(
@@ -1127,13 +1134,67 @@ class JobManager(_JobPassesMixin):
                 },
             )
 
+        return should_cancel, on_progress, on_preview
+
+    def _prepare_cell_for_run(
+        self, job: Job, req: GenerateRequest, direct_source: int | None, direct_proof: Any,
+    ) -> None:
+        if req.refine is not None:
+            from . import refine_admission, refine_qualification
+
+            selected = current_settings(settings)
+            if refine_qualification.applies(selected.model_id):
+                self.backend.check_refine_supported(req)
+                refine_admission.check_source(req, selected.model_id)
+        if job.detailer is not None:
+            if direct_source is None or direct_proof is None:
+                raise ValueError("the detailer's source has not been resolved; start a new review")
+            self._prove_detailer_source(direct_source, direct_proof)
+            self.backend.check_refine_supported(req)
+        if req.detailer is not None:
+            self._prove_detailer_mask(req)
+        submission_rules.require_cell_mask(req, store=storage)
+        if req.edit is not None:
+            self._recheck_edit(req)
+
+    def _run_backend_cell(
+        self,
+        job: Job,
+        loop: asyncio.AbstractEventLoop,
+        req: GenerateRequest,
+        seed: int,
+        call: int,
+        on_progress: Callable[[int, int], None],
+        should_cancel: Callable[[], bool],
+        on_preview: Callable[[bytes, int, int], None],
+    ):
+        try:
+            try:
+                reader = self.backend.execution_diagnostics_reader()
+            except Exception:  # noqa: BLE001 - optional cold observation
+                reader = None
+            if job.bind_execution_diagnostics(reader):
+                self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})
+
+            def cancelled_at_step(call: int = call) -> bool:
+                return should_cancel() or job.skips_call(call)
+
+            return self.backend.generate(
+                req, seed=seed, on_progress=on_progress,
+                should_cancel=cancelled_at_step, on_preview=on_preview,
+            )
+        finally:
+            job.freeze_execution_diagnostics()
+            job.end_call(call)
+            self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})
+
+    def _generate(self, job: Job, loop: asyncio.AbstractEventLoop) -> bool:
+        """Run the job's cells back to back, publishing images as they land."""
+        _check_loaded_refine_support(self.backend, job)
+        should_cancel, on_progress, on_preview = self._make_job_callbacks(job, loop)
+
         consecutive = 0
-        # Then refine's passes in a row that failed, apart from the cells':
-        # a base made between them does not say the pass size will work.
         pass_streak = 0
-        # Finish run's missing passes first, each a unit of its own: pause,
-        # the budget and cancel act at its boundary as at a cell's, and its
-        # failures count under the pass streak.
         for position, source in enumerate(job.pass_sources):
             if self._stops_before(job, loop, position):
                 return True
@@ -1153,18 +1214,10 @@ class JobManager(_JobPassesMixin):
             if self._stops_before(job, loop, offset + index):
                 return True
             if job.detailer is not None:
-                # Every planned cell starts with the original source. Only
-                # this call is rebound after its predecessor committed.
-                # All full-size masks have already been held at admission.
                 cell = replace(cell, request=cell.request.model_copy(update={"refine": direct_source}))
                 job.detailer_cell = cell
                 job.stage = "detailer"
             req, seed = cell.request, cell.seed
-            # A grid varies the step count between cells, so the totals the
-            # progress events carry are the cell's, not the job's - and on a
-            # refine cell the part of the schedule its strength leaves, until
-            # the first callback says what the pipeline made of that. Without
-            # the images: they were each delivered as their own event already.
             job.run, job.step, job.label = offset + index + 1, 0, cell.label
             job.total_steps = progress_steps(req)
             call = job.begin_call()
@@ -1176,62 +1229,10 @@ class JobManager(_JobPassesMixin):
 
             started = time.perf_counter()
             try:
-                if req.refine is not None:
-                    from . import refine_admission, refine_qualification
-
-                    selected = current_settings(settings)
-                    if refine_qualification.applies(selected.model_id):
-                        self.backend.check_refine_supported(req)
-                        refine_admission.check_source(req, selected.model_id)
-                if job.detailer is not None:
-                    if direct_source is None or direct_proof is None:
-                        raise ValueError("the detailer's source has not been resolved; start a new review")
-                    self._prove_detailer_source(direct_source, direct_proof)
-                    # Ask the loaded class for each actual pass, not only
-                    # the profile that accepted the original source.
-                    self.backend.check_refine_supported(req)
-                if req.detailer is not None:
-                    # A saved pass replay is an ordinary inpaint job, yet
-                    # its mask must still match the recorded geometry.
-                    self._prove_detailer_mask(req)
-                # An inpaint's mask is a file beside the rows, not one: one
-                # lost since the submit fails this cell in words as it
-                # begins, before any backend reads it.
-                if req.refine is not None and req.mask is not None:
-                    try:
-                        storage.mask_path(req.mask)
-                    except ValueError as exc:
-                        if req.outpaint is None:
-                            raise
-                        raise ValueError(
-                            "the outpaint's mask has gone from this gallery; submit it again"
-                        ) from exc
-                # An instruction edit asks again, as it begins, whether the
-                # backend is still qualified and its source still the pixels
-                # it was queued with: a source binned, deleted or rewritten
-                # since the submit fails this cell in words.
-                if req.edit is not None:
-                    self._recheck_edit(req)
-                try:
-                    try:
-                        reader = self.backend.execution_diagnostics_reader()
-                    except Exception:  # noqa: BLE001 - optional cold observation
-                        reader = None
-                    if job.bind_execution_diagnostics(reader):
-                        self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})
-                    def cancelled_at_step(call: int = call) -> bool:
-                        return should_cancel() or job.skips_call(call)
-
-                    images = self.backend.generate(
-                        req, seed=seed, on_progress=on_progress,
-                        should_cancel=cancelled_at_step, on_preview=on_preview,
-                    )
-                finally:
-                    job.freeze_execution_diagnostics()
-                    # Saving is not an interruptible cell call. A late Skip
-                    # refuses here instead of poisoning the following cell.
-                    job.end_call(call)
-                    self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})
+                self._prepare_cell_for_run(job, req, direct_source, direct_proof)
+                images = self._run_backend_cell(
+                    job, loop, req, seed, call, on_progress, should_cancel, on_preview,
+                )
                 elapsed_ms = int((time.perf_counter() - started) * 1000)
                 try:
                     records = self._save(
@@ -1275,8 +1276,6 @@ class JobManager(_JobPassesMixin):
                 )
                 log.debug("cell traceback", exc_info=True)
                 if job.detailer is not None:
-                    # The next region depends on this result. Continuing
-                    # with an older source would misrepresent the chain.
                     job.stopped_by = "detailer_failure"
                     raise
                 if self._too_many_failures(consecutive, job.failures, self._units(job)):

@@ -232,3 +232,41 @@ def test_tiled_source_availability_and_search_keep_pass_identity(store):
     changed = store.get_image(result.id)
     assert changed.tiled_refine_missing and not changed.tiled_refine_binned
     assert changed.tiled_refine == spec
+
+
+@pytest.mark.parametrize("fail_save", [False, True])
+def test_cli_closes_tiled_refine_images_after_save(cli, store, monkeypatch, fail_save):
+    _, spec = _source(store)
+    monkeypatch.setattr(config, "settings", replace(
+        store.settings, model_id=tiled.MODEL_ID, quantization=tiled.QUANTIZATION, offload=tiled.OFFLOAD,
+    ))
+    monkeypatch.setattr(cli, "tiled_refine_refusal", lambda *_args, **_kwargs: None)
+    closed = []
+
+    class TrackingImage:
+        def __init__(self, image):
+            self._image = image
+
+        def __getattr__(self, name):
+            return getattr(self._image, name)
+
+        def close(self):
+            closed.append(True)
+            self._image.close()
+
+    real_generate = cli.generate
+
+    def tracked_generate(*args, **kwargs):
+        return [TrackingImage(img) for img in real_generate(*args, **kwargs)]
+
+    monkeypatch.setattr(cli, "generate", tracked_generate)
+    if fail_save:
+        def broken_save(*_args, **_kwargs):
+            raise RuntimeError("save failed")
+
+        monkeypatch.setattr(generate, "_save_held", broken_save)
+    code = generate.main([
+        "tiled", "--tiled-refine", str(spec.source), "--aspect", "1:1", "--mp", "4", "-q",
+    ])
+    assert code == (1 if fail_save else 0)
+    assert closed == [True]

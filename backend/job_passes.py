@@ -179,19 +179,17 @@ class _JobPassesMixin:
         which a base made between them does not reset) or the share - but is
         no failed cell: the base cell did complete, and Finish reads
         `failed_indices` as cells. (cancelled, streak)."""
-        from .refine_batch import QUEUED
+        from .then_refine import queued_cell
 
         planned = _jobs().plan_passes(records, job.then_refine)
-        job.pending_passes = [p.cell for p in planned if p.status == QUEUED]
+        job.pending_passes = [p.cell for p in planned if p.status == "queued"]
         try:
             for outcome in planned:
                 label = f"pass of #{outcome.record.id}"
                 if job.cancel_requested:
                     return True, streak
                 try:
-                    if outcome.status != QUEUED:
-                        raise ValueError(outcome.detail or outcome.status)
-                    cell = outcome.cell
+                    cell = queued_cell(outcome)
                     job.stage, job.step, job.label = "pass", 0, label
                     job.total_steps = progress_steps(cell.request)
                     self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})

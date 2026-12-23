@@ -15,7 +15,7 @@ the running checkpoint through `settings` patches it here.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -697,6 +697,24 @@ class _ValidationErrors(Protocol):
     def __call__(self) -> Iterable[_ErrorDetail]: ...
 
 
+def format_error_items(items: Iterable[Mapping[str, Any]], *, drop_first_loc: bool = False) -> str:
+    """Format Pydantic-style error dicts as one semicolon-delimited line."""
+    formatted: list[str] = []
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
+        raw_loc = item.get("loc", ())
+        parts = list(raw_loc) if isinstance(raw_loc, Iterable) and not isinstance(raw_loc, (str, bytes)) else [raw_loc]
+        if drop_first_loc:
+            parts = parts[1:]
+        loc = ".".join(str(part) for part in parts)
+        if not loc and not drop_first_loc:
+            loc = "request"
+        msg = item.get("msg", "invalid request")
+        formatted.append(f"{loc}: {msg}")
+    return "; ".join(formatted)
+
+
 def error_detail(exc: ValueError) -> str:
     """One line out of an axis parser or out of pydantic, for a 422 body or a terminal.
 
@@ -709,10 +727,7 @@ def error_detail(exc: ValueError) -> str:
     errors: _ValidationErrors | None = getattr(exc, "errors", None)
     if not callable(errors):
         return str(exc)
-    return "; ".join(
-        f"{'.'.join(str(part) for part in error['loc']) or 'request'}: {error['msg']}"
-        for error in errors()
-    )
+    return format_error_items(errors())
 
 
 class ThenRefine(BaseModel):

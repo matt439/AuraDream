@@ -19,9 +19,13 @@ from .schemas import GenerateRequest, ImageRecord
 # import them without the HTTP layer; re-exported, so `submission.X`
 # still names each.
 from .submission_rules import (
+    OUTPAINT_MASK_MISMATCH as OUTPAINT_MASK_MISMATCH,
+    carried_mask_crop_spec as carried_mask_crop_spec,
     cells_by_size as cells_by_size,
+    check_cli_upscaler as check_cli_upscaler,
     edit_rerender_detail as edit_rerender_detail,
     gone_detail as gone_detail,
+    inpaint_unavailable_detail as inpaint_unavailable_detail,
     mask_crop_mismatch as mask_crop_mismatch,
     mask_crop_no_gain as mask_crop_no_gain,
     mask_crop_unusable as mask_crop_unusable,
@@ -33,6 +37,11 @@ from .submission_rules import (
     missing_mask_detail as missing_mask_detail,
     missing_masks as missing_masks,
     outpaint_unusable as outpaint_unusable,
+    reference_unavailable_detail as reference_unavailable_detail,
+    refine_unavailable_detail as refine_unavailable_detail,
+    require_cell_mask as require_cell_mask,
+    verify_carried_mask_crop_region as verify_carried_mask_crop_region,
+    verify_carried_outpaint_mask as verify_carried_outpaint_mask,
     pass_note as pass_note,
     resized_inpaint_detail as resized_inpaint_detail,
     resized_inpaints as resized_inpaints,
@@ -215,11 +224,7 @@ async def unusable_input(
     if request.reference:
         info = await asyncio.to_thread(services.backend().describe)
         if not services.merged_defaults(info)["reference_supported"]:
-            return "reference", (
-                f"{info['model_id']} takes no reference images - its pipeline has no "
-                "`image` parameter. FLUX.2 [klein] is the checkpoint here that conditions "
-                "on them."
-            )
+            return "reference", reference_unavailable_detail(info["model_id"])
         try:
             await asyncio.to_thread(storage.reference_paths, request.reference)
         except ValueError as exc:
@@ -248,11 +253,7 @@ async def refine_unavailable(services: AppServices) -> str | None:
         return info["refine_reason"]
     if services.merged_defaults(info)["refine_supported"]:
         return None
-    return (
-        f"{info['model_id']} has no refine pass in this app - its integration "
-        "has no compatible image-to-image counterpart. The FLUX.1, SDXL, Z-Image and "
-        "Qwen-Image checkpoints have one."
-    )
+    return refine_unavailable_detail(info["model_id"])
 
 
 async def inpaint_unavailable(services: AppServices, outpainting: bool = False) -> str | None:
@@ -263,12 +264,7 @@ async def inpaint_unavailable(services: AppServices, outpainting: bool = False) 
     info = await asyncio.to_thread(services.backend().describe)
     if services.merged_defaults(info)["inpaint_supported"]:
         return None
-    through = ", which an outpaint runs through" if outpainting else ""
-    return (
-        f"{info['model_id']} has no inpaint in this app - its pipeline has no inpaint class "
-        f"in the installed diffusers{through}, or its family's is not enabled yet. The FLUX.1, SDXL "
-        "and Z-Image checkpoints have one."
-    )
+    return inpaint_unavailable_detail(info["model_id"], outpainting)
 
 
 async def rendered_keys(
