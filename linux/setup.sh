@@ -157,7 +157,7 @@ fi
 # tree. The app checks the same before the critic's first 5 GB download, and
 # refuses there without them.
 # shellcheck source=linux/critic_libs.sh
-. "$HERE/critic_libs.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/critic_libs.sh"
 check_critic_libs note ok
 
 # 4. uv and Python 3.13 -----------------------------------------------------------

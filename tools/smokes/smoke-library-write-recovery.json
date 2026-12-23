@@ -92,7 +92,7 @@
     "expect": "__wrDownloadName==='auradream-snippets.json' && __wrExported.format==='auradream.prompt-snippets' && __wrExported.version===1 && __wrExported.items.length===1 && __wrExported.items[0].name===__wrOriginal.name && __wrExported.items[0].text===__wrOriginal.text && __wrExported.items[0].target===__wrOriginal.target && JSON.stringify(Object.keys(__wrExported.items[0]).sort())===JSON.stringify(['name','target','text']) && !__wrExportedText.includes(__wrDraft.name) && JSON.stringify(snippetFields())===JSON.stringify(__wrDraft)"
   },
   {
-    "log": "'Closing and reopening creates a new dialog session. A held export from the old session emits no download and clears pending state when it settles.'"
+    "log": "'Closing and reopening creates a new dialog session. A held export from the old session clears pending state on close and emits no download when it settles.'"
   },
   {
     "eval": "window.__wrExportGate={};window.__wrOldExportEpoch=snippetsDialogEpoch;"
@@ -107,7 +107,7 @@
     "click": "#snippets-close"
   },
   {
-    "expect": "__until(()=>!els.snippetsDialog.open && document.activeElement===els.examplesBtn && snippetExportPending)"
+    "expect": "__until(()=>!els.snippetsDialog.open && document.activeElement===els.examplesBtn && !snippetExportPending)"
   },
   {
     "click": "#btn-examples"
@@ -118,7 +118,7 @@
     "click": "#snippets-menu-item"
   },
   {
-    "expect": "__until(()=>els.snippetsDialog.open && snippetsReady && !snippetsPending && snippetExportPending && snippetsDialogEpoch>__wrOldExportEpoch)"
+    "expect": "__until(()=>els.snippetsDialog.open && snippetsReady && !snippetsPending && !snippetExportPending && snippetsDialogEpoch>__wrOldExportEpoch)"
   },
   {
     "eval": "__wrExportGate.release();"

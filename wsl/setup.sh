@@ -91,7 +91,7 @@ uv run python -m backend.doctor
 # tree; a fresh WSL Ubuntu has no libgomp1. The app checks the same before the
 # critic's first 5 GB download, and refuses there without them.
 # shellcheck source=../linux/critic_libs.sh
-. "$REPO/linux/critic_libs.sh"
+. linux/critic_libs.sh
 check_critic_libs
 
 if [ "$installed_uv" = 1 ]; then
