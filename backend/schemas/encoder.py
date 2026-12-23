@@ -1,9 +1,9 @@
 """What a text encoder reads of a prompt (`prompt_encoding.measure`'s
 reports), and the grid preview's budgets of each resolved prompt (PA#15).
 
-A module of their own because both Check (`schemas_prompt`, which re-exports
-`EncoderReport`) and the grid preview (`schemas_generate.GridPreview`) answer
-with them, and `schemas_prompt` imports `schemas_generate`.
+A module of their own because both Check (`backend/schemas/prompt.py`, which re-exports
+`EncoderReport`) and the grid preview (`backend/schemas/generate.py`'s `GridPreview`) answer
+with them, and `backend/schemas/prompt.py` imports `backend/schemas/generate.py`.
 """
 from __future__ import annotations
 

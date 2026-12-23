@@ -44,7 +44,7 @@ answers, like the two above.
 gallery image scaled up and re-denoised part of the way. It can where
 diffusers ships an image-to-image class beside the checkpoint's pipeline
 (`refine.sibling`): FLUX.1, SDXL, Z-Image and Qwen-Image. A guess from the id
-until a loaded pipeline's class answers; `tests/test_refine.py` holds each
+until a loaded pipeline's class answers; `tests/backend/test_refine.py` holds each
 guess to the installed diffusers. `refine_strength` is where the Strength box
 starts there, None where there is no pass: a profile number like the steps,
 because a strength is an index into the checkpoint's own schedule - 0.4 on
@@ -59,7 +59,7 @@ generic 1600x1600 line - and `hints_for` the words naming the run
 (`refine_tight`), since a profile can be shared: FLUX.1 dev and the lite
 repos quote Krea dev's fp8 run, and say so (Qwen-Image's is NVFP4, the
 only way it fits the card). A figure, never a VRAM model:
-each one is a row of that file, and `tests/test_profiles.py` holds it there.
+each one is a row of that file, and `tests/backend/test_profiles.py` holds it there.
 Every row is the 16 GB card's; a server on a card of another size quotes
 them as that card's and names its own (`card_words`, `hints_for`'s
 `card_memory`), the inpaint strength's "measured on the card" too.
@@ -75,14 +75,14 @@ Z-Image, Qwen-Image and FLUX.2 [klein], and SDXL, Z-Image and FLUX.1 are
 enabled (FLUX.1's history: docs/design-notes.md, Inpainting, "FLUX.1
 enabled"). The rest are deferred (`INPAINT_DEFERRED`, docs/maintainer/plans/plan-inpainting.md's
 phases) and answer False even loaded, so a False here is final;
-`tests/test_inpaint.py` holds every True to an installed class and every
+`tests/backend/test_inpaint.py` holds every True to an installed class and every
 class left off to that list. Their profiles also carry `inpaint_deferred`,
 so the Inpaint dialog says "not enabled yet" rather than "no such pipeline"
-(`tests/test_inpaint_ui.py` holds it to the same list). Every enabled profile
+(`tests/frontend/test_inpaint_ui.py` holds it to the same list). Every enabled profile
 names its `inpaint_family`, the text-to-image class whose inpaint sibling it
 runs, so an inpaint asked for without a strength starts where that class's
 own default does before anything is loaded (`inpaint_family`, the function;
-`tests/test_inpaint.py` holds it to the installed class). That default is
+`tests/backend/test_inpaint.py` holds it to the installed class). That default is
 the Strength box's start everywhere, unless the profile carries
 `inpaint_start`: its own measured start, where the card found the class's
 default the wrong one. FLUX.1 is the first (0.95; `INPAINT_START_MEASURED_ON`
@@ -1421,7 +1421,7 @@ def _inpaint_strength_runs(family: str | None) -> list[str]:
 # image-to-image class. The three measured Anima variants have deliberate
 # app-owned extensions, bounded independently at runtime; the other local
 # classes still resolve to None loaded or not
-# (`tests/test_refine.py`). Their `refine_supported` is the answer a load
+# (`tests/backend/test_refine.py`). Their `refine_supported` is the answer a load
 # would give, not a guess: `refine_settled` says so, and the Refine dialog
 # stops telling the user that a load will decide.
 _OWN_PIPELINES = frozenset({
@@ -1457,7 +1457,7 @@ def inpaint_start(model_id: str) -> float | None:
     library's 0.6), or None, where the class's default is the start.
 
     Every place that decides an inpaint's starting strength asks this first
-    (`schemas_generate.default_inpaint_strength` before a load,
+    (`schemas.generate.default_inpaint_strength` before a load,
     `DiffusersBackend.inpaint_strength` after, the status and the fake
     server through them), so the Strength box, the CLI's `--mask` and an API
     request without a strength all start at the same number.
@@ -1647,7 +1647,7 @@ def strength_sweep(start: float, steps: int) -> list[float]:
     on the 0.05 grid, less any that leaves no step of `steps` or passes 1.
 
     The Refine dialog's Compare 3 writes the same values into Strength
-    (`compareStrengths` in web/refine.js, the same arithmetic in the same
+    (`compareStrengths` in web/scripts/refine-compare.js, the same arithmetic in the same
     order, so the floats round alike), and the Strength tip quotes them: the
     checkpoint's own neighbourhood, where a fixed example would be SDXL's
     0.3-0.5 everywhere - each of which repaints the subject on FLUX.1.

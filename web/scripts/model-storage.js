@@ -1,6 +1,6 @@
 // The Models panel's On disk fold: what the model cache holds, from
 // GET /api/models/storage (backend/model_cache_storage.py), and a whole
-// checkpoint's delete from it (`GEN#72`, docs/maintainer/plan-model-delete.md).
+// checkpoint's delete from it (`GEN#72`, docs/maintainer/plans/plan-model-delete.md).
 // Read only when the fold opens (once a page), Refresh is pressed or a
 // delete has run: never on a timer and never as the picker opens, since a
 // scan reads every cached file's size. Each entry's row ends in Delete…,

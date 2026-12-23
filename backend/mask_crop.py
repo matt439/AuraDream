@@ -14,7 +14,7 @@ the same on every inpaint family.
 **The rule `bbox16` is frozen.** `region` is a pure function of the painted
 mask (content-addressed by its hash) and the spec, with integer arithmetic
 only, so the same mask and spec give the same box and working size on every
-machine; `tests/test_mask_crop.py` pins the SHA-256 of a sweep of them. A
+machine; `tests/storage/test_mask_crop.py` pins the SHA-256 of a sweep of them. A
 changed rule is a new rule name, as a changed outpaint fill is a new fill.
 
 The box and working size are results, recorded for display and pricing and
@@ -224,7 +224,7 @@ def radius(crop: Crop, block: int = refine.LATENT_BLOCK) -> int:
     class repaints every working pixel the paste back's Lanczos reads for a
     painted pixel: 3 of the box's pixels where the working size is larger
     (the resize back shrinks), 3 working pixels where it is smaller, and at
-    least one latent cell. `tests/test_mask_crop.py` proves the coverage."""
+    least one latent cell. `tests/storage/test_mask_crop.py` proves the coverage."""
     rw, rh = crop.box_size
     width, height = crop.working
     reach = max(1.0, width / rw, height / rh)

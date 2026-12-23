@@ -303,7 +303,7 @@ function tightWords(run) {
 
 // A size's framing is the preset aspect nearest its ratio, within 3%:
 // Animagine's 1216x832 is its 3:2, 2.6% off; ERNIE's 768x1376 its 9:16, 0.8%
-// off (tests/test_profiles.py holds every listed size to the same rule). The
+// off (tests/backend/test_profiles.py holds every listed size to the same rule). The
 // nearest, not any guided one within 3%: 7:4 and 16:9 are 1.6% apart, and
 // 1400x800, exactly ERNIE's unlisted 7:4, read as a guided framing.
 function framingOf(w, h) {

@@ -5,7 +5,7 @@ This stacks after the cancellation-recovery record without replacing it.
 
 ## Reproducible probe
 
-`tools/recovery_restart_probe.py` starts the existing fake via the trial kit's
+`tools/trials/recovery_restart_probe.py` starts the existing fake via the trial kit's
 owned worker protocol. It refuses existing data directories and occupied
 ports. A fresh token and runtime acknowledgement identify the actual process
 rather than assuming the Windows venv launcher is the server. It verifies
@@ -14,8 +14,8 @@ runtime, verifies port closure, then starts a new process against the same
 scratch state. Final shutdown runs in `finally`; no gallery deletion occurs.
 
 ```powershell
-python tools/recovery_restart_probe.py --data <NEW-scratch-path> --port 8346
-python -m pytest tests/test_recovery_restart_probe.py -q
+python tools/trials/recovery_restart_probe.py --data <NEW-scratch-path> --port 8346
+python -m pytest tests/tools/test_recovery_restart_probe.py -q
 ```
 
 The fixed task is a 12-cell grid: two prompt-variable values (`mist`, `rain`)
@@ -88,7 +88,7 @@ workbench and cancellation evidence remains in its original separate lane.
 Run with a NEW scratch path and a free loopback port:
 
 ```powershell
-python tools/recovery_restart_probe.py --data <NEW-scratch-path> --port 8356 --browser-finish
+python tools/trials/recovery_restart_probe.py --data <NEW-scratch-path> --port 8356 --browser-finish
 ```
 
 The initial development browser pass met all nine expectations but the

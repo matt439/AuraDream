@@ -980,8 +980,10 @@ def test_the_strength_sweep_is_the_dialogs_compare_3():
     assert strength_sweep(0.1, 10) == [0.1, 0.15]
     assert strength_sweep(0.8, 28) == [0.4, 0.8]
     assert "such as 0.05,0.1,0.15," in hints_for("black-forest-labs/FLUX.1-Krea-dev")["refine"]
+    rules_src = (ROOT / "web" / "scripts" / "refine-rules.js").read_text(encoding="utf-8")
+    assert "Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05" in rules_src
     src = (ROOT / "web" / "scripts" / "refine-compare.js").read_text(encoding="utf-8")
-    assert "Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05" in src
+    assert "roundStrengthSweep(" in src
     # The FLUX.1 note under Strength rides with the pass, and only there.
     assert "sigma 0.75" in hints_for("black-forest-labs/FLUX.1-Krea-dev")["refine_large"]
     assert "refine_large" not in hints_for("black-forest-labs/FLUX.1-Krea-dev", refine_supported=False)

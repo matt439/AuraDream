@@ -9,7 +9,7 @@
 // past the pass's guard is left out, and so is one past the tight line, as
 // openingRefineSize never opens there; `dropped` names each and why, for the
 // button's title. Under two left, there is nothing to compare and the button
-// is held. tests/test_profiles.py holds the factors to the scale buttons'.
+// is held. tests/backend/test_profiles.py holds the factors to the scale buttons'.
 const REFINE_COMPARE_SCALES = [1, 1.5, 2];
 // Pressed: the dialog stands for the comparison, not the boxes' one size. A
 // scale button, a typed W or H, an open and Reuse each leave it; never

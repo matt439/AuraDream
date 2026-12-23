@@ -71,3 +71,9 @@ temporary folder, which is not part of the repository.
 [typecheck-baseline-2026-10-26.md](typecheck-baseline-2026-10-26.md) is the
 dated first Pyright baseline (`DEV#6`, since brought to zero errors); the
 [tooling plan](plans/plan-tooling.md#backend-type-checking) owns the gate.
+
+Other dated probe and session records:
+[installer-readiness-2026-11-15.md](installer-readiness-2026-11-15.md),
+[open-tab-reconnect-2026-11-15.md](open-tab-reconnect-2026-11-15.md),
+[restart-resume-2026-11-15.md](restart-resume-2026-11-15.md) and
+[overnight-2026-11-17.md](overnight-2026-11-17.md).

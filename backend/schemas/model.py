@@ -296,7 +296,7 @@ class ModelStatus(BaseModel):
     # it from elsewhere, or of a queued one cancelled there.
     active_jobs: list[str] = []
     # What holds the card - the generation gate - now: "job", or the editor
-    # action holding it ("critic", "expand"), with the ticket that action was
+    # action holding it ("critic", "expand", "detailer"), with the ticket that action was
     # sent with (`PromptExpansionRequest.ticket`); None while it is free. An
     # Expand waiting behind another tab's critique said "Expanding…" for the
     # whole of it; its running line now says it waits for the card, and for

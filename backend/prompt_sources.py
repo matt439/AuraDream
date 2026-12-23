@@ -1,6 +1,6 @@
 """What the prompt critic may cite: the guide's own sentences and the authors' words.
 
-The critic (`critic.py`) is a 4B language model, and left to itself it gives
+The critic (`backend/critic/__init__.py`) is a 4B language model, and left to itself it gives
 the advice it has seen most - "add 8k, masterpiece" to a checkpoint whose
 authors forbid meta tags, quotation marks around a negation, a camera where
 the prompt already names one. What makes it usable is that it judges against a

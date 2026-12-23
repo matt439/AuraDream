@@ -4,7 +4,7 @@
 on a worker thread it never abandons, and reports its state; the ASGI
 `GalleryAdmission` counts every other gallery request in flight so a
 reservation waits for them. Service objects, kept apart from the routes
-(`api_bundles.py`, which re-exports both) so the automatic backup
+(`backend/api/bundles.py`, which re-exports both) so the automatic backup
 (`backup_service`, `backup_coordinator`, `api_backup`) imports no router.
 """
 from __future__ import annotations

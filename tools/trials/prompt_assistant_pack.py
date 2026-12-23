@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, TypeGuard
 
 SCHEMA = "prompt-assistant-receipt-v1"
-# Frozen baseline from critic_runtime.py, not a recommendation for a new model.
+# Frozen baseline from backend/critic/runtime.py, not a recommendation for a new model.
 BASELINE = {"model": "Qwen3-4B Q8_0", "llama_cpp": "b11206",
             "model_sha256": "8c2f07f26af9747e41988551106f149b03eb9b5cb6df636027b6bf6278473300"}
 FLUX = "black-forest-labs/FLUX.1-Krea-dev"

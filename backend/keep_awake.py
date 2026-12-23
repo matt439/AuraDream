@@ -85,23 +85,23 @@ WHO = "AuraDream"
 REASON = "AuraDream is in use"
 
 # The page's own timers, which an idle open tab keeps sending: the status
-# poll (web/app.js, every 3 s), the bundle dialog's status and automatic
-# backup reads (web/bundles.js, web/automatic-backup.js; their prefixes are
-# `bundle_manager.PREFIX` and `BACKUP_PREFIX`), the job streams and listings
-# that follow the status (web/job-stream.js, web/job-queue.js) and an
-# inpaint's mask keep-alive (web/inpaint.js, every 20 minutes).
+# poll (web/scripts/app.js, every 3 s), the bundle dialog's status and automatic
+# backup reads (web/scripts/bundles.js, web/scripts/automatic-backup.js; their prefixes are
+# `bundles.manager.PREFIX` and `BACKUP_PREFIX`), the job streams and listings
+# that follow the status (web/scripts/job-stream.js, web/scripts/job-queue.js) and an
+# inpaint's mask keep-alive (web/scripts/inpaint.js, every 20 minutes).
 _POLLED_GETS = frozenset({
     "/api/status",
     "/api/gallery/bundles/status",
     "/api/gallery/automatic-backup",
 })
 # A timed read the page sends only because an earlier one failed, or because
-# a status poll said its answer changed (web/model-switch.js's catalogue
-# retry and cache facts, web/model-shots.js's retry), carries this header
-# (`POLL_HEADER` in web/state.js): a GET with it is the page's own timer,
-# never someone using it. A write always counts, but for the one advisory
-# POST that writes nothing: the grid preview a status poll asks again when
-# the model loads or unloads (web/status.js; idle release's unload is one),
+# a status poll said its answer changed (web/scripts/model-switch.js's catalogue
+# retry and cache facts, web/scripts/model-shots.js's retry), carries this header
+# (`POLL_HEADER` in web/scripts/state.js): a GET with it is the page's own timer,
+# never someone using it. A write always counts, but for the advisory
+# POSTs that write nothing: the grid and tiled-refine previews a status poll asks
+# again when the model loads or unloads (web/scripts/status.js; idle release's unload is one),
 # which the grid section, a comparison and the image-pass dialogs share.
 POLL_HEADER = "x-auradream-poll"
 _POLLED_POSTS = frozenset({"/api/grid/preview", "/api/tiled-refine/preview"})
@@ -114,7 +114,7 @@ _FILE_PREFIXES = ("/static/", "/outputs/")
 def counts_as_activity(method: str, path: str, *, polled: bool = False) -> bool:
     """True for a request that is someone using AuraDream: page loads and API
     calls. Not HEAD or OPTIONS, the page's timed polls (above, and a GET -
-    or the grid preview's POST - marked `polled` by POLL_HEADER), the job
+    or the grid/tiled-refine preview's POST - marked `polled` by POLL_HEADER), the job
     streams, the mask keep-alive, nor a GET of the page's files."""
     method = (method or "").upper()
     if method in ("HEAD", "OPTIONS"):

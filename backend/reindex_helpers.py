@@ -1,7 +1,7 @@
 """Pure metadata, mask, pass-preflight and database-row helpers for
 `backend/reindex.py`.
 
-Patchable hooks (`settings`, `_copy_in`, `_read`) are read from `backend.reindex`
+Patchable hooks (`_open_mask`, `_embedded_mask`) are read from `backend.reindex`
 at call time so tests patching `reindex` continue to intercept them.
 """
 from __future__ import annotations
@@ -409,7 +409,7 @@ class _Masks:
                 continue
             with closing(mask):
                 if not self.held(digest):
-                    self._restore(digest, mask, partial(_open_mask, path, digest))
+                    self._restore(digest, mask, partial(_reindex()._open_mask, path, digest))
 
     def _picture(
         self, digest: str, directory: Path, image: Image.Image | None,
@@ -439,7 +439,7 @@ class _Masks:
         if digest is None or self.held(digest):
             return
         path = directory / f"{digest}.png"
-        read_again = partial(_open_mask, path, digest)
+        read_again = partial(_reindex()._open_mask, path, digest)
         mask = read_again() if path.is_file() else None
         if mask is None:
             mask = _reindex()._embedded_mask(image, digest)
@@ -576,7 +576,7 @@ def _mask_crop(mask: str | None, recorded, malformed: bool, painted, image: Imag
     recorded spec and region are kept as given.
 
     `parameters` is the A1111 block to write in place of the PNG's, or None
-    to keep it: one left off takes its `Mask crop:` out of the _reindex().settings
+    to keep it: one left off takes its `Mask crop:` out of the settings
     line (`storage.without_mask_crop_parameters`), which would otherwise
     give it back - drawn again from the mask it did not match - on the next
     reindex or import."""

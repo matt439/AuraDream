@@ -110,7 +110,7 @@ def _carried_mask(path: Path) -> bool:
     """Whether a file in the masks directory is a mask a bundle can carry:
     named by all 64 lowercase digits of its hash, `.png`, and a whole `L`
     PNG whose levels hash to that name - what the verifying read-back
-    (`bundle_archive._verify_archive`) accepts. Anything else there - a
+    (`bundles.archive._verify_archive`) accepts. Anything else there - a
     user's own `scarf-mask.png`, a sync tool's `<hash> (1).png`, a file cut
     short or edited - no row can be using as the mask it names, and is left
     where it is, as `reindex` leaves it, rather than failing the export

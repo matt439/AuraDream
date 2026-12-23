@@ -77,7 +77,7 @@ let pngEpoch = 0;
 // not a file brought to the page.
 let pageDrag = false;
 
-// The keywords the server reads (api_png.py: this app's record, the legacy
+// The keywords the server reads (backend/api/png.py: this app's record, the legacy
 // ones - 'local-diffusion' from before the rename to AuraDream, 'krea' from
 // before that - A1111's 'parameters', ComfyUI's two to name it). Any other is
 // sent by its name alone, for the refusal's words: an XMP packet or a long
@@ -86,7 +86,7 @@ const PNG_SETTINGS_KEYS = new Set(['auradream', 'local-diffusion', 'krea', 'para
 
 // Load settings from PNG: the file read here, its text chunks - never the
 // image - sent to the server, which answers them as the panel's settings
-// after `applied()` (api_png.py), and the panel filled through Reuse, so
+// after `applied()` (backend/api/png.py), and the panel filled through Reuse, so
 // Ctrl+Z, the note's Undo and the other-checkpoint sentence are Reuse's own.
 // Nothing is stored, and the image is no reference.
 async function loadPngSettings(file) {

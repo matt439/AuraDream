@@ -3,7 +3,7 @@
 Whether an issue restates a rule finding the critic was told of (`_restated`,
 `_MEASURED`) and what an order issue wants first or before what (`_order_wants`,
 `_reversed`, `_clash`, `_described`). Pure over the issue's text and the
-answer's context; `critic_validation.validate` imports these names and this
+answer's context; `backend/critic/validation.py`'s `validate` imports these names and this
 module never imports it.
 """
 from __future__ import annotations
@@ -310,8 +310,8 @@ _STEP_PART = re.compile(rf"(?i)\b{_PART}\b")
 # A negation in an instruction's clause, ahead of it or inside it: "Do not
 # put the lighting before the camera", "The style should not come before".
 _NEGATED = re.compile(r"(?i)\b(?:not|never|cannot|avoid\w*|instead of|rather than)\b|n[’']t\b")
-# A clause's end, as `critic_validation._CLAUSE_END` reads it for lettering; held
-# equal to it by `tests/test_critic_issues.py`.
+# A clause's end, as `critic/validation.py`'s `_CLAUSE_END` reads it for lettering; held
+# equal to it by `tests/prompt/test_critic_issues.py`.
 _CLAUSE_BREAK = re.compile(r"[,.;:!?\n，。；：！？]")
 
 # The part an order issue wants first, if any, and each (earlier, later).

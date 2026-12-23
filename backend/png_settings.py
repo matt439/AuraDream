@@ -1,5 +1,5 @@
 """Settings read back from a PNG's text chunks, shared by `--from-image` and
-the page's Load settings from PNG (`api_png.py`).
+the page's Load settings from PNG (`backend/api/png.py`).
 
 Two blocks are read: this app's own JSON record (`metadata.embedded_metadata`,
 the whole reproduction set) and the A1111 'parameters' text that A1111,

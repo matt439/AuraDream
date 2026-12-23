@@ -33,7 +33,7 @@ const stoppedExpansionTickets = new Set();
 // ({note}) - a failure, a press while it ran: the next Expand, and the end of
 // this one, take it back while it is still what is said there.
 let expandLine = null;
-// PromptExpansionRequest's `max_length` (tests/test_ernie.py holds them
+// PromptExpansionRequest's `max_length` (tests/backend/test_ernie.py holds them
 // equal), checked here so a long prompt is refused in the panel's words, at
 // the box, rather than in pydantic's.
 const EXPAND_MAX_CHARS = 4000;

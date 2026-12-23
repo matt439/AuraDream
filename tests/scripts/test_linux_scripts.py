@@ -53,7 +53,7 @@ def test_scripts_are_ascii_lf_and_strict(script):
     data = script.read_bytes()
     assert b"\r" not in data                      # .gitattributes: *.sh eol=lf
     data.decode("ascii")
-    if script.name != "common.sh":                # sourced: the caller sets the options
+    if script.name not in ("common.sh", "critic_libs.sh"):  # sourced: the caller sets the options
         assert data.startswith(b"#!/usr/bin/env bash\n")
         assert b"\nset -euo pipefail\n" in data
 

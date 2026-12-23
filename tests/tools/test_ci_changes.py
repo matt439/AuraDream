@@ -72,8 +72,8 @@ def test_prose_and_documentation_assets_are_documentation(path):
 
 
 @pytest.mark.parametrize("path", [
-    "backend/main.py", "tools/ci_changes.py", "tests/test_ci_changes.py",
-    "web/app.js", "docs/prototype.js", "docs/prototype/index.html",
+    "backend/main.py", "tools/ci_changes.py", "tests/tools/test_ci_changes.py",
+    "web/scripts/app.js", "docs/prototype.js", "docs/prototype/index.html",
     "docs/verify.py", "docs/check.json", "docs/README.yml", "docs/env.sh",
     ".github/workflows/ci.yml", ".github/PULL_REQUEST_TEMPLATE.md",
     "pyproject.toml", "uv.lock", "README.png", "backend/README.md",

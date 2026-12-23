@@ -146,7 +146,7 @@ _startup_overrides = startup_preferences.startup_overrides()
 def _compute_model_unsourced(environ: Mapping[str, str]) -> bool:
     """No checkpoint named: AURADREAM_MODEL_ID unset or empty once
     `launch.configure` has filled it from a saved choice, the environment or
-    --model (`tests/test_open_model_suggestion.py` runs that link)."""
+    --model (`tests/backend/test_open_model_suggestion.py` runs that link)."""
     return not environ.get("AURADREAM_MODEL_ID")
 
 

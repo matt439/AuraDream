@@ -9,7 +9,7 @@ canvas size, the padding and the band (`mask`) rather than painted.
 
 Both builders are pure functions of their arguments with integer
 arithmetic only, so the same source and spec give the same bytes on every
-machine; `tests/test_outpaint.py` pins the SHA-256 of each. **Each fill in
+machine; `tests/backend/test_outpaint.py` pins the SHA-256 of each. **Each fill in
 `FILLS` and `mask` are frozen**: a change to a fill is a new `FILL` name
 (the old one may stay in `FILLS`, keeping its outpaints reproducible), and
 a change to the mask is a change to every outpaint.

@@ -1,5 +1,5 @@
 """Single and grid submission: Generate, Run grid and its preview. Re-render
-is `api_rerender.py`'s; run details and Finish run are `api_runs.py`'s."""
+is `backend/api/rerender.py`'s; run details and Finish run are `backend/api/runs.py`'s."""
 from __future__ import annotations
 
 import asyncio

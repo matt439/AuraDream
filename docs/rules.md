@@ -316,10 +316,10 @@ entrypoints stay at `backend/` top level).
   inspection, verified downloads and per-model context, thinking and sampling
   profiles; the critic's default remains independent
 - `backend/critic/issues.py` — what a critic issue says, for
-  `critic_validation.validate`: the restated-finding vocabulary (`_says`,
+  `backend/critic/validation.py`'s `validate`: the restated-finding vocabulary (`_says`,
   `_restated`, `_MEASURED`, `_PART_COUNT` and the patterns it builds on) and
   an order issue's wants (`_order_wants`, `_reversed`, `_clash`,
-  `_described`); pure, and never imports `critic_validation`
+  `_described`); pure, and never imports `validation`
 - `backend/translation.py` — lazy CPU-only Marian translation of ERNIE's
   expanded Chinese prompt for the UI; the Chinese prompt remains canonical.
   One sentence per sequence (`_chunks`), never packed: Marian drops most of
@@ -1005,7 +1005,9 @@ entrypoints stay at `backend/` top level).
   handshake before tool calls or writes, plus process-pinned unrelated HTTPS
   success/error controls; the OS trust store is untouched.
 - `linux/setup.sh`, `linux/install-service.sh`, `linux/update.sh`,
-  `linux/control.sh` and `linux/common.sh` (which the four source) - the
+  `linux/control.sh`, `linux/common.sh` (which the four source) and
+  `linux/critic_libs.sh` (the critic glibc/library check shared with
+  `wsl/setup.sh`) - the
   native Linux setup, systemd user service, updater and service control:
   bash, ASCII only, LF by
   `.gitattributes` (`*.sh eol=lf`), `set -euo pipefail` in each script,
@@ -1069,7 +1071,9 @@ entrypoints stay at `backend/` top level).
 - `web/` - served as-is from `/static`; `index.html` loads 96 classic
   scripts from `web/scripts/` (served at `/static/scripts/*.js`; `web/sw.js`
   stays at `web/sw.js`) in order (with the SVG sprite and dialog markup included from
-  `web/partials/*.html` by `backend/page_html.py`), sharing one global scope; only `app.js`, the last, runs
+  `web/partials/*.html` — `icons-sprite.html`, `dialogs-mobile-and-review.html`,
+  `dialog-lightbox.html`, `dialogs-editing.html`, `dialogs-batch-and-bundles.html`,
+  `dialogs-library-and-assistant.html` — by `backend/page_html.py`), sharing one global scope; only `app.js`, the last, runs
   the wiring and boot. `state.js` owns shared state; `page-helpers.js`, right
   after it, the page-wide pure helpers (`plural`, `excerpt`, `units`,
   `humanTime`, `keyboardEventHeld`, `keyboardEditingTarget`,
@@ -1399,7 +1403,7 @@ entrypoints stay at `backend/` top level).
   most 2 MB and never a weight, an unknown selection derived by diffusers'
   own download allowlist (FLUX 3's by `flux3_loading`'s patterns), a moved
   repository recorded as `moved_to` under the id the app asks for
-  (`tests/backend/test_model_downloads_tool.py`, offline);
+  (`tests/tools/test_model_downloads_tool.py`, offline);
   `storage_interrupt.py` and `storage_scale.py` the storage interruption
   and bundle/bin scale checks `tests/storage/test_storage_interruptions.py` and
   `tests/storage/test_storage_scale.py` run in a disposable process;
@@ -4664,7 +4668,7 @@ measured on the card and when.
   libgomp.so.1/libssl.so.3/libcrypto.so.3 asked of the dynamic loader in a
   child interpreter - and refuses (503) naming the apt packages.
   `install_server` sweeps, under its lock, the work directories interrupted
-  installs left (`critic_runtime._is_work`): exactly `<target>-` plus tempfile's 8
+  installs left (`backend/critic/runtime.py`'s `_is_work`): exactly `<target>-` plus tempfile's 8
   characters (`[a-z0-9_]`), never another build's own directory, a real
   directory (no link or junction) holding only `tree` and `archive-<n>`
   (whole names) - never a user's copy named like one; best-effort, it never
@@ -4729,7 +4733,7 @@ measured on the card and when.
   recommended, not when it moves a word there; `guide.quality` by its
   finish, tier, year modifier or the recipes' tags); so are issues
   speaking to a length the rules measured in range (`measured_length`, not
-  XML or JSON; `critic_issues._says` reads a sentence at a time and skips lettering and a
+  XML or JSON; `backend/critic/issues.py`'s `_says` reads a sentence at a time and skips lettering and a
   count worded as some part's - "at least 5 words for the lighting", "only
   3 words of the prompt are about the lighting", "describe the umbrella in
   under 5 words", "the lighting has only 3 words", "keep the lighting
@@ -4783,7 +4787,7 @@ measured on the card and when.
   reordered version too long, changed (an XML candidate with the prompt's
   own words says instead that it moved words inside or between blocks,
   changed only punctuation or spacing, or changed the text outside the
-  blocks - `critic_reorder._not_a_reorder`), with `<general_tags>` ahead of a
+  blocks - `backend/critic/reorder.py`'s `_not_a_reorder`), with `<general_tags>` ahead of a
   character block ("puts", or "keeps" where the prompt already had it
   there), not Check's, regrouped, unread or flagged by the order rule - is
   said in `set_aside`. Typed Qwen3 control
@@ -7372,7 +7376,7 @@ measured on the card and when.
   puts the original's top-level XML blocks in another order, with nothing
   in or between them changed (the loose text compared gap by gap), reads
   "same blocks, moved: `<general_tags>` first" (`blockMove`, over
-  `xmlBlocks`); its `XML_BLOCK` is `critic_reorder._XML_BLOCK` with Python's Unicode
+  `xmlBlocks`); its `XML_BLOCK` is `backend/critic/reorder.py`'s `_XML_BLOCK` with Python's Unicode
   `\w` written out, held equal by `tests/prompt/test_critic_reorder.py`. One block's move
   reads "first", "last", or "before"/"after" another; anything else reads
   "in the order …", cut between two tags within 80 characters (`tagLine`,
@@ -10267,7 +10271,7 @@ call leaving none, a bundle carrying it (and dropping a bad one) into
 INTEGER columns, Load settings from PNG ignoring it, and the real
 backend's reset/read order over a stubbed `torch.cuda`, a failed read and
 no CUDA device; `tests/backend/test_cli.py` the CLI saving it.
-`tests/backend/test_run_smoke.py` holds every smoke to one parsed row with a full
+`tests/tools/test_run_smoke.py` holds every smoke to one parsed row with a full
 checkpoint id. Under load from parallel rows a timing-sensitive smoke can
 run slower than alone; a failure seen only under `--jobs` is rerun alone
 before it is believed. `run_smoke.py --rerun-failed-alone` does that after
@@ -10367,7 +10371,7 @@ page: an error for one that failed again alone, a warning for one that
 passed alone, a race to fix), and uploads each smoke's result, browser log,
 screenshots and failed fake's log as `smoke-artifacts-<index>` when it
 fails. A smoke `run_smoke_costs.json` lacks counts as twelve seconds, but
-`tests/backend/test_run_smoke.py` requires the file to name exactly the table's
+`tests/tools/test_run_smoke.py` requires the file to name exactly the table's
 smokes: a new row adds its entry, a hand estimate or a local time scaled
 to the hosted ones until the next refresh (`DEV#62`). Refresh it
 with `smoke_timings.py <part's artifacts> --write-costs` per part after the
@@ -10406,7 +10410,7 @@ set, a failed download fails the step (`::error::`), so a revoked token or a
 Hub outage never shows as a green run with those tests skipped, and the
 tokenizer cache, saved only after a passing job, never keeps a partial set.
 Without it, as on forks' pull requests, those warn and skip
-(`tests/backend/test_fetch_tokenizers.py`).
+(`tests/tools/test_fetch_tokenizers.py`).
 
 A test's wait has seconds of margin. A positive wait, one expected to
 succeed (an event set, a future answered, a thread ended, a deadline poll
@@ -10574,7 +10578,7 @@ directory for each smoke and reports it. Screenshots survive successes and
 failures, independently of the fake's disposable gallery; parallel runs
 cannot overwrite one another's files. `tests/frontend/test_browser_output.py` checks
 all repository screenshot fields and deliberately invalid destinations;
-`tests/backend/test_run_smoke.py` checks isolated output and failure retention.
+`tests/tools/test_run_smoke.py` checks isolated output and failure retention.
 Each smoke retains `result.json` and combined `browser.log`, with exact
 exit status, phase and duration; failures copy `fake-server.log` after the
 owned fake stops. A completed run writes `summary.json` at the run root.
@@ -11021,7 +11025,7 @@ second press that neither zooms nor closes, or a Batch that leaves the
 comparison's count alone. Such a step carries a `why` saying so (the driver
 reads only `wait`), and
 `test_converted_smokes_poll_their_expects_instead_of_sleeping`
-(`tests/backend/test_run_smoke.py`) holds every smoke file to it, a new one too.
+(`tests/tools/test_run_smoke.py`) holds every smoke file to it, a new one too.
 A press that replaces the document (smoke-offline's Try again) is one `eval`
 whose promise settles only when the old document goes, with a `why`, then
 the next page's `__when`: a poll begun in the old document would be
@@ -12093,7 +12097,7 @@ the page's `PROMPT_MAX_CHARS` held to every request's `max_length`
 `prepare()`), the status flags (status never loads a tokenizer) and
 shutdown (the lifespan's order, `main.Server.handle_exit`, which ends a job
 waiting on a load at once). Where the point
-is the real thing, `test_critic_process.py` and `test_critic_server.py`
+is the real thing, `tests/prompt/test_critic_process.py` and `tests/prompt/test_critic_server.py`
 start Python children and loopback servers: a wrapped stand-in llama-server's
 process tree, its listener and its counts, and the proxy bypass. The
 job-object cases run on Windows only. The wildcard-listener, half-exited

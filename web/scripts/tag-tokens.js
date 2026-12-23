@@ -78,7 +78,7 @@ let promptTokensOver = false;
 // the length after the token cut - is said too.
 let promptTokensSaid = '';
 // Every request's prompt length (GenerateRequest, PromptMeasureRequest:
-// `max_length`, held equal by tests/test_api_analysis.py). The measure is
+// `max_length`, held equal by tests/api/test_api_analysis.py). The measure is
 // asked of the first this many code points, as Python counts them: past it
 // the whole was refused, and the line said "cut unknown", in its quiet
 // colour, taking back the warning the prompt had already earned.

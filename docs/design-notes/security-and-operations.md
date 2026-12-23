@@ -180,18 +180,18 @@ What the server answers:
 | `/api/status`, `/api/loras`, `/api/models`, `/api/model/load`, `/api/model/switch`, `/api/model/unload` | `main.py` | paths, the card, the running commit; loading, switching (a download with the machine's Hugging Face token) and unloading |
 | `/api/models/favourites`, `/api/models/favourites/import` | `api_model_favourites.py` | the gallery's model stars and the one-time import of a browser's earlier set |
 | `/api/models/storage` | `api_model_storage.py` | the read-only model-cache inventory (Models > On disk) |
-| `/api/generate`, `/api/grid`, `/api/grid/preview` | `api_generate.py` | queueing work |
-| `/api/rerender`, `/api/swap-tags`, `/api/refine/batch`, `/api/more-seeds`, `/api/instruction-edit` and their previews | `api_rerender.py`, `api_swap.py`, `api_refine_batch.py`, `api_more_seeds.py`, `api_instruction_edit.py` | queueing work from gallery rows |
-| `/api/runs/{id}` and Finish run | `api_runs.py` | run details, queueing the rest |
-| `/api/jobs…`: list, one job, cancel, pause, front, skip | `api_jobs.py` | the queue and its controls |
-| `GET /api/jobs/{id}/stream` | `api_jobs.py` | the SSE stream: progress, live previews, saved records |
-| `/api/gallery…`, `/api/runs`, `/api/images…`: records, thumbnails, favorite, bin, restore, purge, Empty bin, Delete unstarred | `api_gallery.py` | reading and deleting the gallery |
-| `/api/gallery/bundles…`: list, preview, status, password, export, import, upload, `files/{name}` | `api_bundles.py` | exporting, downloading, uploading and merging whole galleries |
-| `/api/gallery/automatic-backup` and its reload | `api_backup.py` | backup configuration and status |
-| `/api/gallery/saved-searches…`, `/api/presets…`, `/api/snippets…` | `api_saved_searches.py`, `api_presets.py`, `api_snippets.py` | the saved libraries, their export and import |
-| `/api/masks…`, `/api/images/{id}/outpaint-presets` | `api_masks.py` | storing and reading masks |
-| `/api/png/settings` | `api_png.py` | a PNG's text chunks read back |
-| `/api/prompt/…`, `/api/tags/…` | `api_prompt.py` | Expand and the critic (GPU work), Check, tag lookup |
+| `/api/generate`, `/api/grid`, `/api/grid/preview` | `backend/api/generate.py` | queueing work |
+| `/api/rerender`, `/api/swap-tags`, `/api/refine/batch`, `/api/more-seeds`, `/api/instruction-edit` and their previews | `backend/api/rerender.py`, `swap.py`, `refine_batch.py`, `more_seeds.py`, `instruction_edit.py` | queueing work from gallery rows |
+| `/api/runs/{id}` and Finish run | `backend/api/runs.py` | run details, queueing the rest |
+| `/api/jobs…`: list, one job, cancel, pause, front, skip | `backend/api/jobs.py` | the queue and its controls |
+| `GET /api/jobs/{id}/stream` | `backend/api/jobs.py` | the SSE stream: progress, live previews, saved records |
+| `/api/gallery…`, `/api/runs`, `/api/images…`: records, thumbnails, favorite, bin, restore, purge, Empty bin, Delete unstarred | `backend/api/gallery.py` | reading and deleting the gallery |
+| `/api/gallery/bundles…`: list, preview, status, password, export, import, upload, `files/{name}` | `backend/api/bundles.py` | exporting, downloading, uploading and merging whole galleries |
+| `/api/gallery/automatic-backup` and its reload | `backend/api/backup.py` | backup configuration and status |
+| `/api/gallery/saved-searches…`, `/api/presets…`, `/api/snippets…` | `backend/api/saved_searches.py`, `presets.py`, `snippets.py` | the saved libraries, their export and import |
+| `/api/masks…`, `/api/images/{id}/outpaint-presets` | `backend/api/masks.py` | storing and reading masks |
+| `/api/png/settings` | `backend/api/png.py` | a PNG's text chunks read back |
+| `/api/prompt/…`, `/api/tags/…` | `backend/api/prompt.py` | Expand and the critic (GPU work), Check, tag lookup |
 | `/api/fake/…` | `tools/fake_server.py` only | the fake's knobs; it adds them to `main.app` and serves it with its own `uvicorn.run` on 127.0.0.1, never through `main.run` |
 
 What calls the server without a browser, each over plain `urllib`, `curl`
@@ -216,7 +216,7 @@ or .NET with no credentials:
 | the browser itself | the manifest and icons `index.html`'s head names, for a home-screen icon | the browser, the manifest without cookies |
 
 Not a surface of this server: the critic's `llama-server` (its own loopback
-process and key, `critic_server.py`), and the wake URL
+process and key, `backend/critic/server.py`), and the wake URL
 `bin\auradream-server.ps1` may post to.
 
 ### The setting, and when it is on

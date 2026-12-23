@@ -1,6 +1,6 @@
 """The route class a router with a bounded JSON import uses.
 
-Saved setups (`api_presets.py`) and personal snippets (`api_snippets.py`)
+Saved setups (`backend/api/presets.py`) and personal snippets (`backend/api/snippets.py`)
 each read their import bodies as bounded raw bytes and parse them with
 their own strict parser before FastAPI's does, so a duplicate object key is
 refused rather than silently dropped. `bounded_json_route` builds that

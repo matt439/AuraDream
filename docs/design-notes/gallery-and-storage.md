@@ -1965,9 +1965,9 @@ each session directory. To repeat against another revision, pass the first
 run's `source` directory as `--fixture`.
 
 ```powershell
-uv run --group dev python -m tools.gallery_workflow_benchmark "$env:TEMP/auradream-gallery-before"
-uv run --group dev python -m tools.gallery_workflow_benchmark "$env:TEMP/auradream-gallery-after" --fixture "$env:TEMP/auradream-gallery-before/source"
-uv run --group dev python -m tools.gallery_workflow_sql "$env:TEMP/auradream-gallery-before/source"
+uv run --group dev python -m tools.trials.gallery_workflow_benchmark "$env:TEMP/auradream-gallery-before"
+uv run --group dev python -m tools.trials.gallery_workflow_benchmark "$env:TEMP/auradream-gallery-after" --fixture "$env:TEMP/auradream-gallery-before/source"
+uv run --group dev python -m tools.trials.gallery_workflow_sql "$env:TEMP/auradream-gallery-before/source"
 ```
 
 ## The gallery's cards

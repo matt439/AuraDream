@@ -59,7 +59,7 @@ SIGN_OUT_PATH = "/api/passcode/sign-out"
 # What answers without a session while the gate is on, by exact path: a
 # browser fetches a manifest without cookies, so a closed one would cost a
 # phone its home-screen name and icon. Held equal to what the manifest and
-# index.html's head name by tests/test_api_passcode.py.
+# index.html's head name by tests/api/test_api_passcode.py.
 OPEN_PATHS = frozenset({
     "/static/manifest.webmanifest",
     "/static/icons/icon.svg",

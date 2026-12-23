@@ -724,7 +724,7 @@ def capability_table() -> str:
     """docs/usage.md's table, one row per catalogue entry in the catalogue's
     order: Refine as `details_for` says it, then every `CAPABILITIES` flag
     as `capabilities_for` does, for the official repo cold (no quantization
-    chosen). `tests/test_capabilities.py` holds the document to it."""
+    chosen). `tests/backend/test_capabilities.py` holds the document to it."""
     lines = [
         "| Checkpoint | Refine | " + " | ".join(label for _, label in CAPABILITIES) + " |",
         "|---|" + "---|" * (len(CAPABILITIES) + 1),

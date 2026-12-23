@@ -1,7 +1,7 @@
 """Local prompt critic: prepare its pinned runtime, ask once and release the child process.
 
 Runtime installation, process ownership, question construction and answer validation
-live in the critic_runtime, critic_server, critic_context and critic_validation modules.
+live in `backend/critic/runtime.py`, `server.py`, `context.py` and `validation.py`.
 The coordinator keeps one server per critique and releases it before the GPU gate opens."""
 
 from __future__ import annotations

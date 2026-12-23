@@ -370,7 +370,7 @@ def _put_back(result: Plan, moves: list[_Move]) -> list[_Move]:
 
 def _stage_converted(result: Plan, part: Part, locks: ExitStack, taken: set[str], moves: list[_Move],
                      lock_timeout: float) -> None:
-    """Steps 1 of `remove()` for one converted part:
+    """Step 1 of `remove()` for one converted part:
 
     1. the target's `.lock` (an older tree's own too), with a short timeout:
        a timeout is a conversion running; a lock another part took is not
@@ -380,7 +380,7 @@ def _stage_converted(result: Plan, part: Part, locks: ExitStack, taken: set[str]
     3. `os.rename(tree, <target>-<8>/tree)`: the tree stops being a hit at
        once, and a refused rename changes nothing.
 
-    Its work directories go in step 3 (`_sweep_work`), a failure midway
+    Its work directories go in step 4 (`_sweep_work`), a failure midway
     leaving only `_is_work`'s shape, which the next load's `sweep_work` and
     the next delete remove. The `.lock` stays: zero bytes, recreated by the
     loaders, and unlinking a lock another process may take after the
@@ -641,7 +641,7 @@ def _move_to_trash(folder: Path, trash: Path, part: Part, label: str) -> _Move:
 
 
 def _remove_trash(result: Plan, moves: list[_Move], outcome: Outcome) -> None:
-    """Step 4 of `remove()`: each moved repository's trash folder removed;
+    """Step 5 of `remove()`: each moved repository's trash folder removed;
     what an open file keeps there is `remaining` (out of the cache already;
     the next delete sweeps it), and the trash goes once empty."""
     if not moves:

@@ -99,7 +99,7 @@ _VARIABLE = re.compile(r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*=(?P<values>.*)$")
 
 # The variable a prompt-variant grid records each variant's label under. The
 # record, the PNG chunk and the sheet already carry variables, so a label rides
-# the same path with no new field; `chooseAxes` in web/sheet.js knows the name
+# the same path with no new field; `chooseAxes` in web/scripts/sheet.js knows the name
 # (`VARIANT_AXIS`) and gives it the rows, however many seeds there are.
 VARIANT = "variant"
 

@@ -103,6 +103,18 @@ def test_every_stylesheet_is_in_the_layout_in_link_order():
     assert sorted(links, key=lambda name: listing.index(f"`{name}`")) == links
 
 
+def test_every_web_partial_is_included_and_in_the_layout():
+    layout = _layout()
+    page_section = layout[layout.index("### The page"):layout.index("### Tools, tests")]
+    includes = re.findall(
+        r'<!--\s*@include\s+partials/([^ ]+)\s*-->',
+        (ROOT / "web" / "index.html").read_text(encoding="utf-8"),
+    )
+    on_disk = sorted(p.name for p in (ROOT / "web" / "partials").glob("*.html"))
+    assert sorted(includes) == on_disk
+    assert [name for name in on_disk if f"`{name}`" not in page_section and f"web/partials/{name}" not in page_section] == []
+
+
 def test_the_layout_counts_the_page_scripts():
     scripts = re.findall(
         r'<script src="/static/[^"]+\.js"></script>',

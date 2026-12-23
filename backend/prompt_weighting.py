@@ -13,8 +13,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from .prompt_rules import QUOTED
-from .prompt_text import is_json, unescape_parens
+from .prompt_text import QUOTED, is_json, unescape_parens
 from .schemas import PromptFinding
 
 if TYPE_CHECKING:

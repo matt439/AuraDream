@@ -39,7 +39,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 # Frozen pre-rename literals (Local Diffusion): existing .ldbundle files carry
-# them, and web/bundles.js's BUNDLE_MAGIC must stay equal to MAGIC.
+# them, and web/scripts/bundles.js's BUNDLE_MAGIC must stay equal to MAGIC.
 MAGIC = b"LDBUNDLE"
 SUFFIX = ".ldbundle"
 _VERSION = 1

@@ -7,8 +7,8 @@ validators), the submission and its Then refine pass (`GenerateSubmission`,
 helpers that read recorded or raised values (`effective_true_cfg`,
 `error_detail`), the answer every submission returns (`JobAccepted`) and
 Load settings from PNG's models (`Png*`). An outpaint's spec and the mask
-and preset answers are `schemas_outpaint.py`'s, imported here for the
-request. The leaf the other `schemas_*` modules build on; `schemas.py`
+and preset answers are `backend/schemas/outpaint.py`'s, imported here for the
+request. The leaf the other `backend/schemas/*.py` modules build on; `backend/schemas/__init__.py`
 re-exports its public request and response models. `default_strength` and the profile
 defaults read this module's `settings` at call time, so a test that changes
 the running checkpoint through `settings` patches it here.
@@ -1029,7 +1029,7 @@ class JobAccepted(BaseModel):
         })
 
 
-# Load settings from PNG's body (`api_png.py`): what the page read out of a
+# Load settings from PNG's body (`backend/api/png.py`): what the page read out of a
 # PNG's tEXt, zTXt and iTXt chunks - the image itself never leaves the
 # browser. A PNG keyword is at most 79 bytes; the route caps the whole body.
 MAX_PNG_CHUNKS = 64

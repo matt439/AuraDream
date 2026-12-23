@@ -26,6 +26,9 @@ def _executable(path: Path, body: str) -> None:
 def setup(tmp_path):
     project = tmp_path / "project"
     shutil.copytree(ROOT / "wsl", project / "wsl")
+    linux_dir = project / "linux"
+    linux_dir.mkdir()
+    shutil.copy2(ROOT / "linux" / "critic_libs.sh", linux_dir / "critic_libs.sh")
     backend = project / "backend"
     backend.mkdir()
     (backend / "__init__.py").touch()
@@ -112,3 +115,11 @@ def test_all_setups_pin_the_same_uv_installer():
         text = (ROOT / script).read_text()
         assert f"UV_VERSION={version}" in text
         assert 'https://astral.sh/uv/$UV_VERSION/install.sh' in text
+
+
+@pytest.mark.parametrize("script", ["linux/setup.sh", "wsl/setup.sh"])
+def test_setups_share_critic_libs_helper(script):
+    text = (ROOT / script).read_text(encoding="ascii")
+    assert "critic_libs.sh" in text
+    assert "check_critic_libs" in text
+    assert "command -v curl" in text

@@ -219,7 +219,7 @@ const BUNDLE_SCOPE_HINTS = {
   starred: 'Starred images only, outside the bin; gallery kept. Sources, references and intermediate detail passes must be starred too. Masks and detail settings travel; missing sources prevent replay.',
 };
 
-// Frozen pre-rename literal (Local Diffusion): must equal backend/bundle_crypto.py
+// Frozen pre-rename literal (Local Diffusion): must equal backend/bundles/crypto.py
 // MAGIC; existing .ldbundle files carry it.
 const BUNDLE_MAGIC = 'LDBUNDLE';
 const BUNDLE_HEADER_BYTES = 64;

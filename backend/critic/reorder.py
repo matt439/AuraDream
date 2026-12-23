@@ -16,7 +16,7 @@ from ..prompt_text import QUOTED, _norm, rendered_targets
 
 _QUOTE_TRIM = " \t\r\n\"'“”‘’„«»「」『』`.,;:!?"
 
-# Text to render is what `prompt_rules.QUOTED` reads as quoted - straight and
+# Text to render is what `prompt_text.QUOTED` reads as quoted - straight and
 # curly quotes, „…“, «…», CJK corner brackets, single quotes that do not touch
 # a word - the one definition the rules use too. A reorder carries each quoted
 # stretch character for character; a „…“ or «…» split across two pieces once

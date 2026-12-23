@@ -1,6 +1,6 @@
 """Browser gallery bundles' routes. Their exclusive admission and durable
-background work are `bundle_manager.py`'s, their request bodies
-`schemas_bundles.py`'s; both are re-exported here."""
+background work are `backend/bundles/manager.py`'s, their request bodies
+`backend/schemas/bundles.py`'s; both are re-exported here."""
 from __future__ import annotations
 
 import asyncio

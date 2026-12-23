@@ -10,7 +10,7 @@
 
 // The largest pass the server takes: config's `refine_max_side` and
 // `refine_max_pixels`, any 2 MP preset at 2x, read off the same table as the
-// presets. tests/test_profiles.py holds these two lines to the server's.
+// presets. tests/backend/test_profiles.py holds these two lines to the server's.
 const REFINE_MAX_SIDE = 2 * Math.max(...ASPECTS.flatMap((a) => SIZES[a][2]));
 const REFINE_MAX_PIXELS = 4 * Math.max(...ASPECTS.map((a) => SIZES[a][2][0] * SIZES[a][2][1]));
 
@@ -254,7 +254,7 @@ function maskCropText(area, pad) {
 }
 
 function roundStrengthSweep(start) {
-  return [0.5, 1, 1.5].map((f) => +(Math.floor(+(f * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2));
+  return [0.5, 1, 1.5].map((factor) => +(Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2));
 }
 
 function filterStrengthSweep(raw, steps, zeroReason) {

@@ -42,7 +42,7 @@ HUB_DELETE = True
 LOCK_TIMEOUT = 2.0
 # ERNIE's prompt rewriter (Expand) inside its own repository's snapshot:
 # `backends.loading.PROMPT_EXPANDER_WEIGHTS`, which imports torch, so held
-# equal by tests/test_model_cache_delete_hub.py. A plan taking it says so.
+# equal by tests/backend/test_model_cache_delete_hub.py. A plan taking it says so.
 PROMPT_EXPANDER_WEIGHTS = "pe/model.safetensors"
 # What a work directory's suffix is drawn from: `_is_work` accepts these.
 _WORK_ALPHABET = string.ascii_lowercase + string.digits

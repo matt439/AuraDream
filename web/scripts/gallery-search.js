@@ -6,7 +6,7 @@
 // by hand. Only grammar the server parses (backend/search.py): a fact with no
 // key - the negative prompt, the references, the variables - has no button.
 
-// `search.FILTERS`' keys, held equal by tests/test_storage.py: a word whose
+// `search.FILTERS`' keys, held equal by tests/storage/test_storage.py: a word whose
 // key is one of these is a filter, anything else is prompt text.
 const SEARCH_KEYS = new Set(['id', 'seed', 'steps', 'cfg', 'tcfg', 'mu', 'model', 'quant', 'lora', 'refine', 'strength', 'mask', 'inpaint', 'outpaint', 'maskcrop', 'edit', 'job', 'run', 'hash', 'date', 'size']);
 

@@ -51,35 +51,20 @@ class _DiffusersLoadingMixin:
         _cache_owner: fbc_cache.FirstBlockCacheOwner | None
         _cache_disposal: _CacheDisposal | None
         _pending_cache_disposal: _CacheDisposal | None
-        _active_calls: int
         _loaded_execution: ExecutionSpec | None
-        _loaded_execution_metadata: CompilerMetadata | None
-        _loaded_model_id: str | None
-        _loaded_snapshot_dir: str | None
-        _loaded_quantization: str | None
-        _loaded_nunchaku_format: str | None
-        _loaded_offload: str | None
-        _loaded_device: str | None
-        _loaded_tiled_refine_snapshot: str | None
-        _loaded_tiled_refine_refusal: str | None
-        _loaded_regional_refusal: str | None
-        _loaded_controlnet_qualified: bool
-        _loaded_controlnet_owner_refusal: str | None
-        _loaded_diffusers_version: str | None
-        _lora_path: str | None
-        _lora_scale: float | None
-        _console_progress: bool
-        _expander: Any
-        _expander_lock: threading.Lock
-        _expander_error: str | None
-        _upsampler: Any
-        _last_peak: tuple[int | None, int | None]
-        _last_mask_crop: dict[str, int] | None
-        _refiner_pipe: Any
-        _refiner_class: type | None
-        _inpaint_pipe: Any
+        _tiled_refine_candidate: Any
+        _lora: tuple[str, float] | None
+        _peak: tuple[int, int] | None
+        _mask_crop: Any
+        _denoiser_cache: tuple[str, Any] | None
+        _denoiser_model_id: str | None
+        _refine_class: tuple[type, type | None] | None
+        _refine_pipe: Any
+        _refine_params: set[str]
         _inpaint_class: tuple[type, type | None] | None
-        _applied_denoiser: Any
+        _inpaint_pipe: Any
+        _inpaint_params: set[str]
+        _console_progress: bool
 
         def _apply_console_progress(self, pipe: Any) -> None: ...
         def is_ready(self) -> bool: ...

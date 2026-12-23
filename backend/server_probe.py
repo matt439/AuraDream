@@ -37,7 +37,7 @@ _BUSY_WINERRORS = frozenset({10048, 10013})
 # hands a child through the environment, never as an argument.
 PASSCODE_VARIABLE = "AURADREAM_PASSCODE"
 # `passcode.REQUIRED_CODE`, the 401's own mark. This module imports nothing
-# of the project's; tests/test_server_probe.py holds the two equal.
+# of the project's; tests/tools/test_server_probe.py holds the two equal.
 PASSCODE_REQUIRED_CODE = "passcode_required"
 
 
