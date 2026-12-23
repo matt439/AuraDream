@@ -88,7 +88,7 @@ def sweep() -> int:
     Never raises: it follows a delete that has already happened."""
     try:
         return _sweep()
-    except Exception as exc:  # noqa: BLE001 - logged; the files stay remembered
+    except Exception as exc:  # logged; the files stay remembered
         log.error("delete: held files not swept: %s", exc)
         log.debug("delete: sweep failed", exc_info=True)
         return 0
@@ -99,7 +99,7 @@ def _sweep_at_exit() -> None:
     try:
         with gallery_lock.hold(storage.settings.db_path, create=False, wait=EXIT_WAIT):
             sweep()
-    except Exception:  # noqa: BLE001 - never a traceback at exit
+    except Exception:  # never a traceback at exit
         log.warning("delete: gallery busy at exit; %d held file(s) left", len(pending()))
 
 

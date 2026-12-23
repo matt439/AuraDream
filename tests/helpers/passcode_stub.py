@@ -77,10 +77,10 @@ class AskingServer:
                 answer = route(owner) if callable(route) else route
                 self._answer(200, json.dumps(answer).encode())
 
-            def do_GET(self) -> None:  # noqa: N802 - http.server's name
+            def do_GET(self) -> None:  # http.server's name
                 self._handle("GET")
 
-            def do_POST(self) -> None:  # noqa: N802 - http.server's name
+            def do_POST(self) -> None:  # http.server's name
                 self._handle("POST")
 
             def log_message(self, *args: Any) -> None:

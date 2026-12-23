@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Path
 
 from .. import assistant_models, keep_awake, prompt_assistant
 from ..critic import runtime as critic_runtime
-from .prompt import critic_unsupported, prompt_failure, refuse_critique_now
+from .helpers import critic_unsupported, prompt_failure, refuse_critique_now
 from ..app_context import AppServices
 from ..backends.base import Cancelled
 from ..detached import detached

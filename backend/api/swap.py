@@ -205,11 +205,10 @@ def create_router(services: AppServices) -> APIRouter:
         rendered, else 422.
         """
         ids, results, cells = await swap_plan(services, request)
-        if request.expected is not None and sorted(set(request.expected)) != ids:
-            raise HTTPException(
-                status_code=409,
-                detail="the selection changed since the check; review the swaps again",
-            )
+        submission.require_expected(
+            request.expected, ids,
+            "the selection changed since the check; review the swaps again",
+        )
         counts = submission.status_counts(results)
         if not cells:
             if set(counts) == {"rendered"}:
@@ -232,12 +231,9 @@ def create_router(services: AppServices) -> APIRouter:
         summary = "; ".join(row.describe() for row in rows)
         if request.field == "negative_prompt":
             summary = f"negative: {summary}"
-        sizes: dict[tuple[int, int], list[grid.Cell]] = {}
-        for cell in cells:
-            sizes.setdefault((cell.request.width, cell.request.height), []).append(cell)
         model, quantization = services.model_id(), services.quantization()
         accepted = []
-        for group in sizes.values():
+        for group in submission.cells_by_size(cells).values():
             job = await services.jobs().submit_cells(group, run_id=grid.run_id(group, model, quantization), swap=summary)
             accepted.append(JobAccepted.of(job))
         first = accepted[0]

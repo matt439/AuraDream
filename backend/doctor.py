@@ -102,8 +102,8 @@ def check_gpu(torch: Any = None) -> list[Check]:
     """Whether torch sees a CUDA card, and whether its build runs on it."""
     if torch is None:
         try:
-            import torch  # noqa: PLC0415 - heavy, and only this check needs it
-        except Exception as exc:  # noqa: BLE001 - any import failure is the same advice
+            import torch  # heavy, and only this check needs it
+        except Exception as exc:  # any import failure is the same advice
             return [Check(FAIL, "PyTorch", f"torch could not be imported ({type(exc).__name__}: {exc}).",
                           "From the project folder, run `uv sync` and try again.")]
     version = getattr(torch, "__version__", "?")
@@ -133,8 +133,8 @@ def check_vram(torch: Any = None, platform: str | None = None) -> list[Check]:
     cannot use a card: the GPU check says why."""
     if torch is None:
         try:
-            import torch  # noqa: PLC0415 - heavy, and only the GPU checks need it
-        except Exception:  # noqa: BLE001 - the GPU check reports it
+            import torch  # heavy, and only the GPU checks need it
+        except Exception:  # the GPU check reports it
             return []
     if not getattr(getattr(torch, "version", None), "cuda", None) or not torch.cuda.is_available():
         return []
@@ -209,7 +209,8 @@ def windows_memory_status() -> tuple[int, int, int] | None:
 
     status = MemoryStatusEx()
     status.dwLength = ctypes.sizeof(MemoryStatusEx)
-    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):  # type: ignore[attr-defined]
+    windll = getattr(ctypes, "windll", None)
+    if windll is None or not windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
         return None
     return int(status.ullTotalPhys), int(status.ullAvailPhys), int(status.ullAvailPageFile)
 
@@ -471,7 +472,7 @@ def _check_power_request(request: keep_awake.Holder) -> list[Check]:
     once. It changes no power setting."""
     try:
         request.hold()
-    except Exception as exc:  # noqa: BLE001 - whatever stopped it is the row's words
+    except Exception as exc:  # whatever stopped it is the row's words
         why = str(exc) or type(exc).__name__
         return [Check(WARN, "Keep awake", f"Windows refused a power request ({why}), so this PC may sleep "
                       "in the middle of a load or a render.",
@@ -496,7 +497,7 @@ def _check_wsl_power_request(program: str | None,
     request = (build or (lambda path: keep_awake.WslPowerRequest("AuraDream doctor: check", program=path)))(program)
     try:
         request.hold()
-    except Exception as exc:  # noqa: BLE001 - whatever stopped it is the row's words
+    except Exception as exc:  # whatever stopped it is the row's words
         why = str(exc) or type(exc).__name__
         return [Check(WARN, "Keep awake", f"Under WSL, Windows refused a power request through powershell.exe "
                       f"({why}), so this PC may sleep in the middle of a load or a render. systemd-inhibit "
@@ -607,15 +608,16 @@ def run_checks(checks: Iterable[Callable[[], list[Check]]] = CHECKS) -> list[Che
     for check in checks:
         try:
             found.extend(check())
-        except Exception as exc:  # noqa: BLE001 - one broken check must not hide the others
+        except Exception as exc:  # one broken check must not hide the others
             found.append(Check(WARN, check.__name__.removeprefix("check_"),
                                f"the check itself failed ({type(exc).__name__}: {exc})."))
     return found
 
 
 def main(argv: list[str] | None = None) -> int:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if callable(reconfigure):
+        reconfigure(encoding="utf-8")
     argparse.ArgumentParser(
         prog="python -m backend.doctor",
         description="Read-only checks of this machine: GPU, driver, VRAM, RAM, disk, port, commit, LAN settings, "

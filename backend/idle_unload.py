@@ -54,7 +54,7 @@ class IdleUnload:
             try:
                 await self.check()
                 self._failed = False
-            except Exception as exc:  # noqa: BLE001 - a later idle tick retries
+            except Exception as exc:  # a later idle tick retries
                 if not self._failed:
                     log.warning("Idle unload could not finish (%s). Will try again when idle.", type(exc).__name__)
                     self._failed = True

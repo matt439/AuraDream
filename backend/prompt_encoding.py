@@ -188,7 +188,7 @@ def _load_tokenizer(source: TokenizerSource) -> Any:
     for locate in _locations(source):
         try:
             tokenizer = _from_pretrained(locate())
-        except Exception as exc:  # noqa: BLE001 - the next place may have it
+        except Exception as exc:  # the next place may have it
             error = exc
             continue
         # The count runs past model_max_length on purpose; transformers'
@@ -228,7 +228,7 @@ def _fetch(pending: _Pending) -> None:
     try:
         tokenizer = _load_tokenizer(source)
         pending.loaded = _Loaded(tokenizer, _control_tokens(tokenizer))
-    except BaseException as exc:  # noqa: BLE001 - raised again in the waiting check
+    except BaseException as exc:  # raised again in the waiting check
         pending.error = exc
     finally:
         with _lock:
@@ -694,7 +694,7 @@ def measure(
             for field, text in fields
             for finding in prompt_weighting.findings(text, field, cite)
         ]
-    except Exception as exc:  # noqa: BLE001 - unchecked, never an error
+    except Exception as exc:  # unchecked, never an error
         log.info("prompt analysis: weighting syntax unchecked: %s", exc)
         weighting = []
         syntax = f"Weighting syntax unchecked: {type(exc).__name__}"
@@ -718,7 +718,7 @@ def measure(
             try:
                 loaded = _wait(started[spec.source], deadline, seconds)
                 readings.append(_read(spec, loaded, field, text))
-            except Exception as exc:  # noqa: BLE001 - unchecked, never an error
+            except Exception as exc:  # unchecked, never an error
                 log.info("prompt analysis: %s unchecked: %s", spec.name, exc)
                 failures.append((spec.name, exc))
 

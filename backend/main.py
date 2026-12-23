@@ -320,7 +320,7 @@ async def _load_in_background() -> None:
     except LoadFailed:
         # Already recorded in _load_state.
         pass
-    except Exception as exc:  # noqa: BLE001 - unexpected pre-load/lock failure
+    except Exception as exc:  # unexpected pre-load/lock failure
         log.error("background model load failed unexpectedly: %s", short_error(exc))
         log.debug("background load traceback", exc_info=True)
 
@@ -446,7 +446,7 @@ def _stop_critic() -> None:
     tokenizers, on the way out the worker, the weights and the tokenizers."""
     try:
         prompt_critic.unload()
-    except Exception as exc:  # noqa: BLE001 - Unload and shutdown go on without it
+    except Exception as exc:  # Unload and shutdown go on without it
         log.error("stopping the prompt critic failed: %s", short_error(exc))
         log.debug("critic stop traceback", exc_info=True)
 
@@ -1123,7 +1123,7 @@ async def _refuse_hub_access(model_id: str) -> None:
     except TimeoutError:
         log.info("access check for %s timed out; switching anyway", model_id)
         return
-    except Exception as exc:  # noqa: BLE001 - an unanswered check never blocks
+    except Exception as exc:  # an unanswered check never blocks
         log.info("access check for %s failed (%s); switching anyway", model_id, short_error(exc))
         return
     if refusal is None:
@@ -1507,7 +1507,7 @@ app.include_router(api_masks.create_router(services))
 app.include_router(api_jobs.create_router(lambda: jobs))
 app.include_router(api_bundles.create_router(lambda: bundle_manager, services))
 app.include_router(api_bundle_browse.router)
-app.include_router(api_bundle_browse.create_restore_router(lambda: bundle_manager))
+app.include_router(api_bundle_browse.create_restore_router(lambda: bundle_manager, services))
 app.include_router(api_backup.create_router(_backup_service))
 app.include_router(api_gallery.create_router(
     lambda: jobs, services.model_scope, max_grid_images=settings.max_grid_images,

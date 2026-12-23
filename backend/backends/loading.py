@@ -436,7 +436,7 @@ def unused_components(model_id: str) -> tuple[str | None, dict[str, None]]:
     try:
         with open(hub_file(model_id, "model_index.json"), encoding="utf-8") as fh:
             index = json.load(fh)
-    except Exception as exc:  # noqa: BLE001 - an optimisation, not a gate
+    except Exception as exc:  # an optimisation, not a gate
         log.debug("model_index.json unavailable ahead of the load: %s", exc)
         return None, {}
     class_name = index.get("_class_name")
@@ -750,7 +750,7 @@ def prompt_expander_components(model_id: str) -> dict[str, Any]:
     try:
         with open(hub_file(model_id, "model_index.json"), encoding="utf-8") as fh:
             index = json.load(fh)
-    except Exception as exc:  # noqa: BLE001 - turned into one actionable error
+    except Exception as exc:  # turned into one actionable error
         raise RuntimeError(f"could not read the prompt expander manifest: {exc}") from exc
 
     classes: dict[str, Any] = {}

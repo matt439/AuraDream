@@ -15,7 +15,10 @@ fake until `/api/fake/card` claims one), and a test that wants one patches
 from __future__ import annotations
 
 import functools
+import logging
 from typing import Any, NamedTuple
+
+log = logging.getLogger(__name__)
 
 _OBSERVED: dict[str, "Card | None"] = {}
 
@@ -31,7 +34,7 @@ def probe(device: str, torch: Any = None) -> Card | None:
     _OBSERVED[device] = None
     try:
         if torch is None:
-            import torch  # noqa: PLC0415 - heavy, and only a card's facts need it
+            import torch  # heavy, and only a card's facts need it
         target = torch.device(device)
         if target.type != "cuda":
             return None
@@ -45,7 +48,8 @@ def probe(device: str, torch: Any = None) -> Card | None:
         found = Card(total, (int(major), int(minor)), name if isinstance(name, str) else None)
         _OBSERVED[device] = found
         return found
-    except Exception:  # noqa: BLE001 - an unreadable card is an unknown one
+    except Exception as exc:  # an unreadable card is an unknown one
+        log.debug("card probe failed for %s: %s", device, exc)
         return None
 
 

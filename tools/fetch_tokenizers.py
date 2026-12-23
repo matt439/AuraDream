@@ -35,7 +35,7 @@ def fetch(source: pe.TokenizerSource, *, sleep: Callable[[float], None] = time.s
         try:
             pe._snapshot(source, False)
             return None
-        except Exception as exc:  # noqa: BLE001 - reported below, the rest still come down
+        except Exception as exc:  # reported below, the rest still come down
             error = exc
             if attempt < ATTEMPTS - 1:
                 sleep(RETRY_WAIT)

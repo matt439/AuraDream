@@ -13,22 +13,19 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
-from .. import keep_awake, prompt_check, prompt_encoding, prompt_parts, prompt_text, storage, tag_lookup, tag_snapshot
+from .. import keep_awake, prompt_check, prompt_encoding, prompt_parts, prompt_text, tag_lookup, tag_snapshot
 from ..app_context import AppServices
 from ..backends.base import Cancelled, ExpansionTooLong
-from ..critic import CriticError, CriticUnavailable, pinned_build_refusal
 from ..detached import detached
 from ..jobs import BackendBusy, LoadFailed, short_error
 from ..model_defaults import guide_for
 from ..schemas import PromptAnalysis, PromptAnalysisRequest, PromptCritique, PromptExpansion, PromptExpansionRequest, PromptMeasure, PromptMeasureRequest, TagDescriptionResponse, TagSuggestionResponse, TagValidationRequest, TagValidationResponse
 from ..tags import TagLookupUnavailable, grid_variable_result, rank_suggestions, unchecked_results
-
-if TYPE_CHECKING:
-    from ..config import Settings
+from .helpers import critic_unsupported, prompt_failure, refuse_critique_now
 
 log = logging.getLogger("auradream")
 
@@ -99,63 +96,6 @@ def expand_detail(exc: Exception) -> str:
     detail = short_error(exc)
     bare = detail.removeprefix(f"{type(exc).__name__}: ")
     return bare if len(bare.split()) > 1 else detail
-
-
-def prompt_failure(exc: Exception, doing: str) -> HTTPException:
-    """A failure of the check or the critic as the reply the page shows,
-    logged the way Expand's are: one line, the traceback behind DEBUG.
-
-    503 when the critic cannot run as configured (`CriticUnavailable`), 502
-    when it ran and failed - a download that did not verify, a server that did
-    not start or an answer that did not parse (`CriticError`) - and 500 for
-    anything else, the analyser's own failures included.
-
-    The critic's own two classes reach the page without their names: their
-    messages are written to be read there, the page says whose failure it is
-    ("The critic did not answer: ..."), and "CriticError:" led every one of
-    them. The log line keeps the class; anything else keeps it in the reply
-    too, since there the class may be all that says what went wrong.
-    """
-    log.error("%s failed: %s", doing, short_error(exc))
-    log.debug("%s traceback", doing, exc_info=exc)
-    detail = short_error(exc)
-    if isinstance(exc, CriticUnavailable):
-        status = 503
-    elif isinstance(exc, CriticError):
-        status = 502
-    else:
-        status = 500
-    if isinstance(exc, CriticError):
-        detail = detail.removeprefix(f"{type(exc).__name__}: ")
-    return HTTPException(status_code=status, detail=detail)
-
-
-def critic_unsupported(settings: Settings) -> str:
-    if not settings.critic:
-        return "the prompt critic is switched off (AURADREAM_CRITIC)"
-    # A build published for the platform that this system cannot run (glibc
-    # too old) says so, rather than that there is none.
-    return pinned_build_refusal() or (
-        "llama.cpp publishes no pinned llama-server build for this platform; set "
-        "AURADREAM_CRITIC_SERVER to a llama-server of your own"
-    )
-
-
-def refuse_critique_now(services: AppServices) -> None:
-    """409 while the card is promised to the image model.
-
-    A job queued or running, as for Expand; and a load in progress, which is
-    moving the weights onto the card outside the job gate - a critic started
-    beside it would find the memory it planned on gone.
-    """
-    if services.jobs().busy():
-        raise HTTPException(
-            status_code=409, detail="an image job is queued or running; wait for it to finish"
-        )
-    if services.loading():
-        raise HTTPException(
-            status_code=409, detail="the image model is loading; wait for the load"
-        )
 
 
 def create_router(services: AppServices) -> APIRouter:
@@ -232,12 +172,12 @@ def create_router(services: AppServices) -> APIRouter:
     @router.get("/api/tags/snapshot", response_model=tag_snapshot.SnapshotStatus)
     async def offline_tag_index() -> tag_snapshot.SnapshotStatus:
         tag_helper_config(services.model_id())
-        return await asyncio.to_thread(tag_snapshot.status, storage.settings.db_path)
+        return await asyncio.to_thread(tag_snapshot.status, services.settings().db_path)
 
     @router.post("/api/tags/snapshot", response_model=tag_snapshot.SnapshotStatus)
     async def change_offline_tag_index(request: tag_snapshot.SnapshotChange) -> tag_snapshot.SnapshotStatus:
         tag_helper_config(services.model_id())
-        database = storage.settings.db_path
+        database = services.settings().db_path
 
         def apply() -> tag_snapshot.SnapshotStatus:
             with keep_awake.busy("updating the offline tag index"):
@@ -358,7 +298,7 @@ def create_router(services: AppServices) -> APIRouter:
                 translated = await asyncio.to_thread(services.translator().translate, expanded, run.stopped.is_set)
         except Cancelled:
             raise
-        except Exception as exc:  # noqa: BLE001 - expansion remains useful on its own
+        except Exception as exc:  # expansion remains useful on its own
             run.check()
             log.error("expanded-prompt translation failed: %s", short_error(exc))
             log.debug("translation traceback", exc_info=True)

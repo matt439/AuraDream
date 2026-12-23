@@ -331,7 +331,7 @@ def test_a_wake_url_is_posted_and_the_server_waited_for(sandbox):
     sshd = socket.socket()
 
     class Gate(BaseHTTPRequestHandler):
-        def do_POST(self):  # noqa: N802 - http.server's name
+        def do_POST(self):  # http.server's name
             posts.append(self.path)
             if len(posts) == 1:
                 sshd.bind(("127.0.0.1", port))

@@ -3,6 +3,7 @@ selection Re-render, Swap tags, Mass refine and More seeds act on."""
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from typing import Literal
 
 from fastapi import HTTPException
@@ -392,6 +393,12 @@ def status_counts(results) -> dict[str, int]:
     for result in results:
         counts[result.status] = counts.get(result.status, 0) + 1
     return counts
+
+
+def require_expected(expected: Sequence[int] | None, ids: Sequence[int], detail: str) -> None:
+    """Refuse a rerun submit with 409 when the resolved selection changed since preview."""
+    if expected is not None and sorted(set(expected)) != sorted(ids):
+        raise HTTPException(status_code=409, detail=detail)
 
 
 async def resolve_selection(

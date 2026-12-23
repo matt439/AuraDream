@@ -61,7 +61,7 @@ def order_slots(
             "order_steps": order.steps,
             "slots": [TagSlot(tag=tag, slot=slot) for tag, slot in slots],
         }
-    except Exception as exc:  # noqa: BLE001 - advisory: the verdicts still go out
+    except Exception as exc:  # advisory: the verdicts still go out
         log.warning("chip order slots failed: %s", short_error(exc))
         log.debug("chip order slots traceback", exc_info=True)
         return {}

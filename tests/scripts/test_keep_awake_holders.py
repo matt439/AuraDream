@@ -122,7 +122,7 @@ def test_wsl_is_its_interop_entry_or_microsoft_in_the_kernel_release():
 
 
 def test_windows_powershell_needs_interop_then_the_path_or_the_default_mount():
-    found = lambda name: "/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0/" + name  # noqa: E731
+    found = lambda name: "/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0/" + name
     assert keep_awake.windows_powershell(which=found, exists=_exists()) is None      # interop off
     assert keep_awake.windows_powershell(which=found, exists=_exists(INTEROP)).endswith("/powershell.exe")
     assert keep_awake.windows_powershell(
@@ -132,7 +132,7 @@ def test_windows_powershell_needs_interop_then_the_path_or_the_default_mount():
 
 
 def test_under_wsl_the_hold_is_windows_power_request_never_systemd_inhibit():
-    everything = lambda name: "/usr/bin/" + name  # noqa: E731
+    everything = lambda name: "/usr/bin/" + name
     found = platform_inhibitor(platform="linux", wsl=True, which=everything, exists=_exists(INTEROP))
     assert isinstance(found, keep_awake.WslPowerRequest) and found.kind == "wsl-power-request"
     assert found.program == "/usr/bin/powershell.exe" and not found.held
@@ -412,20 +412,20 @@ class FakeKernel32:
         self.answers = answers
         self.calls: list[tuple] = []
 
-    def PowerCreateRequest(self, reference):  # noqa: N802 - Windows' name
+    def PowerCreateRequest(self, reference):  # Windows' name
         context = reference._obj            # what byref() points at
         self.calls.append(("PowerCreateRequest", context.version, context.flags, context.reason.simple))
         return self.answers.get("PowerCreateRequest", 0x2A4)
 
-    def PowerSetRequest(self, handle, kind):  # noqa: N802
+    def PowerSetRequest(self, handle, kind):
         self.calls.append(("PowerSetRequest", handle, kind))
         return self.answers.get("PowerSetRequest", 1)
 
-    def PowerClearRequest(self, handle, kind):  # noqa: N802
+    def PowerClearRequest(self, handle, kind):
         self.calls.append(("PowerClearRequest", handle, kind))
         return self.answers.get("PowerClearRequest", 1)
 
-    def CloseHandle(self, handle):  # noqa: N802
+    def CloseHandle(self, handle):
         self.calls.append(("CloseHandle", handle))
         return self.answers.get("CloseHandle", 1)
 

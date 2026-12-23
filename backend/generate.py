@@ -302,7 +302,7 @@ def _then_refine_passes(p, backend, records, spec, pass_run, job_id, on_progress
             )
         except p.Cancelled:
             break
-        except Exception as exc:  # noqa: BLE001 - one pass's failure, not the night's
+        except Exception as exc:  # one pass's failure, not the night's
             failed += 1
             streak += 1
             if live:

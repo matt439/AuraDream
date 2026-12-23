@@ -211,7 +211,7 @@ def matching_preview(
             newer = conn.execute(
                 f"SELECT COUNT(*) FROM images {where(_UNKEPT, 'id > ?')}", (*params, newer_than)
             ).fetchone()[0]
-        distinct = lambda column, limit: [  # noqa: E731
+        distinct = lambda column, limit: [
             row[0]
             for row in conn.execute(
                 f"SELECT DISTINCT {column} FROM images {clause} ORDER BY {column} LIMIT ?",

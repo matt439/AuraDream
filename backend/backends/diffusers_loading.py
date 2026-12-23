@@ -337,7 +337,7 @@ class _DiffusersLoadingMixin:
                     if callable(fn):
                         try:
                             fn()
-                        except Exception:  # noqa: BLE001 - purely opportunistic
+                        except Exception:  # purely opportunistic
                             _db().log.debug("%s unavailable", opt)
                 finally:
                     fn = None  # no bound-method reference in a failed load frame

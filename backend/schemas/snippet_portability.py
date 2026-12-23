@@ -16,10 +16,12 @@ from .portability import (
 from .snippets import MAX_SNIPPET_NAME, MAX_SNIPPETS, Snippet, SnippetFields, SnippetTarget
 
 PORTABLE_FORMAT = "auradream.prompt-snippets"
+PORTABLE_FILENAME = "auradream-snippets.json"
 
 __all__ = [
     "MAX_JSON_DEPTH",
     "MAX_PORTABLE_BYTES",
+    "PORTABLE_FILENAME",
     "PORTABLE_FORMAT",
     "ImportDecision",
     "MergeRowResponse",

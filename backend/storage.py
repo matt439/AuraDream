@@ -142,7 +142,7 @@ def _encode_thumb(image: Image.Image, path):
         small = image.copy()
         small.thumbnail((THUMB_SIDE, THUMB_SIDE))
         small.save(partial, format="WEBP", quality=82, method=4)
-    except Exception:  # noqa: BLE001 - the PNG and its row are already safe
+    except Exception:  # the PNG and its row are already safe
         log.warning("thumbnail for %s not written", path.name, exc_info=True)
         _unlink(partial)
         return None
@@ -156,7 +156,7 @@ def _place_thumb(partial, path) -> None:
     """Rename an encoded thumbnail into place; called under the reservation."""
     try:
         partial.replace(path)
-    except Exception:  # noqa: BLE001 - the PNG and its row are already safe
+    except Exception:  # the PNG and its row are already safe
         log.warning("thumbnail for %s not written", path.name, exc_info=True)
         _unlink(partial)
 

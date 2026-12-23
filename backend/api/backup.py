@@ -5,32 +5,20 @@ import asyncio
 from collections.abc import Callable
 
 from fastapi import APIRouter, HTTPException
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from fastapi.routing import APIRoute
-
 from ..backups import settings as backup_settings
 from ..bundles import manager as bundle_manager
 from .. import gallery_lock
 from ..backups.service import BackupService
 from ..schemas.backup import BackupSettingsRequest, BackupStatus
+from .bounded_route import fixed_validation_route
 
 PREFIX = bundle_manager.BACKUP_PREFIX
 
 
-class FixedValidationRoute(APIRoute):
-    def get_route_handler(self):
-        original = super().get_route_handler()
-
-        async def fixed(request):
-            try:
-                return await original(request)
-            except RequestValidationError:
-                # FastAPI's default detail includes rejected input values.
-                # This endpoint accepts no credentials, including unknown ones.
-                return JSONResponse({"detail": "Choose valid backup settings; credentials and unsupported fields are not accepted."}, status_code=422)
-
-        return fixed
+FixedValidationRoute = fixed_validation_route(
+    "Choose valid backup settings; credentials and unsupported fields are not accepted.",
+    json_validation=True,
+)
 
 
 def create_router(get_service: Callable[[], BackupService]) -> APIRouter:

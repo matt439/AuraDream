@@ -207,7 +207,7 @@ class _JobPassesMixin:
                 except Cancelled:
                     _jobs().log.info("job %s cancelled during %s", job.id, label)
                     return True, streak
-                except Exception as exc:  # noqa: BLE001 - a pass's failure, not the night's
+                except Exception as exc:  # a pass's failure, not the night's
                     streak = self._pass_failed(job, label, outcome.record.seed, exc, streak)
                     continue
                 finally:
@@ -242,7 +242,7 @@ class _JobPassesMixin:
         job.paused = True
         try:
             self.backend.free_cache()
-        except Exception:  # noqa: BLE001 - a pause must not fail the night
+        except Exception:  # a pause must not fail the night
             _jobs().log.debug("free_cache failed", exc_info=True)
         if reason is None:
             _jobs().log.info("job %s paused before unit %d/%d", job.id, index + 1, job.total_runs)

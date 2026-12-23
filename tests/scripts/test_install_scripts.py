@@ -307,7 +307,7 @@ def test_untrusted_https_is_refused_before_an_install_or_update(sandbox, script)
     _winget(sandbox["stubs"])
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 - stdlib name
+        def do_GET(self):  # stdlib name
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"<title>AuraDream</title>")
@@ -347,7 +347,7 @@ def _tls_listener(sandbox, *, stalled=False, status=200):
     release = threading.Event()
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 - stdlib name
+        def do_GET(self):  # stdlib name
             body = b"<title>Another loopback application</title>"
             self.send_response(status)
             self.send_header("Content-Length", str(len(body)))
@@ -498,7 +498,7 @@ def auradream_listening(request):
     sign_in = (REPO / "web" / "passcode.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 - http.server's name
+        def do_GET(self):  # http.server's name
             if asks and self.path != "/":
                 body = b'{"detail": "This server asks for a passcode.", "code": "passcode_required"}'
                 self.send_response(401)

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import logging
 import threading
 import time
 from dataclasses import asdict, dataclass, field
@@ -19,6 +20,7 @@ from .grid import Cell
 from .detailer import DetailerPlan
 from .schemas import GenerateRequest, ThenRefine
 
+log = logging.getLogger(__name__)
 _TERMINAL = {"done", "error", "cancelled"}
 
 
@@ -199,7 +201,8 @@ class Job:
     def _read_execution_diagnostics(reader: ExecutionDiagnosticsReader) -> RegionalDiagnostics | None:
         try:
             value = reader()
-        except Exception:  # noqa: BLE001 - an optional observation never fails an image
+        except Exception as exc:  # an optional observation never fails an image
+            log.debug("execution diagnostics read failed: %s", exc)
             return None
         return value if type(value) is RegionalDiagnostics else None
 

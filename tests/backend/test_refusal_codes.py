@@ -207,7 +207,7 @@ def test_a_mask_gone_between_the_check_and_the_hold_keeps_its_code(client):
 def test_an_edit_says_whether_its_source_is_deleted_or_binned_by_code(client, store):
     rec = _plant(store)
     sentence = "Instruction-edit source #{} is missing or in the recycle bin."
-    ask = lambda image_id: client.post(  # noqa: E731
+    ask = lambda image_id: client.post(
         "/api/instruction-edit/preview", json={"source": image_id, "recipe": "kontext-v1"},
     )
     assert _refused(ask(9999), 422, "image_unknown", [9999]) == sentence.format(9999)

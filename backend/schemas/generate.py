@@ -30,6 +30,7 @@ from ..execution import EXECUTION_OMITTED, ExecutionSpec, canonical_execution, r
 from ..model_defaults import defaults_for, inpaint_family, inpaint_start
 from .. import refine
 from ..refine import DEFAULT_STRENGTH, Upscaler, leaves_a_step, upscaler_supported
+from .common import validate_multiple_of_16, validate_strength_fraction
 from .encoder import GridPromptBudgets
 from .mask_crop import MASK_CROP_NEEDS_A_MASK, MASK_CROP_WITH_EDIT, MaskCropArea, MaskCropSpec
 from .outpaint import Outpaint
@@ -472,31 +473,13 @@ class GenerateRequest(BaseModel):
     def _a_fraction(cls, v: float | None) -> float | None:
         # The Refine dialog shows a refusal in the server's words, under the
         # field's name ("strength: ..."), so the words say what a strength is.
-        # A custom error, not a ValueError: pydantic prefixes those with
-        # "Value error, ". NaN fails the comparison too.
-        if v is not None and not 0.0 < v <= 1.0:
-            raise PydanticCustomError(
-                "strength_fraction",
-                "{value} is not a fraction between 0 and 1: a strength is more than 0, "
-                "and at 1 keeps nothing of the source",
-                {"value": f"{v:g}"},
-            )
-        return v
+        return validate_strength_fraction(v)
 
     @field_validator("width", "height")
     @classmethod
     def _multiple_of_16(cls, v: int) -> int:
         # The VAE downsamples by 16; off-grid sizes get silently rounded anyway.
-        # Said with the value and its two neighbours, as the panel's size line
-        # says it (sizes.js) - a custom error, so pydantic adds no "Value error, ".
-        if v % 16:
-            below = v - v % 16
-            raise PydanticCustomError(
-                "multiple_of_16",
-                "{value} is not a multiple of 16: {below} or {above}",
-                {"value": v, "below": below, "above": below + 16},
-            )
-        return v
+        return validate_multiple_of_16(v)
 
     def check_budget(self, *, grid: bool | None = None, cli: bool = False) -> None:
         """Refuse a size or a batch past the pixel budgets.
@@ -744,7 +727,7 @@ class ThenRefine(BaseModel):
     @field_validator("strength")
     @classmethod
     def _a_fraction(cls, value: float | None) -> float | None:
-        return GenerateRequest._a_fraction.__func__(cls, value)
+        return validate_strength_fraction(value)
 
 
 class GenerateSubmission(GenerateRequest):

@@ -729,7 +729,7 @@ def _execute_local_cells(
                     label = f"  run {run_index}/{len(cells)} cancelled"
                     print(("\r" + label + " " * 16) if live else label)
                 break
-            except Exception as exc:  # noqa: BLE001 - one cell's failure, not the night's
+            except Exception as exc:  # one cell's failure, not the night's
                 failed += 1
                 consecutive += 1
                 if live:
@@ -791,7 +791,7 @@ def _execute_local_cells(
                 distinct.update(r.content_hash for r in made if r.content_hash)
     except KeyboardInterrupt:
         print("\nForced stop.", file=sys.stderr)
-    except Exception as exc:  # noqa: BLE001 - the CLI reports, it does not crash
+    except Exception as exc:  # the CLI reports, it does not crash
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     finally:
@@ -955,7 +955,7 @@ def run_local(
     except KeyboardInterrupt:
         print("\nInterrupted during load; nothing generated.", file=sys.stderr)
         return 130
-    except Exception as exc:  # noqa: BLE001 - the CLI reports, it does not crash
+    except Exception as exc:  # the CLI reports, it does not crash
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 

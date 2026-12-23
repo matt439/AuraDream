@@ -176,7 +176,7 @@ def tag_categories(
         return None, None, []
     try:
         results = lookup_tags(helper, names, vocabulary=vocabulary)
-    except Exception as exc:  # noqa: BLE001 - advisory: a bad reply costs the order checks
+    except Exception as exc:  # advisory: a bad reply costs the order checks
         log.info("prompt analysis: tag categories unchecked: %s", short_error(exc))
         if not isinstance(exc, TagLookupUnavailable):
             log.debug("tag category traceback", exc_info=True)

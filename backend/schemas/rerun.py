@@ -11,10 +11,26 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from .. import sizes
 from ..config import settings
 from ..seeds import MAX_BATCH
-from .generate import GenerateRequest, JobAccepted
+from .common import positive_gallery_ids, validate_multiple_of_16, validate_strength_fraction
+from .generate import JobAccepted
 from .saved_searches import MAX_SEARCH_QUERY
 
-class RerenderRequest(BaseModel):
+
+class SelectionScope(BaseModel):
+    """Shared gallery selection fields for rerun actions."""
+
+    ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
+    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
+    favorites: bool = True
+    all_models: bool = False
+
+    @field_validator("ids")
+    @classmethod
+    def _positive_ids(cls, value: list[int] | None) -> list[int] | None:
+        return positive_gallery_ids(value)
+
+
+class RerenderRequest(SelectionScope):
     """Render a gallery selection again at another size.
 
     The selection is the gallery's picked cards (`ids`) where the page has
@@ -32,22 +48,6 @@ class RerenderRequest(BaseModel):
     is the whole value; for a seeds-only grid the selection is thrown away.
     """
 
-    # The picked cards, exactly those whatever the filter; a picked image
-    # deleted or binned since is left out and named in the answer
-    # (`RerenderAccepted.deleted`), as Swap tags reports it.
-    ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
-    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
-    favorites: bool = True
-    # The gallery's third filter: off, the selection is this checkpoint's
-    # images alone, as the grid shows them; on, another checkpoint's records
-    # are selected too and refused below, since their steps and CFG are not
-    # this checkpoint's. Picked cards are not scoped by it: another
-    # checkpoint's among them are refused all the same.
-    all_models: bool = False
-    # One size for every record, or `tier`: each picked record at its own
-    # aspect's entry at that megapixel tier (`sizes.nearest_preset`), one job
-    # per size. Exactly one of the two; a request without `tier` is the
-    # one-size Re-render it always was, with the same run ids.
     width: int | None = Field(default=None, ge=256, le=settings.max_side)
     height: int | None = Field(default=None, ge=256, le=settings.max_side)
     tier: float | None = None
@@ -55,16 +55,10 @@ class RerenderRequest(BaseModel):
     # changed since it is refused rather than queued unseen.
     expected: list[int] | None = Field(default=None, max_length=settings.max_grid_images)
 
-    # Written out: a validator assigned from another model is not run.
     @field_validator("width", "height")
     @classmethod
     def _multiple_of_16(cls, value: int | None) -> int | None:
-        return value if value is None else GenerateRequest._multiple_of_16.__func__(cls, value)
-
-    @field_validator("ids")
-    @classmethod
-    def _positive_ids(cls, value: list[int] | None) -> list[int] | None:
-        return SwapTagsRequest._positive_ids.__func__(cls, value)
+        return value if value is None else validate_multiple_of_16(value)
 
     @model_validator(mode="after")
     def _one_size(self) -> RerenderRequest:
@@ -226,7 +220,7 @@ class TagSwap(BaseModel):
         return self
 
 
-class SwapTagsRequest(BaseModel):
+class SwapTagsRequest(SelectionScope):
     """Run images again with some of their tags swapped, each keeping its own
     seed, size and settings.
 
@@ -238,20 +232,9 @@ class SwapTagsRequest(BaseModel):
     unseen. The rows are parsed by `tag_swap.parse_rows`.
     """
 
-    ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
-    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
-    favorites: bool = True
-    all_models: bool = False
     swaps: list[TagSwap] = Field(min_length=1, max_length=16)
     field: Literal["prompt", "negative_prompt"] = "prompt"
     expected: list[int] | None = Field(default=None, max_length=settings.max_grid_images)
-
-    @field_validator("ids")
-    @classmethod
-    def _positive_ids(cls, value: list[int] | None) -> list[int] | None:
-        if value is not None and any(image_id < 1 for image_id in value):
-            raise ValueError("gallery ids start at 1")
-        return value
 
     @model_validator(mode="after")
     def _rows_parse(self) -> "SwapTagsRequest":
@@ -306,7 +289,7 @@ class SwapTagsPreview(BaseModel):
     total: int
 
 
-class RefineBatchRequest(BaseModel):
+class RefineBatchRequest(SelectionScope):
     """Mass refine: a refine pass of every selected image, each from its own
     pixels under its own prompt, negative prompt, seed, CFG, mu and LoRA, at
     one shared strength and scale.
@@ -322,10 +305,6 @@ class RefineBatchRequest(BaseModel):
     the preview answered.
     """
 
-    ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
-    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
-    favorites: bool = True
-    all_models: bool = False
     scale: float = Field(default=1.5, ge=1.0, le=2.0)
     strength: float | None = None
     steps: int | None = Field(default=None, ge=1, le=100)
@@ -334,16 +313,10 @@ class RefineBatchRequest(BaseModel):
     versions: Literal[1, 2, 4] = 1
     expected: list[int] | None = Field(default=None, max_length=settings.max_grid_images)
 
-    # Written out: a validator assigned from another model is not run.
-    @field_validator("ids")
-    @classmethod
-    def _positive_ids(cls, value: list[int] | None) -> list[int] | None:
-        return SwapTagsRequest._positive_ids.__func__(cls, value)
-
     @field_validator("strength")
     @classmethod
     def _a_fraction(cls, value: float | None) -> float | None:
-        return GenerateRequest._a_fraction.__func__(cls, value)
+        return validate_strength_fraction(value)
 
 
 RefineBatchStatus = Literal[
@@ -410,7 +383,7 @@ class RefineBatchPreview(BaseModel):
     start_sigma_high: float | None = None
 
 
-class MoreSeedsRequest(BaseModel):
+class MoreSeedsRequest(SelectionScope):
     """More seeds: `count` more images of each selected batch, every setting
     the batch's own, the seeds continuing past its highest.
 
@@ -427,11 +400,7 @@ class MoreSeedsRequest(BaseModel):
     capped, so neither is its `expected`.
     """
 
-    ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
-    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
     run: str | None = Field(default=None, min_length=1, max_length=64)
-    favorites: bool = True
-    all_models: bool = False
     count: int = Field(default=4, ge=1, le=settings.max_grid_images)
     batch: int = Field(default=1, ge=1, le=MAX_BATCH)
     expected: list[int] | None = None
@@ -441,12 +410,6 @@ class MoreSeedsRequest(BaseModel):
     # A preview-issued token makes an uncertain submit safely replayable.
     # Legacy callers without one retain deliberate fresh-extension semantics.
     intent: str | None = Field(default=None, min_length=1, max_length=128)
-
-    # Written out: a validator assigned from another model is not run.
-    @field_validator("ids")
-    @classmethod
-    def _positive_ids(cls, value: list[int] | None) -> list[int] | None:
-        return SwapTagsRequest._positive_ids.__func__(cls, value)
 
     @model_validator(mode="after")
     def _one_scope(self) -> "MoreSeedsRequest":

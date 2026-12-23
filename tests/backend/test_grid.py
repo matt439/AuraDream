@@ -769,8 +769,8 @@ def test_duplicates_are_counted_as_the_pipeline_would_run_them():
         prompt="avoid = blurry | dark | noisy", steps="6,8",
     )
     assert len(cells) == 6
-    as_spelled = lambda req: req  # noqa: E731
-    without_negative = lambda req: req.applied(negative_prompt_supported=False, cfg_threshold=1.0)  # noqa: E731
+    as_spelled = lambda req: req
+    without_negative = lambda req: req.applied(negative_prompt_supported=False, cfg_threshold=1.0)
     assert grid.duplicate_count(cells, as_spelled) == 0
     assert grid.duplicate_count(cells, without_negative) == 4  # two step counts survive
     # Counted per image of a batch, like resume.

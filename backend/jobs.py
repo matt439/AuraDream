@@ -111,14 +111,14 @@ def _cell_masks(cells: list[Cell]) -> set[str]:
 def _release_masks(job_id: str) -> None:
     try:
         storage.release_masks(job_id)
-    except Exception:  # noqa: BLE001 - a stale hold only spares a mask until the next start
+    except Exception:  # a stale hold only spares a mask until the next start
         log.warning("could not release the masks of job %s", job_id, exc_info=True)
 
 
 def _retain_outcome(job_id: str, outcome: dict[str, Any], database) -> None:
     try:
         storage.finish_run_job(job_id, outcome, database=database)
-    except Exception:  # noqa: BLE001 - NULL falls back to held-versus-missing cells
+    except Exception:  # NULL falls back to held-versus-missing cells
         log.warning("could not record the outcome of job %s", job_id, exc_info=True)
 
 
@@ -998,7 +998,7 @@ class JobManager(_JobPassesMixin):
             self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})
             try:
                 await self._ensure_loaded()
-            except Exception as exc:  # noqa: BLE001 - surfaced to the client
+            except Exception as exc:  # surfaced to the client
                 detail = exc.detail if isinstance(exc, LoadFailed) else generation_error(exc, loading=True)
                 self._finish(loop, job, "error", detail)
                 return
@@ -1050,7 +1050,7 @@ class JobManager(_JobPassesMixin):
         self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})
         try:
             stopped = await loop.run_in_executor(self._pool, self._generate, job, loop)
-        except Exception as exc:  # noqa: BLE001 - surfaced to the client
+        except Exception as exc:  # surfaced to the client
             # Keep the original library message here, even when the banner
             # gives plain recovery advice for a known memory failure.
             log.error("job %s failed: %s", job.id, exc)
@@ -1171,7 +1171,7 @@ class JobManager(_JobPassesMixin):
         try:
             try:
                 reader = self.backend.execution_diagnostics_reader()
-            except Exception:  # noqa: BLE001 - optional cold observation
+            except Exception:  # optional cold observation
                 reader = None
             if job.bind_execution_diagnostics(reader):
                 self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})
@@ -1265,7 +1265,7 @@ class JobManager(_JobPassesMixin):
                     "job %s cancelled during run %d/%d", job.id, index + 1, len(job.cells)
                 )
                 return True
-            except Exception as exc:  # noqa: BLE001 - a cell's failure, not the night's
+            except Exception as exc:  # a cell's failure, not the night's
                 consecutive += 1
                 job.failures += 1
                 job.failed_indices.append(index)

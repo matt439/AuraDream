@@ -27,7 +27,7 @@ async def detached(fn, name: str = "load"):
     def run() -> None:
         try:
             result = fn()
-        except BaseException as exc:  # noqa: BLE001 - re-raised on the loop
+        except BaseException as exc:  # re-raised on the loop
             outcome = (future.set_exception, exc)
         else:
             outcome = (future.set_result, result)

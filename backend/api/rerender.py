@@ -291,10 +291,10 @@ def create_router(services: AppServices) -> APIRouter:
         as Swap tags answers.
         """
         plan = await rerender_plan(request)
-        if request.expected is not None and sorted(set(request.expected)) != sorted(plan.ids):
-            raise HTTPException(
-                status_code=409, detail="the selection changed since the check; check Re-render again",
-            )
+        submission.require_expected(
+            request.expected, sorted(plan.ids),
+            "the selection changed since the check; check Re-render again",
+        )
         groups = [group for group in plan.groups if group.kept]
         if not groups:
             pruned, already_planned = plan.pruned, plan.planned

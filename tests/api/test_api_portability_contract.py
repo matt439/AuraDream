@@ -392,6 +392,9 @@ def test_import_write_failures_preserve_every_old_row_and_remove_temporary_files
             def name(self):
                 return self.file.name
 
+            def fileno(self):
+                return self.file.fileno()
+
             write = staticmethod(fail)
 
         monkeypatch.setattr(sidecar_io.tempfile, "NamedTemporaryFile", BrokenWriter)

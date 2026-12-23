@@ -13,7 +13,6 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import SecretStr
 from starlette.requests import ClientDisconnect
 
 from ..bundles import crypto as bundle_crypto
@@ -24,28 +23,14 @@ from ..bundles.leases import LeasedFileResponse
 # Re-exported: main, the tests and the automatic backup's tests reach the
 # service objects and models as `api_bundles.<name>`.
 from ..bundles.manager import BUSY as BUSY, PREFIX as PREFIX, BundleManager as BundleManager, GalleryAdmission as GalleryAdmission
-from ..config import settings
 from ..refusals import Refused, refusal
 from ..schemas.bundles import ExportRequest as ExportRequest, ImportRequest as ImportRequest, PasswordCheck as PasswordCheck
+from .helpers import bundle_password as _password, parse_content_length
 
 log = logging.getLogger(__name__)
 PASSWORD_HEADER = "X-Bundle-Password"
 _UPLOAD_BUFFER = 8 * 1024 * 1024
 UPLOAD_STOPPED = "The upload stopped before the whole file arrived; nothing was imported."
-
-
-def _password(value: SecretStr | str | None) -> str | None:
-    # Passwords are never stored, logged or echoed in an error.
-    text = value.get_secret_value() if isinstance(value, SecretStr) else value or ""
-    if len(text) > 1024:
-        raise HTTPException(422, "The bundle password is too long.")
-    try:
-        # JSON can carry a lone surrogate, which has no UTF-8 form. Refused
-        # here, with a fixed message, before any check or worker sees it.
-        text.encode("utf-8")
-    except UnicodeEncodeError:
-        raise HTTPException(422, "The bundle password contains characters that cannot be used.") from None
-    return text or None
 
 
 def _header_password(request: Request) -> str | None:
@@ -77,7 +62,7 @@ async def _selection(services: AppServices, request: ExportRequest) -> tuple[lis
         if exc.status_code == 404:
             raise HTTPException(404, "No image is starred; star some, or bundle the whole gallery.") from None
         if exc.status_code == 422:
-            raise HTTPException(422, f"More images are starred than the {settings.max_grid_images} a bundle "
+            raise HTTPException(422, f"More images are starred than the {services.settings().max_grid_images} a bundle "
                                      "of a selection takes; bundle the whole gallery instead.") from None
         raise
     if not records:
@@ -166,8 +151,7 @@ def create_router(get_manager: Callable[[], BundleManager], services: AppService
             with tempfile.NamedTemporaryFile(prefix=".bundle-upload-", suffix=".part", dir=directory,
                                              delete=False) as stream:
                 path = Path(stream.name)
-                length = request.headers.get("content-length", "")
-                total = int(length) if length.isdigit() else 0
+                total = parse_content_length(request.headers.get("content-length")) or 0
                 received = 0
                 pending = bytearray()
                 writing = None

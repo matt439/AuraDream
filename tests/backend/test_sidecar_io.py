@@ -329,13 +329,13 @@ def test_a_list_write_and_a_read_overlapping_on_windows_both_succeed(tmp_path, m
         def toggle():
             try:
                 written.append(model_list.change(database, "a/two", listed))
-            except BaseException as exc:  # noqa: BLE001 - the test reports them
+            except BaseException as exc:  # the test reports them
                 errors.append(exc)
 
         def read():
             try:
                 observed.append(model_list.read(database))
-            except BaseException as exc:  # noqa: BLE001
+            except BaseException as exc:
                 errors.append(exc)
             finally:
                 read_done.set()

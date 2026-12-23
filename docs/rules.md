@@ -162,7 +162,8 @@ entrypoints stay at `backend/` top level).
   format and choices; `backend/strict_json.py` supplies bounded UTF-8 syntax for
   both setup and snippet portable documents (via `portability_common.py`),
   without rerouting existing local sidecar readers
-- `backend/api/bounded_route.py` - `bounded_json_route`, the `APIRoute` class
+- `backend/api/bounded_route.py` - `bounded_json_route` and `fixed_validation_route`, the `APIRoute` helpers
+- `backend/api/helpers.py` — shared non-route API helpers (`parse_content_length`, `read_capped_body`, `bundle_password`, `record_or_404`, `prompt_failure`, `critic_unsupported`, `refuse_critique_now`)
   `api_presets` and `api_snippets` build: their import POSTs read as bounded
   raw bytes (never trusting Content-Length) and parsed by the router's own
   strict parser before FastAPI's; each router passes its bound (read per

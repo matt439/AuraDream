@@ -306,7 +306,7 @@ def test_the_date_filter_is_a_local_day(store, monkeypatch):
     early = keep(store, seed=2)  # 01:30 UTC on the 8th
     # Which local day each fell on depends on the zone the test runs in, so
     # ask the same question the code does.
-    local_day = lambda rec: datetime.fromisoformat(rec.created_at).astimezone().date()  # noqa: E731
+    local_day = lambda rec: datetime.fromisoformat(rec.created_at).astimezone().date()
     for rec in (late, early):
         found = store.list_images(search=f"date:{local_day(rec).isoformat()}")[0]
         assert rec.id in {r.id for r in found}

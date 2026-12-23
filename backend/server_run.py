@@ -61,7 +61,7 @@ def _open_when_listening(server: uvicorn.Server, url: str) -> None:
             time.sleep(0.1)
         try:
             _main().webbrowser.open(url)
-        except Exception:  # noqa: BLE001 - the server runs whether a browser opens or not
+        except Exception:  # the server runs whether a browser opens or not
             _main().log.warning("could not open a browser at %s", url, exc_info=True)
 
     threading.Thread(target=wait_then_open, daemon=True, name="open-browser").start()

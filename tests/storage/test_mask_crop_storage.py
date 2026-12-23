@@ -558,7 +558,7 @@ def test_the_rerun_carriers_and_droppers(store):
 def test_search_and_stats_find_a_cropped_pass(store):
     source, made = _gallery()
     plain = _cropped(source, crop=False, seed=4)
-    ids = lambda q: {r.id for r in store.list_images(search=q)[0]}  # noqa: E731
+    ids = lambda q: {r.id for r in store.list_images(search=q)[0]}
     assert ids("maskcrop:yes") == {made.id}
     assert ids("maskcrop:no inpaint:yes") == {plain.id}
     assert source.id in ids("maskcrop:no")

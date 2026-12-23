@@ -22,11 +22,13 @@ from pydantic import ValidationError
 
 from .. import png_settings, storage
 from ..app_context import AppServices
+from ..error_text import sentence
 from ..execution import require_configured_loader_available, require_default_execution, resolve_execution
 from ..metadata import PNG_METADATA_KEY
 from ..model_selection import current_settings
 from ..png_settings import PARAMETERS_KEY, PngSettingsError
 from ..schemas import GenerateRequest, PngPanelSampling, PngSettings, PngSettingsRequest, error_detail
+from .helpers import read_capped_body
 
 # The whole body, every chunk's text with its keyword. This app's record is a
 # few kilobytes, an A1111 block less; a ComfyUI workflow - read only to be
@@ -319,20 +321,12 @@ def read_settings(services: AppServices, asked: PngSettingsRequest) -> PngSettin
 
 async def _capped_body(request: Request) -> bytes:
     """The body, refused past `MAX_BODY` before or while it arrives."""
-    refusal = HTTPException(
-        status_code=413,
-        detail=f"The PNG's text is over {MAX_BODY // (1 << 20)} MiB; a settings block is a few kilobytes, "
+    return await read_capped_body(
+        request,
+        MAX_BODY,
+        f"The PNG's text is over {MAX_BODY // (1 << 20)} MiB; a settings block is a few kilobytes, "
         "so this one is not read.",
     )
-    length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > MAX_BODY:
-        raise refusal
-    body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > MAX_BODY:
-            raise refusal
-    return bytes(body)
 
 
 def create_router(services: AppServices) -> APIRouter:
@@ -350,8 +344,7 @@ def create_router(services: AppServices) -> APIRouter:
         except PngSettingsError as exc:
             # A sentence, opening with the file's name as it is spelled.
             message = str(exc)
-            if not message.startswith(asked.name):
-                message = message[:1].upper() + message[1:]
-            raise HTTPException(status_code=422, detail=message + ".") from exc
+            detail = f"{message}." if message.startswith(asked.name) else sentence(message)
+            raise HTTPException(status_code=422, detail=detail) from exc
 
     return router

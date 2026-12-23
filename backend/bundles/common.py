@@ -24,17 +24,11 @@ class BrowseUnavailable(BundleError):
     """A fixed, user-facing refusal safe to display for a private bundle view."""
 
 
+from ..error_text import sentence as sentence
+
+
 class BundleChanged(BundleError):
     pass
-
-
-def sentence(text: str) -> str:
-    # `BundleError` and `CryptoError` say a lowercase clause ("the bundle
-    # password is incorrect"); the page shows a sentence, on every route.
-    text = text.strip()
-    if not text:
-        return ""
-    return text[:1].upper() + text[1:] + ("" if text.endswith((".", "!", "?")) else ".")
 
 
 _CHUNK = 1024 * 1024

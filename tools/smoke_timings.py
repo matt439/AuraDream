@@ -179,8 +179,9 @@ def merged_costs(current: dict, results: list[dict], rows: list) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if callable(reconfigure):
+        reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Where a smoke run's time went, from its summary.json.")
     parser.add_argument("path", type=Path, help="a summary.json, or a directory with exactly one below it")
     parser.add_argument("--top", type=int, default=TOP, help=f"how many of the slowest smokes to list (default {TOP})")
