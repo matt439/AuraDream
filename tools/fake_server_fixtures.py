@@ -2,7 +2,7 @@
 and planted gallery rows for `tools/fake_server.py`.
 
 All `/api/fake/*` route declarations and CLI `add_argument` calls stay in
-`tools/fake_server.py` so `tests/test_docs_maps.py` continues to scan them.
+`tools/fake_server.py` so `tests/tools/test_docs_maps.py` continues to scan them.
 """
 from __future__ import annotations
 

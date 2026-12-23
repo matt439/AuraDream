@@ -14,8 +14,8 @@
                           lightbox's prompt (--fs-md from 1800 px) and its facts,
                           the prompt check's heading
      --fs-md        14px  body text, inputs and buttons
-     --fs-lg        15px  the gallery's and the Refine dialog's headings
-     --fs-xl        16px  the brand
+     --fs-lg        16px  the gallery's and the Refine dialog's headings
+     --fs-xl        17px  the brand
      --lh-tight     1.25  a line that must fit a fixed row in two: a fold's
                           summary on a phone (styles/touch.css)
      Glyphs sized to a box of their own (the ? badge, a finding's mark, the
@@ -46,8 +46,8 @@
      --warn         amber: stale, pooled-only, a warning, the loading dot, a mismatch
      --star         the favourite's amber, the same hue with a meaning of its own
      --pill         a pill's fill: tag options, prompt chips, order steps
-     --focus-ring   the keyboard focus ring (--accent-2, 11.4:1 on --panel)
-     --backdrop     a modal dialog's backdrop scrim (rgba(0, 0, 0, 0.6))
+     --focus-ring   the keyboard focus ring (#a5b4fc, 9.2:1 on --panel)
+     --backdrop     a modal dialog's backdrop scrim (rgba(6, 6, 10, 0.76))
      --scrim-pill   translucent scrim for pills and counters over images
      --scrim-dark   dark scrim for overlay tooltips and captions over images
      --line-subtle-accent  soft purple hairline on accent-tinted boxes and tags
@@ -67,8 +67,8 @@
                           Apply, Use rewrite were 2 mm tall at QHD)
      --h-tool       26px  a result tile's row of tools, or the line in its place, under
                           the picture (32 px from 1800 px), and a card's tools there
-                          (on a touch screen, styles/touch.css: the tiny, small and
-                          tool row 32, 36, 36 on a tablet, all 44 on a phone)
+                          (on a touch screen, styles/touch.css: --h-xs, --h-sm
+                          and --h-tool are all 44px across tablet and phone)
      --h-field      41px  text inputs (37 px in the panel under 900 px tall)
      --h-lg         43px  the primary buttons
                           A control's vertical padding is what its height leaves

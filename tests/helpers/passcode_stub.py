@@ -6,7 +6,7 @@ signed out, `/` is the sign-in page and everything else the coded 401; a
 request carrying the passcode as `Authorization: Bearer` (its UTF-8 bytes)
 gets the route's JSON; while `locked`, a request that carries any passcode
 is a 429 with `Retry-After`. The layer itself is held by
-tests/test_api_passcode.py; `test_server_probe.py` holds the header these
+tests/api/test_api_passcode.py; `test_server_probe.py` holds the header these
 callers send to the real gate's own reading of it.
 """
 from __future__ import annotations

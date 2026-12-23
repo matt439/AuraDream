@@ -29,7 +29,7 @@
   {"expect": "parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) >= __box(document.getElementById('phone-tabs')).height"},
   {"expect": "document.documentElement.scrollWidth <= document.documentElement.clientWidth"},
   {"expect": "innerWidth === 393 && document.documentElement.clientWidth === innerWidth"},
-  {"log": "'The phone audit (tools/phone_audit.js) on Create: nothing off the screen sideways, and no control under 44 px on its first screen nor on the whole view, Then refine’s opener included'"},
+  {"log": "'The phone audit (tools/smokes/phone_audit.js) on Create: nothing off the screen sideways, and no control under 44 px on its first screen nor on the whole view, Then refine’s opener included'"},
   {"eval": "scrollTo({top: 0, behavior: 'instant'});"},
   {"expect": "(() => { const r = __phoneAudit({screen: true}); return r.overflow === 0 && !r.offside.length && !r.dialogs.length && !r.small.length; })()"},
   {"expect": "(() => { const r = __phoneAudit(); return !r.small.length && !r.excepted.length; })()"},
@@ -58,7 +58,7 @@
   {"wait": 300},
   {"eval": "document.activeElement.blur(); scrollTo({top: 0, behavior: 'instant'});"},
 
-  {"log": "'The phone type scale: body and boxes 16, captions 14 in sentence case, sub-labels 13, no word on Create under 13 px, its folds open or shut (__phoneText, tools/phone_audit.js)'"},
+  {"log": "'The phone type scale: body and boxes 16, captions 14 in sentence case, sub-labels 13, no word on Create under 13 px, its folds open or shut (__phoneText, tools/smokes/phone_audit.js)'"},
   {"expect": "(() => { const s = getComputedStyle(document.querySelector('#sampling-caption')), c = getComputedStyle(document.querySelector('#custom-size > summary')), o = getComputedStyle(document.querySelector('#output-caption')); return getComputedStyle(document.body).fontSize === '16px' && s.fontSize === c.fontSize && s.fontWeight === c.fontWeight && s.textTransform === 'none' && o.fontSize === '14px' && o.textTransform === 'none' && o.letterSpacing === 'normal' && getComputedStyle(document.querySelector('label[for=\"steps\"]')).fontSize === '13px'; })()"},
   {"expect": "__phoneText().small.length === 0"},
   {"log": "'More options (P4): its sheet holds Sampling, Seed, Repeat, the negative prompt while it does not run, the folds, Notify, Step cache and Grid search, so the checks of those rows below run in it'"},

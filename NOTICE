@@ -21,7 +21,7 @@ licences and attribution are kept in the files they cover or in LICENSES/.
   in backend/refine.py.
   Both licences in full: LICENSES/RealESRGAN-Anime6B.txt.
 - OpenCV Zoo contributors, Apache-2.0: palm/hand preprocessing adapted in
-  backend/detailer_hands.py. Original licence: LICENSES/OpenCV-Zoo.txt.
+  backend/detailer/hands.py. Original licence: LICENSES/OpenCV-Zoo.txt.
   The downloaded YuNet face model carries Shiqi Yu's MIT licence,
   preserved in LICENSES/YuNet.txt. The anime-face LBP cascade carries
   nagadomi's MIT notice in its XML, also in LICENSES/AnimeFace-LBP.txt.

@@ -1,4 +1,4 @@
-// Fixture for tests/test_browser_startup_wait.py: runs tools/browser.mjs's real
+// Fixture for tests/frontend/test_browser_startup_wait.py: runs tools/browser.mjs's real
 // startup with every effect replaced by an owned stand-in. It is a file rather
 // than `node -e` source because antivirus heuristics flag a long inline script
 // that patches child_process (Defender: Trojan:Win32/SuspExec.SE).

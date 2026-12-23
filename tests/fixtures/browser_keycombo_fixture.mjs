@@ -1,4 +1,4 @@
-// Fixture for tests/test_browser_keycombo_preflight.py, run as `node <this file> <json>`. It is a
+// Fixture for tests/frontend/test_browser_keycombo_preflight.py, run as `node <this file> <json>`. It is a
 // file rather than `node -e` source because antivirus heuristics flag a long
 // inline script that patches child_process (Defender: Trojan:Win32/SuspExec.SE).
 import fs from 'node:fs';

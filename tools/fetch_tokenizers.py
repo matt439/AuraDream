@@ -1,7 +1,7 @@
 """Download the tokenizers the real-tokenizer tests read, and nothing else.
 
 `tests/test_prompt_encoding.py` (REAL, Kohaku's control tokens) and
-`tests/test_critic_tokens.py` (FLUX.2 [klein]'s Qwen3-4B) skip unless the
+`tests/prompt/test_critic_tokens.py` (FLUX.2 [klein]'s Qwen3-4B) skip unless the
 Hub cache holds these. CI runs this before pytest. Only the tokenizer files
 come down (`prompt_encoding._snapshot`'s patterns), a few MB in all, never
 weights. A gated repo needs HF_TOKEN from an account that has accepted it.

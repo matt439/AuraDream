@@ -1,7 +1,7 @@
 """The passcode over HTTP: the layer in its place in `main`, its two routes,
 the sign-in page, and `main.run`'s refusal and log lines.
 
-The parts alone are tests/test_passcode.py; every route, walked from the
+The parts alone are tests/scripts/test_passcode.py; every route, walked from the
 app's table, is tests/test_api_passcode_routes.py. No test here puts the
 passcode in a URL or a process argument.
 """

@@ -97,7 +97,7 @@ def test_prose_the_tests_open_runs_the_tests():
     assert {"AGENTS.md", "docs/rules.md", "docs/verified.md"} <= opened
     # The one exception, said here rather than hidden from the scan above:
     # docs/usage.md's capability table is generated from the catalogue
-    # (tests/test_capabilities.py, GEN#56), so every change that can move it
+    # (tests/backend/test_capabilities.py, GEN#56), so every change that can move it
     # is a code change and runs that test. A hand edit to the table in a
     # usage.md-only change does not, until `_TESTED_PROSE` names the file -
     # a change to the CI definition, which is Matt's ruleset edit to make.

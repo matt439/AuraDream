@@ -16,7 +16,7 @@ from pathlib import Path, PurePosixPath
 _PROSE = {".md", ".rst"}
 # Prose the test suite reads (the port table, the module maps, verified
 # measurements): a change to one alone still runs the tests that read it.
-# tests/test_ci_changes.py holds this to the files the tests open.
+# tests/tools/test_ci_changes.py holds this to the files the tests open.
 _TESTED_PROSE = {"AGENTS.md", "CLAUDE.md", "README.md", "docs/rules.md", "docs/verified.md"}
 _DOC_IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".avif", ".pdf"}
 

@@ -7,9 +7,9 @@
    laptop with a touch screen keeps a fine primary pointer, and the smokes,
    written with a mouse at 1400x900, see none of it. Three layouts:
 
-   - Touch (pointer: coarse): finger-sized controls (Apple's 44 pt for the
-     ordinary buttons and fields, 32-36 for the small ones on a tablet and
-     44 on a phone), 16 px text in
+   - Touch (pointer: coarse): finger-sized controls (Apple's 44 pt across both
+     tablet and phone — --h-xs, --h-sm, --h-tool, --h-md and --h-field all
+     44 px), 16 px text in
      every box so iOS does not zoom the page on focus, the notch's and the
      home indicator's safe areas, the keyboard's hints taken away.
    - Tablet, two columns (coarse, 700-900 px wide and taller than 500): an

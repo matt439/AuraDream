@@ -1,7 +1,7 @@
 /* ---------------------------------------------------- instruction edit dialog */
 
 /* Edit by instruction (instruction-edit.js) wears the Inpaint dialog's box,
-   its fixed top and its two panes from 1800 px (inpaint.css's
+   its fixed top and its two panes from 1200 px (inpaint.css's
    .inpaint-dialog, .ip-paint, .ip-stage, .ip-controls); what is its own is
    here. The picture is read-only and a little shorter than the mask
    editor's, which has tools under it, so the dialog fits a 700 px window. */

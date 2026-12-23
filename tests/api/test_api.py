@@ -2,7 +2,7 @@
 the profile defaults a bare request takes, what /api/status says, and the
 guards. The stream, cancellation, the grid and the conditioning inputs
 have their own test_api_* files on the same fixtures (tests/conftest.py,
-tests/fakes.py, tests/api_helpers.py)."""
+tests/fakes.py, tests/helpers/api_helpers.py)."""
 from __future__ import annotations
 
 import dataclasses

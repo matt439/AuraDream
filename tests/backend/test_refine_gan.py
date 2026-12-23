@@ -1,6 +1,6 @@
 """Opt-in RealESRGAN Anime6B refine-pass record, persistence and rerun checks.
 
-Split from `tests/test_refine.py`.
+Split from `tests/backend/test_refine.py`.
 """
 from __future__ import annotations
 

@@ -360,7 +360,7 @@ def test_words_moved_inside_an_xml_block_are_not_called_changed():
 
 
 def test_the_sheet_finds_xml_blocks_as_the_critic_does():
-    # web/sheet.js names a comparison's moved XML blocks by their tags
+    # web/scripts/sheet.js names a comparison's moved XML blocks by their tags
     # (blockMove), finding them with a copy of _XML_BLOCK - and web/ has no
     # test suite. JavaScript's \w is ASCII alone, so the copy writes Python's
     # Unicode \w out as letters, numbers and the underscore; [\s\S] is DOTALL's

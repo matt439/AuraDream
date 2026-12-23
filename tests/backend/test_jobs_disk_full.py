@@ -34,7 +34,7 @@ FULL = pytest.mark.parametrize("full", [_enospc, _sqlite_full], ids=["enospc", "
 
 
 async def _until(predicate):
-    # Seconds of margin for a loaded CI runner (tests/test_jobs.py).
+    # Seconds of margin for a loaded CI runner (tests/backend/test_jobs.py).
     deadline = time.monotonic() + 15
     while not predicate():
         assert time.monotonic() < deadline, "the job did not reach the expected state"

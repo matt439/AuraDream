@@ -321,7 +321,7 @@ def test_a_checkpoint_delete_has_its_seven_codes():
 
 def test_a_checkpoint_delete_plan_says_unknown_and_absent_by_code(client):
     # The plan (`GET /api/models/storage/plan`) answers an id no entry names
-    # and an entry with nothing cached alike (tests/test_api_model_storage_delete.py
+    # and an entry with nothing cached alike (tests/api/test_api_model_storage_delete.py
     # has the scratch cache); `model_not_on_disk` is the one code for both.
     assert _refused(client.get("/api/models/storage/plan", params={"model_id": "nobody/nothing"}),
                     404, "model_not_on_disk") == (

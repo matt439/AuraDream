@@ -358,7 +358,7 @@ def test_no_preview_without_a_map_for_the_flux2_vae_and_the_cell_completes(monke
 
 
 def test_the_pages_prompt_length_for_expand_is_the_requests():
-    # web/prompt-expand.js refuses a prompt past this in the panel's words, at the box,
+    # web/scripts/prompt-expand.js refuses a prompt past this in the panel's words, at the box,
     # before sending it; one copy to drift and the page would send what the
     # server refuses in pydantic's, or refuse what it would take.
     import re

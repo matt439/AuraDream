@@ -40,7 +40,7 @@ from tests.fakes import FakeBackend, FakeCritic
 
 
 def test_the_fake_critic_takes_what_the_real_one_takes():
-    # Every route test here runs on FakeCritic and tests/test_critic.py runs
+    # Every route test here runs on FakeCritic and tests/prompt/test_critic.py runs
     # the real one without the routes, so nothing else would notice the two
     # drifting apart. Names, kinds and defaults; the fake's are unannotated.
     def shape(method):

@@ -1,5 +1,5 @@
 """linux/setup.sh, install-service.sh and update.sh, run for real by bash in
-the stub sandbox `tests/linux_script_helpers.py` describes (Linux only; the
+the stub sandbox `tests/helpers/linux_script_helpers.py` describes (Linux only; the
 static checks run everywhere). control.sh's tests are
 `test_linux_control.py`, and the passcode's `test_linux_passcode.py`.
 """

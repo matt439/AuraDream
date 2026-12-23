@@ -172,9 +172,9 @@
 
   /* The action bar: the newest result, Generate and the queue, one row in
      the thumb's reach over the tab bar, opaque on the bar's colour with a
-     hairline above it. 66 px (53 on its side, below), which the page's
+     hairline above it. 66 px (49 on its side, below), which the page's
      foot, its scroll padding and --phone-bottom-chrome count in the
-     Create view (styles/touch.css). Not in the Gallery view, nor while a
+     Create view (styles/phone-touch.css). Not in the Gallery view, nor while a
      box has the keyboard: iOS keeps a fixed foot on the layout viewport,
      behind the keyboard, as the tab bar does. Its z-index the tab bar's,
      over the page and New image's place (the pill is not offered here),
@@ -687,7 +687,7 @@
   }
 }
 
-/* On its side the action bar is compact (48 px, 44 px controls), centered
+/* On its side the action bar is compact (49 px, 44 px controls), centered
    up to 560 px wide. Shape, Size chip and Batch align cleanly to the full
    centered 600 px compose column (no 200 px left drift). */
 @media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {

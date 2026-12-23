@@ -473,7 +473,7 @@ def test_via_server_refuses_a_port_out_of_range_before_any_call(via_server, monk
 
 # --------------------------------------------------- a server that asks (passcode)
 #
-# Over real HTTP against a loopback stand-in (tests/passcode_stub.py), so the
+# Over real HTTP against a loopback stand-in (tests/helpers/passcode_stub.py), so the
 # transport itself is what is checked: `_server_json` is not replaced here.
 
 PASSCODE = "pässcode-狐-horse"          # outside ASCII: sent as its UTF-8 bytes

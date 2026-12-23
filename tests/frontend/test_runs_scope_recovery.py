@@ -108,7 +108,7 @@ async function failedSameScope() {
 }
 async function turn() { await Promise.resolve(); await Promise.resolve(); }
 `, context);
-vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context, { filename: 'web/runs.js' });
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context, { filename: 'web/scripts/runs.js' });
 // Sheet opening and unrelated retained-run tool refresh are observation ports.
 // The actual load/sync/key/change/commit handlers remain unmodified.
 vm.runInContext(`showRun = (id) => { opened.push(id); }; refreshFinishRuns = (force) => { finishRefreshes.push(force); };`, context);

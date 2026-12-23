@@ -6,4 +6,4 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 # git apply consumes the private trial diff against an LF-normalized copy.
-tools/kontext_trial.patch text eol=lf
+tools/trials/kontext_trial.patch text eol=lf

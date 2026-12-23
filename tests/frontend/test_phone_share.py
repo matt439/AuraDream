@@ -3,7 +3,7 @@
 The stored PNG carries the prompt, the settings, the checkpoint and LoRA
 names and an inpaint's mask in its text chunks. These read the page's
 source for what must stay true of the picture-only path; the files it
-makes are checked in a browser by `tools/smoke-phone-gallery.json`.
+makes are checked in a browser by `tools/smokes/smoke-phone-gallery.json`.
 """
 
 from __future__ import annotations

@@ -504,7 +504,7 @@ def test_load_settings_from_an_inpaint_png_carries_no_mask_source_or_size(client
     with Image.open(store.settings.outputs_dir / made["filename"]) as handle:
         chunks = {key: value for key, value in handle.info.items() if isinstance(value, str)}
     assert PNG_MASK_KEY in chunks
-    # The page blanks the mask's chunk, as it is no setting (web/png-settings.js).
+    # The page blanks the mask's chunk, as it is no setting (web/scripts/png-settings.js).
     chunks[PNG_MASK_KEY] = ""
     response = client.post("/api/png/settings", json={"name": "made.png", "chunks": chunks})
     assert response.status_code == 200, response.text

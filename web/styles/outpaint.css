@@ -1,7 +1,7 @@
 /* --------------------------------------------------------- outpaint dialog */
 
 /* The Outpaint dialog (outpaint.js) wears the Inpaint dialog's box, its
-   fixed top and its two panes from 1800 px (inpaint.css's .inpaint-dialog,
+   fixed top and its two panes from 1200 px (inpaint.css's .inpaint-dialog,
    .ip-paint, .ip-controls); what is its own is here. The frame is a box of a
    fixed size whatever the canvas's shape, and the four side boxes sit round
    it at fixed places, so a number that changes moves only what is drawn in

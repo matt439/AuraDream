@@ -3,7 +3,7 @@
 Each password grid holds one empty polite live line, positioned out of the
 flow so its coming and going moves nothing. The behaviour (shown, hidden on
 a false state and on blur, no control moved, nothing stored) is
-`tools/smoke-bundles.json`'s.
+`tools/smokes/smoke-bundles.json`'s.
 """
 from __future__ import annotations
 

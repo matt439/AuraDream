@@ -481,15 +481,6 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
    variable block resolved to, one per line. */
 .hint.pre { white-space: pre-line; }
 
-/* Soften unknown-tag chips: prose phrases or character names outside Danbooru
-   read as a gentle advisory rather than a screaming error state. */
-.tag-chip.unknown {
-  background: color-mix(in srgb, var(--warn) 8%, var(--panel-2));
-  border-color: color-mix(in srgb, var(--warn) 44%, var(--line-strong));
-  color: var(--text-2);
-}
-.tag-chip.unknown .tag-mark { color: var(--warn); }
-
 /* Keep the Prompting Guide ? popover off the Prompt/Negative/Size controls on
    two-column desktop: open cleanly beside the badge into the open stage area. */
 @media (min-width: 901px) and (not (pointer: coarse)) {

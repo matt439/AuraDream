@@ -10,7 +10,7 @@ GPU; the id -> class mapping is the one assumption this cannot verify offline
 The file also holds the rest of what the page and the CLI copy from the
 profiles: each checkpoint's sourced guide, the size tables in the page, the
 CLI and the README, and the refine/inpaint bounds and notes against
-web/refine-rules.js, web/refine.js and docs/verified.md.
+web/scripts/refine-rules.js, web/scripts/refine.js and docs/verified.md.
 """
 from __future__ import annotations
 
@@ -894,7 +894,7 @@ def test_the_batch_budget_names_what_to_use_instead():
 def test_a_refine_pass_reaches_every_2_mp_preset_at_2x():
     # A pass's own guard: past the 4 MP presets, since it takes its
     # composition from the source. The page's Refine dialog derives the same
-    # two numbers from its copy of the table (web/refine-rules.js).
+    # two numbers from its copy of the table (web/scripts/refine-rules.js).
     from backend.config import settings
     from backend.schemas import GenerateRequest
     from backend.seeds import MAX_BATCH

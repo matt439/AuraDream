@@ -1,4 +1,4 @@
-// Runs web/gallery-select.js in a VM with stubbed page globals and drives
+// Runs web/scripts/gallery-select.js in a VM with stubbed page globals and drives
 // pickRun (UI#37) through one case named on the command line, printing the
 // outcome as JSON: the picks, the gallery line and the reads asked for.
 import fs from 'node:fs';

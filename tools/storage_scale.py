@@ -1,6 +1,6 @@
 """CPU-only bundle/bin scale check, isolated to an explicitly empty scratch directory.
 
-Run through tests/test_storage_scale.py, or with an unused --data directory.
+Run through tests/storage/test_storage_scale.py, or with an unused --data directory.
 The JSON answer records fixture sizes and measured durations, not speed limits.
 """
 from __future__ import annotations
