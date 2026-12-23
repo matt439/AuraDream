@@ -20,10 +20,8 @@ let detailerStatusError = '';
 let detailerDetectorSelection = '';
 let detailerNeedsReopen = false;
 let detailerCachedStatus = null;
-let detailerCheckTimer;
-let detailerCheckEpoch = 0;
-let detailerChecked = null;
 let detailerPromptTools = null;
+let detailerPromptCheck = null;
 let detailerExtrasWired = false;
 
 function ensureDetailerExtras() {
@@ -33,23 +31,46 @@ function ensureDetailerExtras() {
       fold: els.detailerRecipe,
       prompt: els.detailerPrompt,
       negative: els.detailerNegative,
-      fromButton: document.getElementById?.('detailer-from-panel'),
-      fromNote: document.getElementById?.('detailer-from-note'),
-      suggestions: document.getElementById?.('detailer-tag-suggestions'),
-      tags: document.getElementById?.('detailer-tags'),
+      fromButton: els.detailerFromPanel,
+      fromNote: els.detailerFromNote,
+      suggestions: els.detailerTagSuggestions,
+      tags: els.detailerTags,
       hasTrueCfg: false,
+      source: () => detailerSource,
       isOpen: () => !!detailerSource && els.detailerDialog.open,
       onChanged: detailerChanged,
-      onCheck: scheduleDetailerCheck,
+      onCheck: (delay) => detailerPromptCheck?.schedule(delay),
     });
     detailerPromptTools.bind();
   }
+  if (!detailerPromptCheck) {
+    detailerPromptCheck = createPassPromptCheck({
+      box: els.detailerCheck,
+      said: els.detailerCheckSaid,
+      fold: els.detailerRecipe,
+      prompt: els.detailerPrompt,
+      negative: els.detailerNegative,
+      hasTrueCfg: false,
+      hasSource: () => !!detailerSource,
+      isOpen: () => !!detailerSource && els.detailerDialog.open,
+      buildBody: () => ({
+        prompt: els.detailerPrompt.value.trim(),
+        negative_prompt: negativeSent(els.detailerNegative),
+        width: detailerSource.width,
+        height: detailerSource.height,
+        steps: +els.detailerSteps.value || lastDefaults?.steps || 28,
+        guidance_scale: +els.detailerGuidance.value || lastDefaults?.guidance_scale || 5,
+      }),
+      tools: () => detailerPromptTools,
+      onChanged: detailerChanged,
+    });
+  }
   if (!detailerExtrasWired) {
     detailerExtrasWired = true;
-    const dice = document.getElementById?.('detailer-dice');
+    const dice = els.detailerDice;
     if (dice) dice.onclick = () => { els.detailerSeed.value = ''; detailerChanged(); };
     for (const el of [els.detailerPrompt, els.detailerNegative, els.detailerGuidance]) {
-      el.addEventListener('input', () => { syncDetailerCheck(); scheduleDetailerCheck(); });
+      el.addEventListener('input', () => detailerPromptCheck?.changed());
     }
   }
 }
@@ -109,7 +130,7 @@ async function openDetailer(rec) {
   els.detailerGuidance.value = String(foreign ? (lastDefaults?.guidance_scale ?? 5) : rec.guidance_scale);
   els.detailerStrength.value = String(inpaintStartStrength());
   els.detailerSeed.value = String(rec.seed);
-  const recipeNote = document.getElementById?.('detailer-recipe-note');
+  const recipeNote = els.detailerRecipeNote;
   if (recipeNote) {
     recipeNote.textContent = foreign
       ? `made on ${checkpointName(rec.model_id)}: steps and CFG are ${checkpointName(loadedModel)}'s`
@@ -121,8 +142,7 @@ async function openDetailer(rec) {
     : rec.lora ? `The source's LoRA ${rec.lora} is not applied: it is not available on this checkpoint.` : '';
   els.detailerDetectors.replaceChildren();
   renderDetailerRegions();
-  detailerChecked = null;
-  renderDetailerCheck();
+  detailerPromptCheck?.clear();
   detailerPromptTools?.reset();
   detailerFailed('');
   syncDetailerDialog();
@@ -130,7 +150,7 @@ async function openDetailer(rec) {
   els.detailerDialog.scrollTop = 0;
   detailerPromptTools?.size();
   els.detailerDetect.focus({ preventScroll: true });
-  scheduleDetailerCheck(0);
+  detailerPromptCheck?.schedule(0);
   detailerPromptTools?.scheduleTags(0);
   await refreshDetailerStatus();
   return true;
@@ -329,7 +349,7 @@ function syncDetailerDialog() {
     button.title = reason || (button === els.detailerDetect ? 'Detect regions on the CPU; no image is generated'
       : prepareTitle);
   }
-  const unavail = document.getElementById?.('detailer-unavailable');
+  const unavail = els.detailerUnavailable;
   if (unavail) {
     const showUnavail = !!detailerStatus && !detailerStatus.supported;
     unavail.hidden = !showUnavail;
@@ -337,12 +357,12 @@ function syncDetailerDialog() {
   }
   syncPassSampling({
     negative: els.detailerNegative,
-    negField: document.getElementById?.('detailer-negative-field'),
-    negNote: document.getElementById?.('detailer-neg-note'),
+    negField: els.detailerNegField,
+    negNote: els.detailerNegNote,
     cfg: els.detailerGuidance,
   });
   detailerPromptTools?.syncFromPanel();
-  syncDetailerCheck();
+  detailerPromptCheck?.sync();
   els.detailerDetectors.setAttribute('aria-disabled', String(detailerWorking || detailerSending || !!detailerEdit));
   els.detailerDetectors.title = detailerEdit ? 'Apply or cancel the current box first.'
     : detailerWorking || detailerSending ? 'Wait for the current request to finish.' : 'Choose what to detect';
@@ -578,8 +598,7 @@ function detailerClosed() {
   const ran = detailerRan || detailerSending;
   const source = detailerSource;
   detailerEpoch++;
-  detailerCheckEpoch++;
-  clearTimeout(detailerCheckTimer);
+  detailerPromptCheck?.invalidate();
   detailerPromptTools?.reset();
   detailerSource = null;
   detailerStatus = null;
@@ -610,6 +629,7 @@ function detailerCheckpointChanged() {
   detailerCachedStatus = null;
   if (!detailerSource) return;
   detailerEpoch++;
+  detailerPromptCheck?.invalidate();
   detailerWorking = false;
   detailerNeedsReopen = true;
   detailerPreview = null;
@@ -618,77 +638,4 @@ function detailerCheckpointChanged() {
   renderDetailerRegions();
   detailerFailed('The checkpoint changed. Close this dialog and reopen it to use the current checkpoint.');
   syncDetailerDialog();
-}
-
-// ------------------------------------------------------------- prompt check
-
-function scheduleDetailerCheck(delay = 400) {
-  clearTimeout(detailerCheckTimer);
-  detailerCheckTimer = setTimeout(checkDetailerPrompt, delay);
-}
-
-async function checkDetailerPrompt() {
-  if (!detailerSource || !els.detailerDialog.open) return;
-  const epoch = ++detailerCheckEpoch;
-  const prompt = els.detailerPrompt.value.trim();
-  if (!prompt) { detailerChecked = null; renderDetailerCheck(); return; }
-  const negative = negativeSent(els.detailerNegative) ?? '';
-  const asked = { prompt, negative, negativeOff: els.detailerNegative.disabled };
-  let result = null;
-  try {
-    result = await api('/api/prompt/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        prompt,
-        negative_prompt: negativeSent(els.detailerNegative),
-        width: detailerSource.width,
-        height: detailerSource.height,
-        steps: +els.detailerSteps.value || lastDefaults?.steps || 28,
-        guidance_scale: +els.detailerGuidance.value || lastDefaults?.guidance_scale || 5,
-      }),
-    });
-  } catch { /* advice only */ }
-  if (epoch !== detailerCheckEpoch) return;
-  detailerChecked = result ? { ...asked, body: result } : null;
-  renderDetailerCheck();
-}
-
-function renderDetailerCheck() {
-  const box = document.getElementById?.('detailer-check');
-  const said = document.getElementById?.('detailer-check-said');
-  if (!box || !said) return;
-  renderPassCheck({
-    box, said, checked: detailerChecked,
-    select: selectDetailerFrom, apply: applyDetailerFinding,
-  });
-  syncDetailerCheck();
-}
-
-function syncDetailerCheck() {
-  const box = document.getElementById?.('detailer-check');
-  if (!box || !detailerSource) return;
-  const asked = {
-    prompt: els.detailerPrompt.value.trim(),
-    negative: negativeSent(els.detailerNegative) ?? '',
-    negativeOff: els.detailerNegative.disabled,
-  };
-  syncPassCheck(box, detailerChecked, asked, els.detailerNegative.disabled);
-}
-
-function selectDetailerFrom(field, text, cut) {
-  selectPassFrom(els.detailerPrompt, els.detailerNegative, els.detailerRecipe, field, text, cut);
-  detailerPromptTools?.size();
-}
-
-function applyDetailerFinding(finding) {
-  const el = finding.field === 'negative_prompt' ? els.detailerNegative : els.detailerPrompt;
-  if (el.disabled) return;
-  els.detailerRecipe.open = true;
-  replaceBoxText(el, finding.suggestion);
-  detailerPromptTools?.hideSuggestions();
-  detailerPromptTools?.size();
-  detailerChanged();
-  scheduleDetailerCheck(0);
-  detailerPromptTools?.scheduleTags(0);
 }

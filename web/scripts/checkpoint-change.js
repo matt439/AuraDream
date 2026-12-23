@@ -50,8 +50,7 @@ function checkpointChanged(previousModel, nextModel = loadedModel) {
   hideGridSuggestions();
   hideSwapSuggestions();
   ++refineEpoch;
-  ++refineCheckEpoch;
-  ++refineTagEpoch;
+  invalidateRefinePrompt();
   ++previewEpoch;
   ++loraEpoch;
   lorasLoaded = false;

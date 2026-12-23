@@ -593,17 +593,15 @@ async function continueEditHandoff(button) {
 async function reuseEdit(rec) {
   const id = rec.edit?.source;
   if (id == null) { showError(executionReuseReason(rec), false, { slot: els.galleryError }); return; }
-  let source;
-  try {
-    source = await api(`/api/images/${id}?binned=true`);
-  } catch (err) {
-    const said = imageGone(err)
-      ? `#${id}, the source this was edited from, is no longer in the gallery, so the edit cannot be reopened.`
-      : err.message;
-    showError(said, false, { slot: els.galleryError });
-    return;
-  }
-  if (source.binned_at) { showError(sourceGoneWords(source, 'binned', 'edit'), true, { slot: els.galleryError }); return; }
+  const source = await fetchPassSource(id, 'edit', {
+    slot: els.galleryError,
+    onGone: (missingId) => showError(
+      `#${missingId}, the source this was edited from, is no longer in the gallery, so the edit cannot be reopened.`,
+      false,
+      { slot: els.galleryError },
+    ),
+  });
+  if (!source) return;
   await openEdit(source, rec);
 }
 

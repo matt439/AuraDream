@@ -330,3 +330,38 @@ function syncPassSampling(f) {
     if (!trueCfgSupported) f.trueCfg.value = '';
   }
 }
+
+// Position the server's masked-area crop rectangle ({box}) in percentages of
+// its host size ([width, height]), or hide it when disabled or absent.
+function showCropBox(boxEl, area, size, enabled) {
+  if (!area || !enabled || !size) { boxEl.hidden = true; return; }
+  const [w, h] = size;
+  const [x1, y1, x2, y2] = area.box;
+  Object.assign(boxEl.style, {
+    left: `${(100 * x1) / w}%`,
+    top: `${(100 * y1) / h}%`,
+    width: `${(100 * (x2 - x1)) / w}%`,
+    height: `${(100 * (y2 - y1)) / h}%`,
+  });
+  boxEl.hidden = false;
+}
+
+// Look up a pass's source image (including the recycle bin so a binned source
+// offers Restore). Handles network errors and binned sources; on a deleted
+// source (`imageGone`), runs `onGone(id)` if provided, else shows the error.
+async function fetchPassSource(id, verb, { slot, onGone } = {}) {
+  const opts = slot ? { slot } : undefined;
+  let source;
+  try {
+    source = await api(`/api/images/${id}?binned=true`);
+  } catch (err) {
+    if (imageGone(err) && onGone) { onGone(id); return null; }
+    showError(err.message, false, opts);
+    return null;
+  }
+  if (source.binned_at) {
+    showError(sourceGoneWords(source, 'binned', verb), true, opts);
+    return null;
+  }
+  return source;
+}

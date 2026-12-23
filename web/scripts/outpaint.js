@@ -56,10 +56,9 @@ let outpaintEpoch = 0;
 const outpaintPreviewMark = { pending: false, polled: false };  // markPreview (state.js)
 let outpaintProblem = null;
 let outpaintPreviewed = null;
-let outpaintCheckTimer;
-let outpaintCheckEpoch = 0;
 let outpaintChecked = null;
 let outpaintPromptTools = null;
+let outpaintPromptCheck = null;
 let outpaintExtrasWired = false;
 
 function ensureOutpaintExtras() {
@@ -69,19 +68,38 @@ function ensureOutpaintExtras() {
       fold: els.outpaintMore,
       prompt: els.outpaintPrompt,
       negative: els.outpaintNegative,
-      fromButton: document.getElementById?.('outpaint-from-panel'),
-      fromNote: document.getElementById?.('outpaint-from-note'),
-      suggestions: document.getElementById?.('outpaint-tag-suggestions'),
-      tags: document.getElementById?.('outpaint-tags'),
+      fromButton: els.outpaintFromPanel,
+      fromNote: els.outpaintFromNote,
+      suggestions: els.outpaintTagSuggestions,
+      tags: els.outpaintTags,
+      source: () => outpaintSource,
       isOpen: () => !!outpaintSource && els.outpaintDialog.open,
       onChanged: outpaintChanged,
       onCheck: scheduleOutpaintCheck,
     });
     outpaintPromptTools.bind();
   }
+  if (!outpaintPromptCheck) {
+    outpaintPromptCheck = createPassPromptCheck({
+      box: els.outpaintCheck,
+      said: els.outpaintCheckSaid,
+      fold: els.outpaintMore,
+      prompt: els.outpaintPrompt,
+      negative: els.outpaintNegative,
+      hasSource: () => !!outpaintSource,
+      isOpen: () => !!outpaintSource && els.outpaintDialog.open,
+      buildBody: () => outpaintRequest().body,
+      payload: (body) => ({
+        ...body, outpaint: undefined, mask_crop: undefined, strength: undefined, strength_axis: undefined, seeds: undefined,
+      }),
+      tools: () => outpaintPromptTools,
+      onChanged: outpaintChanged,
+      onChecked: (next) => { outpaintChecked = next; },
+    });
+  }
   if (!outpaintExtrasWired) {
     outpaintExtrasWired = true;
-    const compare = document.getElementById?.('outpaint-compare');
+    const compare = els.outpaintCompare;
     if (compare) {
       compare.onclick = () => fillInpaintCompare(compare, els.outpaintStrength, els.outpaintSteps, outpaintChanged, outpaintFailed);
     }
@@ -208,9 +226,8 @@ async function openOutpaint(rec, from = null, restart = false) {
   if (els.lightbox.open) closeLightbox();
   showError('');
   clearTimeout(outpaintTimer);
-  clearTimeout(outpaintCheckTimer);
   outpaintEpoch++;
-  outpaintCheckEpoch++;
+  outpaintPromptCheck?.invalidate();
   const kept = !from ? outpaintKept.get(rec.id) : null;
   const draft = kept && kept.model === loadedModel ? kept : null;
   outpaintKept.delete(rec.id);
@@ -279,8 +296,7 @@ async function openOutpaint(rec, from = null, restart = false) {
   els.outpaintPreview.textContent = '';
   els.outpaintPreview.hidden = false;
   els.outpaintStrength.removeAttribute('aria-invalid');
-  outpaintChecked = null;
-  renderOutpaintCheck();
+  outpaintPromptCheck?.clear();
   outpaintPromptTools?.reset();
   // Scrolled to the top only as it opens: Start over fills it in place.
   if (!els.outpaintDialog.open) {
@@ -639,12 +655,12 @@ function syncOutpaint() {
   els.outpaintStrength.placeholder = String(inpaintStartStrength());
   const note = inpaintStrengthNote();
   els.outpaintStrengthNote.textContent = note;
-  const tipNote = document.getElementById?.('outpaint-strength-tip-note');
+  const tipNote = els.outpaintStrengthTipNote;
   if (tipNote) tipNote.textContent = note ? ` ${note}` : '';
-  syncInpaintCompare(document.getElementById?.('outpaint-compare'), els.outpaintSteps);
+  syncInpaintCompare(els.outpaintCompare, els.outpaintSteps);
   // Keep the band row concise and unclipped; place the full card-trial note in the ? tip.
   const fullBandNote = `px into #${src.id} from each extended side; ${outpaintPresets?.band_note ?? ''}`;
-  const bandTip = document.getElementById?.('outpaint-band-tip');
+  const bandTip = els.outpaintBandTip;
   if (bandTip) bandTip.textContent = fullBandNote;
   els.outpaintBandNote.textContent = 'px inward';
   els.outpaintBandNote.title = fullBandNote;
@@ -684,15 +700,7 @@ function outpaintCropClick(event) {
 // The server's box ({box, working, scale}) drawn on the canvas, in the
 // canvas's proportions, or nothing.
 function showOutpaintCropBox(area) {
-  const box = els.outpaintCropBox;
-  if (!area || !outpaintSource || !els.outpaintCrop.checked) { box.hidden = true; return; }
-  const [cw, ch] = outpaintCanvasSize();
-  const [x1, y1, x2, y2] = area.box;
-  Object.assign(box.style, {
-    left: `${(100 * x1) / cw}%`, top: `${(100 * y1) / ch}%`,
-    width: `${(100 * (x2 - x1)) / cw}%`, height: `${(100 * (y2 - y1)) / ch}%`,
-  });
-  box.hidden = false;
+  showCropBox(els.outpaintCropBox, area, outpaintSource && outpaintCanvasSize(), els.outpaintCrop.checked);
 }
 
 function outpaintSampling() {
@@ -1001,10 +1009,9 @@ function outpaintClosed() {
   outpaintLora = null;
   outpaintPresets = null;
   outpaintEpoch++;
-  outpaintCheckEpoch++;
   outpaintOpenEpoch++;
   clearTimeout(outpaintTimer);
-  clearTimeout(outpaintCheckTimer);
+  outpaintPromptCheck?.invalidate();
   outpaintPromptTools?.reset();
   const back = outpaintReturn;
   outpaintReturn = null;
@@ -1022,82 +1029,21 @@ function outpaintClosed() {
 // prompt and settings go into the panel instead, at the panel's own size;
 // one in the recycle bin is said as the Inpaint dialog says it.
 async function reuseOutpaint(rec) {
-  let source;
-  try {
-    // The bin's rows too, so a binned source is offered a Restore rather
-    // than said to be gone for good.
-    source = await api(`/api/images/${rec.refine}?binned=true`);
-  } catch (err) {
-    if (!imageGone(err)) { showError(err.message); return; }
-    reuseIntoPanel(rec, false,
-      `#${rec.refine}, the source this was outpainted from, is no longer in the gallery, `
-      + 'so the outpaint cannot be made again. The size is left as it was.');
-    return;
-  }
-  if (source.binned_at) { showError(sourceGoneWords(source, 'binned', 'outpaint'), true); return; }
+  const source = await fetchPassSource(rec.refine, 'outpaint', {
+    onGone: (id) => reuseIntoPanel(rec, false,
+      `#${id}, the source this was outpainted from, is no longer in the gallery, `
+      + 'so the outpaint cannot be made again. The size is left as it was.'),
+  });
+  if (!source) return;
   await openOutpaint(source, rec);
 }
 
 // ------------------------------------------------------------- the prompt check
 
 function scheduleOutpaintCheck(delay = 400) {
-  clearTimeout(outpaintCheckTimer);
-  outpaintCheckTimer = setTimeout(checkOutpaintPrompt, delay);
-}
-
-// The prompt check on the outpaint's own prompt, as the Inpaint dialog's:
-// cold, off the image queue, advice only - its failures are silent.
-async function checkOutpaintPrompt() {
-  if (!outpaintSource || !els.outpaintDialog.open) return;
-  const epoch = ++outpaintCheckEpoch;
-  const { body } = outpaintRequest();
-  if (!body.prompt) { outpaintChecked = null; renderOutpaintCheck(); return; }
-  const asked = outpaintCheckAsked(body);
-  let result = null;
-  try {
-    result = await api('/api/prompt/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...body, outpaint: undefined, mask_crop: undefined, strength: undefined, strength_axis: undefined, seeds: undefined,
-      }),
-    });
-  } catch { /* advice only */ }
-  if (epoch !== outpaintCheckEpoch) return;
-  outpaintChecked = result ? { ...asked, body: result } : null;
-  renderOutpaintCheck();
-}
-
-function outpaintCheckAsked(body) {
-  return { prompt: body.prompt, negative: body.negative_prompt ?? '', negativeOff: els.outpaintNegative.disabled };
-}
-
-function renderOutpaintCheck() {
-  renderPassCheck({
-    box: els.outpaintCheck, said: els.outpaintCheckSaid, checked: outpaintChecked,
-    select: selectOutpaintFrom, apply: applyOutpaintFinding,
-  });
-  syncOutpaintCheck();
+  outpaintPromptCheck?.schedule(delay);
 }
 
 function syncOutpaintCheck() {
-  if (!outpaintSource) return;
-  const { body } = outpaintRequest();
-  syncPassCheck(els.outpaintCheck, outpaintChecked, outpaintCheckAsked(body), els.outpaintNegative.disabled);
-}
-
-function selectOutpaintFrom(field, text, cut) {
-  selectPassFrom(els.outpaintPrompt, els.outpaintNegative, els.outpaintMore, field, text, cut);
-}
-
-function applyOutpaintFinding(finding) {
-  const el = finding.field === 'negative_prompt' ? els.outpaintNegative : els.outpaintPrompt;
-  if (el.disabled) return;
-  els.outpaintMore.open = true;
-  replaceBoxText(el, finding.suggestion);
-  outpaintPromptTools?.hideSuggestions();
-  outpaintPromptTools?.size();
-  outpaintChanged();
-  scheduleOutpaintCheck(0);
-  outpaintPromptTools?.scheduleTags(0);
+  outpaintPromptCheck?.sync();
 }

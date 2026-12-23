@@ -664,8 +664,8 @@ function forgetSwapImages(gone) {
 function setupSwap() {
   els.swap.onclick = openSwapDialog;
   els.swapAdd.onclick = addSwapRow;
-  const hintToggle = document.getElementById?.('swap-hint-toggle');
-  const hintEl = document.getElementById?.('swap-hint');
+  const hintToggle = els.swapHintToggle;
+  const hintEl = els.swapHint;
   if (hintToggle && hintEl) {
     hintToggle.onclick = () => {
       const open = hintEl.classList.toggle('swap-hint-collapsed');
