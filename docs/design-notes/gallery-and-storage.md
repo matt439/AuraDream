@@ -798,6 +798,11 @@ gallery (#library, head and grid both, as `libraryPointer`; the grid's own
 filter changes - when the head is laid out anew in any case. With the
 pointer elsewhere, an Escape from the keyboard, it comes back at once.
 
+*Later update:* `gallery.css` was widened to give the header room for both
+Re-render and Delete unstarred at desktop widths, so `syncHeadForPicks` now
+simply keeps Delete unstarred visible on pick without `unstarredGivesWay` or
+`libraryPointer`.
+
 **A tier instead of one size** (`GEN#33`, 2026-10-30). The head's
 Re-render renders every pick at the panel's one width and height, so a
 mixed-aspect selection could not go to 2 MP each in its own framing. The

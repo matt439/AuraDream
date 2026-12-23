@@ -224,11 +224,11 @@ async function commitSetupImport() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: setupImportEnvelope({ payload_digest: shown.payload_digest, collection_revision: shown.collection_revision }),
     });
-    if (!Array.isArray(result?.items)) throw new Error('The import reply could not be read.');
+    const items = requireImportItems(result);
     if (ticket !== setupImportTicket) return;
     // The list only: the editor name, its selected revision, the dirty draft,
     // the composer and its Undo stay. An earlier uncertain write stays held.
-    setupsItems = result.items; setupsReady = true; setupsPending = null;
+    setupsItems = items; setupsReady = true; setupsPending = null;
     if (setupsWriteRecovery) setupsWriteRecovery.needsReload = false;
     renderSetups(); setupImportBusy = null; setupImportShown = null;
     const held = setupSelectedReason();
@@ -262,19 +262,17 @@ async function exportSetups() {
   const reason = setupPortabilityReason();
   if (reason) { setupSay(reason, true); return; }
   const session = setupPortabilitySession;
-  const live = () => session === setupPortabilitySession && els.setupsDialog.open;
-  setupExportPending = true; syncSetupPortability();
-  try {
-    const blob = await api('/api/presets/export', { cache: 'no-store', responseType: 'blob' });
-    if (!live()) return;
-    downloadPortableBlob(blob, SETUP_FILE_LIMIT, SETUP_EXPORT_NAME);
-    setupSay('Saved setups for every checkpoint downloaded. The file contains prompt text; your name and composer are unchanged.');
-  } catch (err) {
-    if (live()) setupSay(`Setups could not be exported: ${err.message}`, true);
-  } finally {
-    if (session === setupPortabilitySession) setupExportPending = false;
-    syncSetupPortability();
-  }
+  await exportPortableFile({
+    url: '/api/presets/export', limit: SETUP_FILE_LIMIT, filename: SETUP_EXPORT_NAME,
+    isLive: () => session === setupPortabilitySession && els.setupsDialog.open,
+    onStart: () => { setupExportPending = true; syncSetupPortability(); },
+    onDone: () => setupSay('Saved setups for every checkpoint downloaded. The file contains prompt text; your name and composer are unchanged.'),
+    onError: (err) => setupSay(`Setups could not be exported: ${err.message}`, true),
+    onFinally: () => {
+      if (session === setupPortabilitySession) setupExportPending = false;
+      syncSetupPortability();
+    },
+  });
 }
 
 function initSetupImport() {
@@ -285,30 +283,26 @@ function initSetupImport() {
     summary: at('setup-import-summary'), status: at('setup-import-status'),
     preview: at('setup-import-preview'), run: at('setup-import-run'), close: at('setup-import-close'),
   };
-  setupImportEls.export.onclick = () => { void exportSetups(); };
-  setupImportEls.open.onclick = chooseSetupImport;
-  setupImportEls.file.onchange = () => { const file = setupImportEls.file.files?.[0]; if (file) void openSetupImport(file); };
-  setupImportEls.preview.onclick = () => { void previewSetupImport(); };
-  setupImportEls.run.onclick = () => { void commitSetupImport(); };
-  setupImportEls.close.onclick = closeSetupImport;
-  setupImportEls.dialog.addEventListener('cancel', (event) => {
-    if (setupImportBusy === 'commit') { event.preventDefault(); setupImportSay('Wait for the import to finish.'); }
-  });
-  setupImportEls.dialog.addEventListener('close', () => {
-    if (setupImportEls.dialog.open) return;
-    // A repeated Escape may close the dialog despite the held cancel (Chrome's
-    // close-watcher rule). A pending commit keeps its ticket: its reply still
-    // updates the list, clears the parent's write hold or records uncertainty.
-    if (setupImportBusy !== 'commit') { ++setupImportTicket; setupImportBusy = null; }
-    if (els.setupsDialog.open) setupImportEls.open.focus({ preventScroll: true });
-    syncSetupPortability();
-  });
-  els.setupsDialog.addEventListener('close', () => {
-    if (els.setupsDialog.open) return;
-    // A late export reply from this session never downloads after Close.
-    ++setupPortabilitySession; setupExportPending = false;
-    if (setupImportEls.dialog.open) closeSetupImport();
-    syncSetupPortability();
+  bindImportDialog({
+    els: setupImportEls, parentDialog: els.setupsDialog,
+    onExport: exportSetups, onOpen: chooseSetupImport, onFile: openSetupImport,
+    onPreview: previewSetupImport, onRun: commitSetupImport, onClose: closeSetupImport,
+    isCommitting: () => setupImportBusy === 'commit',
+    onCommitCancel: () => setupImportSay('Wait for the import to finish.'),
+    onDialogClose: () => {
+      // A repeated Escape may close the dialog despite the held cancel (Chrome's
+      // close-watcher rule). A pending commit keeps its ticket: its reply still
+      // updates the list, clears the parent's write hold or records uncertainty.
+      if (setupImportBusy !== 'commit') { ++setupImportTicket; setupImportBusy = null; }
+      if (els.setupsDialog.open) setupImportEls.open.focus({ preventScroll: true });
+      syncSetupPortability();
+    },
+    onParentClose: () => {
+      // A late export reply from this session never downloads after Close.
+      ++setupPortabilitySession; setupExportPending = false;
+      if (setupImportEls.dialog.open) closeSetupImport();
+      syncSetupPortability();
+    },
   });
   syncSetupPortability();
 }

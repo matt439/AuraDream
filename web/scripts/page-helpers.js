@@ -6,6 +6,9 @@
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+// Shared stale-check tooltip for analysis and pass-dialog check buttons.
+const STALE_REASON = 'The prompt or the references changed since this check; Check again first';
+
 // A few words from the start of `text`, cut at a word boundary: enough to say
 // where an encoder stops without printing the rest of the prompt again.
 // Counted in code points, as `units()` counts: CJK has no space to cut at, and

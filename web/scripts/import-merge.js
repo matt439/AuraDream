@@ -169,6 +169,48 @@ function renderImportRows(kind, shown, keepChoices, merge) {
     : `${shown.add_count} added; ${shown.replace_count} replaced; ${shown.skip_count} skipped`;
 }
 
+function requireImportItems(result) {
+  if (!Array.isArray(result?.items)) throw new Error('The import reply could not be read.');
+  return result.items;
+}
+
+async function exportPortableFile({ url, limit, filename, isLive, onStart, onDone, onError, onFinally }) {
+  onStart();
+  try {
+    const blob = await api(url, { cache: 'no-store', responseType: 'blob' });
+    if (!isLive()) return;
+    downloadPortableBlob(blob, limit, filename);
+    onDone();
+  } catch (err) {
+    if (isLive()) onError(err);
+  } finally {
+    onFinally();
+  }
+}
+
+function bindImportDialog({
+  els: importEls, parentDialog, onExport, onOpen, onFile, onPreview, onRun, onClose,
+  isCommitting, onCommitCancel, onDialogClose, onParentClose,
+}) {
+  importEls.export.onclick = () => { void onExport(); };
+  importEls.open.onclick = onOpen;
+  importEls.file.onchange = () => { const file = importEls.file.files?.[0]; if (file) void onFile(file); };
+  importEls.preview.onclick = () => { void onPreview(); };
+  importEls.run.onclick = () => { void onRun(); };
+  importEls.close.onclick = onClose;
+  importEls.dialog.addEventListener('cancel', (event) => {
+    if (isCommitting()) { event.preventDefault(); onCommitCancel(); }
+  });
+  importEls.dialog.addEventListener('close', () => {
+    if (importEls.dialog.open) return;
+    onDialogClose();
+  });
+  parentDialog.addEventListener('close', () => {
+    if (parentDialog.open) return;
+    onParentClose();
+  });
+}
+
 function downloadPortableBlob(blob, limit, filename) {
   if (blob.size > limit) throw new Error('The exported file exceeds 8 MiB.');
   const link = document.createElement('a');

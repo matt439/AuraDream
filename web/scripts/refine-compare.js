@@ -55,18 +55,7 @@ function compareSweep(steps = refineStepsNow()) {
       measured: true, reason: matches ? '' : refineStrengthSuggestions.steps_reason,
     };
   }
-  const values = [];
-  const dropped = [];
-  for (const factor of [0.5, 1, 1.5]) {
-    const value = +(Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2);
-    if (values.includes(value)) continue;
-    const why = value <= 0 ? `half of ${start} rounds to 0`
-      : value > 1 ? `${value} is past 1`
-        : Math.floor(steps * value) < 1 ? `${value} leaves no step at ${steps} steps` : null;
-    if (why) dropped.push(why);
-    else values.push(value);
-  }
-  return { start, values, dropped };
+  return { start, ...filterStrengthSweep(roundStrengthSweep(start), steps, `half of ${start} rounds to 0`) };
 }
 
 function compareStrengths(steps = refineStepsNow()) {

@@ -788,6 +788,7 @@ async function startBundleOperation(path, options, operation, before = null) {
   bundleSay(operation === 'restore' ? 'Starting the restore…' : operation !== 'import' ? 'Starting the gallery bundle…'
     : before ? 'Checking the bundle password…' : 'Sending the bundle for import…');
   syncBundleControls(); syncSubmitButtons();
+  let polled = false;
   try {
     if (before) {
       await before();
@@ -805,13 +806,14 @@ async function startBundleOperation(path, options, operation, before = null) {
     // the server's to say: the poll below shows its words once it has them.
     if (err.name === 'AbortError') bundleSay('Upload cancelled.');
     else bundleSay(err.message, true);
+    polled = true;
     await pollBundleStatus();
     if (!bundleHold()) await refreshBundlePreview();
     return { error: err };
   } finally {
     bundleSending = false;
     syncBundleControls(); syncSubmitButtons();
-    void pollBundleStatus();
+    if (!polled) void pollBundleStatus();
   }
 }
 

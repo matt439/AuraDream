@@ -285,6 +285,7 @@ function expandRunningText() {
 const CARD_HOLDERS = {
   critic: "another tab's prompt critic",
   expand: "another tab's Expand",
+  detailer: "another tab's Detail faces/hands",
   job: "another tab's image job",
 };
 

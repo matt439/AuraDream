@@ -695,9 +695,6 @@ async function resyncQueue(ids, asked) {
     } finally {
       queueResyncing = false;
     }
-    if (!busy || submitting || jobListing || currentJob !== watched
-      || queueMoving !== null || asked < queueOrderChangedAt
-      || queueCancelRevision !== cancellationRevision || asked <= queueCancelChangedAt) return;
   }
   // A page can watch a queued job while an editor or another tab runs.
   // Moving another queued job ahead must keep it visible, rather than drop

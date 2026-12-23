@@ -4998,10 +4998,13 @@ measured on the card and when.
   label's, and the greyed Padding box of Only the masked area says
   `MASK_CROP_PAD_OFF` while the tick is off. `tools/smokes/a11y_audit.js` fails a
   dialog smoke on a hold without one (Tests). The prompt check's dead Use, Apply and Run
-  comparison (stale, or fewer than two versions), the Refine dialog's check
-  buttons (Show, Apply) and its scale buttons past the guard are `disabled`
-  with the reason as their title - the documented exceptions (below): each
-  dies with a state its own panel says in words beside it.
+  comparison (stale, or fewer than two versions), the Refine/Inpaint/Outpaint/Detailer check
+  buttons (Show, Apply) and its scale buttons past the guard, Check and Check again while
+  waiting for the critic's preliminary check (`analysis-critic.js`), Load more while a page
+  fetch is in flight (`gallery.js`), lightbox Previous/Next at strip bounds or while paging
+  (`gallery.js`, `lightbox.js`), and the inline tag-editor accept button when empty or
+  containing a comma (`tags.js`) are `disabled` - the documented exceptions (below): each
+  dies with a state its own panel or control already reflects.
 - Secondary `.ghost` actions use the existing panel surface, readable text
   and strong edge; tiny caption tools stay tertiary. Enabled hover is scoped
   to enabled controls and has low specificity so selected component states
@@ -8202,22 +8205,10 @@ measured on the card and when.
   `onAccepted` the whole answer, and `sayRerenderGone` says them in
   `#gallery-error` ("Re-rendering the rest: #7 is in the recycle bin.")
   and drops them through `forgetImages` (binned or not by the detail).
-  Every pick gone is 404, naming each. A change of the picks keeps the
-  head's rows (`syncHeadForPicks`, `onSelectionChange`): at 1400 Re-render
-  and Delete unstarred side by side take two rows where either alone takes
-  one, so after any change of the picks the head's height is measured and,
-  where it changed, Delete unstarred gives Re-render its place, or comes
-  back where that keeps it (`unstarredGivesWay`, false at a first pick, read
-  by `syncDeleteUnstarred` only while something is picked, reset when
-  nothing is; where neither way keeps the height it stays as it was).
-  Emptying the picks is measured too: where Delete unstarred had given way
-  and bringing it back would change the head's height (a filter typed
-  meanwhile, whose own Re-render takes the row beside it) and the pointer
-  is on the gallery (`libraryPointer`, #library's pointerover and leave,
-  never `:hover`), it stays given way (`unstarredHeld`, the `viewFilter()`
-  it was held on) until the pointer leaves #library
-  (`libraryPointerLeft`) or the filter changes. A filter typed, a tick or
-  a job landing lays the head out as before. The Runs picker asks
+  Every pick gone is 404, naming each. `syncHeadForPicks` refreshes
+  `syncRerender` and `syncDeleteUnstarred` when picks change while keeping
+  Delete unstarred visible (`gallery.css` gives the header room for both at
+  desktop widths). The Runs picker asks
   `/api/runs?limit=200` and groups the result: "Grids and batches" (images > 1
   or jobs > 1, labelled with count, distinct, "N prompts" and what varied -
   `runAxes` over `RunSummary.axes` (each setting's count of distinct values

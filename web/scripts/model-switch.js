@@ -464,16 +464,12 @@ function syncModelSwitch() {
     const chosen = modelChoice();
     const inspected = modelInspectedId();
     const info = modelCatalogueDetails[inspected];
-    const facts = $('model-capabilities-text');
+    const facts = els.modelCapabilitiesText;
     renderModelCapabilities(facts, inspected, info, { stale, pending: modelCataloguePending });
     const continueReady = canContinueToPrompt(chosen, unsaved);
     const continueLabel = continueReady ? 'Continue to prompt' : 'Close Models';
-    const close = $('btn-model-continue');
+    const close = els.modelContinue;
     if (close.textContent !== continueLabel) close.textContent = continueLabel;
-    close.classList.remove('primary');
-    close.classList.add('ghost', 'btn-quiet');
-    els.modelSwitch.classList.add('primary');
-    els.modelSwitch.classList.remove('ghost');
     if (els.modelPickerNoteText.textContent !== text) els.modelPickerNoteText.textContent = text;
     const noteBody = els.modelPickerNote.querySelector('.model-picker-note-body') ?? els.modelPickerNote;
     let progress = els.modelPickerNote.querySelector('.model-download-progress');

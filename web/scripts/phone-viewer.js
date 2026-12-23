@@ -206,9 +206,7 @@ async function pictureOnlyBlob(blob) {
 // The file a share sends. Picture only is named by the image's number
 // alone: the stored PNG's name holds the checkpoint and the seed.
 async function shareFile(rec, withSettings) {
-  const res = await fetch(rec.url);
-  if (!res.ok) throw new Error(`the image answered ${res.status}`);
-  const stored = await res.blob();
+  const stored = await fetchImageBlob(rec);
   return withSettings ? new File([stored], lightboxFileName(rec), { type: 'image/png' })
     : new File([await pictureOnlyBlob(stored)], `auradream-${rec.id}.png`, { type: 'image/png' });
 }

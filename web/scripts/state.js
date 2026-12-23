@@ -92,7 +92,7 @@ const els = {
   comparePreview: $('compare-preview'), compareRun: $('compare-run'),
   promptTranslationField: $('prompt-translation-field'), promptTranslation: $('prompt-translation'),
   width: $('width'), height: $('height'), steps: $('steps'), cfg: $('cfg'),
-  customSize: $('custom-size'), customSizeSummary: $('custom-size-summary'), customSizeValue: $('custom-size-value'),
+  customSize: $('custom-size'), customSizeValue: $('custom-size-value'),
   conditioningSection: $('conditioning-section'), conditioningSummary: $('conditioning-summary'),
   samplingSection: $('sampling-section'), samplingCaption: $('sampling-caption'),
   samplingValue: $('sampling-value'),
@@ -108,6 +108,7 @@ const els = {
   gridLoraField: $('grid-lora-field'), gridLoraTip: $('grid-lora-tip'),
   generate: $('btn-generate'), dice: $('btn-dice'), unload: $('btn-unload'), load: $('btn-load'),
   models: $('btn-models'), modelPicker: $('model-picker'),
+  modelCapabilitiesText: $('model-capabilities-text'), modelContinue: $('btn-model-continue'),
   shortcuts: $('btn-shortcuts'), shortcutsDialog: $('shortcuts-dialog'),
   shortcutsClose: $('shortcuts-close'), shortcutsBody: $('shortcuts-body'),
   snippetsDialog: $('snippets-dialog'), snippetsClose: $('snippets-close'), snippetsReload: $('snippets-reload'),
@@ -569,7 +570,7 @@ let translatedSource = null;
 // first use downloads - what Expand's title and its running line say.
 let expanderStatus = null;
 // What holds the card now (`ModelStatus.card_holder`: "job", "critic",
-// "expand", or null) and the ticket an editor action holding it was sent
+// "expand", "detailer", or null) and the ticket an editor action holding it was sent
 // with (`card_ticket`): an Expand of this page's whose ticket it is not
 // waits for the card, and its running line says so (expandRunningText).
 let cardHolder = null;

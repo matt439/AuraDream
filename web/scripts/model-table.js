@@ -378,7 +378,7 @@ function modelTableRow(entry, { index = 0 } = {}) {
     link.href = info.url;
     link.target = '_blank';
     link.rel = 'noopener';
-    link.innerHTML = '<svg class="ico ico-sm" aria-hidden="true"><use href="#ico-external"></use></svg>';
+    link.replaceChildren(workspaceIcon('ico-external'));
     link.title = `Open ${entry.label}'s model page in a new tab`;
     link.setAttribute('aria-label', `${entry.label} model page (opens in a new tab)`);
     row.append(link);
@@ -391,7 +391,7 @@ function modelTableRow(entry, { index = 0 } = {}) {
     action.setAttribute('aria-label', `Include ${entry.label} in your models`);
   } else {
     action.className = 'ghost model-remove';
-    action.innerHTML = '<svg class="ico ico-sm" aria-hidden="true"><use href="#ico-close"></use></svg>';
+    action.replaceChildren(workspaceIcon('ico-close'));
     action.setAttribute('aria-label', `Remove ${entry.label} from your models`);
   }
   row.append(action);

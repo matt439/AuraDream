@@ -118,7 +118,7 @@ function syncPassCheck(box, checked, asked, greyed, { hasTrueCfg = true } = {}) 
   for (const button of box.querySelectorAll('button')) {
     const dead = greyed && button.dataset.field === 'negative_prompt';
     button.disabled = stale || dead;
-    button.title = dead ? off : button.dataset.title;
+    button.title = dead ? off : stale ? STALE_REASON : button.dataset.title;
   }
   for (const note of box.querySelectorAll('.rf-off')) {
     note.hidden = !greyed;

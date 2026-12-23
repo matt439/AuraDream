@@ -361,14 +361,14 @@ function streamJob(jobId, { reattached = 0 } = {}) {
       if (alive) {
         showError('This job is still running, but its progress keeps getting lost: '
           + `reload the page to follow it. ${saved}`);
-      } else if (failure.offline) {
+      } else if (failure?.offline) {
         // The status poll's offline state takes it from here, and its first
         // answer takes this back.
         const text = `Can't reach the server — it may have stopped. ${saved} Start it again; the page will notice.`;
         showError(text, false, { offline: true });
         lost = { heading: 'Lost the server', text };
         void refreshStatus();
-      } else if (failure.status === 404) {
+      } else if (failure?.status === 404) {
         const planned = job?.planned_images;
         const text = made
           ? `The server restarted, and this job ended with it after ${made}${planned ? ` of ${planned}` : ''} `
@@ -381,7 +381,7 @@ function streamJob(jobId, { reattached = 0 } = {}) {
         lost = { heading: 'The server restarted', text };
         void refreshStatus();
       } else {
-        const text = `Lost this job's progress: ${failure.message}`;
+        const text = `Lost this job's progress: ${failure?.message ?? 'no job status returned'}`;
         showError(text);
         lost = { heading: 'Lost this job', text };
       }

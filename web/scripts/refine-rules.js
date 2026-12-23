@@ -253,26 +253,32 @@ function maskCropText(area, pad) {
     + ' · live preview shows the area';
 }
 
+function roundStrengthSweep(start) {
+  return [0.5, 1, 1.5].map((f) => +(Math.floor(+(f * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2));
+}
+
+function filterStrengthSweep(raw, steps, zeroReason) {
+  const values = [];
+  const dropped = [];
+  for (const value of raw) {
+    if (values.includes(value)) continue;
+    const why = value <= 0 ? zeroReason
+      : value > 1 ? `${value} is past 1`
+        : Math.floor(steps * value) < 1 ? `${value} leaves no step at ${steps} steps` : null;
+    if (why) dropped.push(why);
+    else values.push(value);
+  }
+  return { values, dropped };
+}
+
 // A 3-value strength sweep for Inpaint and Outpaint around the checkpoint's
 // starting strength: for high inpaint defaults (>= 0.85, e.g. 0.9999 or 0.95)
 // offer stepped blend strengths up to the start; otherwise use Refine's
 // half / start / 1.5x neighbourhood on the 0.05 grid.
 function inpaintCompareSweep(steps) {
   const start = inpaintStartStrength();
-  const raw = start >= 0.85
-    ? [0.6, 0.8, start]
-    : [0.5, 1, 1.5].map((f) => +(Math.floor(+(f * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2));
-  const values = [];
-  const dropped = [];
-  for (const value of raw) {
-    if (values.includes(value)) continue;
-    const why = value <= 0 ? 'rounds to 0'
-      : value > 1 ? `${value} is past 1`
-        : Math.floor(steps * value) < 1 ? `${value} leaves no step at ${steps} steps` : null;
-    if (why) dropped.push(why);
-    else values.push(value);
-  }
-  return { start, values, dropped };
+  const raw = start >= 0.85 ? [0.6, 0.8, start] : roundStrengthSweep(start);
+  return { start, ...filterStrengthSweep(raw, steps, 'rounds to 0') };
 }
 
 function syncInpaintCompare(button, stepsBox) {
