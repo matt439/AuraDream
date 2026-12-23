@@ -58,3 +58,17 @@ def loaded_backend(pipe) -> DiffusersBackend:
     backend._pipe = pipe
     backend._call_params = set(inspect.signature(pipe.__call__).parameters)
     return backend
+
+
+def patch_conversion_cache(module, monkeypatch, tmp_path):
+    """Redirect a converter module's cache root to `tmp_path` and stub `_convert`."""
+    monkeypatch.setattr(module, "cache_root", lambda: tmp_path)
+    calls = []
+
+    def convert(path, *args):
+        calls.append((path, *args) if args else path)
+        path.mkdir()
+        (path / "model_index.json").write_text("{}")
+
+    monkeypatch.setattr(module, "_convert", convert)
+    return calls

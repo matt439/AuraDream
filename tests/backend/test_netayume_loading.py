@@ -18,20 +18,12 @@ import transformers
 
 from backend.backends import diffusers_backend, loading, netayume_loading as module, schedule
 from backend.schemas import GenerateRequest
+from tests.helpers.backend_helpers import patch_conversion_cache
 
 
 @pytest.fixture
 def conversion(monkeypatch, tmp_path):
-    monkeypatch.setattr(module, "cache_root", lambda: tmp_path)
-    calls = []
-
-    def convert(path):
-        calls.append(path)
-        path.mkdir()
-        (path / "model_index.json").write_text("{}")
-
-    monkeypatch.setattr(module, "_convert", convert)
-    return calls
+    return patch_conversion_cache(module, monkeypatch, tmp_path)
 
 
 def test_atomic_conversion_is_reused_by_every_supported_quantizer(conversion):

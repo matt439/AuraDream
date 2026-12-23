@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers.update_backup_helpers import older_copies as _older_copies
 from tests.helpers.linux_script_helpers import (  # noqa: F401  (fixtures by name)
     BASH,
     LINUX,
@@ -560,21 +561,6 @@ def test_update_leaves_a_copy_from_the_same_commit_alone(sandbox):
     assert "left alone" in result.stdout
     assert copy.read_bytes() == b"gallery"
     assert (copy.parent / (copy.name + "-wal")).read_bytes() == b"the copy's journal"
-
-
-def _older_copies(root: Path) -> dict[str, Path]:
-    """Four named copies, a1 the oldest, and what never counts as one."""
-    copies = {}
-    for age, commit in enumerate(("a4a4a4a", "a3a3a3a", "a2a2a2a", "a1a1a1a"), start=1):
-        path = root / f"auradream-before-update-{commit}.db"
-        path.write_bytes(commit.encode())
-        os.utime(path, (1_700_000_000 - age * 3600, 1_700_000_000 - age * 3600))
-        copies[commit] = path
-    (root / "auradream-before-update-a1a1a1a.db-wal").write_bytes(b"journal")
-    (root / "auradream-before-update.db").write_bytes(b"the old fixed name")
-    (root / "auradream-before-update-notes.db").write_bytes(b"not a commit")
-    (root / "other-before-update-a0a0a0a.db").write_bytes(b"another database's")
-    return copies
 
 
 @on_linux

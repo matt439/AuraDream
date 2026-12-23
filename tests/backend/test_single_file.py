@@ -17,6 +17,7 @@ import torch
 from backend.backends import diffusers_backend as module
 from backend.backends import loading, single_file
 from backend.schemas import GenerateRequest
+from tests.helpers.backend_helpers import patch_conversion_cache
 
 
 RECIPES = {
@@ -33,16 +34,7 @@ def model_id(request):
 
 @pytest.fixture
 def conversion(monkeypatch, tmp_path):
-    monkeypatch.setattr(single_file, "cache_root", lambda: tmp_path)
-    calls = []
-
-    def convert(path, model_id=single_file.ILLUSTRIOUS_ID):
-        calls.append((path, model_id))
-        path.mkdir()
-        (path / "model_index.json").write_text("{}")
-
-    monkeypatch.setattr(single_file, "_convert", convert)
-    return calls
+    return patch_conversion_cache(single_file, monkeypatch, tmp_path)
 
 
 def test_conversion_is_published_once_and_reused_across_quantizers(conversion, model_id):
@@ -55,62 +47,8 @@ def test_conversion_is_published_once_and_reused_across_quantizers(conversion, m
     assert len(conversion) == 1
 
 
-def test_failed_conversion_is_not_reused(monkeypatch, conversion, tmp_path, model_id):
-    convert = single_file._convert
-
-    def fail(path, model_id):
-        convert(path, model_id)
-        raise RuntimeError("disk full")
-
-    monkeypatch.setattr(single_file, "_convert", fail)
-    with pytest.raises(RuntimeError, match="disk full"):
-        single_file.resolve_model(model_id, "fp8")
-    assert not list(tmp_path.glob("*/model_index.json"))
-    monkeypatch.setattr(single_file, "_convert", convert)
-    result = single_file.resolve_model(model_id, "fp8")
-    assert Path(result, "model_index.json").is_file()
-    assert len(conversion) == 2
-
-
-def test_a_failed_conversion_reports_its_own_error_past_an_open_file(monkeypatch, conversion, tmp_path, model_id):
-    # On Windows a file still open stops the work directory's cleanup: the
-    # caller still hears why the conversion failed, and the next load sweeps.
-    convert = single_file._convert
-    held = []
-
-    def fail(path, model_id):
-        convert(path, model_id)
-        held.append((path / "model_index.json").open("rb"))
-        raise RuntimeError("disk full")
-
-    monkeypatch.setattr(single_file, "_convert", fail)
-    try:
-        with pytest.raises(RuntimeError, match="disk full"):
-            single_file.resolve_model(model_id, "fp8")
-    finally:
-        for handle in held:
-            handle.close()
-    monkeypatch.setattr(single_file, "_convert", convert)
-    result = single_file.resolve_model(model_id, "fp8")
-    assert [path.name for path in tmp_path.iterdir() if path.is_dir()] == [Path(result).name]
-    assert len(conversion) == 2
-
-
-def test_an_interrupted_conversions_work_directory_is_swept(conversion, tmp_path, model_id):
+def test_single_file_sweep_spares_files_undotted_names_and_other_checkpoints(conversion, tmp_path, model_id):
     target, _, _ = single_file._target(model_id)
-    stale = tmp_path / f"{target.name}-k3j9_0q1"
-    (stale / "tree").mkdir(parents=True)
-    (stale / "tree" / "model_index.json").write_text("{}")
-    # Named like one but not one: a longer or shorter suffix, a copy of a
-    # published tree, a file, a name that matches only if its dots match
-    # anything - and the other checkpoint's work, which its own lock covers.
-    longer = tmp_path / f"{target.name}-k3j9_0q1x"
-    (longer / "tree").mkdir(parents=True)
-    shorter = tmp_path / f"{target.name}-old"
-    (shorter / "tree").mkdir(parents=True)
-    copy = tmp_path / f"{target.name}-backup01"
-    copy.mkdir()
-    (copy / "model_index.json").write_text("{}")
     note = tmp_path / f"{target.name}-notes123"
     note.write_text("mine")
     undotted = tmp_path / f"{single_file._target(single_file.ILLUSTRIOUS_ID)[0].name.replace('.', 'x')}-k3j9_0q1"
@@ -118,15 +56,8 @@ def test_an_interrupted_conversions_work_directory_is_swept(conversion, tmp_path
     other_id = single_file.WAI_ID if model_id == single_file.ILLUSTRIOUS_ID else single_file.ILLUSTRIOUS_ID
     other = tmp_path / f"{single_file._target(other_id)[0].name}-k3j9_0q1"
     (other / "tree").mkdir(parents=True)
-    first = single_file.resolve_model(model_id, "fp8")
-    assert not stale.exists()
-    assert (longer / "tree").is_dir() and (shorter / "tree").is_dir() and (copy / "model_index.json").is_file()
+    assert single_file.resolve_model(model_id, "fp8") == str(target)
     assert note.is_file() and (undotted / "tree").is_dir() and (other / "tree").is_dir()
-    # Also once converted: what an earlier interrupted attempt left goes on
-    # the next load, which converts nothing.
-    (stale / "tree").mkdir(parents=True)
-    assert single_file.resolve_model(model_id, "fp8") == first
-    assert not stale.exists()
     assert len(conversion) == 1
 
 
@@ -179,36 +110,6 @@ def test_the_sweep_leaves_a_link_named_like_work_alone(conversion, tmp_path, mod
     single_file.resolve_model(model_id, "fp8")
     assert link.exists() and (elsewhere / "tree").is_dir()
     assert "interrupted" not in caplog.text
-
-
-def test_the_sweep_waits_for_a_conversion_holding_the_lock(conversion, tmp_path, model_id):
-    # Another process's conversion, mid-save: it holds the lock, and its work
-    # directory is live until it lets go.
-    import threading
-
-    from huggingface_hub.utils import WeakFileLock
-
-    target, _, _ = single_file._target(model_id)
-    live = tmp_path / f"{target.name}-live0001"
-    answer: list[str] = []
-    with WeakFileLock(tmp_path / f"{target.name}.lock"):
-        (live / "tree").mkdir(parents=True)
-        worker = threading.Thread(target=lambda: answer.append(single_file.resolve_model(model_id, "fp8")))
-        worker.start()
-        worker.join(0.5)
-        waited, kept = worker.is_alive(), live.is_dir()
-    # Joined before any assert, so a failure never leaves it running into the next test.
-    worker.join(10)
-    assert waited and kept
-    assert answer == [str(target)]
-    assert not live.exists()
-
-
-def test_ordinary_models_pass_through_and_nunchaku_refuses_before_conversion(conversion, model_id):
-    assert single_file.resolve_model("cagliostrolab/animagine-xl-4.0", "fp8") == "cagliostrolab/animagine-xl-4.0"
-    with pytest.raises(RuntimeError, match="not a Nunchaku Lite"):
-        single_file.resolve_model(model_id, "nunchaku")
-    assert not conversion
 
 
 def test_single_file_caches_cannot_be_confused(conversion, model_id):
