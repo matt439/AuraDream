@@ -314,7 +314,7 @@ function referenceThumbs(rec) {
 function syncUseReferences(use) {
   const slots = [...use.parentElement?.querySelectorAll('.lb-ref') ?? []];
   const ids = slots.map((b) => b.dataset.id);
-  const why = !referenceSupported ? REFERENCES_NONE
+  const why = !referenceSupported ? referenceUnavailableReason()
     : slots.length && slots.every((b) => b.getAttribute('aria-disabled') === 'true')
       ? `${imageNames(ids)} ${ids.length === 1 ? 'is' : 'are'} no longer in the gallery.`
       : '';

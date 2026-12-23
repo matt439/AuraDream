@@ -41,9 +41,9 @@ function controlNetSubmitHold() {
   const unavailable = controlNetReuseReason(controlNetSpec);
   if (unavailable) return unavailable;
   const sizeMatches = +els.width.value === 1024 && +els.height.value === 1024;
-  const stepsMatch = !els.steps.value || +els.steps.value === 28;
-  const cfgMatches = !els.cfg.value || +els.cfg.value === 5;
-  if (!sizeMatches || !stepsMatch || !cfgMatches || +els.batch.value !== 1) {
+  const steps = els.steps.value.trim() === '' ? lastDefaults?.steps : +els.steps.value;
+  const cfg = els.cfg.value.trim() === '' ? lastDefaults?.guidance_scale : +els.cfg.value;
+  if (!sizeMatches || steps !== 28 || cfg !== 5 || +els.batch.value !== 1) {
     return 'ControlNet needs 1024 × 1024, 28 steps, CFG 5 and batch 1.';
   }
   return els.lora.value || referenceIds.length ? 'Clear the LoRA and references before generating with ControlNet.' : '';

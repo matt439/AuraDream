@@ -516,10 +516,10 @@ function dayBreak(rec) {
 // The refusals a capability's absence gives, one sentence each wherever the
 // page says it: a card's ⤢ and ❐, the lightbox's Refine (openRefine) and its
 // Use these references (syncUseReferences).
-const REFINE_NONE = 'This checkpoint has no refine pass compatible with this app. '
-  + 'The FLUX.1, SDXL, Z-Image and Qwen-Image checkpoints have one.';
-const refineUnavailableReason = () => lastDefaults?.refine_reason || REFINE_NONE;
-const REFERENCES_NONE = "This checkpoint can't use reference images; FLUX.2 [klein] can.";
+const REFINE_NONE = 'This checkpoint has no refine pass compatible with this app.';
+const refineUnavailableReason = () => lastDefaults?.refine_reason || lastDefaults?.refine_unavailable || REFINE_NONE;
+const REFERENCES_NONE = "This checkpoint can't use reference images.";
+const referenceUnavailableReason = () => lastDefaults?.reference_unavailable || REFERENCES_NONE;
 
 function card(rec) {
   const div = document.createElement('div');
@@ -809,7 +809,7 @@ function syncReferenceMarks() {
 // The card's ❐. References still change only through setReferences.
 function toggleReference(div, rec) {
   if (!referenceSupported) {
-    refuseInCard(div, REFERENCES_NONE, 'No references here');
+    refuseInCard(div, referenceUnavailableReason(), 'No references here');
     return;
   }
   if (referenceIds.includes(rec.id)) {

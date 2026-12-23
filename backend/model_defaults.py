@@ -1443,6 +1443,18 @@ _OWN_PIPELINES = frozenset({
 # left the list: docs/design-notes.md, Inpainting, "FLUX.1 enabled".
 INPAINT_DEFERRED = frozenset({"Flux2KleinPipeline", "QwenImagePipeline"})
 
+REFERENCE_FAMILY_NAMES = "FLUX.2 [klein]"
+REFINE_FAMILY_NAMES = "FLUX.1, SDXL, Z-Image and Qwen-Image"
+INPAINT_FAMILY_NAMES = "FLUX.1, SDXL and Z-Image"
+INPAINT_FAMILIES_SENTENCE = f"The {INPAINT_FAMILY_NAMES} checkpoints have it."
+REFINE_UNAVAILABLE_SENTENCE = (
+    "This checkpoint has no refine pass compatible with this app. "
+    f"The {REFINE_FAMILY_NAMES} checkpoints have one."
+)
+REFERENCES_UNAVAILABLE_SENTENCE = (
+    f"This checkpoint can't use reference images; {REFERENCE_FAMILY_NAMES} can."
+)
+
 
 def inpaint_family(model_id: str) -> str | None:
     """The diffusers text-to-image class whose inpaint sibling this
@@ -1516,6 +1528,9 @@ def defaults_for(model_id: str, *, edit_reason: str | None = INSTRUCTION_EDIT_UN
         # the right one (`inpaint_start`), None elsewhere, so the page words
         # the Strength note as the checkpoint's start, not the library's.
         "inpaint_start": inpaint_start(model_id),
+        "inpaint_families": INPAINT_FAMILIES_SENTENCE,
+        "refine_unavailable": REFINE_UNAVAILABLE_SENTENCE,
+        "reference_unavailable": REFERENCES_UNAVAILABLE_SENTENCE,
     }
 
 
@@ -1610,7 +1625,7 @@ _TRUE_CFG_HINT = (
 _REFERENCE_HINTS = {
     False: (
         "Reference images condition the picture on one you have already made. This "
-        "checkpoint's pipeline takes none - FLUX.2 [klein] is the one here that does."
+        f"checkpoint's pipeline takes none - {REFERENCE_FAMILY_NAMES} is the one here that does."
     ),
     True: (
         "Up to four gallery images to condition on - same character, new pose; a "
@@ -1632,7 +1647,7 @@ _REFINE_HINTS = {
     False: (
         "A refine pass scales a gallery image up and re-denoises it part of the way. "
         "This app's pipeline has no compatible image-to-image counterpart - "
-        "the FLUX.1, SDXL, Z-Image and Qwen-Image checkpoints have one."
+        f"the {REFINE_FAMILY_NAMES} checkpoints have one."
     ),
     True: (
         "Strength: how much of the source is redrawn - low keeps the picture, 1 keeps "

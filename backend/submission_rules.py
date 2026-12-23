@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from . import grid, mask_crop, outpaint, refine, storage
+from .model_defaults import INPAINT_FAMILY_NAMES, REFERENCE_FAMILY_NAMES, REFINE_FAMILY_NAMES
 from .schemas import GenerateRequest, ImageRecord, MaskCropSpec
 
 OUTPAINT_MASK_MISMATCH = (
@@ -26,8 +27,8 @@ def inpaint_unavailable_detail(model_id: str, outpainting: bool = False) -> str:
     through = ", which an outpaint runs through" if outpainting else ""
     return (
         f"{model_id} has no inpaint in this app - its pipeline has no inpaint class "
-        f"in the installed diffusers{through}, or its family's is not enabled yet. The FLUX.1, SDXL "
-        "and Z-Image checkpoints have one."
+        f"in the installed diffusers{through}, or its family's is not enabled yet. The {INPAINT_FAMILY_NAMES} "
+        "checkpoints have one."
     )
 
 
@@ -35,8 +36,8 @@ def refine_unavailable_detail(model_id: str) -> str:
     """Refusal text when a checkpoint has no compatible image-to-image pass."""
     return (
         f"{model_id} has no refine pass in this app - its integration "
-        "has no compatible image-to-image counterpart. The FLUX.1, SDXL, Z-Image and "
-        "Qwen-Image checkpoints have one."
+        f"has no compatible image-to-image counterpart. The {REFINE_FAMILY_NAMES} "
+        "checkpoints have one."
     )
 
 
@@ -44,7 +45,7 @@ def reference_unavailable_detail(model_id: str) -> str:
     """Refusal text when a checkpoint does not accept reference images."""
     return (
         f"{model_id} takes no reference images - its pipeline has no "
-        "`image` parameter. FLUX.2 [klein] is the checkpoint here that conditions "
+        f"`image` parameter. {REFERENCE_FAMILY_NAMES} is the checkpoint here that conditions "
         "on them."
     )
 

@@ -432,7 +432,7 @@ def _apply_resume_and_then_refine(args, p, backend, cells, run_id):
                     print(f"--then-refine-scale: {bounded}", file=sys.stderr)
                     return None, 2
         unavailable = None if p.defaults_for(p.settings.model_id).get("refine_supported", True) else (
-            f"{p.settings.model_id} has no refine pass in this app"
+            p.submission_rules.refine_unavailable_detail(p.settings.model_id)
         )
         reason = then_refine.refusal([cell.request for cell in cells], spec, unavailable)
         if reason is not None:

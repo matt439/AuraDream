@@ -222,7 +222,7 @@ const BUNDLE_SCOPE_HINTS = {
 // Frozen pre-rename literal (Local Diffusion): must equal backend/bundles/crypto.py
 // MAGIC; existing .ldbundle files carry it.
 const BUNDLE_MAGIC = 'LDBUNDLE';
-const BUNDLE_HEADER_BYTES = 64;
+const BUNDLE_HEADER_BYTES = 56;
 const BUNDLE_PHASES = {
   writing: 'Writing the bundle', verifying: 'Verifying the bundle', checking: 'Checking for changes made outside the app',
   clearing: 'Clearing the gallery', receiving: 'Receiving the upload', merging: 'Merging gallery records',

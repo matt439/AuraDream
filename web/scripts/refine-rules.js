@@ -154,9 +154,9 @@ function sourceGoneWords(source, gone, verb) {
 
 // ---- what the inpaint class's dialogs share (Inpaint and Outpaint)
 
-// The families this app inpaints, for the sentence that says where it is
-// not available.
-const INPAINT_FAMILIES = 'The FLUX.1, SDXL and Z-Image checkpoints have it.';
+// Neutral fallback before /api/status lands; live text comes from
+// lastDefaults.inpaint_families (backend/model_defaults.py).
+const INPAINT_FAMILIES = 'Switch to a checkpoint that supports inpainting.';
 
 // Only the masked area (`mask_crop`, backend/mask_crop.py): the rule, the
 // padding the box starts at and the working tier, as the server spells them.
@@ -176,11 +176,12 @@ const MASK_CROP_PAD_OFF = 'Not used while Only the masked area is off; a value t
 // `outpainting` says so, as the server's refusal does.
 function inpaintNone(outpainting = false) {
   const name = checkpointName(loadedModel) || 'This checkpoint';
+  const families = lastDefaults?.inpaint_families || INPAINT_FAMILIES;
   return lastDefaults?.inpaint_deferred
     ? `Inpainting${outpainting ? ', which an outpaint runs through,' : ''} is not enabled yet for ${name} in this app: `
-      + `the installed diffusers has its inpaint pipeline, but its family waits on measurements. ${INPAINT_FAMILIES}`
+      + `the installed diffusers has its inpaint pipeline, but its family waits on measurements. ${families}`
     : `${name} has no inpaint pipeline in the installed diffusers${outpainting ? ', which an outpaint runs through' : ''}. `
-      + INPAINT_FAMILIES;
+      + families;
 }
 
 // The same, as Refine says it: a guess before a load said as one, a final
