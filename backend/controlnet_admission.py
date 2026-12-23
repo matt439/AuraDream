@@ -10,7 +10,6 @@ from PIL import Image
 
 from . import card_facts, storage, tiled_refine_contract
 from .controlnet_contract import SIZE, UNRESOLVED, WEIGHTS, ControlMode, ControlNetPreview, ControlNetSpec, weight_info
-from .execution import canonical_loader_execution
 from .instruction_edit import InstructionEditSource, descriptor_from_image
 
 if TYPE_CHECKING:
@@ -20,10 +19,7 @@ if TYPE_CHECKING:
 
 # Both modes reproduced on the guarded Animagine run of 2026-11-22.
 QUALIFIED_MODES: frozenset[ControlMode] = frozenset({"pose", "depth"})
-LOADER_REQUIRED = (
-    "ControlNet requires Animagine XL 4.0, FP8 with model offload, "
-    "Windows RTX 5080 CUDA 0, Eager/Native and diffusers 0.42.1."
-)
+LOADER_REQUIRED = f"ControlNet requires {tiled_refine_contract.ENVELOPE_WORDS}"
 HELD = "This ControlNet mode is awaiting its guarded GPU trial."
 
 
@@ -31,19 +27,11 @@ def loader_refusal(
     backend: GenerationBackend, selected: Settings, *, mode: ControlMode | None = None,
     check_hardware: bool = True,
 ) -> str | None:
-    if (
-        (selected.model_id, selected.quantization, selected.offload)
-        != (tiled_refine_contract.MODEL_ID, tiled_refine_contract.QUANTIZATION, tiled_refine_contract.OFFLOAD)
-        or selected.device not in ("cuda", "cuda:0") or selected.loader_execution_error is not None
-        or canonical_loader_execution(selected.loader_execution) is not None
-    ):
+    if not tiled_refine_contract.selection_matches(selected):
         return LOADER_REQUIRED
     if not any(backend.controlnet_qualified(candidate) is True for candidate in (WEIGHTS if mode is None else [mode])):
         return HELD
-    platform, version, gpu, native = backend.refine_host()
-    if platform != "win32" or version != "0.42.1" or native is not True:
-        return LOADER_REQUIRED
-    if check_hardware and gpu != "NVIDIA GeForce RTX 5080":
+    if not tiled_refine_contract.host_matches(backend.refine_host(), check_card=check_hardware):
         return LOADER_REQUIRED
     return backend.controlnet_owner_refusal()
 

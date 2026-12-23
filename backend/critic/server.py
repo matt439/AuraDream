@@ -20,7 +20,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
-from . import linux as critic_linux, runtime as critic_runtime
+import backend.critic.linux as critic_linux
+import backend.critic.runtime as critic_runtime
 
 if TYPE_CHECKING:
     from ..assistant_models import AssistantModel
@@ -472,6 +473,13 @@ def _request(
         return status, json.loads(raw) if raw else None
     except ValueError:
         return status, raw.decode("utf-8", "replace")
+
+
+def request(
+    method: str, url: str, api_key: str | None, body: Any | None, timeout: float
+) -> tuple[int, Any]:
+    """One HTTP exchange with the server: (status, decoded body)."""
+    return _request(method, url, api_key, body, timeout)
 
 
 def _free_port() -> int:

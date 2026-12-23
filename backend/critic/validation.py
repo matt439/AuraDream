@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import Mapping
 from typing import Any, Literal
 
-from . import context as critic_context, reorder as critic_reorder, runtime as critic_runtime
-from .issues import _MEASURED, _clash, _described, _order_wants, _restated, _reversed
+import backend.critic.context as critic_context
+import backend.critic.reorder as critic_reorder
+from backend.critic.issues import _MEASURED, _clash, _described, _order_wants, _restated, _reversed
 from ..prompt_order import order_checked, reorder_problem, scene_ahead
 from ..prompt_rules import order_finding
 from ..prompt_text import QUOTED, _WORD_NOT_CJK, _capitalised, _is_prose, _norm, rendered_targets
@@ -70,23 +70,13 @@ def _answer_json(content: str) -> dict[str, Any]:
     issue - lacks the answer's keys, so it is passed over rather than read as
     an answer with nothing in it. The first failure is the one reported.
     """
-    pieces = content.split(_THINK_END)
-    failure: tuple[str, Exception | None] | None = None
-    for i in reversed(range(len(pieces))):
-        text = _THINK_END.join(pieces[i:])
-        start = text.find("{")
-        if start < 0:
-            continue
-        try:
-            value, _ = json.JSONDecoder().raw_decode(text[start:])
-        except json.JSONDecodeError as exc:
-            failure = failure or (f"the critic's answer was not valid JSON: {exc}", exc)
-            continue
-        if isinstance(value, dict) and any(key in value for key in _ANSWER_KEYS):
-            return value
-        failure = failure or ("the critic's answer was not the JSON object it was asked for", None)
-    message, cause = failure or ("the critic's answer held no JSON object", None)
-    raise critic_runtime.CriticError(message) from cause
+    return critic_context.extract_think_json(
+        content,
+        predicate=lambda value: any(key in value for key in _ANSWER_KEYS),
+        invalid_json_message=lambda exc: f"the critic's answer was not valid JSON: {exc}",
+        wrong_object_message="the critic's answer was not the JSON object it was asked for",
+        missing_message="the critic's answer held no JSON object",
+    )
 
 
 def _issue(raw: Any, context: critic_context.CriticContext, prompt: str) -> CritiqueIssue | None:
@@ -329,7 +319,8 @@ _TAG_WORD = re.compile(r"[^\W_]+")
 # The prompt's prose content words the rewrite may lose before it is said to
 # drop content: one is rewording ("no people" -> "empty"); a lighthouse
 # rewrite on Z-Image Turbo lost "a dramatic and melancholic mood", three.
-_DROPPED_WORDS = 3
+DROPPED_WORDS = 3
+_DROPPED_WORDS = DROPPED_WORDS
 
 
 def _tag_words(text: str) -> tuple[str, ...]:
@@ -337,7 +328,7 @@ def _tag_words(text: str) -> tuple[str, ...]:
     return tuple(_stem(word) for word in _TAG_WORD.findall(unweighted))
 
 
-def _dropped(rewrite: str, prompt: str, style: str) -> tuple[list[str], list[str]]:
+def dropped_content(rewrite: str, prompt: str, style: str) -> tuple[list[str], list[str]]:
     """The prompt's tags the rewrite has in no form, and the content words of
     its prose the rewrite has in no form.
 
@@ -380,6 +371,9 @@ def _dropped(rewrite: str, prompt: str, style: str) -> tuple[list[str], list[str
     # The prose's words the rewrite lacks are the rewrite's added words the
     # other way round.
     return tags, _added_words(", ".join(prose), rewrite) if prose else []
+
+
+_dropped = dropped_content
 
 
 _UNCHANGED = "The critic's rewrite was your prompt as it stands, so there is no rewrite to show."
@@ -540,7 +534,7 @@ def validate(
     every quote and part found in the prompt, and what cannot stand left out
     and said so (`dropped`, `set_aside`). The rewrite is still the model's
     suggestion; the route lints it with layer 1."""
-    data = critic_context._restored(_answer_json(answer) if isinstance(answer, str) else dict(answer))
+    data = critic_context.restored(_answer_json(answer) if isinstance(answer, str) else dict(answer))
     targets = rendered_targets(prompt)
     raw_parts = data.get("parts") if isinstance(data.get("parts"), Mapping) else {}
     parts = {name: _part(name, raw_parts.get(name), prompt, targets) for name in critic_context.PARTS}

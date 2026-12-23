@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import re
 
-from . import context as critic_context, reorder as critic_reorder
+import backend.critic.context as critic_context
+import backend.critic.reorder as critic_reorder
 from ..prompt_text import QUOTED
 from ..schemas import CritiqueIssue
 

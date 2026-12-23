@@ -17,14 +17,19 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .. import assistant_models
-from . import context as critic_context, runtime as critic_runtime, server as critic_server, validation as critic_validation
+import backend.critic.context as critic_context
+import backend.critic.runtime as critic_runtime
+import backend.critic.server as critic_server
+import backend.critic.validation as critic_validation
 from ..config import settings
 from ..backends.base import Cancelled
 from ..schemas import CriticStatus, GenerateRequest, PromptAnalysis, PromptCritique
 from ..schemas.assistant import PromptAssistantRequest, PromptAssistantResponse
+
+if TYPE_CHECKING:
+    from .. import assistant_models
 
 # Public entry points stay available from this module.
 from .context import ANSWER_OVERHEAD as ANSWER_OVERHEAD, Citation as Citation, CriticContext as CriticContext, ISSUE_KINDS as ISSUE_KINDS, MAX_ISSUES as MAX_ISSUES, MAX_TEXT as MAX_TEXT, MIN_TOKENS as MIN_TOKENS, PARTS as PARTS, SAMPLING as SAMPLING, SYSTEM_BUDGET_CHARS as SYSTEM_BUDGET_CHARS, build_context as build_context, check_fits as check_fits, estimate_tokens as estimate_tokens, max_tokens as max_tokens, request_body as request_body, response_schema as response_schema
@@ -95,7 +100,7 @@ class PromptCritic:
     def _model_ready(self) -> bool:
         if settings.critic_model is not None:
             return settings.critic_model.is_file()
-        return critic_runtime._model_cached() is not None
+        return critic_runtime.model_cached() is not None
 
     def describe(self) -> CriticStatus:
         """The model's name and what a first use would download, for the
@@ -109,7 +114,7 @@ class PromptCritic:
             size = sum(archive.size for archive in critic_runtime.BUILDS[key].archives)
             fetch.append((f"llama.cpp {critic_runtime.RELEASE}", size))
         model = settings.critic_model
-        if model is None and critic_runtime._model_cached() is None:
+        if model is None and critic_runtime.model_cached() is None:
             fetch.append((critic_runtime.MODEL_LABEL, critic_runtime.MODEL_SIZE))
         return CriticStatus(
             # The footer's name for the same file (`_label`).
@@ -129,6 +134,8 @@ class PromptCritic:
 
     def assistant_models(self) -> list[dict[str, Any]]:
         """Catalogue and first-use costs, using local file checks only."""
+        from .. import assistant_models
+
         default = self.describe()
         options: list[dict[str, Any]] = [{
             "id": "default", "label": default.label, "ready": self.ready(),
@@ -157,6 +164,8 @@ class PromptCritic:
 
     def prepare_assistant(self, key: str = "default") -> PreparedAssistant:
         """Prepare one selection without replacing the critic's baseline files."""
+        from .. import assistant_models
+
         if key == "default":
             self.prepare()
             assert self._prepared is not None

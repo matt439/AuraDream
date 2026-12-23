@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from .critic import runtime as critic_runtime
+import backend.critic.runtime as critic_runtime
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ class AssistantModel:
 
     def cached(self) -> Path | None:
         """The exact revision's existing file, without hashing or networking."""
-        return critic_runtime._model_cached(self.source)
+        return critic_runtime.model_cached(self.source)
 
     def download(self) -> Path:
         """Fetch only this GGUF and verify its pinned size and SHA256."""

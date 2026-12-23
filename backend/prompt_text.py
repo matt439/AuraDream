@@ -114,7 +114,7 @@ def _lower_words(text: str) -> list[str]:
     return [word.lower() for word in _WORD.findall(_CJK.sub(" ", text))]
 
 
-def _is_prose(text: str) -> bool:
+def is_prose(text: str) -> bool:
     """A comma item that reads as a phrase or a sentence rather than a tag.
 
     Not by length alone: "jojo no kimyou na bouken" and "march 7th (honkai:
@@ -135,6 +135,9 @@ def _is_prose(text: str) -> bool:
     return count >= 5 and any(word in _LINKING_WORDS for word in words)
 
 
+_is_prose = is_prose
+
+
 def _is_sentence(text: str) -> bool:
     """Prose no Danbooru name could be, so a tag lookup could not know it.
 
@@ -152,12 +155,15 @@ def _is_sentence(text: str) -> bool:
     )
 
 
-def _pieces(text: str) -> list[str]:
+def pieces(text: str) -> list[str]:
     """The pieces the style is read from: split at commas, fullwidth commas
     and line breaks, where `comma_items` - the chips' split - takes commas
     alone. A list written one tag per line or with "，" reads as tags here and
     is one comma item there."""
     return [piece.strip() for piece in re.split(r"[,，\n]", text) if piece.strip()]
+
+
+_pieces = pieces
 
 
 def detect_style(prompt: str, categories: dict[str, str] | None = None) -> Style:

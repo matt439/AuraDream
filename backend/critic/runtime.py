@@ -561,6 +561,11 @@ def _model_cached(source: ModelSource | None = None) -> Path | None:
     return Path(cached) if isinstance(cached, str) and Path(cached).is_file() else None
 
 
+def model_cached(source: ModelSource | None = None) -> Path | None:
+    """The pinned GGUF (or `source`) if the Hub cache already holds it; no network."""
+    return _model_cached() if source is None else _model_cached(source)
+
+
 def verify_model(path: Path, *, size: int | None = None, sha256: str | None = None) -> None:
     """Hold the GGUF to the pinned size and sha256, hashing it only once.
 

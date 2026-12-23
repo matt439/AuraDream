@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from typing import Any
 
+import backend.critic.context as critic_context
 from ..prompt_order import order_items
 from ..prompt_text import QUOTED, _norm, rendered_targets
 
@@ -106,11 +107,7 @@ def _piece_spans(text: str, style: str) -> list[tuple[int, int, str]]:
     return pieces
 
 
-def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    keys = [key for key, _ in pairs]
-    if len(set(keys)) != len(keys):
-        raise ValueError("a key repeats")
-    return dict(pairs)
+_unique = critic_context.unique_json_keys
 
 
 class _Written:

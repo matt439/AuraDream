@@ -19,7 +19,6 @@ from ..execution import (
     CompilerMetadata,
     ExecutionSpec,
     canonical_execution,
-    canonical_loader_execution,
 )
 from ..instruction_edit import KONTEXT_V1
 from ..model_defaults import defaults_for
@@ -95,18 +94,9 @@ class _DiffusersLoadingMixin:
 
     def _tiled_refine_loader_refusal(self, selected: Any, *, check_card: bool = True) -> str | None:
         recipe = tiled_refine_contract
-        if (
-            (selected.model_id, selected.quantization, selected.offload)
-            != (recipe.MODEL_ID, recipe.QUANTIZATION, recipe.OFFLOAD)
-            or selected.device not in ("cuda", "cuda:0")
-            or selected.loader_execution_error is not None
-            or canonical_loader_execution(selected.loader_execution) is not None
-        ):
+        if not recipe.selection_matches(selected):
             return recipe.LOADER_REQUIRED
-        platform, version, gpu, native = self.refine_host()
-        if platform != "win32" or version != "0.42.1" or native is not True or (
-            check_card and gpu != "NVIDIA GeForce RTX 5080"
-        ):
+        if not recipe.host_matches(self.refine_host(), check_card=check_card):
             return recipe.LOADER_REQUIRED
         return None
 

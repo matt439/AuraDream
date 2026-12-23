@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
-from . import runtime as critic_runtime, server as critic_server
+import backend.critic.runtime as critic_runtime
+import backend.critic.server as critic_server
 from ..prompt_order import holds_grid_variable, places_every_item
 from ..prompt_sources import Sources, sources_for
 from ..schemas import GenerateRequest, PromptAnalysis, PromptFinding
@@ -247,7 +249,8 @@ def max_tokens(context: CriticContext) -> int:
 # The estimate's longest overcount of ordinary text is three fifths
 # (`estimate_tokens`); scaled by this, a question it refuses cannot fit
 # however that text tokenizes.
-_ESTIMATE_FLOOR = 0.6
+ESTIMATE_FLOOR = 0.6
+_ESTIMATE_FLOOR = ESTIMATE_FLOOR
 
 
 def check_fits(context: CriticContext, *, estimated: bool = False) -> None:
@@ -272,17 +275,34 @@ def check_fits(context: CriticContext, *, estimated: bool = False) -> None:
         )
 
 
-_COUNT_TIMEOUT = 30.0
+COUNT_TIMEOUT = 30.0
+_COUNT_TIMEOUT = COUNT_TIMEOUT
 
 
 def _count(base: str, api_key: str, text: str, *, special: bool) -> int | None:
     """The server's own token count of `text`, or None if it gives none."""
-    status, payload = critic_server._request(
+    status, payload = critic_server.request(
         "POST", base + "/tokenize", api_key,
-        {"content": text, "add_special": special, "parse_special": special}, _COUNT_TIMEOUT,
+        {"content": text, "add_special": special, "parse_special": special}, COUNT_TIMEOUT,
     )
     tokens = payload.get("tokens") if status == 200 and isinstance(payload, Mapping) else None
     return len(tokens) if isinstance(tokens, list) else None
+
+
+def count_tokens(base: str, api_key: str, text: str, *, special: bool) -> int | None:
+    """The server's own token count of `text`, or None if it gives none."""
+    return _count(base, api_key, text, special=special)
+
+
+def count_rendered_template(base: str, api_key: str, body: Mapping[str, Any]) -> int | None:
+    """Render `body`'s messages via `/apply-template` and return the token count, or None."""
+    status, rendered = critic_server.request(
+        "POST", base + "/apply-template", api_key,
+        {"messages": body["messages"], "chat_template_kwargs": body["chat_template_kwargs"]},
+        COUNT_TIMEOUT,
+    )
+    template = rendered.get("prompt") if status == 200 and isinstance(rendered, Mapping) else None
+    return count_tokens(base, api_key, template, special=True) if isinstance(template, str) else None
 
 
 def _counted(
@@ -295,19 +315,59 @@ def _counted(
     not say (a server of one's own without b11206's `/apply-template` or
     `/tokenize`), and the estimate stands. Both endpoints take the key, so
     this runs after the listener check."""
-    status, rendered = critic_server._request(
-        "POST", base + "/apply-template", api_key,
-        {"messages": body["messages"], "chat_template_kwargs": body["chat_template_kwargs"]},
-        _COUNT_TIMEOUT,
-    )
-    template = rendered.get("prompt") if status == 200 and isinstance(rendered, Mapping) else None
-    if not isinstance(template, str):
+    input_tokens = count_rendered_template(base, api_key, body)
+    if input_tokens is None:
         return None
-    input_tokens = _count(base, api_key, template, special=True)
-    prompt_tokens = _count(base, api_key, prompt, special=False)
-    if input_tokens is None or prompt_tokens is None:
+    prompt_tokens = count_tokens(base, api_key, prompt, special=False)
+    if prompt_tokens is None:
         return None
     return replace(context, input_tokens=input_tokens, prompt_tokens=prompt_tokens)
+
+
+def unique_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Build a JSON object dict, raising `ValueError` on duplicate keys."""
+    value: dict[str, Any] = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError("duplicate JSON key")
+        value[key] = item
+    return value
+
+
+def extract_think_json(
+    content: str,
+    *,
+    predicate: Callable[[dict[str, Any]], bool],
+    unique_keys: bool = False,
+    allowed_trailing: Collection[str] | None = None,
+    invalid_json_message: Callable[[Exception], str] | None = None,
+    wrong_object_message: str | None = None,
+    missing_message: str,
+) -> dict[str, Any]:
+    """Find the JSON object following the last matching `</think>` boundary."""
+    marker = "</think>"
+    pieces = content.split(marker)
+    failure: tuple[str, Exception | None] | None = None
+    decoder = json.JSONDecoder(object_pairs_hook=unique_json_keys if unique_keys else None)
+    for i in reversed(range(len(pieces))):
+        tail = marker.join(pieces[i:])
+        start = tail.find("{")
+        if start < 0:
+            continue
+        try:
+            value, end = decoder.raw_decode(tail[start:])
+        except (json.JSONDecodeError, ValueError) as exc:
+            if invalid_json_message is not None and failure is None:
+                failure = (invalid_json_message(exc), exc)
+            continue
+        if allowed_trailing is not None and tail[start + end:].strip() not in allowed_trailing:
+            continue
+        if isinstance(value, dict) and predicate(value):
+            return value
+        if wrong_object_message is not None and failure is None:
+            failure = (wrong_object_message, None)
+    message, cause = failure or (missing_message, None)
+    raise critic_runtime.CriticError(message) from cause
 
 
 def _one_line(text: str, limit: int) -> str:
@@ -330,21 +390,27 @@ _CONTROL = re.compile("<" + _CONTROL_AHEAD)
 _DEFUSED = re.compile("<" + _JOINER + _CONTROL_AHEAD)
 
 
-def _defused(text: str) -> str:
+def defused(text: str) -> str:
     return _CONTROL.sub("<" + _JOINER, text)
 
 
-def _restored(value: Any) -> Any:
-    """The answer's strings with `_defused`'s joiners taken out: the model
+_defused = defused
+
+
+def restored(value: Any) -> Any:
+    """The answer's strings with `defused`'s joiners taken out: the model
     quotes the text it was sent, and its quotes are looked for in the
     prompt as typed."""
     if isinstance(value, str):
         return _DEFUSED.sub("<", value)
     if isinstance(value, Mapping):
-        return {key: _restored(item) for key, item in value.items()}
+        return {key: restored(item) for key, item in value.items()}
     if isinstance(value, list):
-        return [_restored(item) for item in value]
+        return [restored(item) for item in value]
     return value
+
+
+_restored = restored
 
 
 def response_schema(cite_ids: list[str], ordered: bool) -> dict[str, Any]:
