@@ -157,8 +157,8 @@ Reproduction and storage:
 - Seeds are drawn from `2**53 - 1` and wrapped at `2**63 - 1` (`seeds.py`);
   one generator per image, seeded `seed + i`.
 - `grid.expand()` is the one cell loop, the CLI's too; `jobs.submit()` keeps
-  a deliberate copy of its seed loop, held equal by `tests/test_jobs.py`
-  (and the CLI's seeds by `tests/test_cli.py`). Gallery records
+  a deliberate copy of its seed loop, held equal by `tests/backend/test_jobs.py`
+  (and the CLI's seeds by `tests/backend/test_cli.py`). Gallery records
   run again (Re-render, Swap tags, Mass refine, More seeds) become cells only
   through `grid.cell_from_record`, their images through
   `submission.resolve_selection`.
@@ -326,7 +326,7 @@ loopback"):
 - `PasscodeMiddleware` stays inside the response headers, the cross-site
   write block and the Host check, and outside `hold_model_for_request`,
   activity and gallery admission. A new route is closed by default
-  (`tests/test_api_passcode_routes.py` walks the route table); only
+  (`tests/api/test_api_passcode_routes.py` walks the route table); only
   `OPEN_PATHS` (the manifest and its icons, by exact path) answer signed
   out, and `/` is the sign-in page as a 200, never a redirect or a 401
   (the service worker and the title probes).
@@ -362,7 +362,7 @@ in the HTTP layer or the UI needs to change.
 
 `uv run --group dev pytest` - no GPU, no weights, a throwaway database, and
 `AURADREAM_*` cleared by `tests/conftest.py`. The fake backend is
-`tests/fakes.py`; HTTP tests are `tests/test_api*.py`, one file per area.
+`tests/fakes.py`; HTTP tests are `tests/api/test_api*.py`, one file per area.
 Node is required for the classic-script syntax/shared-scope guard; it
 checks HTML script order without executing the page's boot, and that every
 name a script uses is declared (a new browser global joins `BROWSER_GLOBALS`
@@ -545,7 +545,7 @@ Register each new smoke in the table below. Add its cost to
 | 7960 | animagine-xl-4.0, its own fresh scratch `--data` | `smoke-assistant-draft-tags` |
 | 7960 | circlestone-labs/Anima, its own fresh scratch `--data` | `smoke-anima-refine` |
 | 7960 | FLUX.1-Krea-dev, its own fresh scratch `--data`, `--step 0.3` | `smoke-batch-strip-scrollbar` |
-| 7961 | animagine-xl-4.0, fresh scratch `--data`, `--step 0.1` | `smoke-tiled-refine` |
+| 7960 | animagine-xl-4.0, its own fresh scratch `--data`, `--step 0.1` | `smoke-tiled-refine` |
 
 FLUX.1-Krea-dev is `black-forest-labs/FLUX.1-Krea-dev`; animagine is
 `cagliostrolab/animagine-xl-4.0`. The ports are full: `--jobs` puts each
@@ -566,7 +566,7 @@ Gotchas:
   `{"inject": "a11y_audit.js"}` and `{"eval": "__a11yWatch()"}` and ends
   (and precedes each later navigate) with `{"expect": "__a11yCheck()"}`:
   unnamed controls, duplicate ids, `aria-disabled` with no reason on the
-  element itself, unnamed dialogs. `tests/test_a11y_audit.py` lists the
+  element itself, unnamed dialogs. `tests/tools/test_a11y_audit.py` lists the
   smokes; a regression guard, never `UI#7`'s evidence.
 - `browser.mjs` exits 1 on a failed `expect`, 2 on a script it refuses
   (an async helper joined with `&&`/`||` is never awaited: put the whole

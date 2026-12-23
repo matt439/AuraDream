@@ -3,17 +3,15 @@
   {"navigate": "http://127.0.0.1:7912/"},
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
-  {"eval": "window.__until = async (fn, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => document.getElementById('status-dot').className.includes('ready'))"},
   {"eval": "resetPanel(); showError(''); try { localStorage.removeItem(REFINE_KEY); } catch { /* none */ } els.prompt.value = 'a lighthouse on a cliff'; els.width.value = 512; els.height.value = 512; els.steps.value = 8; els.seed.value = 301; schedulePreview();"},
-
   {"log": "'the opener ends the Notify row at the row's own height, off; the grid fold right under that row; the buttons their own words'"},
   {"expect": "(() => { const row = els.thenRefineOpen.parentElement; const r = row.getBoundingClientRect(), o = els.thenRefineOpen.getBoundingClientRect(), l = els.notifyDoneLabel.getBoundingClientRect(); return row.classList.contains('notification-choice') && row.lastElementChild === els.thenRefineOpen && o.height <= l.height + 0.5 && r.height <= l.height + 0.5 && Math.abs(o.right - r.right) < 1 && row.nextElementSibling === els.gridSection; })()"},
   {"expect": "els.thenRefineOpen.textContent === 'Then refine: off' && els.generate.textContent === 'Generate' && els.gridRun.textContent === 'Run grid' && !els.thenRefine.checked && !els.thenRefineDialog.open"},
   {"eval": "scrollTo(0, 0); window.__genAt = JSON.stringify(els.generate.getBoundingClientRect()); window.__gridAt = JSON.stringify(els.gridSection.getBoundingClientRect()); els.thenRefineOpen.scrollIntoView({block: 'center'});"},
   {"click": "#then-refine-open"},
   {"expect": "__until(() => els.thenRefineDialog.open && document.activeElement === els.thenRefine && els.thenRefineScales.querySelectorAll('button').length === 4 && els.thenRefineScales.querySelector('button.active')?.textContent === '1.5×')"},
-
   {"log": "'the tick says the setting in the summary, on both buttons and in their titles, and the hint gives the pass size'"},
   {"eval": "els.thenRefineStrength.value = '0.4'; els.thenRefineStrength.dispatchEvent(new Event('input', {bubbles: true})); els.thenRefineStrength.dispatchEvent(new Event('change', {bubbles: true}));"},
   {"click": "#then-refine"},
@@ -27,7 +25,6 @@
   {"expect": "__until(() => !els.thenRefineDialog.open)"},
   {"eval": "scrollTo(0, 0)"},
   {"expect": "JSON.stringify(els.generate.getBoundingClientRect()) === __genAt && JSON.stringify(els.gridSection.getBoundingClientRect()) === __gridAt && els.thenRefineOpen.parentElement.getBoundingClientRect().height <= els.notifyDoneLabel.getBoundingClientRect().height + 0.5"},
-
   {"log": "'a batch of two: both bases, then their passes, the pass named in the cell line while it runs'"},
   {"eval": "els.batch.value = 2; els.batch.dispatchEvent(new Event('input', {bubbles: true})); els.generate.scrollIntoView({block: 'center'});"},
   {"click": "#btn-generate"},
@@ -38,7 +35,6 @@
   {"eval": "(async () => { window.__made = (await (await fetch('/api/gallery?limit=20')).json()).items; })()"},
   {"expect": "__until(() => window.__made?.length >= 4)"},
   {"expect": "(() => { const bases = __made.filter((r) => r.refine === null && r.width === 512); const passes = __made.filter((r) => r.refine !== null); return bases.length === 2 && passes.length === 2 && passes.every((p) => p.width === 768 && p.height === 768 && p.strength === 0.4 && p.batch === 1 && bases.some((b) => b.id === p.refine && b.seed === p.seed && b.prompt === p.prompt)) && passes[0].run_id !== bases[0].run_id && passes[0].job_id === bases[0].job_id; })()"},
-
   {"log": "'the grid preview counts the passes beside the images, and stops when the tick goes off'"},
   {"eval": "els.gridSection.scrollIntoView({block: 'center'})"},
   {"click": "#grid-section > summary"},
@@ -52,7 +48,6 @@
   {"expect": "__until(() => !els.thenRefineDialog.open && !els.thenRefine.checked && els.generate.textContent === 'Generate' && els.thenRefineOpen.textContent === 'Then refine: off' && !els.gridPreview.textContent.includes('refine pass'))"},
   {"eval": "els.gridSection.scrollIntoView({block: 'center'})"},
   {"click": "#grid-section > summary"},
-
   {"log": "'after a reload the tick is off and the strength is the one last typed on this checkpoint'"},
   {"eval": "els.thenRefineOpen.scrollIntoView({block: 'center'})"},
   {"click": "#then-refine-open"},
@@ -62,22 +57,20 @@
   {"navigate": "http://127.0.0.1:7912/"},
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
-  {"eval": "window.__until = async (fn, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => document.getElementById('status-dot').className.includes('ready') && loadedModel)"},
   {"expect": "__until(() => !els.thenRefine.checked && els.thenRefineOpen.textContent === 'Then refine: off' && els.thenRefineStrength.placeholder === '0.4' && els.thenRefineScales.querySelector('button.active')?.textContent === '1.5×')"},
-
   {"log": "'where the checkpoint has no pass the tick is held with the reason, a press says it and leaves it off, and the buttons keep their words'"},
   {"eval": "window.__api = api; api = async (path, options) => { const result = await window.__api(path, options); return path === '/api/status' ? {...result, defaults: {...result.defaults, refine_supported: false, refine_settled: true}} : result; }; refreshStatus();"},
-  {"expect": "__until(() => els.thenRefineLabel.getAttribute('aria-disabled') === 'true' && els.thenRefineLabel.title === REFINE_NONE && els.thenRefineOpen.title.endsWith(REFINE_NONE))"},
+  {"expect": "__until(() => els.thenRefineLabel.getAttribute('aria-disabled') === 'true' && els.thenRefineLabel.title === refineUnavailableReason() && els.thenRefineOpen.title.endsWith(refineUnavailableReason()))"},
   {"eval": "els.thenRefineOpen.scrollIntoView({block: 'center'})"},
   {"click": "#then-refine-open"},
   {"click": "#then-refine"},
-  {"expect": "__until(() => !els.thenRefine.checked && els.thenRefineHint.textContent === REFINE_NONE && els.generate.textContent === 'Generate')"},
+  {"expect": "__until(() => !els.thenRefine.checked && els.thenRefineHint.textContent === refineUnavailableReason() && els.generate.textContent === 'Generate')"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.thenRefineDialog.open)"},
   {"eval": "api = window.__api; refreshStatus();"},
   {"expect": "__until(() => els.thenRefineLabel.getAttribute('aria-disabled') === 'false')"},
-
   {"log": "'a batch cancelled on its pass leaves the base without one: the finish line\\'s Finish run says one missing pass, and a press makes it, in the strip and in the pass run'"},
   {"eval": "resetPanel(); showError(''); els.prompt.value = 'a harbour at dawn'; els.width.value = 512; els.height.value = 512; els.steps.value = 20; els.seed.value = 302; els.thenRefineOpen.scrollIntoView({block: 'center'});"},
   {"click": "#then-refine-open"},
@@ -104,7 +97,6 @@
   {"eval": "(async () => { window.__redraw = null; await fetch(`/api/images/${__pass.id}`, {method: 'DELETE'}); window.__redraw = await (await fetch(`/api/runs/${__run}/finish/preview`, {method: 'POST'})).json(); })()"},
   {"expect": "__until(() => window.__redraw)"},
   {"expect": "__redraw.available && __redraw.passes === 1 && __redraw.redrawn_passes === 1 && finishRunWords(__run, __redraw) === `Finish 1 missing pass of run ${__run}; 1 permanently deleted pass will be redrawn`"},
-
   {"log": "'More seeds of the batch of two carries its run\\'s pass: the tick beside the count, on, the row\\'s note and the passes in the count line and Queue; off, the images alone; queued, each new base followed by its pass in the strip, the passes in the run\\'s own pass run'"},
   {"eval": "(async () => { window.__msBase = null; const made = (await (await fetch('/api/gallery?limit=40')).json()).items; window.__msBase = made.find((r) => r.refine === null && r.prompt === 'a lighthouse on a cliff' && r.width === 512); window.__msPassRun = made.find((r) => r.refine === __msBase.id).run_id; window.__msBefore = made.map((r) => r.id); })()"},
   {"expect": "__until(() => window.__msBase && window.__msPassRun)", "fatal": true},
@@ -123,7 +115,6 @@
   {"expect": "__until(() => !els.moreSeedsDialog.open)"},
   {"expect": "__until(() => !busy && viewerRecords.filter((r) => !__msBefore.includes(r.id)).length === 4, 60000)", "fatal": true},
   {"expect": "(() => { const shown = [...document.querySelectorAll('#viewer figure[data-id]')].map((f) => viewerRecords.find((r) => r.id === +f.dataset.id)).filter((r) => r && !__msBefore.includes(r.id)); const bases = shown.filter((r) => r.refine === null); const passes = shown.filter((r) => r.refine !== null); return bases.length === 2 && passes.length === 2 && passes.every((p) => { const base = bases.find((b) => b.id === p.refine); return base && base.seed === p.seed && p.width === 768 && p.run_id === __msPassRun && base.run_id === __msBase.run_id && shown.indexOf(p) > shown.indexOf(base); }); })()"},
-
   {"log": "'once a More seeds request is sent, Refine each new image is held with that reason: aria-disabled, never disabled, the reason its title; a press says it and leaves the tick on'"},
   {"eval": "(async () => { window.__msApi = api; const gate = new Promise((resolve) => { window.__msRelease = resolve; }); api = async (path, options) => { if (path === '/api/more-seeds' && options?.method === 'POST') await gate; return __msApi(path, options); }; window.__msBefore = viewerRecords.map((r) => r.id); showError('', false, {slot: els.moreSeedsError}); void openMoreSeeds(moreSeedsImageTarget(__msBase), {count: 1}); })()"},
   {"expect": "__until(() => els.moreSeedsDialog.open && els.moreSeedsThenRefine.checked && els.moreSeedsThenRefineLabel.getAttribute('aria-disabled') === 'false' && els.moreSeedsRun.textContent === 'Queue 1 image + 1 refine pass')", "fatal": true},
@@ -136,7 +127,6 @@
   {"expect": "__until(() => !els.moreSeedsDialog.open)", "fatal": true},
   {"expect": "__until(() => !busy && viewerRecords.filter((r) => !__msBefore.includes(r.id)).length === 2, 60000)", "fatal": true},
   {"expect": "(() => { const made = viewerRecords.filter((r) => !__msBefore.includes(r.id)); const base = made.find((r) => r.refine === null), pass = made.find((r) => r.refine !== null); return base && pass && pass.refine === base.id && pass.run_id === __msPassRun; })()"},
-
   {"log": "'where the checkpoint has no refine pass (the fake\\'s /api/fake/refine), More seeds of the then-refine run shows the tick held and off, the server\\'s reason its title, a press saying it and leaving it off; the row says in words that it makes bases only; the count line and Queue count no pass; nothing moves'"},
   {"eval": "(async () => { window.__msNoPass = null; window.__msNoPass = await (await fetch('/api/fake/refine', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({supported: false})})).json(); })()"},
   {"expect": "__until(() => window.__msNoPass && __msNoPass.supported === false && __msNoPass.previous === true)", "fatal": true},

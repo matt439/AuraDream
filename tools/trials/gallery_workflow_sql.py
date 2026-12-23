@@ -5,14 +5,18 @@ import argparse
 import json
 import os
 import sqlite3
+import sys
 import tempfile
 import time
 from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.trials.gallery_workflow_benchmark import quantiles, validate_source
-from tools.trials.gallery_workflow_fixture import MODEL, copy_database
+if str(Path(__file__).resolve().parents[2]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.trials.gallery_workflow_benchmark import quantiles, validate_source  # noqa: E402
+from tools.trials.gallery_workflow_fixture import MODEL, copy_database  # noqa: E402
 
 
 def inspect(base: Path) -> dict:

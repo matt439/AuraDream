@@ -56,7 +56,7 @@ torchao `AOBaseConfig` **instance** (`Float8WeightOnlyConfig()`), not a string.
 
 ## The quantizing load's RAM peak
 
-Found on the card 2026-10-25 (TODO `GEN#22`; `verified.md`, Checkpoints,
+Found on the card 2026-10-25 (TODO `GEN#22`; `docs/verified.md`, Checkpoints,
 "RAM at the load"); fixed in the loader 2026-10-25 and re-run on the card
 2026-10-27: FLUX.1 Krea dev fp8 peaked at 27.9 GiB working set, 35.4 private. Every cold fp8 or int8 load tried that day of a FLUX.1-, Krea 2-,
 klein 9B- or Qwen-Image-sized checkpoint on Windows took the process to
@@ -95,14 +95,14 @@ a bf16 load is left as it was, since its offload pages weights in from the
 mapping on purpose. The expected peak for FLUX.1 Krea dev fp8 is the
 quantized text encoders plus the transformer quantized so far plus one
 shard: roughly 25-28 GB rather than 46+. On the CPU
-(`tests/test_quantized_load_ram.py`, and a 2.1 GiB bf16 FLUX-shaped
+(`tests/backend/test_quantized_load_ram.py`, and a 2.1 GiB bf16 FLUX-shaped
 transformer in 400 MB shards measured by RSS) the peak fell from +3.56 to
 +1.78 GiB at fp8 and the resident size after the load from +3.29 to +1.19
 GiB; int8 the same. On the card (2026-10-27) the FLUX.1 Krea dev fp8 load
 peaked at 27.9 GiB working set; the other checkpoints' loads are still the
 card's to say. Their rows (`CARD#4`, `#6`, `#12`) were retired on
 2026-11-12 under the K4/K5 Never ratings. The modes stay unmeasured until one
-is in use (verified.md, "Quantization and offload").
+is in use (`docs/verified.md`, "Quantization and offload").
 
 **The Z-Anime override, 2026-11-11.** A guarded `CARD#13` load stopped
 at 24.12 GiB working set before rendering. Its replacement Qwen3 encoder
@@ -141,7 +141,7 @@ sigmas it was handed, so the fallback pre-shifts by `mu - ln(shift)`
 1.0 hid it. `shift_terminal` and the karras/exponential/beta options
 post-process in both branches and get a warning at load. Assert on
 `scheduler.sigmas`, never on the list the backend computed - see
-`tests/test_schedule.py`.
+`tests/backend/test_schedule.py`.
 
 ## Where guidance switches on, and applied()
 
@@ -540,7 +540,7 @@ reference) and had the next run of a sweep reload from the gen thread.
 queued job awaits `ensure_loaded()` *before* it takes the gate, and the load
 itself never took it, so a job submitted while the prompt critic held the
 gate (its `llama-server` has ~5 GB of the card) started loading 13 GB beside
-it - `tests/test_api_analysis.py` recorded `load` before `critique done`
+it - `tests/api/test_api_analysis.py` recorded `load` before `critique done`
 with the fix removed. `ensure_loaded()` now awaits `jobs.wait_for_gate()`
 inside `_load_lock`, once it knows a load is needed: the gate is acquired and
 released at once, which waits out whatever holds it without keeping it. That
@@ -597,7 +597,7 @@ Face cannot be reached: connect to the network" while the network was up
 and the variable was the cause (`docs/verified.md`, Behaviour). It now
 prefers `OfflineModeIsEnabled` wherever it is on the chain, and is
 first-found otherwise. The test builds the chain with the library's own
-`hf_hub_download` under its offline switch (`tests/test_api.py`), so a
+`hf_hub_download` under its offline switch (`tests/api/test_api.py`), so a
 release that chains it differently fails there rather than on the card.
 
 **What became of the job, and where the load stands now** (2026-10-05). A
@@ -844,7 +844,7 @@ runtime id is requested once instead of rebuilding the list on every poll.
 Edits made while a poll's own catalogue refresh is in flight are merged, not
 replaced, and a failed list retries every ten seconds while the picker is open.
 
-The speed fact uses the retained RTX 5080 records in `verified.md`, including
+The speed fact uses the retained RTX 5080 records in `docs/verified.md`, including
 the October 5 Animagine sample that the anime guide previously omitted. It
 shows Fast (up to 15 s), Medium (over 15 through 45 s) or Slow (over 45 s), based
 on the upper time of the recorded roughly 1 MP sample, plus that sample's
@@ -957,7 +957,7 @@ docs/usage.md's table is generated from the same function and a test
 holds the document to it. A change to usage.md alone runs no tests (it is
 documentation to `tools/ci_changes.py`), so a hand edit inside the markers
 is caught at the next code change, not in its own pull request;
-`tests/test_ci_changes.py` names that exception. Closing it means adding
+`tests/tools/test_ci_changes.py` names that exception. Closing it means adding
 the file to `_TESTED_PROSE`, a CI-definition change left for Matt.
 
 That Qwen-Image fits this card only as its 4-bit Nunchaku build was said
@@ -970,7 +970,7 @@ transformer is about 20 GB at one byte a weight), shown beside the access
 label and in the picker note while the row is chosen. Switch & load is not
 held for it: sequential offload was unmeasured, not known to fail, and the
 note is in front of the button before the press. Measured 2026-10-25
-(`verified.md`, Checkpoints, "RAM at the load"): on this 64 GB machine the
+(`docs/verified.md`, Checkpoints, "RAM at the load"): on this 64 GB machine the
 fp8 load with sequential offload stopped at a 4 GiB free-RAM guard at
 transformer shard 6 of 9 (46.0 GiB working set, 56.1 private), before
 anything reached the card. BF16 with sequential offload was not tried; by
@@ -981,7 +981,7 @@ The INT8 description said "slightly softer", which nothing on the card
 measured and the loader's own comment contradicts (int8 tends to be more
 accurate, fp8 keeps more range). It now says what is known: the same size as
 FP8, not yet compared on this card. Compared on the card 2026-10-25 on
-sixteen checkpoints (`verified.md`, Checkpoints, "Quantization and
+sixteen checkpoints (`docs/verified.md`, Checkpoints, "Quantization and
 offload": the card cost of FP8, 3-10% faster a step, nearer BF16 by mean
 difference on 14 of 16); not FLUX.1, Krea 2 or klein 9B, whose int8/fp8
 loads stopped at the RAM guard or were not tried, nor Qwen-Image, no mode of
@@ -1022,7 +1022,7 @@ on a row (`:hover` follows none of them).
 
 Favourites moved from per-origin localStorage to the server on 2026-11-12
 (`UI#52`): the LAN address, the HTTPS route and the phone each had their own
-set. `backend/model_favourites.py` keeps one set of canonical ids per gallery
+set. `backend/model_list.py` (which replaced `backend/model_favourites.py` and still carries over legacy `auradream.model-favourites-<db>.json`) keeps one set of canonical ids per gallery
 database, in `auradream.model-favourites-<db>.json` beside it, as saved
 searches keep theirs: bounded (200 ids of at most 512 characters), atomic
 replace, its own cross-process reservation, independent of gallery

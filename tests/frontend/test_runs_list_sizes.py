@@ -10,7 +10,7 @@ from PIL import Image
 
 from backend import gallery_reports, grid, main, storage
 from backend.schemas import GenerateRequest
-from tests.backend.test_run_persistence import definition
+from tests.helpers.run_helpers import definition
 
 RUNS = 30
 

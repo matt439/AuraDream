@@ -20,57 +20,13 @@ from backend.backends import attention_selection as attention
 from backend.backends import diffusers_backend as module
 from backend.backends import fbc_cache as fbc
 from backend.execution import CompilerMetadata, ExecutionSpec
-from tests.backend.test_attention_selection import (
-    Attention, Joint, Processor, Single, Transformer, backend_context,
-)
-from tests.backend.test_fbc_cache import (
-    HEAD, FluxTransformer2DModel, Hook, Registry, assert_clean, world,
-)
-from tests.backend.test_pipeline_ownership import synthetic_loader
+from tests.helpers.pipeline_helpers import Attention, Joint, Processor, Single, Transformer, backend_context
+from tests.helpers.fbc_helpers import HEAD, FluxTransformer2DModel, Hook, Registry, assert_clean, world
+from tests.helpers.pipeline_helpers import synthetic_loader
+from tests.helpers.fbc_helpers import FACTS, NATIVE_DISPATCH, cache_loader, native_world
 
 
 SPEC = ExecutionSpec(step_cache="fbc-005-v1")
-FACTS = CompilerMetadata("win32", (3, 13), "2.13.0+cu130", "0.40.0", "0.18.0", None, None)
-NATIVE_DISPATCH = attention.require_native_dispatch
-
-
-@pytest.fixture
-def cache_loader(synthetic_loader, world, monkeypatch):
-    backend, control, events = synthetic_loader
-    selected = replace(module.settings, model_id="black-forest-labs/FLUX.1-Krea-dev",
-                       quantization="fp8", offload="model", device="cuda")
-    monkeypatch.setattr(module, "current_settings", lambda _: selected)
-    monkeypatch.setattr(module, "compiler_metadata", lambda: FACTS)
-    monkeypatch.setattr(module, "ATTENTION_ENVIRONMENT_WARNING", None)
-    sys.modules["torch"].cuda.is_available = lambda: True  # Fixture ModuleType only.
-    control.root = FluxTransformer2DModel(world)
-    control.native = True
-    control.grad = control.sigma = False
-    control.release_observations = []
-    placement = module.loading.place_pipeline
-
-    def place(pipe, settings):
-        placement(pipe, settings)
-        pipe.transformer = control.root
-
-    def native(root):
-        events.append("native-check")
-        if root is not control.root or not control.native:
-            raise ValueError("synthetic nonnative attention")
-
-    release = backend._release
-
-    def released():
-        control.release_observations.append((backend._lock.locked(), control.grad, control.sigma,
-                                             backend._cache_owner, backend._refine_pipe, backend._inpaint_pipe))
-        release()
-
-    monkeypatch.setattr(module.loading, "place_pipeline", place)
-    monkeypatch.setattr(fbc, "require_native_attention", native)
-    monkeypatch.setattr(backend, "_release", released)
-    return backend, control, events, world
-
-
 def test_eager_loading_never_enters_cache_metadata_runtime_or_hooks(cache_loader, monkeypatch):
     backend, control, _events, state = cache_loader
 
@@ -431,19 +387,6 @@ def test_foreign_hook_is_preserved_across_an_owned_cached_call(cache_loader, mon
     assert registry.hooks == {"foreign": foreign} and foreign not in state.removed
     assert (block.forward, tuple(registry._fn_refs)) == before
     backend.unload()
-
-
-@pytest.fixture
-def native_world(monkeypatch):
-    # This fixture isolates the live registry/processor contract; environment
-    # and frozen-import observations have separate synthetic policy coverage.
-    monkeypatch.setattr(attention, "require_native_environment", lambda: None)
-    monkeypatch.setattr(attention, "require_native_dispatch", NATIVE_DISPATCH)
-    state = SimpleNamespace(active="native", function=lambda: None)
-    bindings = attention._Bindings(Transformer, Joint, Single, Attention, Processor, backend_context, "_native_cudnn")
-    api = attention._NativeAttentionApi("native", lambda: (state.active, state.function), bindings, state.function)
-    monkeypatch.setattr(attention, "_native_attention_api", lambda: api)
-    return Transformer(), state
 
 
 @pytest.mark.parametrize("override", [None, "native"])

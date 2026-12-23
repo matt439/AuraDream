@@ -3,24 +3,21 @@
   {"navigate": "http://127.0.0.1:7905/"},
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints && !!lastDefaults, 20000)"},
-  {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }"},
+  {"inject": "smoke_helpers.js"},
   {"eval": "window.__errs = []; addEventListener('error', (e) => window.__errs.push(e.message)); addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));"},
   {"eval": "window.__rects = () => JSON.stringify([...els.inpaintTools.querySelectorAll('button, input, label')].map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }))"},
   {"eval": "window.__pixels = async (url) => { const img = new Image(); img.src = url; await img.decode(); const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; }"},
   {"eval": "window.__compare = async (src, rec) => { const [a, b, m] = await Promise.all([__pixels(src.url), __pixels(rec.url), __pixels('/api/masks/' + rec.mask)]); const out = { kept: 0, keptSame: 0, painted: 0, paintedDiff: 0 }; for (let i = 0; i < a.length; i += 4) { const same = a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2]; if (m[i] === 0) { out.kept++; if (same) out.keptSame++; } else if (m[i] === 255) { out.painted++; if (!same) out.paintedDiff++; } } return out; }"},
-
   {"log": "'a 512x512 source, made here'"},
   {"eval": "resetPanel(); showError(''); els.prompt.value = '1girl, garden, flowers'; els.width.value = 512; els.height.value = 512; els.seed.value = 7; startJob('/api/generate', collect())"},
   {"eval": "resetGallery()"},
   {"expect": "__until(() => !galleryPending && galleryRecords.length >= 1 && galleryRecords[0].width === 512)"},
   {"eval": "window.__src = galleryRecords[0];"},
   {"expect": "inpaintSupported && lastDefaults.inpaint_strength === 0.9999 && !lastDefaults.inpaint_deferred"},
-
   {"log": "'a card has the inpaint tool, live, last before Delete so the others keep their places'"},
   {"expect": "(() => { const card = els.gallery.querySelector(`.card[data-id=\"${__src.id}\"]`); const tools = [...card.querySelector('.tools').children]; const tool = card.querySelector('.inpaint-tool'); return tools.length === 6 && tools.indexOf(tool) === tools.indexOf(card.querySelector('.del')) - 1 && tool.getAttribute('aria-disabled') === 'false' && tool.dataset.tip === 'Inpaint…'; })()"},
-
   {"log": "'opened from the lightbox: the lightbox closes for it, focus is on the picture, named for the image; the bitmap is the source own size'"},
   {"eval": "openLightbox(__src, galleryRecords)"},
   {"expect": "__when(() => els.lightbox.open && els.lbInpaint.getAttribute('aria-disabled') === 'false' && els.lbInpaint.title.startsWith('Inpaint this image'))"},
@@ -41,14 +38,12 @@
   {"expect": "els.inpaintStrength.value === '0.9999' && els.inpaintStrengthNote.textContent.startsWith(\"0.9999 is the installed diffusers' default\") && els.inpaintStrengthNote.textContent.includes(\"the library's number\")"},
   {"log": "'and where the card measured it as the right start, in the server words (hints.inpaint_strength): on Animagine itself'"},
   {"expect": "els.inpaintStrengthNote.textContent === \"0.9999 is the installed diffusers' default for this inpaint pipeline - the library's number, measured on the card (2026-10-17) as the right strength to start at on Animagine XL 4.0: lower ones left some of what was under the mask.\""},
-
   {"log": "'held until something is masked, saying why; a press says it, and nothing scrolls'"},
   {"eval": "window.__top = els.inpaintDialog.scrollTop; window.__tools = __rects();"},
   {"expect": "els.inpaintRun.getAttribute('aria-disabled') === 'true' && els.inpaintRun.title === 'Paint the part of #' + __src.id + ' to repaint first' && els.inpaintStatus.textContent.includes('nothing masked yet')"},
   {"expect": "els.inpaintUndo.getAttribute('aria-disabled') === 'true' && els.inpaintUndo.title === 'Nothing to undo' && els.inpaintClear.getAttribute('aria-disabled') === 'true'"},
   {"click": "#inpaint-run"},
   {"expect": "__when(() => (async () => { const y = els.inpaintDialog.scrollTop; await new Promise((r) => setTimeout(r, 100)); return els.inpaintDialog.scrollTop === y && (els.inpaintDialog.open && !els.inpaintError.hidden && els.inpaintError.textContent === 'Paint the part of #' + __src.id + ' to repaint first.' && els.inpaintDialog.scrollTop === __top); })())"},
-
   {"log": "'the brush paints a stroke; the mask uploads after it, and Inpaint wakes; the tools row has not moved and the dialog has not scrolled'"},
   {"drag": [600, 200, 720, 300]},
   {"expect": "maskStrokes.length === 1 && maskStrokes[0].tool === 'brush' && maskStrokes[0].points.length > 2 && __rects() === __tools"},
@@ -56,7 +51,6 @@
   {"eval": "window.__brushed = inpaintMask.hash; window.__covered = maskMeasured.coverage;"},
   {"expect": "__until(() => els.inpaintRun.getAttribute('aria-disabled') === 'false' && els.inpaintPreview.textContent.startsWith('1 image · strength 0.9999'))"},
   {"expect": "els.inpaintDialog.scrollTop === __top && __rects() === __tools && /% of the picture masked$/.test(els.inpaintStatus.textContent) && __covered > 1"},
-
   {"log": "'a submit in flight holds Inpaint with its reason as the title, and a press says it rather than doing nothing (PASS_IN_FLIGHT, as Outpaint)'"},
   {"eval": "setSubmitting(true);"},
   {"expect": "els.inpaintRun.getAttribute('aria-disabled') === 'true' && els.inpaintRun.title === 'Wait for the last submit to be taken'"},
@@ -64,14 +58,12 @@
   {"expect": "els.inpaintDialog.open && !els.inpaintError.hidden && els.inpaintError.textContent === 'Wait for the last submit to be taken.'"},
   {"eval": "setSubmitting(false); inpaintFailed('');"},
   {"expect": "els.inpaintRun.getAttribute('aria-disabled') === 'false'"},
-
   {"log": "'the preview says how much noise the inpaint starts at where the server reads it (start_sigma): SDXL reads none and nothing is said; a reading follows the strength, as in Refine'"},
   {"expect": "!els.inpaintPreview.textContent.includes('noise')"},
   {"eval": "window.__api = api; api = async (path, options) => { const reply = await window.__api(path, options); return path === '/api/grid/preview' ? {...reply, start_sigma: 0.51} : reply; }; scheduleInpaintPreview(0);"},
   {"expect": "__until(() => els.inpaintPreview.textContent.startsWith('1 image · strength 0.9999 · starts at 51% noise · about '))"},
   {"eval": "api = window.__api; scheduleInpaintPreview(0);"},
   {"expect": "__until(() => els.inpaintPreview.textContent.startsWith('1 image · strength 0.9999 · about '))"},
-
   {"log": "'E picks the eraser, with the canvas focused; a stroke takes part of the mask back'"},
   {"key": "e"},
   {"expect": "maskTool === 'eraser' && els.inpaintEraserTool.getAttribute('aria-pressed') === 'true' && els.inpaintBrushTool.getAttribute('aria-pressed') === 'false'"},
@@ -80,7 +72,6 @@
   {"expect": "maskStrokes.length === 2 && maskStrokes[1].tool === 'eraser' && maskMeasured.coverage < __covered && __rects() === __tools && els.inpaintDialog.scrollTop === __top"},
   {"key": "b"},
   {"expect": "maskTool === 'brush'"},
-
   {"log": "'[ and ] size the brush, and the slider follows; a plain wheel over the picture does not'"},
   {"eval": "window.__size = maskSizePx;"},
   {"key": "]"},
@@ -96,14 +87,12 @@
   {"log": "'Alt+wheel sizes it'"},
   {"eval": "els.inpaintCanvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, altKey: true, bubbles: true, cancelable: true }))"},
   {"expect": "maskSizePx > __size"},
-
   {"log": "'feather: shown live and baked into the levels sent, so it is another mask; back at 0 it is the same mask again'"},
   {"eval": "window.__erased = inpaintMask.hash; els.inpaintFeather.value = '12'; els.inpaintFeather.dispatchEvent(new Event('input'));"},
   {"expect": "els.inpaintFeatherOut.textContent === '12 px' && els.inpaintStatus.textContent.includes('feather 12 px') && __rects() === __tools"},
   {"expect": "__until(() => inpaintMaskState === 'stored' && inpaintMask.hash !== __erased)"},
   {"eval": "els.inpaintFeather.value = '0'; els.inpaintFeather.dispatchEvent(new Event('input'));"},
   {"expect": "__until(() => inpaintMaskState === 'stored' && inpaintMask.hash === __erased && inpaintMask.created === false)"},
-
   {"log": "'I inverts; Ctrl+Z undoes it, Ctrl+Y and Ctrl+Shift+Z redo, each with the canvas focused'"},
   {"eval": "window.__before = maskMeasured.coverage; els.inpaintCanvas.focus();"},
   {"key": "i"},
@@ -118,12 +107,10 @@
   {"keycombo": ["Control", "z"]},
   {"expect": "__until(() => inpaintMaskState === 'stored' && inpaintMask.hash === __erased)"},
   {"expect": "els.inpaintRedo.getAttribute('aria-disabled') === 'false' && els.inpaintUndo.getAttribute('aria-disabled') === 'false'"},
-
   {"log": "'the keys belong to the canvas alone: I in the Seed box types, and inverts nothing'"},
   {"eval": "window.__count = maskStrokes.length; els.inpaintSeed.focus();"},
   {"key": "i"},
   {"expect": "maskStrokes.length === __count"},
-
   {"log": "'the keyboard brush: arrow keys move it and Space paints, without a pointer'"},
   {"eval": "els.inpaintCanvas.focus(); window.__count = maskStrokes.length; window.__at = { ...maskCursor };"},
   {"key": "ArrowRight"},
@@ -133,14 +120,12 @@
   {"key": " "},
   {"expect": "maskStrokes.length === __count + 1 && maskStrokes.at(-1).points[0][0] === maskCursor.x && els.inpaintDialog.scrollTop === __top"},
   {"expect": "__until(() => inpaintMaskState === 'stored')"},
-
   {"log": "'a refusal from the preview holds Inpaint and replaces the preview line at its size; a press says it; nothing scrolls'"},
   {"eval": "els.inpaintStrength.value = '1.5'; inpaintChanged();"},
   {"expect": "__until(() => els.inpaintPreview.classList.contains('warn') && els.inpaintRun.getAttribute('aria-disabled') === 'true')"},
   {"eval": "window.__runAt = JSON.stringify(els.inpaintRun.getBoundingClientRect());"},
   {"click": "#inpaint-run"},
   {"expect": "__when(() => (async () => { const y = els.inpaintDialog.scrollTop; await new Promise((r) => setTimeout(r, 100)); return els.inpaintDialog.scrollTop === y && (els.inpaintDialog.open && !els.inpaintError.hidden && els.inpaintPreview.hidden && els.inpaintStrength.getAttribute('aria-invalid') === 'true' && els.inpaintDialog.scrollTop === __top && JSON.stringify(els.inpaintRun.getBoundingClientRect()) === __runAt); })())"},
-
   {"log": "'Inpaint at 0.6: the job runs, the dialog closes, and the result is an inpaint of the source'"},
   {"eval": "els.inpaintStrength.value = '0.6'; inpaintChanged(); window.__mask = null;"},
   {"expect": "__until(() => els.inpaintRun.getAttribute('aria-disabled') === 'false' && els.inpaintPreview.textContent.startsWith('1 image · strength 0.6'))"},
@@ -152,7 +137,6 @@
   {"eval": "resetGallery()"},
   {"expect": "__until(() => !galleryPending && galleryRecords[0]?.mask === __mask)"},
   {"expect": "(() => { const card = els.gallery.querySelector(`.card[data-id=\"${galleryRecords[0].id}\"]`); return card.classList.contains('inpainted') && getComputedStyle(card, '::before').content.includes('✎') && card.querySelector('img').title.includes('inpaint of #' + __src.id + ' @ 0.6'); })()"},
-
   {"log": "'the lightbox facts: the Mask row draws the mask as a tint and an outline over the source thumbnail, beside the hash first 16 digits; a deleted source leaves the record own picture under it'"},
   {"eval": "openLightbox(galleryRecords[0], galleryRecords)"},
   {"eval": "window.__maskDd = () => [...els.lbSettings.querySelectorAll('.facts > div')].find((d) => d.firstChild.textContent === 'Mask')?.lastChild"},
@@ -163,10 +147,8 @@
   {"eval": "closeLightbox(); openLightbox({ ...galleryRecords[0], refine_missing: true }, [{ ...galleryRecords[0], refine_missing: true }])"},
   {"expect": "__when(() => __maskDd()?.querySelector('.lb-mask canvas')?.dataset.drawn === 'true' && __maskDd().querySelector('.lb-mask img').getAttribute('src') === (galleryRecords[0].thumb_url || galleryRecords[0].url))"},
   {"eval": "closeLightbox()"},
-
   {"log": "'every pixel the mask keeps is the source own, exactly; the masked ones changed'"},
   {"expect": "__compare(__src, galleryRecords[0]).then((r) => r.kept > 0 && r.keptSame === r.kept && r.painted > 0 && r.paintedDiff > r.painted * 0.9)"},
-
   {"log": "'Reuse on the inpaint opens the dialog on its source with its mask loaded, its strength and seed - with no upload of the picture, only a keep of the stored mask'"},
   {"eval": "window.__maskPosts = []; window.__fetch0 = window.fetch; window.fetch = (url, opts) => { if (/\\/api\\/masks/.test(String(url)) && (opts?.method ?? 'GET') === 'POST') __maskPosts.push(String(url)); return __fetch0(url, opts); }; window.__made = galleryRecords[0]; reuse(__made)"},
   {"expect": "__until(() => els.inpaintDialog.open && inpaintMaskState === 'stored')"},
@@ -174,7 +156,6 @@
   {"expect": "__until(() => els.inpaintRun.getAttribute('aria-disabled') === 'false' && /% of the picture masked$/.test(els.inpaintStatus.textContent))"},
   {"expect": "__until(() => inpaintMaskKeptAt > 0 && __maskPosts.length === 1 && __maskPosts[0].endsWith('/api/masks/' + __made.mask + '/keep'))"},
   {"eval": "window.fetch = __fetch0"},
-
   {"log": "'a strength list is a sweep over the one mask, and opens as a sheet'"},
   {"eval": "els.inpaintStrength.value = '0.4,0.6'; inpaintChanged();"},
   {"expect": "__until(() => els.inpaintPreview.textContent.startsWith('2 images · strength 0.4, 0.6') && els.inpaintPreview.textContent.includes('Opens as a sheet'))"},
@@ -182,7 +163,6 @@
   {"expect": "__until(() => !els.inpaintDialog.open && sheetMode && sheetLayout && [sheetLayout.rowAxis, sheetLayout.colAxis].some((a) => a && a.key === 'strength'), 15000)"},
   {"expect": "sheetRecords.length === 2 && sheetRecords.every((r) => r.mask === __made.mask && r.refine === __src.id)"},
   {"eval": "setSheet(false)"},
-
   {"log": "'a close that ran nothing gives the lightbox back, and keeps the strokes for the next open of the image'"},
   {"eval": "resetGallery()"},
   {"expect": "__until(() => !galleryPending && galleryRecords.some((r) => r.id === __src.id))"},
@@ -203,7 +183,6 @@
   {"key": "Escape"},
   {"expect": "__when(() => !els.inpaintDialog.open)"},
   {"eval": "if (els.lightbox.open) closeLightbox();"},
-
   {"log": "'Only the masked area, in the mask tools row: off at padding 32 as the dialog opens, greyed and never hidden; a tick moves nothing'"},
   {"eval": "resetGallery()"},
   {"expect": "__until(() => !galleryPending && galleryRecords.some((r) => r.id === __src.id))"},
@@ -213,14 +192,12 @@
   {"eval": "window.__below = () => JSON.stringify([els.inpaintMore, els.inpaintRun, els.inpaintCropPad].map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })); window.__under = __below(); window.__top = els.inpaintDialog.scrollTop;"},
   {"click": "#inpaint-crop"},
   {"expect": "__when(() => (async () => { const y = els.inpaintDialog.scrollTop; await new Promise((r) => setTimeout(r, 100)); return els.inpaintDialog.scrollTop === y && (els.inpaintCrop.checked && !els.inpaintCropField.classList.contains('off') && els.inpaintCropPad.getAttribute('aria-disabled') === 'false' && els.inpaintCrop.title.startsWith('Only a box around the mask is denoised, at about 1 MP') && __below() === __under && els.inpaintDialog.scrollTop === __top); })())"},
-
   {"log": "'a small stroke: the preview says the area, its padding and the working size, and the server box is drawn dashed over the picture'"},
   {"drag": [600, 200, 620, 214]},
   {"expect": "__until(() => inpaintMaskState === 'stored')"},
   {"expect": "__until(() => els.inpaintRun.getAttribute('aria-disabled') === 'false' && /^1 image · strength 0\\.9999 .* · the masked area and its 32 px padding, \\d+×\\d+, at \\d+×\\d+ \\(\\d+\\.\\d× up\\), pasted back · live preview shows the area$/.test(els.inpaintPreview.textContent))"},
   {"expect": "(() => { const b = els.inpaintCropBox; const [, w, h] = els.inpaintPreview.textContent.match(/padding, (\\d+)×(\\d+)/); return !b.hidden && Math.abs(parseFloat(b.style.width) - 100 * w / 512) < 0.01 && Math.abs(parseFloat(b.style.height) - 100 * h / 512) < 0.01 && +w < 512; })()"},
   {"shot": "inpaint-crop-dialog.png"},
-
   {"log": "'padding 0 asks again; a padding off the 8 grid is the server refusal, holding Inpaint; back at 32'"},
   {"eval": "els.inpaintCropPad.value = '0'; inpaintChanged();"},
   {"expect": "__until(() => els.inpaintPreview.textContent.includes('the masked area and its 0 px padding'))"},
@@ -228,7 +205,6 @@
   {"expect": "__until(() => els.inpaintPreview.classList.contains('warn') && els.inpaintRun.getAttribute('aria-disabled') === 'true' && els.inpaintCropBox.hidden)"},
   {"eval": "els.inpaintCropPad.value = '32'; inpaintChanged();"},
   {"expect": "__until(() => els.inpaintRun.getAttribute('aria-disabled') === 'false' && els.inpaintPreview.textContent.includes('the masked area and its 32 px padding'))"},
-
   {"log": "'the whole picture inverted is no gain on a 512x512 source, refused in the server words; Ctrl+Z gives the small mask back'"},
   {"eval": "window.__small = inpaintMask.hash; els.inpaintCanvas.focus();"},
   {"key": "i"},
@@ -236,7 +212,6 @@
   {"expect": "els.inpaintPreview.textContent.startsWith('Only the masked area: the mask and its 32 px padding cover the whole 512×512 picture') && els.inpaintRun.getAttribute('aria-disabled') === 'true' && els.inpaintCropBox.hidden"},
   {"keycombo": ["Control", "z"]},
   {"expect": "__until(() => inpaintMaskState === 'stored' && inpaintMask.hash === __small && els.inpaintRun.getAttribute('aria-disabled') === 'false')"},
-
   {"log": "'Inpaint: the result is the source size, records its area, and every pixel the mask keeps is the source own'"},
   {"eval": "runInpaint()"},
   {"expect": "__until(() => !els.inpaintDialog.open && viewerRecords.length === 1 && viewerRecords[0].mask === __small)"},
@@ -245,13 +220,11 @@
   {"expect": "__until(() => !galleryPending && galleryRecords[0]?.mask === __small && galleryRecords[0].mask_crop)"},
   {"eval": "window.__cropped = galleryRecords[0];"},
   {"expect": "__compare(__src, __cropped).then((r) => r.kept > 0 && r.keptSame === r.kept && r.painted > 0)"},
-
   {"log": "'the lightbox facts: a Masked area only row after the Mask row, with the box, its padding and the working size'"},
   {"eval": "openLightbox(__cropped, galleryRecords)"},
   {"expect": "__when(() => { const rows = [...els.lbSettings.querySelectorAll('.facts > div')]; const i = rows.findIndex((d) => d.firstChild.textContent === 'Masked area only'); const dd = rows[i]?.lastChild; const [x1, y1, x2, y2] = __cropped.mask_crop_box; const [w, h] = __cropped.mask_crop_working; return els.lightbox.open && i > 0 && rows[i - 1].firstChild.textContent === 'Mask' && dd.textContent === `${x2 - x1}×${y2 - y1} with padding 32 px, at ${w}×${h}, pasted back` && dd.title.startsWith('bbox16:32@1 - box '); })"},
   {"shot": "inpaint-crop-facts.png"},
   {"eval": "closeLightbox()"},
-
   {"log": "'Reuse says the area in its title, and opens the dialog with it ticked at its padding and its box drawn'"},
   {"expect": "reuseButton(__cropped).title.endsWith(', only the masked area at padding 32 px')"},
   {"eval": "reuse(__cropped)"},
@@ -263,7 +236,6 @@
   {"expect": "__until(() => !els.inpaintCrop.checked && els.inpaintCropBox.hidden && els.inpaintPreview.textContent.startsWith('1 image') && !els.inpaintPreview.textContent.includes('masked area'))"},
   {"key": "Escape"},
   {"expect": "__when(() => !els.inpaintDialog.open)"},
-
   {"log": "'actual pixels and a clean pan over a large source, then brush, erase and undo in source pixels'"},
   {"eval": "resetPanel(); els.prompt.value = '1girl, close-up, flowers'; els.width.value = 1536; els.height.value = 1536; els.seed.value = 11; startJob('/api/generate', collect())"},
   {"expect": "__when(() => galleryRecords[0]?.width === 1536 && galleryRecords[0]?.height === 1536)", "fatal": true},
@@ -297,7 +269,6 @@
   {"expect": "__until(__cropAligned)"},
   {"key": "0"},
   {"expect": "__when(() => els.inpaintFit.getAttribute('aria-pressed') === 'true' && __alignedMaskView() && __cropAligned() && maskStrokes.length === 1 && inpaintMask.hash === __paintedAtActual && __alpha(...__dab) === 255)"},
-
   {"log": "'the same mask on a phone viewport: fit is visible, actual pixels honor screen density and a touch pan never paints'"},
   {"touch": true},
   {"viewport": [393, 852, 3], "mobile": true},
@@ -315,7 +286,6 @@
   {"expect": "__when(() => !els.inpaintDialog.open)"},
   {"touch": false},
   {"viewport": [1400, 900]},
-
   {"log": "'no page errors'"},
   {"expect": "window.__errs.length === 0"},
   {"expect": "__a11yCheck()"}

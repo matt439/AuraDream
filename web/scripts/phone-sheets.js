@@ -103,11 +103,7 @@ function syncSheetViewport() {
       const bottom = underActions ? Math.min(dialog.bottom, actions.top) : dialog.bottom;
       // A textarea taller than this space keeps Safari's native caret pan;
       // alternating its top and bottom into view would make it bounce.
-      if (box.height > bottom - top) return;
-      const gap = Math.min(4, Math.max(0, (bottom - top - box.height) / 2));
-      const shift = box.bottom > bottom - gap ? box.bottom - bottom + gap
-        : box.top < top + gap ? box.top - top - gap : 0;
-      if (shift) sheet.scrollTop += shift;
+      revealPhoneFieldBand(sheet, field, top, bottom, box);
     });
   }
 }
@@ -132,7 +128,7 @@ function revealPhoneFormField(sheet, field) {
   const actions = overlay(sheet.querySelector('.dialog-actions'));
   const box = field.getBoundingClientRect();
   if (actions && box.left < actions.right && box.right > actions.left) bottom = Math.min(bottom, actions.top);
-  revealPhoneFieldBand(sheet, field, top, bottom);
+  revealPhoneFieldBand(sheet, field, top, bottom, box);
 }
 
 // Count questions are anchored by their bottom with translateY(-100%).
@@ -143,8 +139,7 @@ function revealPhoneConfirmField(sheet, field) {
   revealPhoneFieldBand(sheet, field, dialog.top, dialog.bottom);
 }
 
-function revealPhoneFieldBand(sheet, field, top, bottom) {
-  const box = field.getBoundingClientRect();
+function revealPhoneFieldBand(sheet, field, top, bottom, box = field.getBoundingClientRect()) {
   if (box.height > bottom - top) return;
   const gap = Math.min(4, Math.max(0, (bottom - top - box.height) / 2));
   const shift = box.bottom > bottom - gap ? box.bottom - bottom + gap

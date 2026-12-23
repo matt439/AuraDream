@@ -2,13 +2,21 @@
   {
     "navigate": "http://127.0.0.1:7896/"
   },
-  {"inject": "a11y_audit.js"},
-  {"eval": "__a11yWatch()"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {
+    "inject": "a11y_audit.js"
+  },
+  {
+    "eval": "__a11yWatch()"
+  },
+  {
+    "inject": "smoke_helpers.js"
+  },
   {
     "eval": "(async () => { window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 60)); } return false; }; window.__model = async (id, state = 'ready') => __until(async () => { await refreshStatus(); return loadedModel === id && modelState === state && !modelSwitching && !modelSwitchSending; }); window.__flux = 'black-forest-labs/FLUX.1-Krea-dev'; window.__anime = 'cagliostrolab/animagine-xl-4.0'; window.__knob = (key, value) => { els[key].value = value; els[key].dispatchEvent(new Event('input', {bubbles: true})); }; window.__helpers = () => { window.__rows = () => [...els.modelTable.querySelectorAll('.model-row:not(.model-row-head)')]; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__radio = (id) => __row(id)?.querySelector('input[name=\"model-choice\"]'); window.__remove = (id) => __row(id)?.querySelector('.model-remove'); window.__toggle = (id) => __row(id)?.querySelector('.model-toggle'); window.__pick = (id) => { __radio(id).click(); return modelChoice() === id; }; window.__cells = (id) => [...__row(id).querySelectorAll('.model-fact')]; window.__value = (cell) => [...cell.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''); window.__small = (cell) => cell.querySelector('small')?.textContent ?? ''; window.__shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility === 'visible'; }; window.__factsMatch = (id) => { const d = modelCatalogueDetails[id] ?? {}; const row = __row(id); const entry = modelCatalogueEntries.find((e) => e.model_id === id); const [style, refine, size, speed] = __cells(id); const label = (cell) => cell.querySelector('.sr-only')?.textContent; const link = row.querySelector('a.model-link'); const actionOk = modelPickerMode === 'browse' ? __toggle(id)?.getAttribute('aria-label') === `Include ${entry.label} in your models` : __remove(id)?.getAttribute('aria-label') === `Remove ${entry.label} from your models`; return __cells(id).length === 4 && __value(row.querySelector('.model-title')) === entry.label && actionOk && label(style) === 'Style: ' && __value(style) === (d.style || '—') && label(refine) === 'Refine: ' && __value(refine) === (d.refine || '—') && refine.title === modelRefineNote(d) && d.capabilities_note.startsWith('Inpaint ') && label(size) === 'Size: ' && __value(size) === (d.megapixels || '—') && __small(size) === (d.megapixels_label || '') && size.title === (d.megapixels_note || '') && label(speed) === 'Speed: ' && __value(speed) === (d.speed_label || 'Unmeasured') && __small(speed) === [d.speed_summary, d.speed_basis].filter(Boolean).join(' · ') && speed.title === modelSpeedNote(d) && (d.url ? link?.href === d.url && link.target === '_blank' && link.getAttribute('aria-label') === `${entry.label} model page (opens in a new tab)` : !link) && [row.querySelector('.model-name'), ...__cells(id)].every(__shown); }; window.__allRows = (expected = modelDisplayedEntries()) => expected.length >= 1 && __rows().length === expected.length && new Set(__rows().map((r) => r.dataset.model)).size === expected.length && expected.every((e) => __row(e.model_id) && __factsMatch(e.model_id)); window.__order = () => __rows().map((r) => r.dataset.model).join('|'); window.__groups = () => [...els.modelTable.children].filter((e) => !e.classList.contains('model-row-head')).reduce((out, e) => { if (e.classList.contains('model-group')) out.push([e.textContent, 0]); else if (out.length) out[out.length - 1][1] += 1; return out; }, []); window.__modelLayout = () => { const picker = els.modelPicker.getBoundingClientRect(), actions = (modelPickerMode === 'browse' ? els.btnModelBrowseDone : els.modelSwitch).getBoundingClientRect(); return picker.left >= 0 && picker.right <= innerWidth && picker.bottom <= innerHeight && actions.bottom <= innerHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth && els.modelTable.scrollWidth <= els.modelTable.clientWidth + 2 && [...els.modelTable.querySelectorAll('.model-fact, .model-fact > small, .model-name, .model-row-head > span')].every((e) => e.scrollWidth <= e.clientWidth); }; window.__loaderFits = () => { const ctx = document.createElement('canvas').getContext('2d'); return [els.modelQuantization, els.modelOffload].every((el) => { const css = getComputedStyle(el); ctx.font = `${css.fontSize} ${css.fontFamily}`; return [...el.options].every((option) => ctx.measureText(option.textContent).width < el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 24); }); }; }; __helpers(); })()"
   },
-  {"log": "'The fake answers timings for the platform it runs on, the one the browser runs on here: on Linux a Windows timing is from another setup and says so'"},
+  {
+    "log": "'The fake answers timings for the platform it runs on, the one the browser runs on here: on Linux a Windows timing is from another setup and says so'"
+  },
   {
     "expect": "__model(__flux)"
   },
@@ -27,25 +35,64 @@
   {
     "expect": "els.models.getAttribute('aria-expanded') === 'true' && modelPickerMode === 'list' && __rows().length === 1 && modelChoice() === __flux && __radio(__flux).checked && modelRadios().filter((r) => r.checked).length === 1 && __remove(__flux).getAttribute('aria-disabled') === 'true' && els.modelSwitch.getAttribute('aria-disabled') === 'true' && !els.modelSwitch.disabled && !document.getElementById('model-select') && !document.getElementById('btn-model-favourite') && !document.getElementById('model-info') && els.modelTable.getAttribute('role') === 'radiogroup'"
   },
-  {"shot": "model-list-compact.png"},
-  {"log": "'Trying to remove the currently selected checkpoint is held and says why in the note'"},
-  {"click": "[data-model=\"black-forest-labs/FLUX.1-Krea-dev\"] .model-remove"},
-  {"expect": "els.modelPickerNoteText.textContent.includes('It is the selected checkpoint.') && __rows().length === 1 && !__row(__flux).classList.contains('model-row-removed')"},
-  {"log": "'Add models opens the full searchable catalogue with every checkpoint and its facts; pressing Add adds models immediately and Done returns to Your models'"},
-  {"eval": "els.btnModelBrowse.scrollIntoView({block: 'nearest'});"},
-  {"click": "#btn-model-browse"},
-  {"expect": "__until(() => modelPickerMode === 'browse' && __rows().length === modelCatalogueEntries.length && modelCatalogueEntries.length > 10)", "fatal": true},
-  {"expect": "__allRows(modelCatalogueEntries) && els.modelTable.getAttribute('role') === 'list' && __toggle(__flux).textContent === 'Current' && __toggle(__flux).getAttribute('aria-disabled') === 'true' && __toggle(__anime).textContent === 'Add' && __toggle(__anime).getAttribute('aria-pressed') === 'false'"},
-  {"shot": "model-browse-catalogue.png"},
-  {"log": "'Scrolling the browse table keeps its column names in view'"},
-  {"eval": "els.modelPickerBody.scrollTop = 600"},
-  {"expect": "(() => { const head = els.modelTableHead.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(); return els.modelPickerBody.scrollTop > 300 && head.top >= body.top - 1 && head.top <= body.top + 1 && document.elementFromPoint(head.left + head.width / 2, head.top + head.height / 2)?.closest('#model-table-head') === els.modelTableHead; })()"},
-  {"eval": "els.modelPickerBody.scrollTop = 0;"},
-  {"click": "[data-model=\"cagliostrolab/animagine-xl-4.0\"] .model-toggle"},
-  {"expect": "__until(() => __toggle(__anime).getAttribute('aria-pressed') === 'true' && __toggle(__anime).textContent === 'Added' && !modelListChanges.size)"},
-  {"log": "'Escape in Add models returns to Your models without closing the picker'"},
-  {"key": "Escape"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelPickerMode === 'list' && __rows().length === 2 && !!__radio(__anime) && modelChoice() === __flux)"},
+  {
+    "shot": "model-list-compact.png"
+  },
+  {
+    "log": "'Trying to remove the currently selected checkpoint is held and says why in the note'"
+  },
+  {
+    "click": "[data-model=\"black-forest-labs/FLUX.1-Krea-dev\"] .model-remove"
+  },
+  {
+    "expect": "els.modelPickerNoteText.textContent.includes('It is the selected checkpoint.') && __rows().length === 1 && !__row(__flux).classList.contains('model-row-removed')"
+  },
+  {
+    "log": "'Add models opens the full searchable catalogue with every checkpoint and its facts; pressing Add adds models immediately and Done returns to Your models'"
+  },
+  {
+    "eval": "els.btnModelBrowse.scrollIntoView({block: 'nearest'});"
+  },
+  {
+    "click": "#btn-model-browse"
+  },
+  {
+    "expect": "__until(() => modelPickerMode === 'browse' && __rows().length === modelCatalogueEntries.length && modelCatalogueEntries.length > 10)",
+    "fatal": true
+  },
+  {
+    "expect": "__allRows(modelCatalogueEntries) && els.modelTable.getAttribute('role') === 'list' && __toggle(__flux).textContent === 'Current' && __toggle(__flux).getAttribute('aria-disabled') === 'true' && __toggle(__anime).textContent === 'Add' && __toggle(__anime).getAttribute('aria-pressed') === 'false'"
+  },
+  {
+    "shot": "model-browse-catalogue.png"
+  },
+  {
+    "log": "'Scrolling the browse table keeps its column names in view'"
+  },
+  {
+    "eval": "els.modelPickerBody.scrollTop = 600"
+  },
+  {
+    "expect": "(() => { const head = els.modelTableHead.getBoundingClientRect(), body = els.modelPickerBody.getBoundingClientRect(); return els.modelPickerBody.scrollTop > 300 && head.top >= body.top - 1 && head.top <= body.top + 1 && document.elementFromPoint(head.left + head.width / 2, head.top + head.height / 2)?.closest('#model-table-head') === els.modelTableHead; })()"
+  },
+  {
+    "eval": "els.modelPickerBody.scrollTop = 0;"
+  },
+  {
+    "click": "[data-model=\"cagliostrolab/animagine-xl-4.0\"] .model-toggle"
+  },
+  {
+    "expect": "__until(() => __toggle(__anime).getAttribute('aria-pressed') === 'true' && __toggle(__anime).textContent === 'Added' && !modelListChanges.size)"
+  },
+  {
+    "log": "'Escape in Add models returns to Your models without closing the picker'"
+  },
+  {
+    "key": "Escape"
+  },
+  {
+    "expect": "__until(() => !els.modelPicker.hidden && modelPickerMode === 'list' && __rows().length === 2 && !!__radio(__anime) && modelChoice() === __flux)"
+  },
   {
     "expect": "els.modelSave.getAttribute('aria-disabled') === 'false' && !els.modelSave.disabled && els.modelQuantization.value === modelRuntimeSettings.quantization && els.modelOffload.value === modelRuntimeSettings.offload && els.modelFormatField.hidden && !els.modelFormatHelp.closest('label') && els.modelFormat.getAttribute('aria-describedby') === 'model-format-help' && document.querySelector('label[for=\"model-format\"]').textContent === 'Nunchaku format'"
   },
@@ -79,23 +126,57 @@
   {
     "expect": "modelDisplayedEntries().every((e) => { const d = modelCatalogueDetails[e.model_id]; const speed = __cells(e.model_id)[3]; return ['Fast', 'Medium', 'Slow', 'Reference', 'Unmeasured'].includes(__value(speed)) && (d.speed_basis.startsWith('timed ') ? ['Reference', 'Unmeasured'].includes(d.speed_label) : !d.speed_note.includes('no matching timing')) && ['Open', 'Accept licence', 'Needs approval'].includes(d.access) && !!d.access_note && __value(speed) === d.speed_label && __small(speed).includes(d.speed_summary) && __small(speed).endsWith(d.speed_basis) && !!speed.title; })"
   },
-  {"log": "'The Nunchaku formats say which card each is for; the loaded checkpoint wears a badge, every row names its access, each radio is described by its notes, a timing from another setup is muted, and the header names Size with titles'"},
-  {"expect": "(() => { const live = [...els.modelTable.querySelectorAll('.model-row[data-state]')]; const desc = (id) => document.getElementById(__radio(id).getAttribute('aria-describedby') ?? '')?.textContent ?? ''; const head = [...els.modelTableHead.children]; return live.length === 1 && live[0] === __row(__flux) && live[0].dataset.state === 'ready' && live[0].querySelector('.model-state-word').textContent === 'Loaded' && __shown(live[0].querySelector('.model-state')) && !__shown(__row(__anime).querySelector('.model-state')) && __row(__flux).querySelector('.model-title').getBoundingClientRect().height === __row(__anime).querySelector('.model-title').getBoundingClientRect().height && __row(__flux).querySelector('.model-access').textContent === 'Accept licence' && modelDisplayedEntries().every((e) => { const d = modelCatalogueDetails[e.model_id]; const access = __row(e.model_id).querySelector('.model-access'); const speed = __cells(e.model_id)[3]; return access?.textContent === d.access && access.title === d.access_note && desc(e.model_id).includes(d.access_note) && (!d.speed_note || desc(e.model_id).includes(d.speed_note)) && (!d.megapixels_note || desc(e.model_id).includes(d.megapixels_note)) && speed.classList.contains('model-fact-muted') === !['Fast', 'Medium', 'Slow'].includes(d.speed_label); }) && els.modelPicker.getAttribute('aria-label') === 'Models' && els.modelTable.getAttribute('aria-labelledby') === 'model-picker-label' && head.map((span) => span.textContent).join('|') === 'Model|Style|Refine|Size|Speed||' && head.slice(2, 5).every((span) => !!span.title) && els.modelFormat.getAttribute('aria-describedby') === 'model-format-help' && els.modelFormatHelp.textContent === 'NVFP4: RTX 50 (Blackwell); INT4: RTX 20 to 40'; })()"},
-  {"log": "'One row at a time puts its link and remove button in the tab order: Tab from the chosen radio reaches its page link, then Remove, then the On disk fold, then the startup checkbox'"},
-  {"expect": "(() => { const stops = [...els.modelTable.querySelectorAll('.model-remove, .model-link')].filter((e) => e.tabIndex === 0); return stops.length === 2 && stops.every((e) => e.closest('.model-row') === __row(__flux)) && __remove(__anime).tabIndex === -1; })()"},
-  {"log": "'The strip under the table has nothing of FLUX s on this fresh gallery, so it adds no tab stop here (smoke-model-gallery covers its stops)'"},
-  {"expect": "__until(() => modelShots.id === __flux && modelShots.state === 'ready' && modelShots.total === 0 && els.modelShotsAll.hidden && !els.modelShotsList.children.length)"},
-  {"eval": "__radio(__flux).focus()"},
-  {"key": "Tab"},
-  {"expect": "document.activeElement === __row(__flux).querySelector('.model-link')"},
-  {"key": "Tab"},
-  {"expect": "document.activeElement === __remove(__flux)"},
-  {"key": "Tab"},
-  {"expect": "document.activeElement === els.modelStorage.querySelector('summary') && !els.modelStorage.open"},
-  {"key": "Tab"},
-  {"expect": "document.activeElement === els.modelLoadOnStartup && !els.modelPicker.hidden"},
-  {"eval": "__radio(__flux).focus()"},
-  {"eval": "els.modelPickerBody.scrollTop = 0; $('model-loader').open = true;"},
+  {
+    "log": "'The Nunchaku formats say which card each is for; the loaded checkpoint wears a badge, every row names its access, each radio is described by its notes, a timing from another setup is muted, and the header names Size with titles'"
+  },
+  {
+    "expect": "(() => { const live = [...els.modelTable.querySelectorAll('.model-row[data-state]')]; const desc = (id) => document.getElementById(__radio(id).getAttribute('aria-describedby') ?? '')?.textContent ?? ''; const head = [...els.modelTableHead.children]; return live.length === 1 && live[0] === __row(__flux) && live[0].dataset.state === 'ready' && live[0].querySelector('.model-state-word').textContent === 'Loaded' && __shown(live[0].querySelector('.model-state')) && !__shown(__row(__anime).querySelector('.model-state')) && __row(__flux).querySelector('.model-title').getBoundingClientRect().height === __row(__anime).querySelector('.model-title').getBoundingClientRect().height && __row(__flux).querySelector('.model-access').textContent === 'Accept licence' && modelDisplayedEntries().every((e) => { const d = modelCatalogueDetails[e.model_id]; const access = __row(e.model_id).querySelector('.model-access'); const speed = __cells(e.model_id)[3]; return access?.textContent === d.access && access.title === d.access_note && desc(e.model_id).includes(d.access_note) && (!d.speed_note || desc(e.model_id).includes(d.speed_note)) && (!d.megapixels_note || desc(e.model_id).includes(d.megapixels_note)) && speed.classList.contains('model-fact-muted') === !['Fast', 'Medium', 'Slow'].includes(d.speed_label); }) && els.modelPicker.getAttribute('aria-label') === 'Models' && els.modelTable.getAttribute('aria-labelledby') === 'model-picker-label' && head.map((span) => span.textContent).join('|') === 'Model|Style|Refine|Size|Speed||' && head.slice(2, 5).every((span) => !!span.title) && els.modelFormat.getAttribute('aria-describedby') === 'model-format-help' && els.modelFormatHelp.textContent === 'NVFP4: RTX 50 (Blackwell); INT4: RTX 20 to 40'; })()"
+  },
+  {
+    "log": "'One row at a time puts its link and remove button in the tab order: Tab from the chosen radio reaches its page link, then Remove, then the On disk fold, then the startup checkbox'"
+  },
+  {
+    "expect": "(() => { const stops = [...els.modelTable.querySelectorAll('.model-remove, .model-link')].filter((e) => e.tabIndex === 0); return stops.length === 2 && stops.every((e) => e.closest('.model-row') === __row(__flux)) && __remove(__anime).tabIndex === -1; })()"
+  },
+  {
+    "log": "'The strip under the table has nothing of FLUX s on this fresh gallery, so it adds no tab stop here (smoke-model-gallery covers its stops)'"
+  },
+  {
+    "expect": "__until(() => modelShots.id === __flux && modelShots.state === 'ready' && modelShots.total === 0 && els.modelShotsAll.hidden && !els.modelShotsList.children.length)"
+  },
+  {
+    "eval": "__radio(__flux).focus()"
+  },
+  {
+    "key": "Tab"
+  },
+  {
+    "expect": "document.activeElement === __row(__flux).querySelector('.model-link')"
+  },
+  {
+    "key": "Tab"
+  },
+  {
+    "expect": "document.activeElement === __remove(__flux)"
+  },
+  {
+    "key": "Tab"
+  },
+  {
+    "expect": "document.activeElement === els.modelStorage.querySelector('summary') && !els.modelStorage.open"
+  },
+  {
+    "key": "Tab"
+  },
+  {
+    "expect": "document.activeElement === els.modelLoadOnStartup && !els.modelPicker.hidden"
+  },
+  {
+    "eval": "__radio(__flux).focus()"
+  },
+  {
+    "eval": "els.modelPickerBody.scrollTop = 0; $('model-loader').open = true;"
+  },
   {
     "expect": "[[els.modelQuantization, els.modelQuantizationHelp], [els.modelOffload, els.modelOffloadHelp]].every(([select, help]) => help.textContent === select.selectedOptions[0].dataset.description && !!help.textContent && select.getAttribute('aria-describedby') === help.id && parseFloat(getComputedStyle(help).fontSize) >= 13 && help.scrollHeight <= help.clientHeight)"
   },
@@ -153,12 +234,15 @@
   {
     "expect": "__until(() => __row(__anime)?.classList.contains('model-row-removed') && !modelList.has(__anime) && !modelListChanges.size)"
   },
-  {"shot": "model-remove-undo.png"},
+  {
+    "shot": "model-remove-undo.png"
+  },
   {
     "expect": "__row(__anime).offsetHeight >= __animeHeight - 1 && document.activeElement === __row(__anime).querySelector('.model-undo') && __order() === __rowOrder && els.modelSwitch.getBoundingClientRect().top === __actionsY"
   },
   {
-    "key": "Enter", "native": true
+    "key": "Enter",
+    "native": true
   },
   {
     "expect": "__until(() => !__row(__anime)?.classList.contains('model-row-removed') && modelList.has(__anime) && !modelListChanges.size)"
@@ -398,13 +482,21 @@
   {
     "eval": "writePanel();"
   },
-  {"expect": "__a11yCheck()"},
+  {
+    "expect": "__a11yCheck()"
+  },
   {
     "navigate": "http://127.0.0.1:7896/"
   },
-  {"inject": "a11y_audit.js"},
-  {"eval": "__a11yWatch()"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {
+    "inject": "a11y_audit.js"
+  },
+  {
+    "eval": "__a11yWatch()"
+  },
+  {
+    "inject": "smoke_helpers.js"
+  },
   {
     "expect": "__when(() => loadedModel === 'cagliostrolab/animagine-xl-4.0' && !!lastHints && els.steps.value === '24' && els.cfg.value === '6' && els.prompt.value === '1girl, blue eyes, outdoors')"
   },
@@ -412,7 +504,7 @@
     "log": "'The picker and fixed topbar fit narrow, laptop and wide windows without a sideways page'"
   },
   {
-    "eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 60)); } return false; };"
+    "inject": "smoke_helpers.js"
   },
   {
     "viewport": [
@@ -541,7 +633,10 @@
     "log": "'Every row facts and the loader labels fit a phone, with fixed actions even when its short body scrolls'"
   },
   {
-    "viewport": [390, 600]
+    "viewport": [
+      390,
+      600
+    ]
   },
   {
     "eval": "$('model-loader').open = true; window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
@@ -577,7 +672,10 @@
     "eval": "__pick(__flux);"
   },
   {
-    "viewport": [390, 420]
+    "viewport": [
+      390,
+      420
+    ]
   },
   {
     "eval": "window.__actionsY = els.modelSwitch.getBoundingClientRect().top; els.modelPickerBody.scrollTop = els.modelPickerBody.scrollHeight;"
@@ -586,7 +684,10 @@
     "expect": "__modelLayout() && els.modelPickerBody.scrollHeight > els.modelPickerBody.clientHeight && els.modelPickerBody.scrollTop > 0 && els.modelSwitch.getBoundingClientRect().top === __actionsY && els.modelSave.getBoundingClientRect().top >= els.modelPicker.getBoundingClientRect().top"
   },
   {
-    "viewport": [2560, 1305]
+    "viewport": [
+      2560,
+      1305
+    ]
   },
   {
     "eval": "$('model-loader').open = true; els.modelPickerBody.scrollTop = 0; window.__actionsY = els.modelSwitch.getBoundingClientRect().top;"
@@ -598,7 +699,10 @@
     "eval": "__pick(__flux);"
   },
   {
-    "viewport": [1400, 900]
+    "viewport": [
+      1400,
+      900
+    ]
   },
   {
     "eval": "els.modelQuantization.value = __originalLoader.quantization; els.modelQuantization.dispatchEvent(new Event('change')); els.modelOffload.value = __originalLoader.offload; els.modelOffload.dispatchEvent(new Event('change')); els.modelLoadOnStartup.checked = false; els.modelLoadOnStartup.dispatchEvent(new Event('change'));"
@@ -612,64 +716,177 @@
   {
     "expect": "__until(() => !modelSwitchSending && modelState === 'ready' && modelRuntimeSettings.quantization === __originalLoader.quantization && modelRuntimeSettings.offload === __originalLoader.offload && !modelRuntimeSettings.load_on_startup)"
   },
-  {"log": "'Model list lives on the server: Add/Remove is saved there, a refused write keeps the change for this page and says so, another device’s change shows at the next read, an older answer never undoes a newer one, and a failed read says so'"},
-  {"eval": "els.btnModelBrowse.scrollIntoView({block: 'nearest'});"},
-  {"click": "#btn-model-browse"},
-  {"expect": "__until(() => modelPickerMode === 'browse' && __rows().length === modelCatalogueEntries.length)"},
-  {"eval": "window.__rowOrder = __order(); window.__realApi = api; window.__serverList = async () => (await __realApi('/api/models/list')).items; window.__listOn = (id, on) => __realApi('/api/models/list', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: id, listed: on})});"},
-  {"expect": "__until(async () => (await __serverList()).includes(__anime) && (await __serverList()).includes(__flux) && modelList.size === 2)"},
-  {"eval": "__toggle('SeeSee21/Z-Anime').scrollIntoView({block: 'center'});"},
-  {"click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"},
-  {"expect": "modelList.size === 3 && modelList.has('SeeSee21/Z-Anime') && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && __order() === __rowOrder"},
-  {"expect": "__until(async () => !modelListChanges.size && (await __serverList()).includes('SeeSee21/Z-Anime') && modelListRevision >= 1)"},
-  {"eval": "window.api = async (path, ...rest) => { if (path === '/api/models/list' && rest[0]?.method === 'POST') throw Object.assign(new Error('The model list could not be saved. The previous list has been kept.'), {status: 503}); return __realApi(path, ...rest); };"},
-  {"click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"},
-  {"expect": "__until(() => __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'false' && els.modelPickerNote.textContent.includes('could not save') && !modelList.has('SeeSee21/Z-Anime'))"},
-  {"expect": "(async () => (await __serverList()).includes('SeeSee21/Z-Anime'))()"},
-  {"eval": "window.api = __realApi"},
-  {"click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"},
-  {"expect": "__until(() => __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && !els.modelPickerNote.textContent.includes('could not save') && modelList.size === 3 && !modelListChanges.size)"},
-  {"log": "'Two quick presses of one toggle reach the server in order: the second waits for the first write’s answer'"},
-  {"eval": "window.__listPosts = []; window.__listDone = 0; window.api = async (path, ...rest) => { const post = path === '/api/models/list' && rest[0]?.method === 'POST'; if (post && __listPosts.push(JSON.parse(rest[0].body).listed) === 1) await new Promise((r) => setTimeout(r, 600)); try { return await __realApi(path, ...rest); } finally { if (post) __listDone += 1; } }; __toggle('SeeSee21/Z-Anime').click(); __toggle('SeeSee21/Z-Anime').click();"},
-  {"expect": "__until(async () => __listDone === 2 && !modelListSending.size && !modelListChanges.size && JSON.stringify(__listPosts) === '[false,true]' && (await __serverList()).includes('SeeSee21/Z-Anime') && modelList.has('SeeSee21/Z-Anime') && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && modelList.size === 3)"},
-  {"eval": "window.api = __realApi"},
-  {"eval": "receiveModelList({items: [], revision: 0, initialized: false}); syncModelListControls();"},
-  {"expect": "modelList.size === 3 && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true'"},
-  {"eval": "(async () => { window.api = async (path, ...rest) => { if (path === '/api/models/list') throw Object.assign(new Error('The model list could not be read.'), {status: 503}); return __realApi(path, ...rest); }; await refreshModelList(); window.api = __realApi; })()"},
-  {"expect": "__until(() => els.modelPickerNote.textContent.includes('The model list could not be read') && modelList.size === 3)"},
-  {"eval": "refreshModelList()"},
-  {"expect": "__until(() => !els.modelPickerNote.textContent.includes('could not be read') && modelList.size === 3)"},
-  {"click": "#btn-model-browse-done"},
-  {"expect": "__until(() => modelPickerMode === 'list' && __rows().length === 3)"},
-  {"log": "'The earlier per-browser favourites set is offered once, as the picker opens and never while it stays open: Import adds what the gallery lacks and the line keeps its height; Don’t import adds nothing; neither asks again'"},
-  {"eval": "try { localStorage.setItem(MODEL_FAVOURITES_KEY, JSON.stringify(['SeeSee21/Z-Anime', 'KBlueLeaf/Kohaku-XL-Zeta', null, 7, '', 'bad\\u0007id'])); localStorage.removeItem(MODEL_FAVOURITES_IMPORT_KEY); } catch {}"},
-  {"expect": "els.modelListOffer.hidden"},
-  {"eval": "showModelPicker(false); showModelPicker(true)"},
-  {"expect": "__until(() => !modelCataloguePending && !els.modelListOffer.hidden && els.modelListOfferText.textContent.startsWith('This browser kept one earlier model favourite') && !els.btnModelListImport.hidden && !els.btnModelListDismiss.hidden)"},
-  {"elshot": ["#model-picker", "model-list-offer.png"]},
-  {"eval": "window.__offerHeight = els.modelListOffer.offsetHeight; window.__rowOrder = __order(); window.__tableTop = Math.round(els.modelTable.getBoundingClientRect().top);"},
-  {"click": "#btn-model-list-import"},
-  {"expect": "__until(() => els.modelListOfferText.textContent === 'Imported one model. It appears the next time Models opens.')"},
-  {"expect": "els.btnModelListImport.hidden && els.btnModelListDismiss.hidden && document.activeElement === els.modelListOffer && els.modelListOffer.offsetHeight === __offerHeight && Math.round(els.modelTable.getBoundingClientRect().top) === __tableTop && __order() === __rowOrder && localStorage.getItem(MODEL_FAVOURITES_IMPORT_KEY) === 'imported'"},
-  {"expect": "(async () => { const items = await __serverList(); return items.length === 4 && items.includes('KBlueLeaf/Kohaku-XL-Zeta') && !items.includes('bad\\u0007id'); })()"},
-  {"eval": "showModelPicker(false); showModelPicker(true)"},
-  {"expect": "__until(() => !modelCataloguePending && els.modelListOffer.hidden && __rows().length === 4)"},
-  {"eval": "try { localStorage.setItem(MODEL_FAVOURITES_KEY, JSON.stringify(['Minthy/RouWei-0.8'])); localStorage.removeItem(MODEL_FAVOURITES_IMPORT_KEY); } catch {} modelListOfferAnswered = false; showModelPicker(false); showModelPicker(true)"},
-  {"expect": "__until(() => !modelCataloguePending && !els.modelListOffer.hidden && els.modelListOfferText.textContent.startsWith('This browser kept one earlier model favourite'))"},
-  {"click": "#btn-model-list-dismiss"},
-  {"expect": "els.modelListOfferText.textContent === \"Not imported. This browser won't ask again.\" && els.btnModelListImport.hidden && localStorage.getItem(MODEL_FAVOURITES_IMPORT_KEY) === 'declined' && !modelList.has('Minthy/RouWei-0.8')"},
-  {"expect": "(async () => !(await __serverList()).includes('Minthy/RouWei-0.8'))()"},
-  {"eval": "showModelPicker(false); showModelPicker(true)"},
-  {"expect": "__until(() => !modelCataloguePending && els.modelListOffer.hidden)"},
-  {"eval": "(async () => { await __listOn('KBlueLeaf/Kohaku-XL-Zeta', false); await refreshModelList(); try { localStorage.removeItem(MODEL_FAVOURITES_KEY); } catch {} })()"},
-  {"expect": "__until(() => modelList.size === 3)"},
-  {"expect": "__a11yCheck()"},
+  {
+    "log": "'Model list lives on the server: Add/Remove is saved there, a refused write keeps the change for this page and says so, another device’s change shows at the next read, an older answer never undoes a newer one, and a failed read says so'"
+  },
+  {
+    "eval": "els.btnModelBrowse.scrollIntoView({block: 'nearest'});"
+  },
+  {
+    "click": "#btn-model-browse"
+  },
+  {
+    "expect": "__until(() => modelPickerMode === 'browse' && __rows().length === modelCatalogueEntries.length)"
+  },
+  {
+    "eval": "window.__rowOrder = __order(); window.__realApi = api; window.__serverList = async () => (await __realApi('/api/models/list')).items; window.__listOn = (id, on) => __realApi('/api/models/list', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: id, listed: on})});"
+  },
+  {
+    "expect": "__until(async () => (await __serverList()).includes(__anime) && (await __serverList()).includes(__flux) && modelList.size === 2)"
+  },
+  {
+    "eval": "__toggle('SeeSee21/Z-Anime').scrollIntoView({block: 'center'});"
+  },
+  {
+    "click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"
+  },
+  {
+    "expect": "modelList.size === 3 && modelList.has('SeeSee21/Z-Anime') && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && __order() === __rowOrder"
+  },
+  {
+    "expect": "__until(async () => !modelListChanges.size && (await __serverList()).includes('SeeSee21/Z-Anime') && modelListRevision >= 1)"
+  },
+  {
+    "eval": "window.api = async (path, ...rest) => { if (path === '/api/models/list' && rest[0]?.method === 'POST') throw Object.assign(new Error('The model list could not be saved. The previous list has been kept.'), {status: 503}); return __realApi(path, ...rest); };"
+  },
+  {
+    "click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"
+  },
+  {
+    "expect": "__until(() => __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'false' && els.modelPickerNote.textContent.includes('could not save') && !modelList.has('SeeSee21/Z-Anime'))"
+  },
+  {
+    "expect": "(async () => (await __serverList()).includes('SeeSee21/Z-Anime'))()"
+  },
+  {
+    "eval": "window.api = __realApi"
+  },
+  {
+    "click": "[data-model=\"SeeSee21/Z-Anime\"] .model-toggle"
+  },
+  {
+    "expect": "__until(() => __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && !els.modelPickerNote.textContent.includes('could not save') && modelList.size === 3 && !modelListChanges.size)"
+  },
+  {
+    "log": "'Two quick presses of one toggle reach the server in order: the second waits for the first write’s answer'"
+  },
+  {
+    "eval": "window.__listPosts = []; window.__listDone = 0; window.api = async (path, ...rest) => { const post = path === '/api/models/list' && rest[0]?.method === 'POST'; if (post && __listPosts.push(JSON.parse(rest[0].body).listed) === 1) await new Promise((r) => setTimeout(r, 600)); try { return await __realApi(path, ...rest); } finally { if (post) __listDone += 1; } }; __toggle('SeeSee21/Z-Anime').click(); __toggle('SeeSee21/Z-Anime').click();"
+  },
+  {
+    "expect": "__until(async () => __listDone === 2 && !modelListSending.size && !modelListChanges.size && JSON.stringify(__listPosts) === '[false,true]' && (await __serverList()).includes('SeeSee21/Z-Anime') && modelList.has('SeeSee21/Z-Anime') && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true' && modelList.size === 3)"
+  },
+  {
+    "eval": "window.api = __realApi"
+  },
+  {
+    "eval": "receiveModelList({items: [], revision: 0, initialized: false}); syncModelListControls();"
+  },
+  {
+    "expect": "modelList.size === 3 && __toggle('SeeSee21/Z-Anime').getAttribute('aria-pressed') === 'true'"
+  },
+  {
+    "eval": "(async () => { window.api = async (path, ...rest) => { if (path === '/api/models/list') throw Object.assign(new Error('The model list could not be read.'), {status: 503}); return __realApi(path, ...rest); }; await refreshModelList(); window.api = __realApi; })()"
+  },
+  {
+    "expect": "__until(() => els.modelPickerNote.textContent.includes('The model list could not be read') && modelList.size === 3)"
+  },
+  {
+    "eval": "refreshModelList()"
+  },
+  {
+    "expect": "__until(() => !els.modelPickerNote.textContent.includes('could not be read') && modelList.size === 3)"
+  },
+  {
+    "click": "#btn-model-browse-done"
+  },
+  {
+    "expect": "__until(() => modelPickerMode === 'list' && __rows().length === 3)"
+  },
+  {
+    "log": "'The earlier per-browser favourites set is offered once, as the picker opens and never while it stays open: Import adds what the gallery lacks and the line keeps its height; Don’t import adds nothing; neither asks again'"
+  },
+  {
+    "eval": "try { localStorage.setItem(MODEL_FAVOURITES_KEY, JSON.stringify(['SeeSee21/Z-Anime', 'KBlueLeaf/Kohaku-XL-Zeta', null, 7, '', 'bad\\u0007id'])); localStorage.removeItem(MODEL_FAVOURITES_IMPORT_KEY); } catch {}"
+  },
+  {
+    "expect": "els.modelListOffer.hidden"
+  },
+  {
+    "eval": "showModelPicker(false); showModelPicker(true)"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && !els.modelListOffer.hidden && els.modelListOfferText.textContent.startsWith('This browser kept one earlier model favourite') && !els.btnModelListImport.hidden && !els.btnModelListDismiss.hidden)"
+  },
+  {
+    "elshot": [
+      "#model-picker",
+      "model-list-offer.png"
+    ]
+  },
+  {
+    "eval": "window.__offerHeight = els.modelListOffer.offsetHeight; window.__rowOrder = __order(); window.__tableTop = Math.round(els.modelTable.getBoundingClientRect().top);"
+  },
+  {
+    "click": "#btn-model-list-import"
+  },
+  {
+    "expect": "__until(() => els.modelListOfferText.textContent === 'Imported one model. It appears the next time Models opens.')"
+  },
+  {
+    "expect": "els.btnModelListImport.hidden && els.btnModelListDismiss.hidden && document.activeElement === els.modelListOffer && els.modelListOffer.offsetHeight === __offerHeight && Math.round(els.modelTable.getBoundingClientRect().top) === __tableTop && __order() === __rowOrder && localStorage.getItem(MODEL_FAVOURITES_IMPORT_KEY) === 'imported'"
+  },
+  {
+    "expect": "(async () => { const items = await __serverList(); return items.length === 4 && items.includes('KBlueLeaf/Kohaku-XL-Zeta') && !items.includes('bad\\u0007id'); })()"
+  },
+  {
+    "eval": "showModelPicker(false); showModelPicker(true)"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && els.modelListOffer.hidden && __rows().length === 4)"
+  },
+  {
+    "eval": "try { localStorage.setItem(MODEL_FAVOURITES_KEY, JSON.stringify(['Minthy/RouWei-0.8'])); localStorage.removeItem(MODEL_FAVOURITES_IMPORT_KEY); } catch {} modelListOfferAnswered = false; showModelPicker(false); showModelPicker(true)"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && !els.modelListOffer.hidden && els.modelListOfferText.textContent.startsWith('This browser kept one earlier model favourite'))"
+  },
+  {
+    "click": "#btn-model-list-dismiss"
+  },
+  {
+    "expect": "els.modelListOfferText.textContent === \"Not imported. This browser won't ask again.\" && els.btnModelListImport.hidden && localStorage.getItem(MODEL_FAVOURITES_IMPORT_KEY) === 'declined' && !modelList.has('Minthy/RouWei-0.8')"
+  },
+  {
+    "expect": "(async () => !(await __serverList()).includes('Minthy/RouWei-0.8'))()"
+  },
+  {
+    "eval": "showModelPicker(false); showModelPicker(true)"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && els.modelListOffer.hidden)"
+  },
+  {
+    "eval": "(async () => { await __listOn('KBlueLeaf/Kohaku-XL-Zeta', false); await refreshModelList(); try { localStorage.removeItem(MODEL_FAVOURITES_KEY); } catch {} })()"
+  },
+  {
+    "expect": "__until(() => modelList.size === 3)"
+  },
+  {
+    "expect": "__a11yCheck()"
+  },
   {
     "navigate": "http://127.0.0.1:7896/"
   },
-  {"inject": "a11y_audit.js"},
-  {"eval": "__a11yWatch()"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {
+    "inject": "a11y_audit.js"
+  },
+  {
+    "eval": "__a11yWatch()"
+  },
+  {
+    "inject": "smoke_helpers.js"
+  },
   {
     "expect": "__when(() => !!loadedModel && !!lastHints && !!modelRuntimeSettings)"
   },
@@ -700,216 +917,650 @@
   {
     "expect": "els.modelPicker.hidden && document.activeElement === els.models"
   },
-  {"log": "'An unsubmitted offload change stays while another tab’s checkbox-only save reaches the open picker'"},
-  {"eval": "window.__flux = 'black-forest-labs/FLUX.1-Krea-dev'; window.__anime = 'cagliostrolab/animagine-xl-4.0'; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__set = (key, value) => { els[key].value = value; els[key].dispatchEvent(new Event('change', {bubbles: true})); }; window.__other = (body) => fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: modelRuntimeSettings.model_id, quantization: modelRuntimeSettings.quantization, offload: modelRuntimeSettings.offload, load: false, ...body})}); window.__inView = () => { const focus = document.activeElement; const row = focus?.closest('.model-row'); if (!row) return false; const r = row.getBoundingClientRect(), b = els.modelPickerBody.getBoundingClientRect(), h = els.modelTableHead.getBoundingClientRect(); return focus.checked && focus.value === loadedModel && modelChoice() === loadedModel && r.top >= h.bottom - 1 && r.bottom <= b.bottom + 1 && els.modelPickerBody.scrollTop > 0 && scrollX === 0 && scrollY === 0; }; window.__startup = modelRuntimeSettings.load_on_startup; window.__q0 = modelRuntimeSettings.quantization;"},
-  {"click": "#btn-models"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelChoice() === __flux && !modelPickerEditedKeys.size)"},
-  {"eval": "__set('modelOffload', 'sequential')"},
-  {"expect": "__until(() => !modelCataloguePending && els.modelOffload.value === 'sequential' && [...modelPickerEditedKeys].join() === 'offload')"},
-  {"eval": "__other({load_on_startup: !__startup})"},
-  {"expect": "__until(async () => { await refreshStatus(); return modelRuntimeSettings.load_on_startup === !__startup && els.modelLoadOnStartup.checked === !__startup && modelPickerSettings().load_on_startup === !__startup && els.modelOffload.value === 'sequential' && modelChoice() === __flux && [...modelPickerEditedKeys].join() === 'offload'; })"},
-  {"eval": "__other({load_on_startup: __startup})"},
-  {"expect": "__until(async () => { await refreshStatus(); return modelRuntimeSettings.load_on_startup === __startup && els.modelLoadOnStartup.checked === __startup && els.modelOffload.value === 'sequential'; })"},
-  {"log": "'A list that lacks the chosen checkpoint leaves no row chosen; changing back, or a list holding the same checkpoint’s other build, chooses it again'"},
-  {"eval": "(() => { window.__realApi = api; window.__variant = __anime + '-variant'; window.api = async (path, ...rest) => { const body = await __realApi(path, ...rest); if (!path.startsWith('/api/models')) return body; const q = new URLSearchParams(path.split('?')[1] ?? '').get('quantization'); if (q === 'int8') return {...body, models: body.models.filter((e) => e.model_id !== __anime)}; if (q === 'none') return {...body, models: body.models.map((e) => e.model_id === __anime ? {...e, model_id: __variant} : e), details: {...body.details, [__variant]: {...body.details[__anime]}}}; return body; }; })()"},
-  {"eval": "__row(__anime).querySelector('input').click()"},
-  {"expect": "modelChoice() === __anime && modelPickerEditedKeys.has('model_id') && modelChoiceIntent?.id === __anime"},
-  {"eval": "__set('modelQuantization', 'int8')"},
-  {"expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith('int8|') && !__row(__anime) && modelChoice() === '' && els.modelSwitch.title === 'Choose a checkpoint compatible with these settings')"},
-  {"eval": "__set('modelQuantization', __q0)"},
-  {"expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith(__q0 + '|') && modelChoice() === __anime && __row(__anime).querySelector('input').checked)"},
-  {"eval": "__set('modelQuantization', 'none')"},
-  {"expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith('none|') && modelChoice() === __variant && !__row(__anime))"},
-  {"eval": "__set('modelQuantization', __q0)"},
-  {"expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith(__q0 + '|') && modelChoice() === __anime && els.modelOffload.value === 'sequential')"},
-  {"eval": "window.api = __realApi"},
-  {"key": "Escape"},
-  {"log": "'A chosen checkpoint low in a long list takes the focus, scrolled into the picker body (not the page), on the first and a later opening'"},
-  {"eval": "(async () => { window.__editor = 'black-forest-labs/FLUX.1-Kontext-dev'; const many = modelCatalogueEntries.filter((e) => e.model_id !== __editor).slice(0, 14).map((e) => e.model_id); await fetch('/api/models/list/import', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_ids: many})}); window.__bottom = many.at(-1); await __other({model_id: __bottom, load: true}); })()"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __bottom && modelState === 'ready' && !modelSwitching; }, 20000)"},
-  {"expect": "__a11yCheck()"},
-  {"navigate": "http://127.0.0.1:7896/"},
-  {"inject": "a11y_audit.js"},
-  {"eval": "__a11yWatch()"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
-  {"expect": "__when(() => !!loadedModel && !!lastHints && !!modelRuntimeSettings)"},
-  {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 60)); } return false; }; window.__rows = () => [...els.modelTable.querySelectorAll('.model-row:not(.model-row-head)')]; window.__flux = 'black-forest-labs/FLUX.1-Krea-dev'; window.__editor = 'black-forest-labs/FLUX.1-Kontext-dev'; window.__anime = 'cagliostrolab/animagine-xl-4.0'; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__set = (key, value) => { els[key].value = value; els[key].dispatchEvent(new Event('change', {bubbles: true})); }; window.__other = (body) => fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: modelRuntimeSettings.model_id, quantization: modelRuntimeSettings.quantization, offload: modelRuntimeSettings.offload, load: false, ...body})}); window.__inView = () => { const focus = document.activeElement; const row = focus?.closest('.model-row'); if (!row) return false; const r = row.getBoundingClientRect(), b = els.modelPickerBody.getBoundingClientRect(), h = els.modelTableHead.getBoundingClientRect(); return focus.checked && focus.value === loadedModel && modelChoice() === loadedModel && r.top >= h.bottom - 1 && r.bottom <= b.bottom + 1 && els.modelPickerBody.scrollTop > 0 && scrollX === 0 && scrollY === 0; };"},
-  {"expect": "!modelCatalogueLoaded && els.modelPicker.hidden && loadedModel !== __rows()[0]?.dataset.model"},
-  {"click": "#btn-models"},
-  {"expect": "__until(() => modelCatalogueLoaded && !modelCataloguePending && __inView() && __rows().filter((r) => r.dataset.model !== __editor).at(-1).dataset.model === loadedModel)"},
-  {"shot": "model-switch-first-open.png"},
-  {"key": "Escape"},
-  {"expect": "els.modelPicker.hidden && document.activeElement === els.models"},
-  {"click": "#btn-models"},
-  {"expect": "__until(() => !modelCataloguePending && __inView())"},
-  {"key": "Escape"},
-  {"eval": "__other({model_id: __flux, load: true})"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'ready' && !modelSwitching; }, 20000)"},
-  {"log": "'The note says what the server has, not boilerplate; the startup checkbox sits by the actions, and the help describing the table is not a live region'"},
-  {"eval": "window.__radio = (id) => __row(id)?.querySelector('input'); window.__note = () => els.modelPickerNoteText.textContent; window.__fake = (path, body) => api(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); window.__fluxName = () => modelLabel(__flux); window.__animeName = () => modelLabel(__anime);"},
-  {"click": "#btn-models"},
-  {"expect": "!__note().includes('still loading') && !__note().includes('Loading into memory takes additional time.')"},
-  {"expect": "__until(() => modelCatalogueLoaded && !modelCataloguePending && document.activeElement === __radio(__flux))"},
-  {"expect": "__note() === `${__fluxName()} is loaded.` && els.modelRevert.hidden && els.modelTable.getAttribute('aria-describedby') === 'model-picker-help' && els.modelPickerHelp.classList.contains('sr-only') && !els.modelPickerHelp.hasAttribute('role') && els.modelPickerHelp.textContent.includes('without loading them') && !!els.modelLoadOnStartup.closest('.model-picker-footer') && (() => { const box = els.modelLoadOnStartup.getBoundingClientRect(), picker = els.modelPicker.getBoundingClientRect(); return box.bottom <= els.modelSave.getBoundingClientRect().top && box.top >= els.modelPickerBody.getBoundingClientRect().bottom && box.bottom <= picker.bottom; })()"},
-  {"log": "'A press on a held action says why until that reason no longer holds'"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__note().startsWith('These model settings are already loaded') && document.activeElement === els.modelSwitch"},
-  {"log": "'Choosing another row: Apply & save says it unloads the loaded model, and the note lists the running settings with Revert in its first line'"},
-  {"eval": "__radio(__anime).click()"},
-  {"expect": "!__note().includes('already loaded') && els.modelSave.title === `Save and unload ${__fluxName()} now; ${__animeName()} loads on Load, Switch & load or Generate` && els.modelPickerHelp.textContent.includes(`unloads ${__fluxName()} now`) && __note().startsWith(`Unsaved changes. Loaded: ${__fluxName()} · `) && (modelCatalogueDetails[__anime]?.cache_state === 'complete' ? !!modelCatalogueDetails[__anime].cache_note && __note().includes(modelCatalogueDetails[__anime].cache_note) : __note().includes('Loading into memory takes additional time.')) && !els.modelRevert.hidden && els.modelRevert.getBoundingClientRect().top - els.modelPickerNote.getBoundingClientRect().top < 4 && els.modelRevert.getBoundingClientRect().bottom <= els.modelPickerNote.getBoundingClientRect().bottom"},
-  {"eval": "__radio(__flux).click(); els.modelLoadOnStartup.click();"},
-  {"expect": "els.modelSave.title === 'Remember these settings without starting a new load' && __note().startsWith('Unsaved changes.') && !__note().includes('Loading into memory takes additional time.') && !els.modelRevert.hidden"},
-  {"eval": "els.modelLoadOnStartup.click(); __radio(__anime).click();"},
-  {"log": "'Unsaved edits reopen saying so, and Revert puts back the server settings, keeping the focus in the picker'"},
-  {"key": "Escape"},
-  {"expect": "els.modelPicker.hidden && document.activeElement === els.models"},
-  {"eval": "writeBox(els.prompt, 'a lighthouse after applying the checkpoint');"},
-  {"click": "#btn-models"},
-  {"expect": "__until(() => !modelCataloguePending && modelChoice() === __anime && __note().startsWith('Unsaved changes.') && !els.modelRevert.hidden)"},
-  {"click": "#btn-model-revert"},
-  {"expect": "__until(() => !modelCataloguePending && modelChoice() === __flux && !modelPickerEditedKeys.size && els.modelRevert.hidden && __note() === `${__fluxName()} is loaded.` && document.activeElement === __radio(__flux) && !els.modelPicker.hidden && els.modelLoadOnStartup.checked === modelRuntimeSettings.load_on_startup)"},
-  {"log": "'Apply & save of another checkpoint keeps its outcome, naming the unloaded model, through the revision it makes'"},
-  {"eval": "__radio(__anime).click(); window.__startupBefore = modelRuntimeSettings.load_on_startup;"},
-  {"expect": "__until(() => modelChoice() === __anime && !modelSwitchHold({load: false}))", "fatal": true},
-  {"expect": "(async () => {\n  window.__idleBeforeSave = await api('/api/status');\n  window.__saveStatus = __idleBeforeSave;\n  window.__saveApi = api;\n  ++modelStatusEpoch;\n  api = async (path, options) => {\n    if (path === '/api/status') return __saveStatus;\n    const result = await __saveApi(path, options);\n    if (path !== '/api/model/switch') return result;\n    __saveStatus = {...__idleBeforeSave, switching: true};\n    return __saveStatus;\n  };\n  return __idleBeforeSave.model_id === __flux;\n})()", "fatal": true},
-  {"click": "#btn-model-save"},
-  {"expect": "__until(() => !modelSwitchSending && modelSwitching)", "fatal": true},
-  {"eval": "__saveStatus = __idleBeforeSave; ++modelStatusEpoch; receiveStatus(__idleBeforeSave);"},
-  {"expect": "!els.modelPicker.hidden && !modelSwitching && loadedModel === __flux", "fatal": true},
-  {"eval": "api = __saveApi; ++modelStatusEpoch;"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __anime && modelState === 'unloaded' && !modelSwitching && !modelSwitchSending; })"},
-  {"expect": "els.modelPicker.hidden && els.error.textContent.startsWith(`Settings saved; ${__fluxName()} was unloaded. ${__animeName()} loads on Load, Switch & load or Generate.`) && modelRuntimeSettings.load_on_startup === __startupBefore && document.activeElement === els.prompt && els.prompt.value === 'a lighthouse after applying the checkpoint'", "fatal": true},
-  {"keycombo": ["Control", "Enter"]},
-  {"expect": "__until(() => !busy && !submitting && viewerRecords.some(r => r.prompt === 'a lighthouse after applying the checkpoint' && r.model_id === __anime))", "fatal": true},
-  {"eval": "api('/api/model/unload', {method: 'POST'})"},
-  {"expect": "__until(async () => { await refreshStatus(); return modelState === 'unloaded'; })", "fatal": true},
-  {"click": "#btn-models"},
-  {"log": "'A load shows its progress in the note; the saved message says which explicit startup flags override the saved choice'"},
-  {"eval": "(async () => { await __fake('/api/fake/model', {overrides: {model_id: '--model', quantization: 'AURADREAM_QUANT'}}); await __fake('/api/fake/load', {seconds: 1.5}); await refreshStatus(); })()"},
-  {"expect": "__until(() => modelStartupOverrides.model_id === '--model' && els.modelSwitch.getAttribute('aria-disabled') === 'false')"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(async () => { await refreshStatus(); return modelState === 'loading' && __note().includes(`Loading ${__animeName()}…`); })"},
-  {"expect": "__note().startsWith('Settings saved. ') && __note().includes('This server was started with --model and AURADREAM_QUANT, which override the saved checkpoint and quantization at a start like this one; when --model names another checkpoint, its saved loading options are set aside too.')"},
-  {"expect": "__until(async () => { await refreshStatus(); return modelState === 'ready' && !__note().includes('Loading'); })"},
-  {"eval": "(async () => { await __fake('/api/fake/model', {overrides: {}}); await __fake('/api/fake/load', {seconds: 0, fail: 'gated'}); await refreshStatus(); })()"},
-  {"log": "'A failed Switch & load says so in the open picker, in place of its outcome, and the line goes with the failure'"},
-  {"eval": "__radio(__flux).click()"},
-  {"expect": "__until(async () => { await refreshStatus(); return !modelSwitchHold(); })"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'error'; })"},
-  {"expect": "__note().startsWith(`Couldn't load ${__fluxName()}: `) && __note().includes('gated') && !__note().includes('Switched to') && !els.modelPicker.hidden"},
-  {"eval": "__fake('/api/fake/load', {seconds: 0})"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(async () => { await refreshStatus(); return modelState === 'ready' && !__note().includes(\"Couldn't load\"); })"},
-  {"log": "'A switch that stops before selecting says the running model is still selected, not that the settings were saved'"},
-  {"eval": "__fake('/api/fake/model', {stuck_critic: true})"},
-  {"eval": "__radio(__anime).click()"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(async () => { await refreshStatus(); return !!modelServerSwitchError && !modelSwitching; })"},
-  {"expect": "__note().startsWith(`Could not switch to ${__animeName()}: `) && __note().includes(`${__fluxName()} is still selected`) && !__note().includes('saved') && loadedModel === __flux && modelState === 'ready'"},
-  {"eval": "__fake('/api/fake/model', {})"},
-  {"log": "'A switch the Hub refuses this sign-in says what to do, in the note and the error line, and the running model stays loaded and selected'"},
-  {"eval": "(async () => { const revision = modelRevision; window.__accessRevision = revision; await __fake('/api/fake/model', {access: 'gated'}); __radio(__anime).click(); })()"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(() => !modelSwitchSending && __note().startsWith(`${__animeName()} is gated on Hugging Face and this sign-in has no access yet: `))"},
-  {"expect": "__note().includes('uv run hf auth login') && __note().includes(`${__fluxName()} is still selected.`) && els.error.textContent.startsWith(`${__animeName()} is gated on Hugging Face`) && !els.error.hidden"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'ready' && !modelSwitching && modelRevision === window.__accessRevision; })"},
-  {"eval": "__fake('/api/fake/model', {access: 'not_found'})"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(() => !modelSwitchSending && __note().includes('is not on Hugging Face, or is private to this sign-in') && __note().includes(`${__fluxName()} is still selected.`) && loadedModel === __flux)"},
-  {"eval": "(async () => { await __fake('/api/fake/model', {}); showError(''); })()"},
-  {"log": "'The editor is listed via showModelPickerAt even when not in your list, and its Switch & load says the closed gate in the note and the error line, before anything is saved or unloaded: FLUX stays loaded and selected'"},
-  {"eval": "showModelPicker(false); showModelPickerAt(__editor)"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelChoice() === __editor && !!__row(__editor))"},
-  {"expect": "__rows().at(-1).dataset.model === __editor && modelLabel(__editor) === 'FLUX.1 Kontext [dev]' && modelCatalogueDetails[__editor]?.style === 'Instruction editor' && modelCatalogueDetails[__editor]?.instruction_edit === 'Held'"},
-  {"eval": "window.__editRevision = modelRevision; __radio(__editor).click()"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(() => !modelSwitchSending && __note().startsWith('Instruction editing is not available on this backend: ') && els.error.textContent.startsWith('Instruction editing is not available on this backend: ') && !els.error.hidden)"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'ready' && !modelSwitching && modelRevision === window.__editRevision && modelRuntimeSettings.model_id === __flux; })"},
-  {"log": "'The editor row holds the quantization and offload choices its card trial never measured, each by option with the server words as its title; one chosen holds Apply & save and Switch & load with them, and a press says them and sends nothing; FLUX has no such holds'"},
-  {"expect": "(() => { const h = modelCatalogueDetails[__editor].loader_holds; const isHeld = (opt) => opt.getAttribute('aria-disabled') === 'true'; return modelChoice() === __editor && els.modelQuantization.value === 'fp8' && els.modelOffload.value === 'model' && [...els.modelQuantization.options].filter(isHeld).map((x) => x.value).join() === [...els.modelQuantization.options].filter((x) => x.value !== 'fp8').map((x) => x.value).join() && [...els.modelQuantization.options].filter(isHeld).length >= 2 && [...els.modelOffload.options].filter(isHeld).map((x) => x.value).join() === [...els.modelOffload.options].filter((x) => x.value !== 'model').map((x) => x.value).join() && [...els.modelQuantization.options].find((x) => x.value === 'int8').title === h.quantization.int8 && /int8 quantization is not measured/.test(h.quantization.int8) && [...els.modelOffload.options].find((x) => x.value === 'model').title === [...els.modelOffload.options].find((x) => x.value === 'model').dataset.description; })()"},
-  {"eval": "window.__holdRevision = modelRevision; window.__switches = 0; window.__holdFetch = window.fetch; window.fetch = (u, opts) => { if (String(u).includes('/api/model/switch')) window.__switches++; return __holdFetch(u, opts); }; els.modelOffload.value = 'sequential'; els.modelOffload.dispatchEvent(new Event('change', {bubbles: true}))"},
-  {"expect": "__until(() => !modelCataloguePending && modelChoice() === __editor && els.modelSwitch.getAttribute('aria-disabled') === 'true' && els.modelSwitch.title === modelCatalogueDetails[__editor].loader_holds.offload.sequential.replace(/\\.$/, '') && els.modelSave.title === els.modelSwitch.title && els.modelOffload.title === modelCatalogueDetails[__editor].loader_holds.offload.sequential && /sequential offload is not measured/.test(els.modelSwitch.title))"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(() => __note().startsWith(els.modelSwitch.title + '.'))"},
-  {"expect": "__switches === 0 && !modelSwitchSending && modelRevision === __holdRevision && loadedModel === __flux"},
-  {"eval": "window.fetch = __holdFetch; els.modelOffload.value = 'model'; els.modelOffload.dispatchEvent(new Event('change', {bubbles: true}))"},
-  {"expect": "__until(() => !modelCataloguePending && els.modelOffload.value === 'model' && !/is not measured/.test(els.modelSwitch.title))"},
-  {"eval": "__radio(__flux).click()"},
-  {"expect": "__until(() => modelChoice() === __flux && [...els.modelQuantization.options, ...els.modelOffload.options].every((x) => !x.hasAttribute('aria-disabled')) && Object.keys(modelCatalogueDetails[__flux].loader_holds).length === 0)"},
-  {"log": "'Edit by instruction… Open Models… (showModelPickerAt): the picker reopens on the editor row, chosen as an unsaved choice, focused and in view under the heading; nothing is switched; Revert puts FLUX back'"},
-  {"eval": "window.__pointRevision = modelRevision; showModelPicker(false); showModelPickerAt(__editor)"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelChoice() === __editor && document.activeElement === __radio(__editor) && (() => { const r = __row(__editor).getBoundingClientRect(), b = els.modelPickerBody.getBoundingClientRect(), h = els.modelTableHead.getBoundingClientRect(); return r.top >= h.bottom - 1 && r.bottom <= b.bottom + 1; })())"},
-  {"expect": "modelPickerEditedKeys.has('model_id') && __note().includes('Unsaved changes.') && loadedModel === __flux && modelRevision === __pointRevision && !modelSwitchSending"},
-  {"eval": "revertModelPicker()"},
-  {"expect": "__until(() => modelChoice() === __flux && !modelPickerEditedKeys.has('model_id'))"},
-  {"eval": "(() => { showError(''); __radio(__flux).click(); })()"},
-  {"log": "'A checkpoint list that could not be fetched says so in the held titles and stays, dimmed, while it retries'"},
-  {"eval": "window.__realApi = api; window.api = async (path, ...rest) => { if (path.startsWith('/api/models')) throw new Error('Server error 500'); return __realApi(path, ...rest); }; void refreshModelCatalogue();"},
-  {"expect": "__until(() => modelCatalogueFailed() && els.modelSwitch.title === 'The checkpoint list could not be loaded; retrying' && els.modelTable.getAttribute('aria-busy') === 'true' && els.modelTable.classList.contains('model-table-stale') && !!__row(__flux) && __note().startsWith('Server error 500'))"},
-  {"eval": "window.api = async (path, ...rest) => { if (path.startsWith('/api/models')) { await new Promise(r => setTimeout(r, 800)); throw new Error('Server error 500'); } return __realApi(path, ...rest); }; void refreshModelCatalogue();"},
-  {"expect": "modelCataloguePending && modelCatalogueFailed() && els.modelTable.classList.contains('model-table-stale') && els.modelTable.getAttribute('aria-busy') === 'true' && els.modelSwitch.title === 'The checkpoint list could not be loaded; retrying'"},
-  {"expect": "__until(() => !modelCataloguePending && modelCatalogueFailed() && els.modelTable.classList.contains('model-table-stale'))"},
-  {"eval": "window.api = __realApi; void refreshModelCatalogue({current: true});"},
-  {"expect": "__until(() => modelCatalogueLoaded && !modelCataloguePending && els.modelTable.getAttribute('aria-busy') === 'false' && !els.modelTable.classList.contains('model-table-stale') && modelChoice() === __flux)"},
-  {"key": "Escape"},
-  {"expect": "els.modelPicker.hidden && loadedModel === __flux && modelState === 'ready'"},
-  {"log": "'A switch refused while another model request finishes leaves the error line once a later press switches'"},
-  {"click": "#btn-models"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__anime))"},
-  {"eval": "window.__refusal = 'another model request is still in progress (/api/prompt/measure) after 10 s; wait for it to finish before switching'; window.__realApi = api; window.api = async (path, ...rest) => { if (path === '/api/model/switch') { window.api = __realApi; throw new Error(__refusal); } return __realApi(path, ...rest); }; __radio(__anime).click()"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(() => !modelSwitchSending && els.error.textContent === __refusal && !els.error.hidden && __note().startsWith(__refusal) && loadedModel === __flux)"},
-  {"click": "#btn-model-switch"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __anime && modelState === 'ready' && !modelSwitching && !modelSwitchSending; })"},
-  {"expect": "els.error.textContent !== __refusal && !__note().includes(__refusal) && __note().startsWith(`Switched to ${__animeName()}`)"},
-  {"key": "Escape"},
-  {"expect": "els.modelPicker.hidden"},
-  {"log": "'A Generate pressed while a switch is being sent says so as a note, which goes once the change ends; through the load after it Check answers and Generate is not held but queues behind the weights'"},
-  {"eval": "(async () => { showError(''); await __fake('/api/fake/load', {seconds: 6}); window.__realApi = api; window.api = async (path, ...rest) => { if (path === '/api/model/switch') { window.api = __realApi; await new Promise((r) => setTimeout(r, 800)); } return __realApi(path, ...rest); }; })()"},
-  {"click": "#btn-models"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__flux))"},
-  {"eval": "__radio(__flux).click()"},
-  {"click": "#btn-model-switch"},
-  {"expect": "modelSwitchSending && els.generate.getAttribute('aria-disabled') === 'true' && els.generate.title === 'Wait for the model settings change to finish'"},
-  {"eval": "els.prompt.value = 'a lighthouse in the rain'; void startJob('/api/generate', collect());"},
-  {"expect": "els.error.textContent === 'Wait for the model settings change to finish.' && els.error.classList.contains('note') && !els.error.hidden && !busy"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'loading' && !modelSwitching && !modelSwitchSending; })"},
-  {"expect": "els.error.textContent === '' && els.error.hidden && els.generate.getAttribute('aria-disabled') === 'false' && els.generate.title === GENERATE_TITLE && __note().includes(`Loading ${__fluxName()}…`)"},
-  {"expect": "(async () => { const reply = await api('/api/prompt/analyze', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt: 'a lighthouse in the rain', width: 1024, height: 1024})}); await refreshStatus(); return !!reply && modelState === 'loading' && !modelSwitching; })()"},
-  {"eval": "void startJob('/api/generate', collect());"},
-  {"expect": "__until(() => busy && els.error.textContent === '')"},
-  {"expect": "__until(async () => { await refreshStatus(); return !busy && modelState === 'ready' && loadedModel === __flux; }, 30000)"},
-  {"eval": "__fake('/api/fake/load', {seconds: 0})"},
-  {"eval": "if (els.modelPicker.hidden) els.models.click();"},
-  {"log": "'Another tab or window switching drops this tab\\'s unsaved choice and the note says so, naming both'"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__anime))"},
-  {"eval": "__radio(__anime).click()"},
-  {"expect": "__note().startsWith('Unsaved changes.') && !els.modelRevert.hidden"},
-  {"eval": "window.__kohaku = 'KBlueLeaf/Kohaku-XL-Zeta'; void fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: __kohaku, load: false})});"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __kohaku && !modelSwitching; }, 20000)"},
-  {"expect": "__note() === `${modelLabel(__kohaku)} was selected in another tab or window; your unsaved choice (${__animeName()}) was dropped.` && els.modelRevert.hidden && modelChoice() === __kohaku"},
-  {"log": "'Qwen-Image says in its row and, chosen, in the note that its FP8, INT8 and BF16 builds are larger than the card; no other row does, but the editor names the one size it is qualified at'"},
-  {"eval": "(async () => { window.__qwen = 'Qwen/Qwen-Image'; await fetch('/api/models/list/import', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_ids: [__qwen, __editor]})}); await refreshModelList(); showModelPicker(false); showModelPicker(true); })()"},
-  {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__qwen) && !!__radio(__editor))"},
-  {"eval": "__radio(__qwen).click()"},
-  {"expect": "(() => { const fit = __row(__qwen).querySelector('.model-name small .model-fit'); return els.modelQuantization.value !== 'nunchaku' && els.modelTable.querySelectorAll('.model-fit').length === 2 && __row(__editor).querySelector('.model-name small .model-fit')?.textContent === '512×512 only' && fit?.textContent === 'Over 16 GB' && fit.title === modelCatalogueDetails[__qwen].fit_note && fit.getClientRects().length === 1 && document.getElementById(__radio(__qwen).getAttribute('aria-describedby')).textContent.includes(`Memory: ${modelCatalogueDetails[__qwen].fit_note}`) && __note().startsWith(`Qwen-Image: ${modelCatalogueDetails[__qwen].fit_note}`) && __note().includes('Unsaved changes.') && els.modelSwitch.getAttribute('aria-disabled') === 'false'; })()"},
-  {"log": "'On an 8 GB card the FLUX-size rows say so from its size, on one line, and Animagine does not; with no card again every row is as it was'"},
-  {"eval": "(async () => { await __fake('/api/fake/card', {total_memory: 8589934592, capability: [8, 6]}); await refreshModelCatalogue(); })()"},
-  {"expect": "__until(() => !modelCataloguePending && __row(__flux)?.querySelector('.model-fit')?.textContent === 'Over 8 GB')"},
-  {"expect": "(() => { const fit = __row(__flux).querySelector('.model-name small .model-fit'); const small = fit.closest('small'); return fit.title === modelCatalogueDetails[__flux].fit_note && fit.title.includes('this card has 8.0 GiB') && fit.getClientRects().length === 1 && small.scrollWidth <= small.clientWidth && !__row(__anime).querySelector('.model-fit') && __row(__qwen).querySelector('.model-fit')?.textContent === 'Over 16 GB' && __row(__editor).querySelector('.model-fit')?.textContent === 'Over 8 GB'; })()"},
-  {"eval": "__radio(__flux).click()"},
-  {"expect": "__note().startsWith(`${__fluxName()}: ${modelCatalogueDetails[__flux].fit_note}`)"},
-  {"eval": "(async () => { await __fake('/api/fake/card', {}); await refreshModelCatalogue(); })()"},
-  {"expect": "__until(() => !modelCataloguePending && !__row(__flux)?.querySelector('.model-fit') && els.modelTable.querySelectorAll('.model-fit').length === 2 && !__note().includes(`${__fluxName()}:`))"},
-  {"eval": "__radio(__kohaku).click()"},
-  {"expect": "!__note().includes('Qwen-Image:')"},
-  {"key": "Escape"},
-  {"expect": "els.modelPicker.hidden"},
-  {"log": "'Animagine loaded again, as the smokes that follow on this fake expect'"},
-  {"eval": "void fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: __anime, load: true})});"},
-  {"expect": "__until(async () => { await refreshStatus(); return loadedModel === __anime && modelState === 'ready' && !modelSwitching && !modelSwitchSending; }, 20000)"},
-  {"log": "'No custom models left on the server for the smokes that follow on this fake'"},
-  {"expect": "(async () => { for (const id of (await api('/api/models/list')).items) await api('/api/models/list', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: id, listed: false})}); return (await api('/api/models/list')).items.length === 0; })()"},
-  {"expect": "__a11yCheck()"}
+  {
+    "log": "'An unsubmitted offload change stays while another tab’s checkbox-only save reaches the open picker'"
+  },
+  {
+    "eval": "window.__flux = 'black-forest-labs/FLUX.1-Krea-dev'; window.__anime = 'cagliostrolab/animagine-xl-4.0'; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__set = (key, value) => { els[key].value = value; els[key].dispatchEvent(new Event('change', {bubbles: true})); }; window.__other = (body) => fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: modelRuntimeSettings.model_id, quantization: modelRuntimeSettings.quantization, offload: modelRuntimeSettings.offload, load: false, ...body})}); window.__inView = () => { const focus = document.activeElement; const row = focus?.closest('.model-row'); if (!row) return false; const r = row.getBoundingClientRect(), b = els.modelPickerBody.getBoundingClientRect(), h = els.modelTableHead.getBoundingClientRect(); return focus.checked && focus.value === loadedModel && modelChoice() === loadedModel && r.top >= h.bottom - 1 && r.bottom <= b.bottom + 1 && els.modelPickerBody.scrollTop > 0 && scrollX === 0 && scrollY === 0; }; window.__startup = modelRuntimeSettings.load_on_startup; window.__q0 = modelRuntimeSettings.quantization;"
+  },
+  {
+    "click": "#btn-models"
+  },
+  {
+    "expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelChoice() === __flux && !modelPickerEditedKeys.size)"
+  },
+  {
+    "eval": "__set('modelOffload', 'sequential')"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && els.modelOffload.value === 'sequential' && [...modelPickerEditedKeys].join() === 'offload')"
+  },
+  {
+    "eval": "__other({load_on_startup: !__startup})"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return modelRuntimeSettings.load_on_startup === !__startup && els.modelLoadOnStartup.checked === !__startup && modelPickerSettings().load_on_startup === !__startup && els.modelOffload.value === 'sequential' && modelChoice() === __flux && [...modelPickerEditedKeys].join() === 'offload'; })"
+  },
+  {
+    "eval": "__other({load_on_startup: __startup})"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return modelRuntimeSettings.load_on_startup === __startup && els.modelLoadOnStartup.checked === __startup && els.modelOffload.value === 'sequential'; })"
+  },
+  {
+    "log": "'A list that lacks the chosen checkpoint leaves no row chosen; changing back, or a list holding the same checkpoint’s other build, chooses it again'"
+  },
+  {
+    "eval": "(() => { window.__realApi = api; window.__variant = __anime + '-variant'; window.api = async (path, ...rest) => { const body = await __realApi(path, ...rest); if (!path.startsWith('/api/models')) return body; const q = new URLSearchParams(path.split('?')[1] ?? '').get('quantization'); if (q === 'int8') return {...body, models: body.models.filter((e) => e.model_id !== __anime)}; if (q === 'none') return {...body, models: body.models.map((e) => e.model_id === __anime ? {...e, model_id: __variant} : e), details: {...body.details, [__variant]: {...body.details[__anime]}}}; return body; }; })()"
+  },
+  {
+    "eval": "__row(__anime).querySelector('input').click()"
+  },
+  {
+    "expect": "modelChoice() === __anime && modelPickerEditedKeys.has('model_id') && modelChoiceIntent?.id === __anime"
+  },
+  {
+    "eval": "__set('modelQuantization', 'int8')"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith('int8|') && !__row(__anime) && modelChoice() === '' && els.modelSwitch.title === 'Choose a checkpoint compatible with these settings')"
+  },
+  {
+    "eval": "__set('modelQuantization', __q0)"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith(__q0 + '|') && modelChoice() === __anime && __row(__anime).querySelector('input').checked)"
+  },
+  {
+    "eval": "__set('modelQuantization', 'none')"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith('none|') && modelChoice() === __variant && !__row(__anime))"
+  },
+  {
+    "eval": "__set('modelQuantization', __q0)"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && modelCatalogueKind.startsWith(__q0 + '|') && modelChoice() === __anime && els.modelOffload.value === 'sequential')"
+  },
+  {
+    "eval": "window.api = __realApi"
+  },
+  {
+    "key": "Escape"
+  },
+  {
+    "log": "'A chosen checkpoint low in a long list takes the focus, scrolled into the picker body (not the page), on the first and a later opening'"
+  },
+  {
+    "eval": "(async () => { window.__editor = 'black-forest-labs/FLUX.1-Kontext-dev'; const many = modelCatalogueEntries.filter((e) => e.model_id !== __editor).slice(0, 14).map((e) => e.model_id); await fetch('/api/models/list/import', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_ids: many})}); window.__bottom = many.at(-1); await __other({model_id: __bottom, load: true}); })()"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __bottom && modelState === 'ready' && !modelSwitching; }, 20000)"
+  },
+  {
+    "expect": "__a11yCheck()"
+  },
+  {
+    "navigate": "http://127.0.0.1:7896/"
+  },
+  {
+    "inject": "a11y_audit.js"
+  },
+  {
+    "eval": "__a11yWatch()"
+  },
+  {
+    "inject": "smoke_helpers.js"
+  },
+  {
+    "expect": "__when(() => !!loadedModel && !!lastHints && !!modelRuntimeSettings)"
+  },
+  {
+    "eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 60)); } return false; }; window.__rows = () => [...els.modelTable.querySelectorAll('.model-row:not(.model-row-head)')]; window.__flux = 'black-forest-labs/FLUX.1-Krea-dev'; window.__editor = 'black-forest-labs/FLUX.1-Kontext-dev'; window.__anime = 'cagliostrolab/animagine-xl-4.0'; window.__row = (id) => __rows().find((r) => r.dataset.model === id); window.__set = (key, value) => { els[key].value = value; els[key].dispatchEvent(new Event('change', {bubbles: true})); }; window.__other = (body) => fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: modelRuntimeSettings.model_id, quantization: modelRuntimeSettings.quantization, offload: modelRuntimeSettings.offload, load: false, ...body})}); window.__inView = () => { const focus = document.activeElement; const row = focus?.closest('.model-row'); if (!row) return false; const r = row.getBoundingClientRect(), b = els.modelPickerBody.getBoundingClientRect(), h = els.modelTableHead.getBoundingClientRect(); return focus.checked && focus.value === loadedModel && modelChoice() === loadedModel && r.top >= h.bottom - 1 && r.bottom <= b.bottom + 1 && els.modelPickerBody.scrollTop > 0 && scrollX === 0 && scrollY === 0; };"
+  },
+  {
+    "expect": "!modelCatalogueLoaded && els.modelPicker.hidden && loadedModel !== __rows()[0]?.dataset.model"
+  },
+  {
+    "click": "#btn-models"
+  },
+  {
+    "expect": "__until(() => modelCatalogueLoaded && !modelCataloguePending && __inView() && __rows().filter((r) => r.dataset.model !== __editor).at(-1).dataset.model === loadedModel)"
+  },
+  {
+    "shot": "model-switch-first-open.png"
+  },
+  {
+    "key": "Escape"
+  },
+  {
+    "expect": "els.modelPicker.hidden && document.activeElement === els.models"
+  },
+  {
+    "click": "#btn-models"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && __inView())"
+  },
+  {
+    "key": "Escape"
+  },
+  {
+    "eval": "__other({model_id: __flux, load: true})"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'ready' && !modelSwitching; }, 20000)"
+  },
+  {
+    "log": "'The note says what the server has, not boilerplate; the startup checkbox sits by the actions, and the help describing the table is not a live region'"
+  },
+  {
+    "eval": "window.__radio = (id) => __row(id)?.querySelector('input'); window.__note = () => els.modelPickerNoteText.textContent; window.__fake = (path, body) => api(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); window.__fluxName = () => modelLabel(__flux); window.__animeName = () => modelLabel(__anime);"
+  },
+  {
+    "click": "#btn-models"
+  },
+  {
+    "expect": "!__note().includes('still loading') && !__note().includes('Loading into memory takes additional time.')"
+  },
+  {
+    "expect": "__until(() => modelCatalogueLoaded && !modelCataloguePending && document.activeElement === __radio(__flux))"
+  },
+  {
+    "expect": "__note() === `${__fluxName()} is loaded.` && els.modelRevert.hidden && els.modelTable.getAttribute('aria-describedby') === 'model-picker-help' && els.modelPickerHelp.classList.contains('sr-only') && !els.modelPickerHelp.hasAttribute('role') && els.modelPickerHelp.textContent.includes('without loading them') && !!els.modelLoadOnStartup.closest('.model-picker-footer') && (() => { const box = els.modelLoadOnStartup.getBoundingClientRect(), picker = els.modelPicker.getBoundingClientRect(); return box.bottom <= els.modelSave.getBoundingClientRect().top && box.top >= els.modelPickerBody.getBoundingClientRect().bottom && box.bottom <= picker.bottom; })()"
+  },
+  {
+    "log": "'A press on a held action says why until that reason no longer holds'"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__note().startsWith('These model settings are already loaded') && document.activeElement === els.modelSwitch"
+  },
+  {
+    "log": "'Choosing another row: Apply & save says it unloads the loaded model, and the note lists the running settings with Revert in its first line'"
+  },
+  {
+    "eval": "__radio(__anime).click()"
+  },
+  {
+    "expect": "!__note().includes('already loaded') && els.modelSave.title === `Save and unload ${__fluxName()} now; ${__animeName()} loads on Load, Switch & load or Generate` && els.modelPickerHelp.textContent.includes(`unloads ${__fluxName()} now`) && __note().startsWith(`Unsaved changes. Loaded: ${__fluxName()} · `) && (modelCatalogueDetails[__anime]?.cache_state === 'complete' ? !!modelCatalogueDetails[__anime].cache_note && __note().includes(modelCatalogueDetails[__anime].cache_note) : __note().includes('Loading into memory takes additional time.')) && !els.modelRevert.hidden && els.modelRevert.getBoundingClientRect().top - els.modelPickerNote.getBoundingClientRect().top < 4 && els.modelRevert.getBoundingClientRect().bottom <= els.modelPickerNote.getBoundingClientRect().bottom"
+  },
+  {
+    "eval": "__radio(__flux).click(); els.modelLoadOnStartup.click();"
+  },
+  {
+    "expect": "els.modelSave.title === 'Remember these settings without starting a new load' && __note().startsWith('Unsaved changes.') && !__note().includes('Loading into memory takes additional time.') && !els.modelRevert.hidden"
+  },
+  {
+    "eval": "els.modelLoadOnStartup.click(); __radio(__anime).click();"
+  },
+  {
+    "log": "'Unsaved edits reopen saying so, and Revert puts back the server settings, keeping the focus in the picker'"
+  },
+  {
+    "key": "Escape"
+  },
+  {
+    "expect": "els.modelPicker.hidden && document.activeElement === els.models"
+  },
+  {
+    "eval": "writeBox(els.prompt, 'a lighthouse after applying the checkpoint');"
+  },
+  {
+    "click": "#btn-models"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && modelChoice() === __anime && __note().startsWith('Unsaved changes.') && !els.modelRevert.hidden)"
+  },
+  {
+    "click": "#btn-model-revert"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && modelChoice() === __flux && !modelPickerEditedKeys.size && els.modelRevert.hidden && __note() === `${__fluxName()} is loaded.` && document.activeElement === __radio(__flux) && !els.modelPicker.hidden && els.modelLoadOnStartup.checked === modelRuntimeSettings.load_on_startup)"
+  },
+  {
+    "log": "'Apply & save of another checkpoint keeps its outcome, naming the unloaded model, through the revision it makes'"
+  },
+  {
+    "eval": "__radio(__anime).click(); window.__startupBefore = modelRuntimeSettings.load_on_startup;"
+  },
+  {
+    "expect": "__until(() => modelChoice() === __anime && !modelSwitchHold({load: false}))",
+    "fatal": true
+  },
+  {
+    "expect": "(async () => {\n  window.__idleBeforeSave = await api('/api/status');\n  window.__saveStatus = __idleBeforeSave;\n  window.__saveApi = api;\n  ++modelStatusEpoch;\n  api = async (path, options) => {\n    if (path === '/api/status') return __saveStatus;\n    const result = await __saveApi(path, options);\n    if (path !== '/api/model/switch') return result;\n    __saveStatus = {...__idleBeforeSave, switching: true};\n    return __saveStatus;\n  };\n  return __idleBeforeSave.model_id === __flux;\n})()",
+    "fatal": true
+  },
+  {
+    "click": "#btn-model-save"
+  },
+  {
+    "expect": "__until(() => !modelSwitchSending && modelSwitching)",
+    "fatal": true
+  },
+  {
+    "eval": "__saveStatus = __idleBeforeSave; ++modelStatusEpoch; receiveStatus(__idleBeforeSave);"
+  },
+  {
+    "expect": "!els.modelPicker.hidden && !modelSwitching && loadedModel === __flux",
+    "fatal": true
+  },
+  {
+    "eval": "api = __saveApi; ++modelStatusEpoch;"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __anime && modelState === 'unloaded' && !modelSwitching && !modelSwitchSending; })"
+  },
+  {
+    "expect": "els.modelPicker.hidden && els.error.textContent.startsWith(`Settings saved; ${__fluxName()} was unloaded. ${__animeName()} loads on Load, Switch & load or Generate.`) && modelRuntimeSettings.load_on_startup === __startupBefore && document.activeElement === els.prompt && els.prompt.value === 'a lighthouse after applying the checkpoint'",
+    "fatal": true
+  },
+  {
+    "keycombo": [
+      "Control",
+      "Enter"
+    ]
+  },
+  {
+    "expect": "__until(() => !busy && !submitting && viewerRecords.some(r => r.prompt === 'a lighthouse after applying the checkpoint' && r.model_id === __anime))",
+    "fatal": true
+  },
+  {
+    "eval": "api('/api/model/unload', {method: 'POST'})"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return modelState === 'unloaded'; })",
+    "fatal": true
+  },
+  {
+    "click": "#btn-models"
+  },
+  {
+    "log": "'A load shows its progress in the note; the saved message says which explicit startup flags override the saved choice'"
+  },
+  {
+    "eval": "(async () => { await __fake('/api/fake/model', {overrides: {model_id: '--model', quantization: 'AURADREAM_QUANT'}}); await __fake('/api/fake/load', {seconds: 1.5}); await refreshStatus(); })()"
+  },
+  {
+    "expect": "__until(() => modelStartupOverrides.model_id === '--model' && els.modelSwitch.getAttribute('aria-disabled') === 'false')"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return modelState === 'loading' && __note().includes(`Loading ${__animeName()}…`); })"
+  },
+  {
+    "expect": "__note().startsWith('Settings saved. ') && __note().includes('This server was started with --model and AURADREAM_QUANT, which override the saved checkpoint and quantization at a start like this one; when --model names another checkpoint, its saved loading options are set aside too.')"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return modelState === 'ready' && !__note().includes('Loading'); })"
+  },
+  {
+    "eval": "(async () => { await __fake('/api/fake/model', {overrides: {}}); await __fake('/api/fake/load', {seconds: 0, fail: 'gated'}); await refreshStatus(); })()"
+  },
+  {
+    "log": "'A failed Switch & load says so in the open picker, in place of its outcome, and the line goes with the failure'"
+  },
+  {
+    "eval": "__radio(__flux).click()"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return !modelSwitchHold(); })"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'error'; })"
+  },
+  {
+    "expect": "__note().startsWith(`Couldn't load ${__fluxName()}: `) && __note().includes('gated') && !__note().includes('Switched to') && !els.modelPicker.hidden"
+  },
+  {
+    "eval": "__fake('/api/fake/load', {seconds: 0})"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return modelState === 'ready' && !__note().includes(\"Couldn't load\"); })"
+  },
+  {
+    "log": "'A switch that stops before selecting says the running model is still selected, not that the settings were saved'"
+  },
+  {
+    "eval": "__fake('/api/fake/model', {stuck_critic: true})"
+  },
+  {
+    "eval": "__radio(__anime).click()"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return !!modelServerSwitchError && !modelSwitching; })"
+  },
+  {
+    "expect": "__note().startsWith(`Could not switch to ${__animeName()}: `) && __note().includes(`${__fluxName()} is still selected`) && !__note().includes('saved') && loadedModel === __flux && modelState === 'ready'"
+  },
+  {
+    "eval": "__fake('/api/fake/model', {})"
+  },
+  {
+    "log": "'A switch the Hub refuses this sign-in says what to do, in the note and the error line, and the running model stays loaded and selected'"
+  },
+  {
+    "eval": "(async () => { const revision = modelRevision; window.__accessRevision = revision; await __fake('/api/fake/model', {access: 'gated'}); __radio(__anime).click(); })()"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(() => !modelSwitchSending && __note().startsWith(`${__animeName()} is gated on Hugging Face and this sign-in has no access yet: `))"
+  },
+  {
+    "expect": "__note().includes('uv run hf auth login') && __note().includes(`${__fluxName()} is still selected.`) && els.error.textContent.startsWith(`${__animeName()} is gated on Hugging Face`) && !els.error.hidden"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'ready' && !modelSwitching && modelRevision === window.__accessRevision; })"
+  },
+  {
+    "eval": "__fake('/api/fake/model', {access: 'not_found'})"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(() => !modelSwitchSending && __note().includes('is not on Hugging Face, or is private to this sign-in') && __note().includes(`${__fluxName()} is still selected.`) && loadedModel === __flux)"
+  },
+  {
+    "eval": "(async () => { await __fake('/api/fake/model', {}); showError(''); })()"
+  },
+  {
+    "log": "'The editor is listed via showModelPickerAt even when not in your list, and its Switch & load says the closed gate in the note and the error line, before anything is saved or unloaded: FLUX stays loaded and selected'"
+  },
+  {
+    "eval": "showModelPicker(false); showModelPickerAt(__editor)"
+  },
+  {
+    "expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelChoice() === __editor && !!__row(__editor))"
+  },
+  {
+    "expect": "__rows().at(-1).dataset.model === __editor && modelLabel(__editor) === 'FLUX.1 Kontext [dev]' && modelCatalogueDetails[__editor]?.style === 'Instruction editor' && modelCatalogueDetails[__editor]?.instruction_edit === 'Held'"
+  },
+  {
+    "eval": "window.__editRevision = modelRevision; __radio(__editor).click()"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(() => !modelSwitchSending && __note().startsWith('Instruction editing is not available on this backend: ') && els.error.textContent.startsWith('Instruction editing is not available on this backend: ') && !els.error.hidden)"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'ready' && !modelSwitching && modelRevision === window.__editRevision && modelRuntimeSettings.model_id === __flux; })"
+  },
+  {
+    "log": "'The editor row holds the quantization and offload choices its card trial never measured, each by option with the server words as its title; one chosen holds Apply & save and Switch & load with them, and a press says them and sends nothing; FLUX has no such holds'"
+  },
+  {
+    "expect": "(() => { const h = modelCatalogueDetails[__editor].loader_holds; const isHeld = (opt) => opt.getAttribute('aria-disabled') === 'true'; return modelChoice() === __editor && els.modelQuantization.value === 'fp8' && els.modelOffload.value === 'model' && [...els.modelQuantization.options].filter(isHeld).map((x) => x.value).join() === [...els.modelQuantization.options].filter((x) => x.value !== 'fp8').map((x) => x.value).join() && [...els.modelQuantization.options].filter(isHeld).length >= 2 && [...els.modelOffload.options].filter(isHeld).map((x) => x.value).join() === [...els.modelOffload.options].filter((x) => x.value !== 'model').map((x) => x.value).join() && [...els.modelQuantization.options].find((x) => x.value === 'int8').title === h.quantization.int8 && /int8 quantization is not measured/.test(h.quantization.int8) && [...els.modelOffload.options].find((x) => x.value === 'model').title === [...els.modelOffload.options].find((x) => x.value === 'model').dataset.description; })()"
+  },
+  {
+    "eval": "window.__holdRevision = modelRevision; window.__switches = 0; window.__holdFetch = window.fetch; window.fetch = (u, opts) => { if (String(u).includes('/api/model/switch')) window.__switches++; return __holdFetch(u, opts); }; els.modelOffload.value = 'sequential'; els.modelOffload.dispatchEvent(new Event('change', {bubbles: true}))"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && modelChoice() === __editor && els.modelSwitch.getAttribute('aria-disabled') === 'true' && els.modelSwitch.title === modelCatalogueDetails[__editor].loader_holds.offload.sequential.replace(/\\.$/, '') && els.modelSave.title === els.modelSwitch.title && els.modelOffload.title === modelCatalogueDetails[__editor].loader_holds.offload.sequential && /sequential offload is not measured/.test(els.modelSwitch.title))"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(() => __note().startsWith(els.modelSwitch.title + '.'))"
+  },
+  {
+    "expect": "__switches === 0 && !modelSwitchSending && modelRevision === __holdRevision && loadedModel === __flux"
+  },
+  {
+    "eval": "window.fetch = __holdFetch; els.modelOffload.value = 'model'; els.modelOffload.dispatchEvent(new Event('change', {bubbles: true}))"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && els.modelOffload.value === 'model' && !/is not measured/.test(els.modelSwitch.title))"
+  },
+  {
+    "eval": "__radio(__flux).click()"
+  },
+  {
+    "expect": "__until(() => modelChoice() === __flux && [...els.modelQuantization.options, ...els.modelOffload.options].every((x) => !x.hasAttribute('aria-disabled')) && Object.keys(modelCatalogueDetails[__flux].loader_holds).length === 0)"
+  },
+  {
+    "log": "'Edit by instruction… Open Models… (showModelPickerAt): the picker reopens on the editor row, chosen as an unsaved choice, focused and in view under the heading; nothing is switched; Revert puts FLUX back'"
+  },
+  {
+    "eval": "window.__pointRevision = modelRevision; showModelPicker(false); showModelPickerAt(__editor)"
+  },
+  {
+    "expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelChoice() === __editor && document.activeElement === __radio(__editor) && (() => { const r = __row(__editor).getBoundingClientRect(), b = els.modelPickerBody.getBoundingClientRect(), h = els.modelTableHead.getBoundingClientRect(); return r.top >= h.bottom - 1 && r.bottom <= b.bottom + 1; })())"
+  },
+  {
+    "expect": "modelPickerEditedKeys.has('model_id') && __note().includes('Unsaved changes.') && loadedModel === __flux && modelRevision === __pointRevision && !modelSwitchSending"
+  },
+  {
+    "eval": "revertModelPicker()"
+  },
+  {
+    "expect": "__until(() => modelChoice() === __flux && !modelPickerEditedKeys.has('model_id'))"
+  },
+  {
+    "eval": "(() => { showError(''); __radio(__flux).click(); })()"
+  },
+  {
+    "log": "'A checkpoint list that could not be fetched says so in the held titles and stays, dimmed, while it retries'"
+  },
+  {
+    "eval": "window.__realApi = api; window.api = async (path, ...rest) => { if (path.startsWith('/api/models')) throw new Error('Server error 500'); return __realApi(path, ...rest); }; void refreshModelCatalogue();"
+  },
+  {
+    "expect": "__until(() => modelCatalogueFailed() && els.modelSwitch.title === 'The checkpoint list could not be loaded; retrying' && els.modelTable.getAttribute('aria-busy') === 'true' && els.modelTable.classList.contains('model-table-stale') && !!__row(__flux) && __note().startsWith('Server error 500'))"
+  },
+  {
+    "eval": "window.api = async (path, ...rest) => { if (path.startsWith('/api/models')) { await new Promise(r => setTimeout(r, 800)); throw new Error('Server error 500'); } return __realApi(path, ...rest); }; void refreshModelCatalogue();"
+  },
+  {
+    "expect": "modelCataloguePending && modelCatalogueFailed() && els.modelTable.classList.contains('model-table-stale') && els.modelTable.getAttribute('aria-busy') === 'true' && els.modelSwitch.title === 'The checkpoint list could not be loaded; retrying'"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && modelCatalogueFailed() && els.modelTable.classList.contains('model-table-stale'))"
+  },
+  {
+    "eval": "window.api = __realApi; void refreshModelCatalogue({current: true});"
+  },
+  {
+    "expect": "__until(() => modelCatalogueLoaded && !modelCataloguePending && els.modelTable.getAttribute('aria-busy') === 'false' && !els.modelTable.classList.contains('model-table-stale') && modelChoice() === __flux)"
+  },
+  {
+    "key": "Escape"
+  },
+  {
+    "expect": "els.modelPicker.hidden && loadedModel === __flux && modelState === 'ready'"
+  },
+  {
+    "log": "'A switch refused while another model request finishes leaves the error line once a later press switches'"
+  },
+  {
+    "click": "#btn-models"
+  },
+  {
+    "expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__anime))"
+  },
+  {
+    "eval": "window.__refusal = 'another model request is still in progress (/api/prompt/measure) after 10 s; wait for it to finish before switching'; window.__realApi = api; window.api = async (path, ...rest) => { if (path === '/api/model/switch') { window.api = __realApi; throw new Error(__refusal); } return __realApi(path, ...rest); }; __radio(__anime).click()"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(() => !modelSwitchSending && els.error.textContent === __refusal && !els.error.hidden && __note().startsWith(__refusal) && loadedModel === __flux)"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __anime && modelState === 'ready' && !modelSwitching && !modelSwitchSending; })"
+  },
+  {
+    "expect": "els.error.textContent !== __refusal && !__note().includes(__refusal) && __note().startsWith(`Switched to ${__animeName()}`)"
+  },
+  {
+    "key": "Escape"
+  },
+  {
+    "expect": "els.modelPicker.hidden"
+  },
+  {
+    "log": "'A Generate pressed while a switch is being sent says so as a note, which goes once the change ends; through the load after it Check answers and Generate is not held but queues behind the weights'"
+  },
+  {
+    "eval": "(async () => { showError(''); await __fake('/api/fake/load', {seconds: 6}); window.__realApi = api; window.api = async (path, ...rest) => { if (path === '/api/model/switch') { window.api = __realApi; await new Promise((r) => setTimeout(r, 800)); } return __realApi(path, ...rest); }; })()"
+  },
+  {
+    "click": "#btn-models"
+  },
+  {
+    "expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__flux))"
+  },
+  {
+    "eval": "__radio(__flux).click()"
+  },
+  {
+    "click": "#btn-model-switch"
+  },
+  {
+    "expect": "modelSwitchSending && els.generate.getAttribute('aria-disabled') === 'true' && els.generate.title === 'Wait for the model settings change to finish'"
+  },
+  {
+    "eval": "els.prompt.value = 'a lighthouse in the rain'; void startJob('/api/generate', collect());"
+  },
+  {
+    "expect": "els.error.textContent === 'Wait for the model settings change to finish.' && els.error.classList.contains('note') && !els.error.hidden && !busy"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __flux && modelState === 'loading' && !modelSwitching && !modelSwitchSending; })"
+  },
+  {
+    "expect": "els.error.textContent === '' && els.error.hidden && els.generate.getAttribute('aria-disabled') === 'false' && els.generate.title === GENERATE_TITLE && __note().includes(`Loading ${__fluxName()}…`)"
+  },
+  {
+    "expect": "(async () => { const reply = await api('/api/prompt/analyze', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt: 'a lighthouse in the rain', width: 1024, height: 1024})}); await refreshStatus(); return !!reply && modelState === 'loading' && !modelSwitching; })()"
+  },
+  {
+    "eval": "void startJob('/api/generate', collect());"
+  },
+  {
+    "expect": "__until(() => busy && els.error.textContent === '')"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return !busy && modelState === 'ready' && loadedModel === __flux; }, 30000)"
+  },
+  {
+    "eval": "__fake('/api/fake/load', {seconds: 0})"
+  },
+  {
+    "eval": "if (els.modelPicker.hidden) els.models.click();"
+  },
+  {
+    "log": "'Another tab or window switching drops this tab\\'s unsaved choice and the note says so, naming both'"
+  },
+  {
+    "expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__anime))"
+  },
+  {
+    "eval": "__radio(__anime).click()"
+  },
+  {
+    "expect": "__note().startsWith('Unsaved changes.') && !els.modelRevert.hidden"
+  },
+  {
+    "eval": "window.__kohaku = 'KBlueLeaf/Kohaku-XL-Zeta'; void fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: __kohaku, load: false})});"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __kohaku && !modelSwitching; }, 20000)"
+  },
+  {
+    "expect": "__note() === `${modelLabel(__kohaku)} was selected in another tab or window; your unsaved choice (${__animeName()}) was dropped.` && els.modelRevert.hidden && modelChoice() === __kohaku"
+  },
+  {
+    "log": "'Qwen-Image says in its row and, chosen, in the note that its FP8, INT8 and BF16 builds are larger than the card; no other row does, but the editor names the one size it is qualified at'"
+  },
+  {
+    "eval": "(async () => { window.__qwen = 'Qwen/Qwen-Image'; await fetch('/api/models/list/import', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_ids: [__qwen, __editor]})}); await refreshModelList(); showModelPicker(false); showModelPicker(true); })()"
+  },
+  {
+    "expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && !!__radio(__qwen) && !!__radio(__editor))"
+  },
+  {
+    "eval": "__radio(__qwen).click()"
+  },
+  {
+    "expect": "(() => { const fit = __row(__qwen).querySelector('.model-name small .model-fit'); return els.modelQuantization.value !== 'nunchaku' && els.modelTable.querySelectorAll('.model-fit').length === 2 && __row(__editor).querySelector('.model-name small .model-fit')?.textContent === '512×512 only' && fit?.textContent === 'Over 16 GB' && fit.title === modelCatalogueDetails[__qwen].fit_note && fit.getClientRects().length === 1 && document.getElementById(__radio(__qwen).getAttribute('aria-describedby')).textContent.includes(`Memory: ${modelCatalogueDetails[__qwen].fit_note}`) && __note().startsWith(`Qwen-Image: ${modelCatalogueDetails[__qwen].fit_note}`) && __note().includes('Unsaved changes.') && els.modelSwitch.getAttribute('aria-disabled') === 'false'; })()"
+  },
+  {
+    "log": "'On an 8 GB card the FLUX-size rows say so from its size, on one line, and Animagine does not; with no card again every row is as it was'"
+  },
+  {
+    "eval": "(async () => { await __fake('/api/fake/card', {total_memory: 8589934592, capability: [8, 6]}); await refreshModelCatalogue(); })()"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && __row(__flux)?.querySelector('.model-fit')?.textContent === 'Over 8 GB')"
+  },
+  {
+    "expect": "(() => { const fit = __row(__flux).querySelector('.model-name small .model-fit'); const small = fit.closest('small'); return fit.title === modelCatalogueDetails[__flux].fit_note && fit.title.includes('this card has 8.0 GiB') && fit.getClientRects().length === 1 && small.scrollWidth <= small.clientWidth && !__row(__anime).querySelector('.model-fit') && __row(__qwen).querySelector('.model-fit')?.textContent === 'Over 16 GB' && __row(__editor).querySelector('.model-fit')?.textContent === 'Over 8 GB'; })()"
+  },
+  {
+    "eval": "__radio(__flux).click()"
+  },
+  {
+    "expect": "__note().startsWith(`${__fluxName()}: ${modelCatalogueDetails[__flux].fit_note}`)"
+  },
+  {
+    "eval": "(async () => { await __fake('/api/fake/card', {}); await refreshModelCatalogue(); })()"
+  },
+  {
+    "expect": "__until(() => !modelCataloguePending && !__row(__flux)?.querySelector('.model-fit') && els.modelTable.querySelectorAll('.model-fit').length === 2 && !__note().includes(`${__fluxName()}:`))"
+  },
+  {
+    "eval": "__radio(__kohaku).click()"
+  },
+  {
+    "expect": "!__note().includes('Qwen-Image:')"
+  },
+  {
+    "key": "Escape"
+  },
+  {
+    "expect": "els.modelPicker.hidden"
+  },
+  {
+    "log": "'Animagine loaded again, as the smokes that follow on this fake expect'"
+  },
+  {
+    "eval": "void fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: __anime, load: true})});"
+  },
+  {
+    "expect": "__until(async () => { await refreshStatus(); return loadedModel === __anime && modelState === 'ready' && !modelSwitching && !modelSwitchSending; }, 20000)"
+  },
+  {
+    "log": "'No custom models left on the server for the smokes that follow on this fake'"
+  },
+  {
+    "expect": "(async () => { for (const id of (await api('/api/models/list')).items) await api('/api/models/list', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: id, listed: false})}); return (await api('/api/models/list')).items.length === 0; })()"
+  },
+  {
+    "expect": "__a11yCheck()"
+  }
 ]

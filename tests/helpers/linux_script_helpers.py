@@ -244,7 +244,7 @@ def auradream_listening(sandbox, request):
             self.end_headers()
             self.wfile.write(body)
 
-        def do_GET(self):  # noqa: N802 - http.server's name
+        def do_GET(self):  # http.server's name
             if track["service"] and not (sandbox["state"] / "active").exists():
                 self.send_response(404)                # a tracked service that is stopped
                 self.end_headers()

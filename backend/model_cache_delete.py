@@ -123,30 +123,31 @@ def delete(model_id: str, pin: str, context: PlanContext | None = None, cache_di
     entry = model_info.catalogue_entry(model_id)
     if entry is None or entry.repo != model_id:
         raise NotOnDisk(model_id)
-    if not model_cache_storage._scan_lock.acquire(blocking=False):
-        raise model_cache_storage.ScanBusy
+    entered = False
     try:
-        with keep_awake.busy(DELETING):
-            result = _plan(entry.repo, context or PlanContext(), cache_dir)
-            _refuse_before_change(result, pin)
-            outcome = Outcome(result.label, result.frees_bytes)
-            volumes = _volumes(result)
-            # What an earlier delete's open file left in the trash goes first,
-            # so the free space measured after counts this delete's alone.
-            if result.hub is not None:
-                sweep_trash(model_cache_storage.trash_dir(result.hub))
-            before = _free(volumes)
-            try:
-                remove(result, outcome, lock_timeout=lock_timeout)
-            finally:
-                after = _free(volumes)
-                if before is not None and after is not None:
-                    # Another writer can move it either way: "about".
-                    outcome.freed_bytes = max(0, after - before)
-            return outcome
+        with model_cache_storage.hold_scan():
+            entered = True
+            with keep_awake.busy(DELETING):
+                result = _plan(entry.repo, context or PlanContext(), cache_dir)
+                _refuse_before_change(result, pin)
+                outcome = Outcome(result.label, result.frees_bytes)
+                volumes = _volumes(result)
+                # What an earlier delete's open file left in the trash goes first,
+                # so the free space measured after counts this delete's alone.
+                if result.hub is not None:
+                    sweep_trash(model_cache_storage.trash_dir(result.hub))
+                before = _free(volumes)
+                try:
+                    remove(result, outcome, lock_timeout=lock_timeout)
+                finally:
+                    after = _free(volumes)
+                    if before is not None and after is not None:
+                        # Another writer can move it either way: "about".
+                        outcome.freed_bytes = max(0, after - before)
+                return outcome
     finally:
-        model_cache_storage._scan_lock.release()
-        model_info.invalidate_cache_facts()
+        if entered:
+            model_info.invalidate_cache_facts()
 
 
 def _refuse_before_change(result: Plan, pin: str) -> None:
@@ -369,7 +370,7 @@ def _put_back(result: Plan, moves: list[_Move]) -> list[_Move]:
 
 def _stage_converted(result: Plan, part: Part, locks: ExitStack, taken: set[str], moves: list[_Move],
                      lock_timeout: float) -> None:
-    """Steps 1 of `remove()` for one converted part:
+    """Step 1 of `remove()` for one converted part:
 
     1. the target's `.lock` (an older tree's own too), with a short timeout:
        a timeout is a conversion running; a lock another part took is not
@@ -379,7 +380,7 @@ def _stage_converted(result: Plan, part: Part, locks: ExitStack, taken: set[str]
     3. `os.rename(tree, <target>-<8>/tree)`: the tree stops being a hit at
        once, and a refused rename changes nothing.
 
-    Its work directories go in step 3 (`_sweep_work`), a failure midway
+    Its work directories go in step 4 (`_sweep_work`), a failure midway
     leaving only `_is_work`'s shape, which the next load's `sweep_work` and
     the next delete remove. The `.lock` stays: zero bytes, recreated by the
     loaders, and unlinking a lock another process may take after the
@@ -640,7 +641,7 @@ def _move_to_trash(folder: Path, trash: Path, part: Part, label: str) -> _Move:
 
 
 def _remove_trash(result: Plan, moves: list[_Move], outcome: Outcome) -> None:
-    """Step 4 of `remove()`: each moved repository's trash folder removed;
+    """Step 5 of `remove()`: each moved repository's trash folder removed;
     what an open file keeps there is `remaining` (out of the cache already;
     the next delete sweeps it), and the trash goes once empty."""
     if not moves:

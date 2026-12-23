@@ -3,23 +3,20 @@
   {"navigate": "http://127.0.0.1:7902/"},
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => document.getElementById('status-dot').className.includes('ready'))"},
   {"eval": "resetPanel(); showError(''); try { localStorage.removeItem(MORE_SEEDS_KEY); } catch { /* none */ } window.__post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then((r) => r.json()); window.__wait = async (id) => { for (let i = 0; i < 600; i++) { const s = await (await fetch('/api/jobs/' + id)).json(); if (s.status !== 'queued' && s.status !== 'running') return s; await new Promise((r) => setTimeout(r, 100)); } }; window.__rows = () => [...els.moreSeedsResults.querySelectorAll('.ms-result')]; window.__line = (li) => li.querySelector('.ms-line').textContent.replace(/^#\\d+ /, '');"},
-
   {"log": "'a Batch 2 x Repeat 2 at seed 100, a single fox at seed 7 and 256x384, a single harbour at seed 50'"},
   {"eval": "(async () => { window.__four = (await __wait((await __post('/api/generate', {prompt: 'a lighthouse at dusk', width: 256, height: 256, seed: 100, num_images: 2, runs: 2, steps: 4})).job_id)).images; window.__fox = (await __wait((await __post('/api/generate', {prompt: 'a red fox in the snow', width: 256, height: 384, seed: 7, steps: 4})).job_id)).images[0]; window.__harbour = (await __wait((await __post('/api/generate', {prompt: 'a harbour at dawn', width: 256, height: 256, seed: 50, steps: 4})).job_id)).images[0]; })()"},
   {"eval": "resetGallery()"},
   {"expect": "__until(() => total === 6 && galleryRecords.length === 6)"},
   {"expect": "__four.map((r) => r.seed).join() === '100,101,102,103' && __four.every((r) => r.batch === 2)"},
-
   {"log": "'More seeds… sits after Refine… and before Bundles…, at their height, held with its reason while nothing is picked and no filter narrows the gallery; a press says it'"},
   {"eval": "scrollTo(0, 0); window.__btnAt = JSON.stringify(els.moreSeeds.getBoundingClientRect()); window.__footH = els.moreSeeds.parentElement.getBoundingClientRect().height; window.__gridTop = els.gallery.getBoundingClientRect().top;"},
   {"expect": "els.moreSeeds.previousElementSibling === els.refineBatch && els.moreSeeds.nextElementSibling === els.bin && els.bin.nextElementSibling === els.savedSearches && els.savedSearches.nextElementSibling === els.bundles && els.moreSeeds.textContent === 'More seeds…' && els.moreSeeds.getAttribute('aria-disabled') === 'true' && els.moreSeeds.title === 'Pick cards (Ctrl/Cmd+click or Select), or narrow the gallery with a search or Starred, to choose the batches to make more of'"},
   {"expect": "Math.abs(els.moreSeeds.getBoundingClientRect().height - els.bundles.getBoundingClientRect().height) < 1 && els.moreSeeds.getBoundingClientRect().right <= els.bundles.getBoundingClientRect().left && els.refineBatch.getBoundingClientRect().right <= els.moreSeeds.getBoundingClientRect().left"},
   {"click": "#btn-more-seeds"},
   {"expect": "!els.moreSeedsDialog.open && els.galleryError.textContent === els.moreSeeds.title"},
-
   {"log": "'a search narrows it to what the filter matches, said in its title'"},
   {"click": "#search"},
   {"type": "lighthouse"},
@@ -28,13 +25,11 @@
   {"eval": "els.search.value = ''; els.search.dispatchEvent(new Event('input'))"},
   {"expect": "__until(() => total === 6 && els.moreSeeds.getAttribute('aria-disabled') === 'true')"},
   {"expect": "JSON.stringify(els.moreSeeds.getBoundingClientRect()) === __btnAt && els.moreSeeds.parentElement.getBoundingClientRect().height === __footH && els.gallery.getBoundingClientRect().top === __gridTop"},
-
   {"log": "'one card of the four and the fox picked: the button takes the selection'"},
   {"click": "#btn-select"},
   {"eval": "document.querySelector(`#gallery .card[data-id=\"${__four[1].id}\"] > img`).click(); document.querySelector(`#gallery .card[data-id=\"${__fox.id}\"] > img`).click();"},
   {"expect": "__until(() => selectedIds().length === 2 && els.moreSeeds.getAttribute('aria-disabled') === 'false')"},
   {"expect": "els.moreSeeds.title === 'More images of each batch in the 2 picked images, the seeds following on - each batch keeps its own prompt, size, settings and Batch'"},
-
   {"log": "'the dialog opens on the server\\'s answer: two batches, the four taken whole from one picked image, four more each by default, the count focused and selected, each batch\\'s seeds and Batch listed'"},
   {"click": "#btn-more-seeds"},
   {"expect": "__until(() => els.moreSeedsDialog.open && document.activeElement === els.moreSeedsCount)"},
@@ -45,14 +40,12 @@
   {"expect": "+__rows()[0].dataset.id === __four[1].id && __rows()[0].querySelector('.ms-prompt').textContent === 'a lighthouse at dusk'"},
   {"expect": "els.moreSeedsRun.getAttribute('aria-disabled') === 'false' && els.moreSeedsRun.textContent === 'Queue 8 images (2 jobs)' && els.moreSeedsRun.title === 'Queue 8 more images in 2 settings groups (Ctrl+Enter)'"},
   {"eval": "window.__edge = (el) => JSON.stringify(el.getBoundingClientRect()); window.__runAt = __edge(els.moreSeedsRun); window.__cancelAt = JSON.stringify(els.moreSeedsCancel.getBoundingClientRect()); window.__listAt = JSON.stringify(els.moreSeedsResults.getBoundingClientRect());"},
-
   {"log": "'a count that is no whole number is refused on the page: Queue held with the reason, a press says it and goes to the box, nothing moves'"},
   {"type": "0"},
   {"expect": "__until(() => els.moreSeedsRun.getAttribute('aria-disabled') === 'true' && els.moreSeedsRun.title === `Additional images is a whole number from 1 to ${sheetPage}` && els.moreSeedsLine.classList.contains('failed'))"},
   {"click": "#more-seeds-run"},
   {"expect": "__until(() => els.moreSeedsError.textContent === els.moreSeedsRun.title && els.moreSeedsCount.getAttribute('aria-invalid') === 'true' && document.activeElement === els.moreSeedsCount && els.moreSeedsDialog.open)"},
   {"expect": "__edge(els.moreSeedsRun) === __runAt && JSON.stringify(els.moreSeedsCancel.getBoundingClientRect()) === __cancelAt && JSON.stringify(els.moreSeedsResults.getBoundingClientRect()) === __listAt"},
-
   {"log": "'three typed: Queue says it is checking until the answer is to what is typed; ArrowUp and ArrowDown step it'"},
   {"eval": "els.moreSeedsCount.select()"},
   {"type": "3"},
@@ -65,7 +58,6 @@
   {"expect": "__rows().map(__line).join(' | ') === 'Ready 4 images, seeds 100–103 → seeds 104–106 · Batch 2 | Ready 1 image, seed 7 → seeds 8–10 · Batch 1'"},
   {"expect": "__edge(els.moreSeedsRun) === __runAt && JSON.stringify(els.moreSeedsResults.getBoundingClientRect()) === __listAt"},
   {"shot": "smoke-more-seeds.png"},
-
   {"log": "'Ctrl+Enter queues: the dialog closes, one job per run, named as more seeds of the first batch\\'s prompt; Cancel says what it stops'"},
   {"eval": "(async () => { await __post('/api/fake/step', {seconds: 0.05}); window.__msRunningSeen = false; window.__msRunning = new MutationObserver(() => { if (els.progressNow.textContent.includes('more seeds · ') && els.cancel.title.startsWith('Stop these more seeds')) __msRunningSeen = true; }); __msRunning.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true}); })()"},
   {"keycombo": ["Control", "Enter"]},
@@ -74,13 +66,11 @@
   {"eval": "(async () => { __msRunning.disconnect(); await __post('/api/fake/step', {seconds: 0}); })()"},
   {"expect": "__until(() => !busy && total === 12, 30000)"},
   {"expect": "els.finishNote.textContent.startsWith('Finished 3 images in ') && els.finishNote.textContent.includes(', seeds 8–10. Job 2 of 2 of these more seeds, at 256×384.')"},
-
   {"log": "'the new images joined the runs they extend: the four\\'s run is seven, seeds 100–106'"},
   {"eval": "clearSelection(); els.select.click(); window.__t = document.querySelector(`#gallery .card[data-id=\"${__four[0].id}\"]`); __t.classList.add('__t-four'); __t.scrollIntoView({block: 'center'});"},
   {"expect": "__until(() => galleryRecords.filter((r) => r.run_id === __four[0].run_id).length === 7)"},
   {"log": "'each image records the call that made it: 3 more at Batch 2 is a call of two and a call of one'"},
   {"expect": "galleryRecords.filter((r) => r.run_id === __four[0].run_id).sort((a, b) => a.seed - b.seed).map((r) => `${r.seed}:${r.batch}`).join() === '100:2,101:2,102:2,103:2,104:2,105:2,106:1'"},
-
   {"log": "'asked again for the same batch from an image it did not have before, it carries on past the seven, still at Batch 2; the fox, deleted while listed, is said as deleted'"},
   {"eval": "scrollTo(0, 0); els.select.click(); const extra = galleryRecords.find((r) => r.run_id === __four[0].run_id && r.seed === 105); document.querySelector(`#gallery .card[data-id=\"${extra.id}\"] > img`).click(); document.querySelector(`#gallery .card[data-id=\"${__fox.id}\"] > img`).click();"},
   {"expect": "__until(() => selectedIds().length === 2)"},
@@ -90,12 +80,10 @@
   {"eval": "void deleteImage(galleryRecords.find((r) => r.id === __fox.id))"},
   {"expect": "__until(() => __rows().length === 2 && __rows().some((li) => li.dataset.status === 'deleted' && +li.dataset.id === __fox.id))"},
   {"expect": "__until(() => /^3 per settings group × 1 ready = 3 additional images( · about \\d+s)? · 1 deleted$/.test(els.moreSeedsLine.textContent) && els.moreSeedsRun.textContent === 'Queue 3 images')"},
-
   {"log": "'Escape closes it, and focus goes back to the footer button'"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.moreSeedsDialog.open && document.activeElement === els.moreSeeds)"},
   {"expect": "els.moreSeeds.parentElement.getBoundingClientRect().height === __footH"},
-
   {"log": "'a remembered count too large for the batches picked (2 x 600 past the 1024 a press may queue): the dialog opens anyway on the refusal, the count marked to be lowered, and a count that fits frees Queue'"},
   {"eval": "remember(MORE_SEEDS_KEY, '600'); document.querySelector(`#gallery .card[data-id=\"${__harbour.id}\"] > img`).click();"},
   {"expect": "__until(() => selectedIds().length === 2 && selectedIds().includes(__harbour.id))"},
@@ -110,19 +98,17 @@
   {"expect": "!els.moreSeedsCount.hasAttribute('aria-invalid') && els.moreSeedsError.textContent === ''"},
   {"expect": "__until(() => els.moreSeedsRun.getAttribute('aria-disabled') === 'false' && els.moreSeedsTitle.textContent === '4 more images' && __rows().length === 2 && !els.moreSeedsLine.classList.contains('failed'))"},
   {"expect": "__edge(els.moreSeedsRun) === __runAt2"},
-
   {"log": "'two presses in one tick, while the check of a new count is out: the second does nothing, the first queues once and closes the dialog (two waits aborted the check of the other and froze the tab)'"},
   {"eval": "window.__msPosts = 0; window.__msApi = api; api = (path, options) => { if (path === '/api/more-seeds') __msPosts++; return __msApi(path, options); }; els.moreSeedsCount.value = '1'; els.moreSeedsCount.dispatchEvent(new Event('input', {bubbles: true})); void runMoreSeeds(); void runMoreSeeds();"},
   {"expect": "__until(() => !els.moreSeedsDialog.open)"},
   {"expect": "__until(() => !busy && queuedIds.length === 0, 30000)"},
   {"expect": "__msPosts === 1"},
   {"eval": "api = __msApi;"},
-
   {"log": "'where a run ends: a plain Batch 2 job\\'s finish line has More seeds… after Use seed, which opens on the images the job made at their own Batch (2), not at the footer\\'s remembered count (1)'"},
   {"eval": "clearSelection(); if (selectMode) els.select.click(); showError(''); showError('', false, {slot: els.galleryError}); window.__mitems = () => [...els.contextMenu.querySelectorAll('[role=menuitem]')]; window.__mlabel = (li) => li.firstChild.textContent; window.__mitem = (label) => __mitems().find((li) => __mlabel(li) === label); void startJob('/api/generate', {prompt: 'a kite over the dunes', width: 256, height: 256, seed: 200, num_images: 2, steps: 4});"},
   {"expect": "__until(() => !busy && !submitting && viewerRecords.length === 2 && viewerRecords.every((r) => r.prompt === 'a kite over the dunes') && els.finishNote.textContent.includes('seeds 200–201.') && [...els.finishNote.querySelectorAll('button')].some((b) => b.textContent === 'More seeds…'), 30000)"},
   {"eval": "window.__fin = [...els.finishNote.querySelectorAll('button')]; window.__finMore = __fin.find((b) => b.textContent === 'More seeds…');"},
-  {"expect":"__fin.map((b) => b.textContent).join() === 'Use seed,More seeds…,Finish run' && __finMore.getAttribute('aria-disabled') === 'false' && __finMore.title === 'More images of the batches of these 2 images, the seeds following on - each at its own settings and Batch' && remembered(MORE_SEEDS_KEY) === '1'"},
+  {"expect": "__fin.map((b) => b.textContent).join() === 'Use seed,More seeds…,Finish run' && __finMore.getAttribute('aria-disabled') === 'false' && __finMore.title === 'More images of the batches of these 2 images, the seeds following on - each at its own settings and Batch' && remembered(MORE_SEEDS_KEY) === '1'"},
   {"click": "#finish-note button:nth-of-type(2)"},
   {"expect": "__until(() => els.moreSeedsDialog.open && document.activeElement === els.moreSeedsCount)"},
   {"expect": "els.moreSeedsCount.value === '2' && els.moreSeedsScope.textContent === 'From the 2 images this job made.' && __rows().map(__line).join(' | ') === 'Ready 2 images, seeds 200–201 → seeds 202–203 · Batch 2'"},
@@ -184,7 +170,7 @@
   {"expect": "__until(() => sheetMode && sheetRecords.length === 1 && els.sheetControls.querySelector('.sheet-run-status')?.textContent.includes('starred'))"},
   {"eval": "window.__barMore = [...els.sheetControls.querySelectorAll('button')].find((b) => b.textContent === 'More seeds of this run…'); window.__status = els.sheetControls.querySelector('.sheet-run-status');"},
   {"expect": "__barMore && [...els.sheetControls.querySelectorAll('button')].at(-1) === __barMore && els.sheetControls.lastElementChild === __status && __barMore.getAttribute('aria-disabled') === 'false'"},
-  {"expect":"__status.textContent.startsWith(`Run ${__four[0].run_id} · 1 starred image · ${[checkpointName(__lh.model_id), __lh.quantization].filter(Boolean).join(' ')}`) && __status.getBoundingClientRect().top > __barMore.getBoundingClientRect().bottom - 1"},
+  {"expect": "__status.textContent.startsWith(`Run ${__four[0].run_id} · 1 starred image · ${[checkpointName(__lh.model_id), __lh.quantization].filter(Boolean).join(' ')}`) && __status.getBoundingClientRect().top > __barMore.getBoundingClientRect().bottom - 1"},
   {"eval": "__barMore.click()"},
   {"expect": "__until(() => els.moreSeedsDialog.open)"},
   {"expect": "els.moreSeedsScope.textContent === `From every image of run ${__four[0].run_id}, starred or not.` && __rows().length === 1 && __line(__rows()[0]).startsWith(`Ready ${__runBefore} images, `)"},
@@ -207,7 +193,6 @@
   {"key": "Escape"},
   {"expect": "__until(() => !els.moreSeedsDialog.open && document.activeElement === els.lastRunMore && !els.lastRun.hidden)"},
   {"eval": "dismissLastRun()"},
-
   {"log": "'GEN#23: a direct, persistent results action at narrow, normal and wide widths, with an explicit generated-settings target'"},
   {"viewport": [600, 800]},
   {"expect": "__until(() => !els.viewerSeeds.hidden && isShown(els.viewerMoreSeeds) && els.viewerMoreSeeds.getBoundingClientRect().width > 0 && els.viewerMoreSeeds.getBoundingClientRect().left >= 0 && els.viewerMoreSeeds.getBoundingClientRect().right <= innerWidth && els.viewerMoreSeedsTarget.textContent.includes('settings group'))"},
@@ -222,7 +207,6 @@
   {"viewport": [2560, 1305]},
   {"expect": "__until(() => isShown(els.viewerMoreSeeds) && els.viewerMoreSeeds.getBoundingClientRect().width > 0 && els.viewerMoreSeeds.getBoundingClientRect().right <= innerWidth)"},
   {"viewport": [1400, 900]},
-
   {"log": "'a separate Generate POST still pending visibly holds Queue and a press explains why; an active job alone does not hold it'"},
   {"eval": "window.__uxApi = api; window.__pendingPosts = 0; api = async (path, options) => { if (path === '/api/generate') await new Promise((r) => setTimeout(r, 900)); if (path === '/api/more-seeds') __pendingPosts++; return __uxApi(path, options); }; void openMoreSeeds(moreSeedsImageTarget(viewerRecords[0]), {count: 1, opener: els.viewerMoreSeeds});"},
   {"expect": "__until(() => els.moreSeedsDialog.open)"},
@@ -234,7 +218,6 @@
   {"key": "Escape"},
   {"eval": "api = __uxApi;"},
   {"expect": "__until(() => !busy && !submitting, 30000)"},
-
   {"log": "'Batch 2 × Repeat 3 made 1000–1005; an active extension plans 1006–1011. Queue 4 chooses 1012–1015 behind it, once despite rapid presses and a delayed reply'"},
   {"eval": "(async () => { await __post('/api/fake/step', {seconds: 0}); await startJob('/api/generate', {prompt: 'a lighthouse for active More seeds UX', width: 256, height: 256, seed: 1000, num_images: 2, runs: 3, steps: 4}); window.__activeSource = viewerRecords.slice(); await __post('/api/fake/step', {seconds: 0.3}); const payload = {ids: [__activeSource[0].id], count: 6, batch: 2}; const preview = await __uxApi('/api/more-seeds/preview', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)}); void startJob('/api/more-seeds', {...payload, expected: preview.ids, intent: preview.intent}, {panel: false, onAccepted: (id) => { window.__activeMsJob = id; }}); })()"},
   {"expect": "__until(() => busy && !submitting && viewerRecords.some((r) => r.job_id === __activeMsJob) && viewerRecords.length < 6, 15000)"},
@@ -250,13 +233,11 @@
   {"expect": "__until(() => !busy && !submitting && !queuedIds.length, 30000)"},
   {"eval": "(async () => { window.__activeAll = (await __uxApi('/api/gallery?limit=50&search=run:' + __activeSource[0].run_id)).items; })()"},
   {"expect": "__activeAll.map((r) => r.seed).sort((a, b) => a-b).join() === Array.from({length: 16}, (_, i) => 1000+i).join() && __activeAll.every((r) => r.batch === 2 && r.steps === 4) && JSON.parse(__activeBodies[0]).count === 4 && !!JSON.parse(__activeBodies[0]).intent && els.viewerMoreSeeds === __directButton"},
-
   {"log": "'a new deliberate opening uses a new intent and adds the next image, even with unrelated composer settings'"},
   {"eval": "(async () => { await __post('/api/fake/step', {seconds: 0}); await openMoreSeeds(moreSeedsImageTarget(__activeSource[0]), {count: 1, opener: els.viewerMoreSeeds}); window.__secondIntent = msAnswer.intent; })()"},
   {"expect": "__secondIntent !== JSON.parse(__activeBodies[0]).intent && __rows()[0].querySelector('.ms-line').textContent.includes('seed 1016')"},
   {"eval": "void runMoreSeeds()"},
   {"expect": "__until(() => !els.moreSeedsDialog.open && !busy && !submitting && viewerRecords.some((r) => r.seed === 1016), 30000)"},
-
   {"log": "'a lost accepted response, a subsequent 503 and a generic middleware 409 keep the exact body and intent; retry recovers one original job, without previews or another extension'"},
   {"eval": "(async () => { await openMoreSeeds(moreSeedsImageTarget(__activeSource[0]), {count: 1, opener: els.viewerMoreSeeds}); window.__lostBodies = []; window.__lostPreviews = 0; api = async (path, options) => { if (path === '/api/more-seeds/preview') __lostPreviews++; if (path !== '/api/more-seeds') return __uxApi(path, options); __lostBodies.push(options.body); const answer = await __uxApi(path, options); window.__lostReceipt = answer; if (__lostBodies.length === 1) throw new Error('synthetic lost response'); if (__lostBodies.length === 2) throw Object.assign(new Error('synthetic server response lost'), {status: 503}); if (__lostBodies.length === 3) throw Object.assign(new Error('Gallery bundle operation in progress; wait for it to finish.'), {status: 409}); return answer; }; void runMoreSeeds(); })()"},
   {"expect": "__until(() => msUncertain && !msSending && els.moreSeedsDialog.open && els.moreSeedsCount.readOnly && els.moreSeedsRun.textContent === 'Retry same request' && els.moreSeedsHold.textContent.includes('same request'))"},
@@ -272,21 +253,17 @@
   {"expect": "__lostBodies.length === 4 && new Set(__lostBodies).size === 1 && __lostPreviews === 0"},
   {"eval": "api = __uxApi; (async () => { window.__lostAll = (await __uxApi('/api/gallery?limit=50&search=run:' + __activeSource[0].run_id)).items; })()"},
   {"expect": "__lostAll.length === 18 && __lostAll.some((r) => r.seed === 1017) && !__lostAll.some((r) => r.seed === 1018)"},
-
   {"log": "'unknown and expired receipts refuse without an automatic preview or fresh allocation; the user is told to review the queue'"},
   {"eval": "(async () => { window.__terminalChecks = []; for (const reason of ['unknown', 'expired']) { await openMoreSeeds(moreSeedsImageTarget(__activeSource[0]), {count: 1, opener: els.viewerMoreSeeds}); let previews = 0, posts = 0; api = async (path, options) => { if (path === '/api/more-seeds/preview') previews++; if (path === '/api/more-seeds') { posts++; throw Object.assign(new Error('More seeds receipt ' + reason + '; close and open again'), {status: 409, code: 'more_seeds_receipt'}); } return __uxApi(path, options); }; await runMoreSeeds(); moreSeedsEdited(0); await runMoreSeeds(); await new Promise((r) => setTimeout(r, 300)); __terminalChecks.push(posts === 1 && previews === 0 && els.moreSeedsCount.readOnly && els.moreSeedsRun.getAttribute('aria-disabled') === 'true' && els.moreSeedsError.textContent.includes('Review the queue')); closeMoreSeeds(); await new Promise((r) => setTimeout(r, 30)); api = __uxApi; } })()"},
   {"expect": "__terminalChecks.length === 2 && __terminalChecks.every(Boolean) && !els.moreSeedsDialog.open"},
-
   {"log": "'accepted partial results preserve the original queued job IDs and the remaining count in a visible warning, without auto continuation'"},
   {"eval": "(async () => { await openMoreSeeds(moreSeedsImageTarget(__activeSource[0]), {count: 1, opener: els.viewerMoreSeeds}); window.__partialPosts = 0; api = async (path, options) => { if (path !== '/api/more-seeds') return __uxApi(path, options); __partialPosts++; const answer = await __uxApi(path, options); window.__partialId = answer.job_id; return {...answer, not_queued: 2, not_queued_batches: 1, warning: 'Settings group #999 at 256x256 was not queued: synthetic admission refusal.'}; }; void runMoreSeeds(); })()"},
   {"expect": "__until(() => !els.moreSeedsDialog.open && !busy && !submitting && els.galleryError.textContent.includes(__partialId) && els.galleryError.textContent.includes('2 images in 1 settings group not queued') && els.galleryError.textContent.includes('#999') && __partialPosts === 1, 30000)"},
   {"eval": "api = __uxApi;"},
-
   {"log": "'a partial outcome opened from the lightbox stays visible on that modal after More seeds closes'"},
   {"eval": "(async () => { openLightbox(__activeSource[0], __activeSource); await openMoreSeeds(moreSeedsImageTarget(__activeSource[0]), {count: 1, opener: els.lbMoreSeeds}); api = async (path, options) => { const answer = await __uxApi(path, options); if (path !== '/api/more-seeds') return answer; window.__partialLightboxId = answer.job_id; return {...answer, not_queued: 2, not_queued_batches: 1, warning: 'Settings group #999 was not queued.'}; }; void runMoreSeeds(); })()"},
   {"expect": "__until(() => !els.moreSeedsDialog.open && els.lightbox.open && !busy && !submitting && els.lbError.textContent.includes(__partialLightboxId) && els.lbError.textContent.includes('2 images in 1 settings group not queued'), 30000)"},
   {"eval": "api = __uxApi; closeLightbox();"},
-
   {"log": "'opening previews are cancellable with Escape, and a dismissed lightbox or replaced results context cannot open a late obsolete dialog'"},
   {"eval": "window.__previewGate = null; api = async (path, options) => { const answer = await __uxApi(path, options); if (path === '/api/more-seeds/preview') await new Promise((resolve) => { window.__previewGate = resolve; }); return answer; }; els.viewerMoreSeeds.focus({preventScroll: true}); els.viewerMoreSeeds.click();"},
   {"expect": "__until(() => !!msOpening && !!__previewGate && !els.moreSeedsDialog.open)"},

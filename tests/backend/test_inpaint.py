@@ -28,8 +28,8 @@ from backend.schemas import GenerateRequest, default_strength
 
 # `tests/` has no __init__.py; pytest puts this directory on sys.path.
 from tests.fakes import fake_fill
-from tests.backend.test_profiles import CASES
-from tests.backend.test_refine import RefinableMain
+from tests.helpers.backend_helpers import CASES
+from tests.helpers.refine_test_helpers import RefinableMain
 from tests.helpers.backend_helpers import loaded_backend
 
 # The five families diffusers 0.40 ships an inpaint class for, of the
@@ -604,7 +604,7 @@ def test_a_cropped_outpaint_runs_its_box_of_the_padded_canvas(inpaintable, store
     # Its start sigma is asked at the same working size before the stamp,
     # from the spec's own mask.
     unstamped = request.model_copy(update={"mask": None})
-    assert mask_crop.request_region(unstamped) == crop == mask_crop.request_region(request)
+    assert module.refine.request_region(unstamped) == crop == module.refine.request_region(request)
 
 
 def test_the_start_sigma_of_a_cropped_inpaint_is_read_at_its_working_size(inpaintable, tmp_path, monkeypatch):

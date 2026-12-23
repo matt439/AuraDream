@@ -18,31 +18,7 @@ from backend.config import settings
 from backend.jobs import JobManager
 from backend.schemas import GenerateRequest, Outpaint
 from tests.helpers.api_helpers import stream_job, wait_for
-
-
-def cell(seed, *, prompt="a retained fox", batch=1, **fields):
-    return grid.Cell(
-        request=GenerateRequest(**{"prompt": prompt, "width": 256, "height": 256, "steps": 1,
-                                   "num_images": batch, **fields}),
-        seed=seed, label=f"seed {seed}", variables={"take": str(seed)},
-    )
-
-
-def retain(store, cells, run="retained-night", *, model=None, quant=None, metadata=None, completed=(), origin="grid"):
-    job_id = uuid.uuid4().hex[:12]
-    first = cells[0]
-    store.retain_run_job({
-        "job_id": job_id, "run_id": run, "created_at": time.time(), "origin": origin,
-        "model_id": model or settings.model_id, "quantization": quant or settings.quantization,
-        "width": first.request.width, "height": first.request.height,
-        "batch": first.request.num_images, "comparison": bool((metadata or {}).get("comparison")),
-        "metadata": {"grid": True, **(metadata or {})},
-    }, cells)
-    if completed:
-        store.finish_run_job(job_id, {"status": "done", "reached": len(cells),
-                                     "completed_indices": list(completed), "failed_indices": [],
-                                     "stopped_by": None, "finished_at": time.time()})
-    return run
+from tests.helpers.run_helpers import cell, finish, finish_preview as preview, retain
 
 
 def plant(store, item, run, *, offset=0):
@@ -54,21 +30,6 @@ def plant(store, item, run, *, offset=0):
         run_id=run, job_id=saved[0]["job_id"] if saved else "prior-process",
         batch=item.request.num_images, variables=item.variables,
     )
-
-
-def preview(client, run):
-    response = client.post(f"/api/runs/{run}/finish/preview")
-    assert response.status_code == 200, response.text
-    return response.json()
-
-
-def finish(client, run, answer=None):
-    body = {"expected": answer["pin"]} if answer is not None else {}
-    response = client.post(f"/api/runs/{run}/finish", json=body)
-    assert response.status_code == 200, response.text
-    done = stream_job(client, response.json()["job_id"])[-1]
-    assert done["status"] == "done", done
-    return response.json(), done
 
 
 def test_finish_retains_order_labels_variables_and_original_id_without_grid_expansion(client, store, fake):

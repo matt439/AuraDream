@@ -175,3 +175,15 @@ def test_a_cancelled_request_keeps_its_detached_gpu_worker(fake):
 
     asyncio.run(scenario())
     assert fake.expansions == [] and fake.translator.translations == []
+
+
+@pytest.mark.parametrize("reserved,value", [
+    ("_switching", True), ("_switch_draining", True), ("_deleting_model", "another checkpoint"),
+])
+def test_expand_stop_is_exempt_during_switch_delete_and_stale_revision(client, monkeypatch, reserved, value):
+    monkeypatch.setattr(main, reserved, value)
+    response = client.post(
+        "/api/prompt/expand/any-ticket/stop",
+        headers={"x-auradream-model-revision": "0"},
+    )
+    assert response.status_code == 200 and response.json() == {"stopped": True, "running": False}

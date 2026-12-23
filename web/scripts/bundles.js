@@ -219,10 +219,10 @@ const BUNDLE_SCOPE_HINTS = {
   starred: 'Starred images only, outside the bin; gallery kept. Sources, references and intermediate detail passes must be starred too. Masks and detail settings travel; missing sources prevent replay.',
 };
 
-// Frozen pre-rename literal (Local Diffusion): must equal backend/bundle_crypto.py
+// Frozen pre-rename literal (Local Diffusion): must equal backend/bundles/crypto.py
 // MAGIC; existing .ldbundle files carry it.
 const BUNDLE_MAGIC = 'LDBUNDLE';
-const BUNDLE_HEADER_BYTES = 64;
+const BUNDLE_HEADER_BYTES = 56;
 const BUNDLE_PHASES = {
   writing: 'Writing the bundle', verifying: 'Verifying the bundle', checking: 'Checking for changes made outside the app',
   clearing: 'Clearing the gallery', receiving: 'Receiving the upload', merging: 'Merging gallery records',
@@ -788,6 +788,7 @@ async function startBundleOperation(path, options, operation, before = null) {
   bundleSay(operation === 'restore' ? 'Starting the restore…' : operation !== 'import' ? 'Starting the gallery bundle…'
     : before ? 'Checking the bundle password…' : 'Sending the bundle for import…');
   syncBundleControls(); syncSubmitButtons();
+  let polled = false;
   try {
     if (before) {
       await before();
@@ -805,13 +806,14 @@ async function startBundleOperation(path, options, operation, before = null) {
     // the server's to say: the poll below shows its words once it has them.
     if (err.name === 'AbortError') bundleSay('Upload cancelled.');
     else bundleSay(err.message, true);
+    polled = true;
     await pollBundleStatus();
     if (!bundleHold()) await refreshBundlePreview();
     return { error: err };
   } finally {
     bundleSending = false;
     syncBundleControls(); syncSubmitButtons();
-    void pollBundleStatus();
+    if (!polled) void pollBundleStatus();
   }
 }
 
@@ -952,22 +954,8 @@ function initBundles() {
   els.bundlesClose.onclick = () => els.bundlesDialog.close();
   els.bundlesDialog.addEventListener('close', clearBundlePasswords);
   // The backdrop closes it, as Escape and Close do; a running operation goes
-  // on (its messages say so). Only a press that both starts and ends outside
-  // the dialog's box: its padding's target is the dialog too, and a drag out
-  // of a box (selecting a password) ends on the dialog as well.
-  let bundlesPressOutside = false;
-  const outsideBundles = (event) => {
-    if (event.target !== els.bundlesDialog) return false;
-    const box = els.bundlesDialog.getBoundingClientRect();
-    return event.clientX < box.left || event.clientX > box.right
-      || event.clientY < box.top || event.clientY > box.bottom;
-  };
-  els.bundlesDialog.addEventListener('pointerdown', (event) => { bundlesPressOutside = outsideBundles(event); });
-  els.bundlesDialog.addEventListener('click', (event) => {
-    const outside = bundlesPressOutside && outsideBundles(event);
-    bundlesPressOutside = false;
-    if (outside) els.bundlesDialog.close();
-  });
+  // on (its messages say so).
+  bindDialogBackdropClose(els.bundlesDialog, () => els.bundlesDialog.close());
   // The stuck title row draws its edge only once something scrolls under it,
   // and whatever is scrolled into view (a focus, scrollIntoView) stops below
   // it rather than under it: the dialog's scroll padding is the row's whole

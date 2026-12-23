@@ -10,7 +10,7 @@
 
 // The largest pass the server takes: config's `refine_max_side` and
 // `refine_max_pixels`, any 2 MP preset at 2x, read off the same table as the
-// presets. tests/test_profiles.py holds these two lines to the server's.
+// presets. tests/backend/test_profiles.py holds these two lines to the server's.
 const REFINE_MAX_SIDE = 2 * Math.max(...ASPECTS.flatMap((a) => SIZES[a][2]));
 const REFINE_MAX_PIXELS = 4 * Math.max(...ASPECTS.map((a) => SIZES[a][2][0] * SIZES[a][2][1]));
 
@@ -154,9 +154,9 @@ function sourceGoneWords(source, gone, verb) {
 
 // ---- what the inpaint class's dialogs share (Inpaint and Outpaint)
 
-// The families this app inpaints, for the sentence that says where it is
-// not available.
-const INPAINT_FAMILIES = 'The FLUX.1, SDXL and Z-Image checkpoints have it.';
+// Neutral fallback before /api/status lands; live text comes from
+// lastDefaults.inpaint_families (backend/model_defaults.py).
+const INPAINT_FAMILIES = 'Switch to a checkpoint that supports inpainting.';
 
 // Only the masked area (`mask_crop`, backend/mask_crop.py): the rule, the
 // padding the box starts at and the working tier, as the server spells them.
@@ -176,11 +176,12 @@ const MASK_CROP_PAD_OFF = 'Not used while Only the masked area is off; a value t
 // `outpainting` says so, as the server's refusal does.
 function inpaintNone(outpainting = false) {
   const name = checkpointName(loadedModel) || 'This checkpoint';
+  const families = lastDefaults?.inpaint_families || INPAINT_FAMILIES;
   return lastDefaults?.inpaint_deferred
     ? `Inpainting${outpainting ? ', which an outpaint runs through,' : ''} is not enabled yet for ${name} in this app: `
-      + `the installed diffusers has its inpaint pipeline, but its family waits on measurements. ${INPAINT_FAMILIES}`
+      + `the installed diffusers has its inpaint pipeline, but its family waits on measurements. ${families}`
     : `${name} has no inpaint pipeline in the installed diffusers${outpainting ? ', which an outpaint runs through' : ''}. `
-      + INPAINT_FAMILIES;
+      + families;
 }
 
 // The same, as Refine says it: a guess before a load said as one, a final
@@ -253,13 +254,22 @@ function maskCropText(area, pad) {
     + ' · live preview shows the area';
 }
 
-// Backdrop-click dismissal for non-canvas modal dialogs (Refine, Edit).
-function dialogBackdropClose(dialog, event, closeFn) {
-  if (event.target !== dialog) return;
-  const box = dialog.getBoundingClientRect();
-  const inside = event.clientX >= box.left && event.clientX <= box.right
-    && event.clientY >= box.top && event.clientY <= box.bottom;
-  if (!inside) closeFn();
+function roundStrengthSweep(start) {
+  return [0.5, 1, 1.5].map((factor) => +(Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2));
+}
+
+function filterStrengthSweep(raw, steps, zeroReason) {
+  const values = [];
+  const dropped = [];
+  for (const value of raw) {
+    if (values.includes(value)) continue;
+    const why = value <= 0 ? zeroReason
+      : value > 1 ? `${value} is past 1`
+        : Math.floor(steps * value) < 1 ? `${value} leaves no step at ${steps} steps` : null;
+    if (why) dropped.push(why);
+    else values.push(value);
+  }
+  return { values, dropped };
 }
 
 // A 3-value strength sweep for Inpaint and Outpaint around the checkpoint's
@@ -268,20 +278,8 @@ function dialogBackdropClose(dialog, event, closeFn) {
 // half / start / 1.5x neighbourhood on the 0.05 grid.
 function inpaintCompareSweep(steps) {
   const start = inpaintStartStrength();
-  const raw = start >= 0.85
-    ? [0.6, 0.8, start]
-    : [0.5, 1, 1.5].map((f) => +(Math.floor(+(f * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2));
-  const values = [];
-  const dropped = [];
-  for (const value of raw) {
-    if (values.includes(value)) continue;
-    const why = value <= 0 ? 'rounds to 0'
-      : value > 1 ? `${value} is past 1`
-        : Math.floor(steps * value) < 1 ? `${value} leaves no step at ${steps} steps` : null;
-    if (why) dropped.push(why);
-    else values.push(value);
-  }
-  return { start, values, dropped };
+  const raw = start >= 0.85 ? [0.6, 0.8, start] : roundStrengthSweep(start);
+  return { start, ...filterStrengthSweep(raw, steps, 'rounds to 0') };
 }
 
 function syncInpaintCompare(button, stepsBox) {
@@ -338,4 +336,39 @@ function syncPassSampling(f) {
     if (f.trueCfgField) f.trueCfgField.classList.toggle('disabled', !trueCfgSupported);
     if (!trueCfgSupported) f.trueCfg.value = '';
   }
+}
+
+// Position the server's masked-area crop rectangle ({box}) in percentages of
+// its host size ([width, height]), or hide it when disabled or absent.
+function showCropBox(boxEl, area, size, enabled) {
+  if (!area || !enabled || !size) { boxEl.hidden = true; return; }
+  const [w, h] = size;
+  const [x1, y1, x2, y2] = area.box;
+  Object.assign(boxEl.style, {
+    left: `${(100 * x1) / w}%`,
+    top: `${(100 * y1) / h}%`,
+    width: `${(100 * (x2 - x1)) / w}%`,
+    height: `${(100 * (y2 - y1)) / h}%`,
+  });
+  boxEl.hidden = false;
+}
+
+// Look up a pass's source image (including the recycle bin so a binned source
+// offers Restore). Handles network errors and binned sources; on a deleted
+// source (`imageGone`), runs `onGone(id)` if provided, else shows the error.
+async function fetchPassSource(id, verb, { slot, onGone } = {}) {
+  const opts = slot ? { slot } : undefined;
+  let source;
+  try {
+    source = await api(`/api/images/${id}?binned=true`);
+  } catch (err) {
+    if (imageGone(err) && onGone) { onGone(id); return null; }
+    showError(err.message, false, opts);
+    return null;
+  }
+  if (source.binned_at) {
+    showError(sourceGoneWords(source, 'binned', verb), true, opts);
+    return null;
+  }
+  return source;
 }

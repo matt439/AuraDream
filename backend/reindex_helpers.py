@@ -1,12 +1,14 @@
 """Pure metadata, mask, pass-preflight and database-row helpers for
 `backend/reindex.py`.
 
-Patchable hooks (`settings`, `_copy_in`, `_read`) are read from `backend.reindex`
+Patchable hooks (`_open_mask`, `_embedded_mask`) are read from `backend.reindex`
 at call time so tests patching `reindex` continue to intercept them.
 """
 from __future__ import annotations
 
+import io
 import json
+import os
 import sqlite3
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, closing, contextmanager
@@ -25,12 +27,11 @@ from backend.detailer import StoredDetailer, iter_rebuilt_masks, region_mask
 from backend.execution import execution_chunk, execution_from_json
 from backend.instruction_edit import InstructionEditSource, StoredInstructionEdit, descriptor_from_image
 from backend.metadata import (
-    PNG_METADATA_KEYS, PNG_SIGNATURE, canonical_detailer, canonical_edit,
+    PNG_METADATA_KEYS, canonical_detailer, canonical_edit,
     canonical_tiled_refine, detailer_chunk,
     detailer_from_json, detailer_from_sources, edit_chunk,
     edit_from_json, edit_from_sources, embedded_metadata,
-    metadata_chunk,
-    require_header_metadata, text_chunk, text_keyword, tiled_refine_chunk,
+    require_header_metadata, rewrite_png_metadata, tiled_refine_chunk,
     tiled_refine_from_json, tiled_refine_from_sources,
     validate_detailer_record, validate_edit_record, validate_tiled_refine_record,
 )
@@ -40,8 +41,6 @@ from backend.spatial_conditioning import (
 )
 
 # Aliases matching reindex.py's historical private names.
-_PNG_SIGNATURE = PNG_SIGNATURE
-_text_keyword = text_keyword
 _open_mask = storage.open_mask
 _embedded_mask = storage.embedded_mask_picture
 
@@ -321,40 +320,13 @@ def _dependency_order(rows: list[dict], cycles: set[int]) -> list[dict]:
 def _with_auradream_metadata(data: bytes, meta: dict, parameters: str | None = None) -> bytes:
     """Replace app metadata without recompressing or changing pixels; with
     `parameters`, the A1111 block too (`png_settings.PARAMETERS_KEY`)."""
-    if not data.startswith(_PNG_SIGNATURE):
-        raise OSError("not a PNG")
-    replacement = metadata_chunk(meta)
-    owned = {key.encode("ascii") for key in PNG_METADATA_KEYS}
-    if parameters is not None:
-        replacement += text_chunk(png_settings.PARAMETERS_KEY, parameters)
-        owned.add(png_settings.PARAMETERS_KEY.encode("ascii"))
-    out = bytearray(_PNG_SIGNATURE)
-    offset = len(_PNG_SIGNATURE)
-    inserted = False
-    while offset + 12 <= len(data):
-        length = int.from_bytes(data[offset : offset + 4], "big")
-        end = offset + 12 + length
-        if end > len(data):
-            raise OSError("truncated PNG")
-        kind = data[offset + 4 : offset + 8]
-        chunk_data = data[offset + 8 : offset + 8 + length]
-        if _text_keyword(kind, chunk_data) in owned:
-            offset = end
-            continue
-        # Pillow reads metadata preceding the image data during Image.open().
-        # A text chunk immediately before IEND is legal but stays invisible
-        # until load(), which would make the gallery's normal header-only read
-        # miss it.
-        if kind in {b"IDAT", b"IEND"} and not inserted:
-            out.extend(replacement)
-            inserted = True
-        out.extend(data[offset:end])
-        offset = end
-        if kind == b"IEND":
-            break
-    if not inserted:
-        raise OSError("PNG has no IEND chunk")
-    return bytes(out)
+    out = io.BytesIO()
+    extra = ((png_settings.PARAMETERS_KEY, parameters),) if parameters is not None else ()
+    try:
+        rewrite_png_metadata(io.BytesIO(data), out, meta, extra_text=extra)
+    except ValueError as exc:
+        raise OSError(str(exc)) from exc
+    return out.getvalue()
 
 
 def _copy_in(source: Path, target: Path, meta: dict | None = None, parameters: str | None = None) -> None:
@@ -362,10 +334,16 @@ def _copy_in(source: Path, target: Path, meta: dict | None = None, parameters: s
     metadata (and, with it, the A1111 block)."""
     partial = target.with_name(target.name + ".part")
     data = source.read_bytes()
-    partial.write_bytes(
-        _with_auradream_metadata(data, meta, parameters) if meta is not None else data
-    )
-    partial.replace(target)
+    payload = _with_auradream_metadata(data, meta, parameters) if meta is not None else data
+    try:
+        with partial.open("wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        storage._rename_with_retry(partial, target)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
 
 
 def _read_embedded_mask(path: Path, digest: str) -> Image.Image | None:
@@ -431,7 +409,7 @@ class _Masks:
                 continue
             with closing(mask):
                 if not self.held(digest):
-                    self._restore(digest, mask, partial(_open_mask, path, digest))
+                    self._restore(digest, mask, partial(_reindex()._open_mask, path, digest))
 
     def _picture(
         self, digest: str, directory: Path, image: Image.Image | None,
@@ -461,7 +439,7 @@ class _Masks:
         if digest is None or self.held(digest):
             return
         path = directory / f"{digest}.png"
-        read_again = partial(_open_mask, path, digest)
+        read_again = partial(_reindex()._open_mask, path, digest)
         mask = read_again() if path.is_file() else None
         if mask is None:
             mask = _reindex()._embedded_mask(image, digest)
@@ -598,7 +576,7 @@ def _mask_crop(mask: str | None, recorded, malformed: bool, painted, image: Imag
     recorded spec and region are kept as given.
 
     `parameters` is the A1111 block to write in place of the PNG's, or None
-    to keep it: one left off takes its `Mask crop:` out of the _reindex().settings
+    to keep it: one left off takes its `Mask crop:` out of the settings
     line (`storage.without_mask_crop_parameters`), which would otherwise
     give it back - drawn again from the mask it did not match - on the next
     reindex or import."""

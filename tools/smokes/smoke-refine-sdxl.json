@@ -1,10 +1,9 @@
 [
   {"log": "'the Refine dialog on an SDXL tag checkpoint, against a fake server claiming Animagine XL 4.0 on 7877: the pass prompts own check and tag line, the size line inside Animagine\\'s measured run, and, on a status stubbed to an unmeasured profile, the generic line'"},
   {"navigate": "http://127.0.0.1:7877/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => (async () => { const end = Date.now() + 20000; while (Date.now() < end) { if (document.getElementById('status-dot').className.includes('ready') && !!lastHints) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })())"},
   {"eval": "resetPanel(); showError(''); window.__checked = () => { const asked = refineCheckAsked(refineRequest().body); return !!refineChecked && ['prompt', 'negative', 'negativeOff'].every((key) => asked[key] === refineChecked[key]); }; window.__tagged = () => refineTagLayout?.prompt === els.refinePrompt.value;"},
-
   {"log": "'a 42-tag source at 2:3, longer than the 77 tokens SDXLs CLIP reads'"},
   {"expect": "(async () => { window.__top = (await (await fetch('/api/gallery?limit=1')).json()).newest_image_id ?? 0; return true; })()"},
   {"eval": "window.__long = '1girl, solo, long hair, blue eyes, smile, blush, looking at viewer, upper body, school uniform, serafuku, red neckerchief, pleated skirt, white shirt, hair ribbon, outdoors, cherry blossoms, petals, wind, blue sky, cloud, day, sunlight, outstretched arm, open mouth, standing, holding bag, school bag, building, street, depth of field, bokeh, lens flare, light particles, masterpiece, high score, great score, absurdres, very aesthetic, best quality, highres, newest, safe'; els.prompt.value = window.__long; els.seed.value = '5'; choose('2:3', 1); void startJob('/api/generate', collect());"},
@@ -13,7 +12,6 @@
   {"expect": "__when(() => !galleryPending && galleryRecords[0]?.prompt === window.__long)"},
   {"eval": "window.__src = galleryRecords[0]; openRefine(window.__src)"},
   {"expect": "__when(() => els.refineDialog.open && lastDefaults.upscaler_supported === false && els.refineUpscalerField.hidden && refineRequest().body.upscaler === null)"},
-
   {"log": "'measured here: Animagine\\'s own run, 2896x2896 at fp8 (verified.md), so 1.5x opens and 2x stays inside it with no warning, and no FLUX.1 note'"},
   {"expect": "els.refineDialog.open && lastDefaults.refine_tight_pixels === 2896 * 2896 && els.refineScales.children[2].classList.contains('active') && !els.refineSizeHint.classList.contains('warn') && els.refineLarge.hidden && !els.refineLarge.textContent"},
   {"eval": "els.refineScales.children[3].click()"},
@@ -27,7 +25,6 @@
   {"eval": "els.refineCompare.click()"},
   {"expect": "els.refineStrength.value === '0.2,0.4,0.6'"},
   {"eval": "els.refineStrength.value = '0.4'; refineChanged();"},
-
   {"log": "'Compare scales on SDXL: Animagine\\'s measured run holds 2x, so all three of 1x, 1.5x and 2x are compared and none is named left out; the preview lists the three'"},
   {"eval": "window.__cmpSizes = [1, 1.5, 2].map((f) => refineScaled(window.__src.width, window.__src.height, f)); window.__cmpText = window.__cmpSizes.map(([w, h]) => w + '×' + h).join(', ');"},
   {"expect": "els.refineCompareScales.getAttribute('aria-disabled') === 'false' && els.refineCompareScales.title === 'Run ' + window.__cmpText + ' side by side as one sheet' && window.__cmpSizes[2][0] * window.__cmpSizes[2][1] > 4e6"},
@@ -36,7 +33,6 @@
   {"expect": "(async () => { const seen = () => els.refinePreview.textContent.startsWith('3 images · strength 0.4 · sizes ' + window.__cmpText) && els.refinePreview.textContent.includes('Opens as a sheet'); for (let i = 0; i < 200 && !seen(); i++) await new Promise((r) => setTimeout(r, 50)); return seen(); })()"},
   {"eval": "els.refineScales.children[2].click();"},
   {"expect": "els.refineCompareScales.getAttribute('aria-pressed') === 'false' && els.refineScales.children[2].getAttribute('aria-pressed') === 'true' && refineRequest().path === '/api/generate'"},
-
   {"log": "'the cut is said above the preview with the fold closed, and never holds Refine; the source prompt is captioned'"},
   {"expect": "__when(() => __checked() && document.querySelector('#refine-dialog .rf-caption').textContent === 'Source prompt' && els.refinePromptLine.textContent === window.__long)"},
   {"expect": "!els.refineMore.open && !els.refineCheck.hidden && els.refineCheck.textContent.includes('CLIP-L/CLIP-G read 75 of ') && els.refineCheck.textContent.includes(' of 42 tags); the rest, from \"') && els.refineRun.getAttribute('aria-disabled') === 'false'"},
@@ -45,13 +41,11 @@
   {"eval": "[...els.refineCheck.querySelectorAll('button')].find((b) => b.textContent === 'Show').click()"},
   {"expect": "__when(() => { const el = els.refinePrompt; const rest = el.value.slice(el.selectionStart, el.selectionEnd); return els.refineMore.open && document.activeElement === el && el.selectionStart > 0 && el.selectionEnd === el.value.length && els.refineCheck.textContent.includes('from \"' + rest.slice(0, 12)); })"},
   {"expect": "__when(() => els.refinePrompt.getBoundingClientRect().height > 100 && els.refinePrompt.scrollHeight <= els.refinePrompt.clientHeight + 2)"},
-
   {"log": "'a first use, while the tokenizers load, says it is checking, and Refine stays live'"},
   {"eval": "window.__api = api; api = async (path, options) => { if (path === '/api/prompt/analyze') await new Promise((r) => setTimeout(r, 1500)); return window.__api(path, options); }; els.refinePrompt.value = window.__long + ', smile'; els.refinePrompt.dispatchEvent(new Event('input'));"},
   {"expect": "__when(() => !els.refineCheck.hidden && els.refineCheck.textContent.startsWith('Checking') && els.refineRun.getAttribute('aria-disabled') === 'false')"},
   {"expect": "__when(() => __checked() && els.refineCheck.textContent.includes('CLIP-L/CLIP-G read 75 of ') && els.refineCheck.textContent.includes(' of 43 tags)'))"},
   {"eval": "api = window.__api;"},
-
   {"log": "'a rule finding that rewrites the prompt whole has Apply: it writes the dialogs box, never the panels, and Ctrl+Z undoes it'"},
   {"eval": "els.refinePrompt.value = 'masterpiece, green hair, 1girl'; els.refinePrompt.dispatchEvent(new Event('input'));"},
   {"expect": "__when(() => __checked() && els.refineCheck.textContent.includes('\"masterpiece\" (Quality) comes before') && !els.refineCheck.textContent.includes('CLIP-L'))"},
@@ -65,7 +59,6 @@
   {"expect": "els.refineCheck.classList.contains('stale') && [...els.refineCheck.querySelectorAll('button')].every((b) => b.disabled)"},
   {"log": "'dimmed while stale as the panel check is: 0.8, its quiet text raised to --text-3 (at 0.55 it was about 2.5:1)'"},
   {"expect": "[...els.refineCheck.querySelectorAll('.hint')].every((p) => getComputedStyle(p).opacity === '0.8' && getComputedStyle(p).color === (() => { const s = document.createElement('span'); s.style.color = 'var(--text-3)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; })())"},
-
   {"log": "'a negative-prompt Apply is dead while the dialogs negative box is greyed, and says why there; CFG back above 1 wakes it'"},
   {"eval": "els.refinePrompt.value = window.__long; els.refinePrompt.dispatchEvent(new Event('input')); els.refineNegative.value = ''; els.refineCfg.value = '1'; els.refineCfg.dispatchEvent(new Event('input'));"},
   {"expect": "els.refineNegative.disabled && els.refineCheck.classList.contains('stale') && els.refineNegNote.textContent === '(needs CFG > 1 — ~2× slower)' && els.refineCfgLabel.textContent === 'CFG'"},
@@ -79,7 +72,6 @@
   {"eval": "els.refinePrompt.value = window.__long + ', red ribbon'; els.refinePrompt.dispatchEvent(new Event('input'));"},
   {"expect": "__when(() => __checked() && window.__said > 0 && els.refineCheckSaid.textContent.includes(' of 43 tags)'))"},
   {"eval": "els.refineCfg.value = '5'; els.refineCfg.dispatchEvent(new Event('input'));"},
-
   {"log": "'a tag the index does not know is named under the box, advisory; a known one is not'"},
   {"eval": "els.refinePrompt.value = '1girl, green hair, smlie, masterpiece'; els.refinePrompt.dispatchEvent(new Event('input'));"},
   {"expect": "__when(() => __tagged() && !els.refineTags.hidden && els.refineTags.textContent.startsWith('Not a known tag: smlie - ') && els.refineRun.getAttribute('aria-disabled') === 'false')"},
@@ -90,7 +82,6 @@
   {"eval": "window.__tagFailed = false; api = async (path, options) => { if (path === '/api/tags/validate') { window.__tagFailed = true; throw new Error('Failed to fetch'); } return window.__api(path, options); }; els.refinePrompt.value = '1girl, green hair, smlie, masterpiece, '; els.refinePrompt.dispatchEvent(new Event('input'));"},
   {"expect": "__when(() => window.__tagFailed && els.refineTags.hidden)"},
   {"eval": "api = window.__api;"},
-
   {"log": "'From panel, in the Prompt caption and outside its label, puts the panels prompt and negative in the passs boxes as typing writes them, and never writes the panel; held with the reason while they hold it already, a press saying so on the line under it, in the dialogs view - the error line at the dialogs foot is out of it with the fold open'"},
   {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__inView = (el) => { const n = el.getBoundingClientRect(); const d = els.refineDialog.getBoundingClientRect(); const foot = d.top + els.refineDialog.clientTop + els.refineDialog.clientHeight; return n.height > 0 && n.top >= d.top && n.bottom <= foot; }; els.refineMore.open = true; els.negative.value = ''; els.refinePrompt.value = window.__long; els.refineNegative.value = ''; els.refinePrompt.dispatchEvent(new Event('input'));"},
   {"expect": "!els.refineFromPanel.closest('label') && els.refineFromPanel.closest('.field > span').querySelector('label[for=\"refine-prompt\"]') && els.refineFromPanel.getAttribute('aria-disabled') === 'true' && els.refineFromPanel.title === \"This pass's prompt and negative prompt are the panel's already\" && els.refineFromNote.getAttribute('role') === 'status' && els.refineFromNote.textContent === '' && els.refineFromNote.getBoundingClientRect().height === 0"},
@@ -125,7 +116,6 @@
   {"eval": "els.prompt.value = ''; refineChanged();"},
   {"expect": "els.refineFromPanel.getAttribute('aria-disabled') === 'true' && els.refineFromPanel.title === \"The panel's prompt is empty: there is nothing to copy\""},
   {"eval": "els.prompt.value = window.__long; els.negative.value = ''; els.refineCfg.value = '5'; els.refineCfg.dispatchEvent(new Event('input'));"},
-
   {"log": "'the passs Prompt box suggests tags as the panels prompt does, for the item at the caret, in a list of its own under the box: under three typed characters nothing is selected and Tab moves on, leaving what was typed'"},
   {"eval": "els.refinePrompt.value = '1girl'; els.refinePrompt.dispatchEvent(new Event('input')); els.refinePrompt.focus(); els.refinePrompt.setSelectionRange(5, 5);"},
   {"type": ", gr"},
@@ -153,7 +143,6 @@
   {"key": "Tab"},
   {"expect": "els.refinePrompt.value === 'smlie, green hair' && els.refineTagSuggestions.hidden && document.activeElement === els.refinePrompt"},
   {"expect": "__until(() => els.refineTags.textContent === 'Not a known tag: smlie - the pass still runs with it.')"},
-
   {"log": "'a list already up stays while the next key asks, nothing in it selected until the answer (so Enter is a new line meanwhile), and a click in the item it lists asks nothing: before, it blinked shut on every key and on a click in the box'"},
   {"eval": "window.__asks = 0; window.__api2 = api; api = async (path, options) => { if (path.startsWith('/api/tags/suggest')) { window.__asks++; await new Promise((r) => setTimeout(r, 1500)); } return window.__api2(path, options); }; window.__shut = 0; window.__shutWatch = new MutationObserver(() => { if (els.refineTagSuggestions.hidden) window.__shut++; }); window.__shutWatch.observe(els.refineTagSuggestions, {attributes: true, attributeFilter: ['hidden']}); els.refinePrompt.value = '1girl'; els.refinePrompt.dispatchEvent(new Event('input')); els.refinePrompt.focus(); els.refinePrompt.setSelectionRange(5, 5);"},
   {"type": ", gre"},
@@ -179,13 +168,11 @@
   {"expect": "els.refineDialog.open && els.refineTagSuggestions.hidden"},
   {"viewport": [1400, 900]},
   {"eval": "els.refinePrompt.value = window.__long; els.refinePrompt.dispatchEvent(new Event('input'));"},
-
   {"log": "'none of it ever reached the panel'"},
   {"expect": "els.prompt.value === window.__long && collect().refine === null"},
   {"key": "Escape"},
   {"expect": "__when(() => !els.refineDialog.open && refineSource === null)"},
   {"eval": "resetPanel(); showError('');"},
-
   {"log": "'a profile nothing was measured on - every catalogued pass has a row now, so the status is stubbed to one with no refine_tight_pixels: the generic tight line, and a 1.5 MP source opens a step below the usual 1.5x where that is past it: the 1.5x button says it is the usual size, and the size line why, in the panels words'"},
   {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__api = api; api = async (path, options) => { const result = await window.__api(path, options); if (path !== '/api/status' || !result?.defaults) return result; const hints = {...result.hints}; delete hints.refine_tight; return {...result, defaults: {...result.defaults, refine_tight_pixels: null}, hints}; };"},
   {"expect": "(async () => { while (statusPending) await new Promise((r) => setTimeout(r, 20)); await refreshStatus(); return lastDefaults.refine_tight_pixels === null && !lastHints.refine_tight; })()"},

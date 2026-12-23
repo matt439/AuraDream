@@ -77,7 +77,7 @@ class _Handler(RotatingFileHandler):
 
     owns_faulthandler = False
 
-    def doRollover(self) -> None:  # noqa: N802 - logging's name
+    def doRollover(self) -> None:  # logging's name
         if self.owns_faulthandler:
             faulthandler.disable()
         if self.stream is not None:

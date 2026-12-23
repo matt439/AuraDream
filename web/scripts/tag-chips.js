@@ -126,6 +126,47 @@ function followTagCaret() {
   if (tagTyping && caretTagIndex() !== tagTyping.index) endTagTyping();
 }
 
+function describeTagChipVerdict(result, { index, typing, state, detail }) {
+  const notes = [];
+  const tip = [];
+  let status;
+  let glyph = '';
+  let className = '';
+  let category = '';
+  if (result.valid === true) {
+    className = 'valid';
+    category = result.source === 'model' ? 'guide' : result.category || 'general';
+    glyph = '✓';
+    status = `known ${category} tag`;
+    notes.push(result.source === 'model'
+      ? 'Checkpoint guide tag'
+      : `Danbooru ${result.category} tag · ${humanCount(result.post_count)} posts`
+        + (result.canonical !== result.tag.replace(/\\([()])/g, '$1') ? ` · canonical: ${result.canonical}` : ''));
+  } else if (result.code === 'grid_variable') {
+    className = 'grid-variable';
+    glyph = '▦';
+    status = 'grid variable';
+    tip.push(...gridVariableTip(result.tag));
+  } else if (result.valid === false && index === typing) {
+    className = 'typing';
+    status = 'being typed';
+    notes.push('Being typed: checked once you move on');
+  } else if (result.valid === false) {
+    className = 'unknown';
+    glyph = result.code === 'after_cutoff' ? '⏲' : '?';
+    status = result.code === 'after_cutoff' ? 'unknown, too new for this checkpoint'
+      : result.code === 'alias' ? `alias of ${result.canonical}` : 'unknown';
+    tip.push(`${result.reason || 'not found in Danbooru'}; generation is still allowed.`, 'Double-click to fix it.');
+  } else {
+    className = 'unchecked';
+    const waiting = state === 'pending' && index < TAG_LOOKUP_CAP && !result.reason;
+    glyph = waiting ? '…' : '–';
+    status = waiting ? 'not checked yet' : 'not checked';
+    notes.push(waiting ? 'Checking Danbooru…' : result.reason || detail || 'Danbooru lookup unavailable');
+  }
+  return { className, category, glyph, status, notes, tip };
+}
+
 function renderTagValidation(results, state = 'checked', detail = '') {
   const hadFocus = els.tagValidation.contains(document.activeElement);
   lastTagValidationResults = results.map((result) => ({ ...result }));
@@ -180,53 +221,13 @@ function renderTagValidation(results, state = 'checked', detail = '') {
     const text = document.createElement('span');
     text.className = 'tag-check-text';
     text.textContent = result.tag;
-    const notes = [];
-    let status;
-    const tip = [];
-    if (result.valid === true) {
-      chip.classList.add('valid');
-      // The category the lookup gave, as the edge's colour: what a tag is.
-      // Where it goes is the caption (data-slot), the server's order rule's
-      // placement - never worked out here.
-      chip.dataset.category = result.source === 'model' ? 'guide' : result.category || 'general';
-      mark.textContent = '✓';
-      status = `known ${chip.dataset.category} tag`;
-      notes.push(result.source === 'model'
-        ? 'Checkpoint guide tag'
-        : `Danbooru ${result.category} tag · ${humanCount(result.post_count)} posts`
-          // The index answers parentheses bare, as autocomplete writes them;
-          // an escaped copy is the same tag, so no note for that alone.
-          + (result.canonical !== result.tag.replace(/\\([()])/g, '$1') ? ` · canonical: ${result.canonical}` : ''));
-    } else if (result.code === 'grid_variable') {
-      // The grid's `{name}`, which no tag is spelled as: no verdict, and the
-      // tip says what fills it - the open fold's values, each with the
-      // verdict the cache holds - or that nothing will (gridVariableTip).
-      chip.classList.add('grid-variable');
-      mark.textContent = '▦';
-      status = 'grid variable';
-      tip.push(...gridVariableTip(result.tag));
-    } else if (result.valid === false && index === typing) {
-      chip.classList.add('typing');
-      status = 'being typed';
-      notes.push('Being typed: checked once you move on');
-    } else if (result.valid === false) {
-      chip.classList.add('unknown');
-      // A tag the checkpoint's cutoff came before is marked apart from one
-      // the index never had: the fixes differ. Red either way.
-      mark.textContent = result.code === 'after_cutoff' ? '⏲' : '?';
-      // An alias names the tag Danbooru files it under (PA#17): the fix.
-      status = result.code === 'after_cutoff' ? 'unknown, too new for this checkpoint'
-        : result.code === 'alias' ? `alias of ${result.canonical}` : 'unknown';
-      tip.push(`${result.reason || 'not found in Danbooru'}; generation is still allowed.`, 'Double-click to fix it.');
-    } else {
-      chip.classList.add('unchecked');
-      // "…" while the lookup is on its way, "–" where it will not come: the
-      // index unreachable, or past the lookup's cap.
-      const waiting = state === 'pending' && index < TAG_LOOKUP_CAP && !result.reason;
-      mark.textContent = waiting ? '…' : '–';
-      status = waiting ? 'not checked yet' : 'not checked';
-      notes.push(waiting ? 'Checking Danbooru…' : result.reason || detail || 'Danbooru lookup unavailable');
-    }
+    const verdict = describeTagChipVerdict(result, { index, typing, state, detail });
+    chip.classList.add(verdict.className);
+    if (verdict.category) chip.dataset.category = verdict.category;
+    mark.textContent = verdict.glyph;
+    let status = verdict.status;
+    const notes = verdict.notes;
+    const tip = verdict.tip;
     if (cut && spans[index].start >= cut.offset) {
       chip.classList.add('past-cut');
       if (!unread) chip.classList.add('cut-start');

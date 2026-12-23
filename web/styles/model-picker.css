@@ -76,7 +76,7 @@
 }
 .model-picker option { padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); }
 .model-picker option:hover { background: var(--accent-soft); }
-.model-picker option:focus-visible { background: var(--accent-soft); outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: -2px; }
+.model-picker option:focus-visible { background: var(--accent-soft); outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 @media (forced-colors: active) {
   .model-picker option:focus-visible { outline-color: Highlight; }
 }
@@ -108,7 +108,7 @@
 .model-row:not(.model-row-head, .model-row-removed):hover { background: var(--panel-2); }
 .model-row:has(input:checked), .model-row:has(input:checked):hover,
 .model-row.model-row-inspected, .model-row.model-row-inspected:hover { background: var(--accent-soft); }
-.model-row:has(input:focus-visible) { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: -2px; }
+.model-row:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .model-row-head {
   color: var(--text-readout); font-size: var(--fs-body-sm); font-weight: 600;
   background: var(--panel-2); border-radius: var(--r-sm) var(--r-sm) 0 0;
@@ -238,7 +238,7 @@
   display: flex; flex-direction: column; gap: var(--sp-1); padding-top: var(--sp-1);
   color: var(--text-readout); font-size: var(--fs-body-sm);
 }
-.model-capabilities-body:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; border-radius: var(--r-xs); }
+.model-capabilities-body:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--r-xs); }
 .model-cap-name { color: var(--text); font-weight: 600; }
 .model-cap-list { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
 .model-cap-item {
@@ -258,7 +258,7 @@
   height: 1lh; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   cursor: pointer; border-radius: var(--r-xs);
 }
-.model-performance > summary:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; }
+.model-performance > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .model-performance-label { font-weight: 600; }
 .model-performance-note { color: var(--text-readout); font-size: var(--fs-body-sm); }
 .model-performance[open] > .model-loader-options,
@@ -278,7 +278,7 @@
    row as the result line, so nothing below it moves. */
 .model-storage { min-width: 0; border-top: 1px solid var(--line); padding-top: var(--sp-1); }
 .model-storage > summary { cursor: pointer; font-weight: 600; border-radius: var(--r-xs); width: fit-content; }
-.model-storage > summary:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; }
+.model-storage > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .model-storage-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-1); }
 .model-storage-status { margin: 0; min-width: 0; color: var(--text-readout); font-size: var(--fs-body-sm); }
 .model-storage-head > button { flex: none; }
@@ -368,7 +368,7 @@
 }
 .model-shot:hover { border-color: var(--line-strong); }
 /* Inside the box, which clips: the ring is drawn on the picture. */
-.model-shot:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: -2px; }
+.model-shot:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .model-shot > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* A new choice's pictures are on their way: the last ones wait, dimmed. */
 .model-shots-stale .model-shots-list { opacity: 0.4; }
@@ -459,7 +459,7 @@
   flex: 1; min-width: 0; height: 3lh; overflow-y: auto; overflow-wrap: anywhere;
   overscroll-behavior: contain;
 }
-.model-picker-note-body:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; border-radius: var(--r-xs); }
+.model-picker-note-body:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--r-xs); }
 .model-picker-note-actions { order: 2; flex: none; display: flex; gap: var(--sp-1); }
 /* Sign out (index.html, #model-sign-out): a line of its own under the note,
    at the panel's end, drawn only while the server asks for a passcode. */

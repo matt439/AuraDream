@@ -12,56 +12,11 @@ from PIL import Image
 
 from backend import storage
 from backend.schemas import GenerateRequest
+from tests.helpers.gallery_helpers import OLD_SCHEMA, keep
 
 # The table as it was written before runs were grouped. Deliberately a literal
 # rather than _SCHEMA with a line removed: it has to keep meaning "an old
 # database" however the current schema moves on.
-OLD_SCHEMA = """
-CREATE TABLE images (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    filename        TEXT    NOT NULL UNIQUE,
-    prompt          TEXT    NOT NULL,
-    negative_prompt TEXT,
-    width           INTEGER NOT NULL,
-    height          INTEGER NOT NULL,
-    steps           INTEGER NOT NULL,
-    guidance_scale  REAL    NOT NULL,
-    mu              REAL,
-    seed            INTEGER NOT NULL,
-    model_id        TEXT    NOT NULL,
-    duration_ms     INTEGER NOT NULL,
-    favorite        INTEGER NOT NULL DEFAULT 0,
-    created_at      TEXT    NOT NULL
-);
-CREATE VIRTUAL TABLE images_fts USING fts5(prompt, content='images', content_rowid='id');
-CREATE TRIGGER images_ai AFTER INSERT ON images BEGIN
-    INSERT INTO images_fts(rowid, prompt) VALUES (new.id, new.prompt);
-END;
-"""
-
-
-def keep(store, prompt="a fox in the snow", **overrides):
-    """Write one image, returning its record."""
-    fields = {"prompt": prompt, "width": 256, "height": 256, "steps": 8, "guidance_scale": 0.0}
-    job_id = overrides.pop("job_id", None)
-    run_id = overrides.pop("run_id", None)
-    quantization = overrides.pop("quantization", None)
-    seed = overrides.pop("seed", 1)
-    fields.update(overrides)
-    # The row records the *image's* size, not the request's, so the two have to
-    # agree for anything that matches on dimensions - resume included.
-    return store.save_image(
-        Image.new("RGB", (fields["width"], fields["height"])),
-        GenerateRequest(**fields),
-        seed=seed,
-        duration_ms=1000,
-        model_id=fields.pop("model_id", "krea/Krea-2-Turbo"),
-        job_id=job_id,
-        run_id=run_id,
-        quantization=quantization,
-    )
-
-
 # ------------------------------------------------------------------ migration
 
 
@@ -351,7 +306,7 @@ def test_the_date_filter_is_a_local_day(store, monkeypatch):
     early = keep(store, seed=2)  # 01:30 UTC on the 8th
     # Which local day each fell on depends on the zone the test runs in, so
     # ask the same question the code does.
-    local_day = lambda rec: datetime.fromisoformat(rec.created_at).astimezone().date()  # noqa: E731
+    local_day = lambda rec: datetime.fromisoformat(rec.created_at).astimezone().date()
     for rec in (late, early):
         found = store.list_images(search=f"date:{local_day(rec).isoformat()}")[0]
         assert rec.id in {r.id for r in found}
@@ -615,6 +570,15 @@ def test_a_binned_image_is_refused_as_a_reference_or_source(store):
     assert len(store.reference_paths([live.id, gone.id])) == 2
 
 
+@pytest.mark.parametrize("method", ["is_symlink", "is_junction"])
+def test_reference_paths_refuses_linked_files(store, monkeypatch, method):
+    live = keep(store, seed=1)
+    path = store.settings.outputs_dir / live.filename
+    monkeypatch.setattr(type(path), method, lambda self: self == path)
+    with pytest.raises(ValueError, match="linked file"):
+        store.reference_paths([live.id], "source image")
+
+
 def test_a_pass_says_its_source_is_in_the_bin(store):
     source = keep(store, seed=1)
     made = keep(store, seed=2, refine=source.id, strength=0.5)
@@ -667,3 +631,40 @@ def test_the_newest_id_is_unknown_rather_than_waited_for_while_reserved(store):
         child.stdin.close()
         child.wait(timeout=15)
     assert store.newest_image_id() == 1
+
+
+def test_run_jobs_and_reports_chunk_sql_in_clauses(store, monkeypatch):
+    from backend import gallery_reports, run_jobs
+    from backend.grid import Cell
+    from backend.schemas.generate import GenerateRequest
+
+    monkeypatch.setattr(run_jobs, "_IN_CHUNK", 2)
+    monkeypatch.setattr(gallery_reports, "_IN_CHUNK", 2)
+    job_ids = []
+    for index in range(5):
+        job_id = f"job-{index}"
+        run_id = f"run-{index}"
+        job_ids.append(job_id)
+        request = GenerateRequest(prompt=f"prompt {index}", width=256, height=256, steps=4, guidance_scale=1.0)
+        run_jobs.retain_run_job(
+            {
+                "job_id": job_id,
+                "run_id": run_id,
+                "created_at": 1_700_000_000.0 + index,
+                "origin": "generate",
+                "model_id": "m",
+                "quantization": "fp8",
+                "width": 256,
+                "height": 256,
+                "batch": 1,
+                "comparison": False,
+                "metadata": {"index": index},
+            },
+            [Cell(request=request, seed=index)],
+        )
+        if index < 3:
+            keep(store, seed=index, run_id=run_id, job_id=job_id)
+    found = run_jobs.retained_run_metadata(job_ids)
+    assert {k: v[1]["index"] for k, v in found.items()} == {f"job-{i}": i for i in range(5)}
+    summaries = gallery_reports.runs(limit=10)
+    assert {s.run_id for s in summaries} == {f"run-{i}" for i in range(5)}

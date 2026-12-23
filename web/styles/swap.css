@@ -7,8 +7,6 @@
   max-height: calc(100vh - 2 * var(--sp-4));
   margin-top: var(--sp-4); margin-bottom: auto;
   padding: var(--gutter); overflow-y: auto;
-  border: 1px solid var(--line); border-radius: var(--r-xl);
-  background: var(--surface-overlay); color: var(--text); box-shadow: var(--shadow-overlay);
 }
 .swap-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
 .swap-dialog[open] > * { flex-shrink: 0; }
@@ -69,7 +67,8 @@
 /* One list for every box (tag-swap.js, placeSwapSuggestions), fixed to the
    window at the focused box, which sets its left, top and width: inside the
    rows it was cut off at their scrolling edge. */
-.swap-dialog .swap-tag-suggestions { position: fixed; right: auto; top: 0; left: 0; z-index: 60; }
+/* Dialog-scoped suggestion list uses its own layer token rather than --z-drop. */
+.swap-dialog .swap-tag-suggestions { position: fixed; right: auto; top: 0; left: 0; z-index: var(--z-dialog-suggest); }
 /* Two lines, fixed height so counts never shift buttons; scrollable when longer. */
 .swap-count {
   height: calc(2 * var(--fs-body-sm) * var(--lh)); overflow-y: auto;

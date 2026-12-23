@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler
 
 from ..config import settings
 from ..seeds import MAX_BATCH, MAX_GRID_SEEDS, MAX_RUNS, MAX_SEED
+from .common import has_control_chars
 
 MAX_PRESETS = 100
 MAX_PRESET_NAME = 80
@@ -100,14 +101,14 @@ class PresetFields(_StrictPreset):
     @classmethod
     def _readable_name(cls, value: str) -> str:
         value = value.strip()
-        if not value or any(ord(char) < 32 or ord(char) == 127 for char in value):
+        if not value or has_control_chars(value):
             raise ValueError("give the setup a name without control characters")
         return value
 
     @field_validator("model_id")
     @classmethod
     def _exact_checkpoint(cls, value: str) -> str:
-        if value != value.strip() or any(ord(char) < 32 or ord(char) == 127 for char in value):
+        if value != value.strip() or has_control_chars(value):
             raise ValueError("a setup needs an exact checkpoint id without surrounding whitespace or control characters")
         return value
 

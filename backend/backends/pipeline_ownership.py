@@ -15,7 +15,7 @@ from ..execution import EXECUTION_OMITTED, ExecutionSpec, canonical_execution, r
 from . import attention_selection, fbc_cache
 
 if TYPE_CHECKING:
-    from .diffusers_loading import _DiffusersLoadingMixin as DiffusersBackend
+    from .diffusers_loading import _DiffusersLoadingMixin
     from .regional_compile import RegionalRegistration
 
 log = logging.getLogger(__name__)
@@ -114,7 +114,7 @@ class _PipelineCandidate:
 class _CacheDisposal:
     """One cache owner's weak callback and deferred detached candidate."""
 
-    def __init__(self, backend: DiffusersBackend):
+    def __init__(self, backend: _DiffusersLoadingMixin):
         self.backend = weakref.ref(backend)
         self.owner: weakref.ReferenceType[fbc_cache.FirstBlockCacheOwner] | None = None
         self.pending: _PipelineCandidate | None = None
@@ -126,7 +126,7 @@ class _CacheDisposal:
             raise RuntimeError("this cache disposal is already bound")
         self.owner = weakref.ref(owner)
 
-    def require(self, backend: DiffusersBackend, owner: fbc_cache.FirstBlockCacheOwner) -> None:
+    def require(self, backend: _DiffusersLoadingMixin, owner: fbc_cache.FirstBlockCacheOwner) -> None:
         if (self.backend() is not backend or self.owner is None or self.owner() is not owner
                 or self.pending is not None or self.draining or self.done):
             raise RuntimeError("the cache disposal does not own this loaded cache")
@@ -172,7 +172,7 @@ class _CacheDisposal:
 class _CallDisposal(AbstractContextManager["_CallDisposal"]):
     """Explicit call lifetime, never an execution-admission bypass."""
 
-    def __init__(self, backend: DiffusersBackend, *, request_execution: object = EXECUTION_OMITTED):
+    def __init__(self, backend: _DiffusersLoadingMixin, *, request_execution: object = EXECUTION_OMITTED):
         self.backend = backend
         self.request_supplied = request_execution is not EXECUTION_OMITTED
         self.request_execution = canonical_execution(request_execution) if self.request_supplied else None
@@ -199,7 +199,7 @@ class _CallDisposal(AbstractContextManager["_CallDisposal"]):
         self.active = True
         return self
 
-    def execution_for(self, backend: DiffusersBackend) -> ExecutionSpec | None:
+    def execution_for(self, backend: _DiffusersLoadingMixin) -> ExecutionSpec | None:
         if not self.active or self.backend is not backend:
             raise RuntimeError("this request does not own an active pipeline call")
         if not self.request_supplied:
@@ -242,7 +242,7 @@ class _CallDisposal(AbstractContextManager["_CallDisposal"]):
             raise
         return owner
 
-    def require(self, backend: DiffusersBackend, disposal: _CacheDisposal | None) -> None:
+    def require(self, backend: _DiffusersLoadingMixin, disposal: _CacheDisposal | None) -> None:
         if not self.active or self.backend is not backend or self.disposal is not disposal or disposal is None:
             raise RuntimeError("this pipeline call does not own the cache disposal lifetime")
 

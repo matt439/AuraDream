@@ -10,7 +10,7 @@ from backend import generate, generate_remote, grid, model_selection, more_seeds
 from backend.controlnet_contract import WEIGHTS, ControlNetSpec
 from backend.schemas import GenerateRequest, ThenRefine
 from backend.tiled_refine_contract import MODEL_ID, QUANTIZATION, ROOT_SIZE
-from tests.api.test_api_finish_run import finish, preview, retain
+from tests.helpers.run_helpers import finish, finish_preview as preview, retain
 
 
 def _regional_request(color: str) -> GenerateRequest:

@@ -1,10 +1,9 @@
 [
   {"log": "'reference images and LoRA, against a fake server claiming FLUX.2 klein on 7864'"},
   {"navigate": "http://127.0.0.1:7864/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => (async () => { const end = Date.now() + 20000; while (Date.now() < end) { if (document.getElementById('status-dot').className.includes('ready') && !!lastHints) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })())"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
-
+  {"inject": "smoke_helpers.js"},
   {"log": "'klein takes references, so the field is live and the adapter list is the directory'"},
   {"expect": "referenceSupported && !document.getElementById('reference-field').classList.contains('disabled')"},
   {"expect": "els.referenceTip.textContent.startsWith('Up to four gallery images') && els.referenceTip.textContent.includes('image 1')"},
@@ -13,21 +12,17 @@
   {"log": "'The distilled klein ignores CFG: the grid offers steps around its 4 and no CFG sweep, which would be one image at every value'"},
   {"expect": "els.gridSteps.placeholder === '3,4,5' && els.gridCfg.placeholder === '' && lastDefaults.cfg_ignored === true"},
   {"expect": "els.loraScale.closest('.sub').title === 'Pick an adapter first' && els.gridLoraScale.placeholder === 'no adapter' && els.gridLoraField.title === 'Pick an adapter in LoRA below first'"},
-
   {"log": "'an adapter for another checkpoint is not offered, and the tooltip says which and why'"},
   {"expect": "![...els.lora.options].some((o) => o.value === 'other-family.safetensors')"},
   {"expect": "els.loraTip.textContent.startsWith('A LoRA adapter from ') && els.loraTip.textContent.includes('Not shown, for another checkpoint: other-family.safetensors - attaches') && els.loraTip.textContent.includes('494 modules') && els.loraTip.classList.contains('wide')"},
-
   {"log": "'klein has no image-to-image pipeline in diffusers: the Refine dialogs tip says why'"},
   {"expect": "!refineSupported && !document.getElementById('refine-field') && collect().refine === null"},
   {"expect": "els.refineStrengthTip.textContent.includes('no compatible image-to-image counterpart')"},
-
   {"log": "'an image to point at'"},
   {"eval": "els.prompt.value = 'a fox in the snow'; els.seed.value = '5'; void startJob('/api/generate', collect());"},
   {"expect": "__until(() => !busy && viewerRecords.length === 1)"},
   {"eval": "resetGallery();"},
   {"expect": "__until(() => !galleryPending && galleryRecords.length > 0 && !!document.querySelector('#gallery .card .tools'))"},
-
   {"log": "'and the cards Refine button explains itself rather than opening a pass the server would refuse - aria-disabled, as the lightboxs, with the reason at the card too'"},
   {"expect": "(() => { const b = [...document.querySelectorAll('.card .tools button')].find((b) => b.textContent === '⤢'); return b.getAttribute('aria-disabled') === 'true' && !b.disabled && b.title.includes('no refine pass') && b.dataset.tip === 'No refine pass here'; })()"},
   {"eval": "[...document.querySelectorAll('.card .tools button')].find((b) => b.textContent === '⤢').click()"},
@@ -42,7 +37,6 @@
   {"log": "'klein takes no negative prompt: the field is its caption alone; and the image just made has a ❐ of its own, live here'"},
   {"expect": "els.negField.classList.contains('unsupported') && getComputedStyle(els.negative).display === 'none' && els.negNote.textContent === '(this checkpoint takes no negative prompt)'"},
   {"expect": "(() => { const b = document.querySelector('#viewer .result .tools .ref-tool'); return !b.hidden && b.textContent === '❐' && b.getAttribute('aria-disabled') === 'false' && b.getAttribute('aria-pressed') === 'false'; })()"},
-
   {"log": "'the cards reference button fills a chip, and collect() sends the id'"},
   {"eval": "[...document.querySelectorAll('.card .tools button')].find((b) => b.textContent === '❐').click()"},
   {"expect": "__when(() => referenceIds.length === 1 && collect().reference.length === 1)"},
@@ -54,7 +48,6 @@
   {"expect": "__refCard.classList.contains('ref') && __refCard.dataset.refN === '1' && __refCard.querySelector('.ref-n').textContent === '1' && getComputedStyle(__refCard).outlineStyle === 'solid'"},
   {"expect": "__refTool.textContent === '❐' && __refTool.getAttribute('aria-pressed') === 'true' && __refTool.getAttribute('aria-label') === 'Reference image' && __refTool.getAttribute('aria-description') === 'Reference image 1 - click to remove' && __refTool.title === 'Reference image 1 - click to remove' && __refTool.getAttribute('aria-disabled') === 'false'"},
   {"expect": "__when(() => __refCard.querySelector('.card-note').getAttribute('role') === 'status' && __refCard.querySelector('.card-note').textContent === 'Added as image 1')"},
-
   {"log": "'the chips cross removes it again, and focus stays in the field on the emptied row, not on the badge, whose tip would open over LoRA and Seed'"},
   {"log": "'the chip sits under the grid fold, past the foot of a 1400x900 window at scroll 0 since Load settings from PNG… took a line under Generate: the page brought down to it, as a user scrolls, and back up after'"},
   {"eval": "document.querySelector('#reference-list .chip button').scrollIntoView({block: 'center'});"},
@@ -69,7 +62,6 @@
   {"expect": "__when(() => referenceIds.length === 1 && __refTool.getAttribute('aria-pressed') === 'true')"},
   {"eval": "__refTool.click();"},
   {"expect": "__when(() => referenceIds.length === 0 && __refCard.querySelector('.card-note').textContent === 'Removed' && __refTool.getAttribute('aria-pressed') === 'false')"},
-
   {"log": "'a reference reaches the row, and the lightbox says so'"},
   {"eval": "setReferences([galleryRecords[0].id]); els.seed.value = '6'; void startJob('/api/generate', collect());"},
   {"expect": "__until(() => !busy && viewerRecords[0].reference && viewerRecords[0].reference.length === 1)"},
@@ -89,20 +81,17 @@
   {"expect": "els.lightbox.open && !els.refineDialog.open && !els.lbError.hidden && els.lbError.textContent.includes('no refine pass')"},
   {"key": "Escape"},
   {"eval": "setReferences([]);"},
-
   {"log": "'selecting an adapter wakes both weight boxes'"},
   {"eval": "els.lora.value = 'demo-style.safetensors'; els.lora.onchange();"},
   {"expect": "!els.loraScale.disabled && !els.gridLoraScale.disabled"},
   {"expect": "els.loraScale.closest('.sub').title === '' && els.gridLoraScale.placeholder === 'demo-style: 0-1x0.25'"},
   {"expect": "collect().lora === 'demo-style.safetensors' && collect().lora_scale === 1"},
-
   {"log": "'a weight sweep is an ordinary grid axis'"},
   {"eval": "els.gridSection.open = true; els.gridLoraScale.value = '0,0.5,1'; els.seed.value = '11'; previewGrid();"},
   {"expect": "__until(() => els.gridPreview.textContent.includes('3 images') && els.gridPreview.textContent.includes('LoRA 0, 0.5, 1 (demo-style)'))"},
   {"eval": "void startJob('/api/grid', gridPayload());"},
   {"expect": "__until(() => !busy && viewerRecords.length === 3)"},
   {"expect": "JSON.stringify(viewerRecords.map((r) => r.lora_scale).sort()) === '[0,0.5,1]'"},
-
   {"log": "'the sheet lays the sweep out along a LoRA axis'"},
   {"eval": "els.search.value = 'run:' + viewerRecords[0].run_id; setSheet(true);"},
   {"expect": "__until(() => sheetLayout && [sheetLayout.rowAxis, sheetLayout.colAxis].some((a) => a && a.key === 'lora') && !!document.querySelector('.sheet-cell[data-id=\"' + viewerRecords[1].id + '\"]'))"},
@@ -112,23 +101,20 @@
   {"eval": "setReferences([]);"},
   {"expect": "!document.querySelector('.sheet-cell.ref, .sheet-cell .ref-n')"},
   {"eval": "setSheet(false); els.search.value = ''; resetGallery();"},
-
   {"log": "'Reuse restores the adapter and its weight'"},
   {"expect": "__until(() => !galleryPending && galleryRecords.some((r) => r.lora_scale === 0.5))"},
   {"eval": "els.lora.value = ''; els.lora.onchange(); reuse(galleryRecords.find((r) => r.lora_scale === 0.5));"},
   {"expect": "__when(() => els.lora.value === 'demo-style.safetensors' && +els.loraScale.value === 0.5)"},
-
   {"log": "'and the panel remembers both across a reload'"},
   {"eval": "els.gridLoraScale.value = '0-1x0.25'; persistPanel();"},
-  {"wait": 600},
+  {"expect": "__until(() => storedPanel()?.gridLoraScale === '0-1x0.25')"},
   {"navigate": "http://127.0.0.1:7864/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => (async () => { const end = Date.now() + 20000; while (Date.now() < end) { if (document.getElementById('status-dot').className.includes('ready') && !!lastHints) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })())"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => els.lora.value === 'demo-style.safetensors' && els.gridLoraScale.value === '0-1x0.25')"},
   {"expect": "__until(() => !galleryPending && galleryRecords.length >= 3)"},
   {"eval": "els.lora.value = ''; els.lora.onchange(); els.gridLoraScale.value = ''; els.seed.value = ''; setReferences([]); persistPanel();"},
-
   {"log": "'the prompt check counted the references: adding, removing or reusing them marks it stale, and says it was the references'"},
   {"eval": "window.__ids = galleryRecords.slice(0, 3).map((r) => r.id); els.prompt.value = 'Put the jacket from image 1 on the woman from image 2'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); setReferences(window.__ids.slice(0, 2)); els.analyze.click();"},
   {"expect": "__until(() => !els.analyze.hasAttribute('aria-busy') && !!analysisResult && !analysisStale)"},
@@ -194,7 +180,6 @@
   {"eval": "window.fetch = window.__fetchReal; showError(''); renderReferences();"},
   {"expect": "__until(() => referenceIds.join() === String(window.__ids[0]) && els.error.textContent === '#424242 was a reference image; it is no longer in the references.')"},
   {"expect": "document.querySelectorAll('#reference-list .chip').length === 1 && els.referenceNote.textContent === '(1 of 4)'"},
-
   {"log": "'a reference that is deleted - moved to the recycle bin, asking nothing - leaves the chips, and the gallery\\'s note says it went'"},
   {"eval": "clearAnalysis(); window.__keep = galleryRecords[0].id; window.__gone = galleryRecords[1]; setReferences([__keep, __gone.id]); els.prompt.value = 'the jacket from image 1 on the woman from image 2'; els.seed.value = '21'; void startJob('/api/generate', collect());"},
   {"expect": "__until(() => !busy && viewerRecords[0] && viewerRecords[0].seed === 21)"},
@@ -263,8 +248,7 @@
   {"log": "'... and one the panel remembered across a reload: its chip\\'s picture fails, the server says it has no such image, and it leaves the chips with a note'"},
   {"eval": "(async () => { setReferences(galleryRecords.slice(0, 2).map((r) => r.id)); remember(PANEL_KEY, JSON.stringify(panelState())); await fetch('/api/images/' + referenceIds[1], {method: 'DELETE'}); })()"},
   {"navigate": "http://127.0.0.1:7864/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => referenceIds.length === 1 && /^#\\d+ was a reference image; it is no longer in the references\\.$/.test(els.error.textContent) && document.querySelectorAll('#reference-list .chip').length === 1, 20000)"},
   {"eval": "setReferences([]); els.prompt.value = ''; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.seed.value = ''; clearAnalysis(); persistPanel(); showError('');"}
 ]

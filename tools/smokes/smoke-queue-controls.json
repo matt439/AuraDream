@@ -15,7 +15,7 @@
   {"expect": "(async () => { const listed=await (await fetch('/api/jobs')).json(); return listed[0].job_id===__first && listed[0].status==='running' && listed[1].job_id===__third && listed[2].job_id===__second; })()"},
   {"log": "'reload adopts the running job with the moved order, rather than the submission order'"},
   {"navigate": "http://127.0.0.1:7914/"},
-  {"eval": "window.__until = async (fn, ms = 30000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => busy && queuedIds.length === 2 && jobLabels.get(queuedIds[0])?.includes('queue third') && jobLabels.get(queuedIds[1])?.includes('queue second'))"},
   {"expect": "__until(() => !busy && !queuedIds.length)"},
   {"expect": "(async () => { const jobs=await (await fetch('/api/jobs?include_finished=true')).json(); const first=jobs.find(j=>j.prompt==='queue first'), second=jobs.find(j=>j.prompt==='queue second'), third=jobs.find(j=>j.prompt==='queue third'); return first.status==='done' && third.finished_at<second.finished_at && first.finished_at<third.finished_at; })()"},

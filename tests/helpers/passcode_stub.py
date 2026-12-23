@@ -6,7 +6,7 @@ signed out, `/` is the sign-in page and everything else the coded 401; a
 request carrying the passcode as `Authorization: Bearer` (its UTF-8 bytes)
 gets the route's JSON; while `locked`, a request that carries any passcode
 is a 429 with `Retry-After`. The layer itself is held by
-tests/test_api_passcode.py; `test_server_probe.py` holds the header these
+tests/api/test_api_passcode.py; `test_server_probe.py` holds the header these
 callers send to the real gate's own reading of it.
 """
 from __future__ import annotations
@@ -77,10 +77,10 @@ class AskingServer:
                 answer = route(owner) if callable(route) else route
                 self._answer(200, json.dumps(answer).encode())
 
-            def do_GET(self) -> None:  # noqa: N802 - http.server's name
+            def do_GET(self) -> None:  # http.server's name
                 self._handle("GET")
 
-            def do_POST(self) -> None:  # noqa: N802 - http.server's name
+            def do_POST(self) -> None:  # http.server's name
                 self._handle("POST")
 
             def log_message(self, *args: Any) -> None:

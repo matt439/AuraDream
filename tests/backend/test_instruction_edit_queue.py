@@ -37,16 +37,7 @@ from backend.metadata import PNG_METADATA_KEY
 from backend.schemas import GenerateRequest, InstructionEditSubmission
 from tests.helpers.api_helpers import stream_job, wait_for, wait_for_status
 from tools import card_guard
-
-
-def source(store, *, width=256, height=256, colour=(11, 32, 47)):
-    image = Image.new("RGB", (width, height), colour)
-    rec = store.save_image(
-        image, GenerateRequest(prompt="original", width=width, height=height, mu=None),
-        seed=3, duration_ms=1, model_id="source/checkpoint", quantization="fp8",
-    )
-    proof = descriptor_from_image(rec.filename, image)
-    return rec, StoredInstructionEdit(source=rec.id, recipe="kontext-v1", edit_source=proof)
+from tests.helpers.instruction_edit_helpers import edited, open_gate, source
 
 
 def body(rec, **changes):
@@ -58,11 +49,6 @@ def select(monkeypatch, model_id=KONTEXT_V1.model_id):
     # A synthetic selection of a hand-entered id: no catalogue option,
     # download or load of the editor.
     monkeypatch.setattr(model_selection, "_selection", (model_id, 1))
-
-
-def open_gate(fake, monkeypatch):
-    select(monkeypatch)
-    fake.edit_qualified = True
 
 
 def images(store):
@@ -551,16 +537,6 @@ def test_planned_keys_hold_a_live_edit_and_skip_it_once_unqualified(client, fake
 
 
 # Replay: More seeds runs an edit inside the envelope; the rest stays held
-
-
-def edited(store, bound, *, width=512, height=512, seed=7, run_id="instruction-edit-run"):
-    """A saved edit of `bound`'s source, as the editor writes one."""
-    return store.save_image(
-        Image.new("RGB", (width, height), (50, 30, 10)),
-        GenerateRequest(prompt="make it night", edit=bound, width=width, height=height, seed=seed),
-        seed=seed, duration_ms=1, model_id=KONTEXT_V1.model_id, quantization="fp8",
-        run_id=run_id, batch=1,
-    )
 
 
 def test_more_seeds_of_an_edit_queues_new_seeds_of_the_original_source(client, fake, store, monkeypatch):

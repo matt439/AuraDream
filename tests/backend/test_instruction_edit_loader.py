@@ -19,8 +19,9 @@ from backend import instruction_edit
 from backend import instruction_edit_preflight as preflight
 from backend.backends import diffusers_backend as module, loading
 from backend.launch import CHECKPOINTS, FORMATS
-from tests.backend.test_instruction_edit_preflight import _configs as _preflight_configs
-from tests.backend.test_pipeline_ownership import synthetic_loader
+from tests.helpers.instruction_edit_helpers import _configs as _preflight_configs
+from tests.helpers.pipeline_helpers import synthetic_loader
+from tests.helpers.instruction_edit_loader_helpers import INSTALLED as INSTALLED_EDIT_CALL, MEASURED, Measured, PinnedEditor, RESOLVE, _pin, _write, kontext_hub
 
 
 @pytest.mark.parametrize("class_name", sorted(loading.INSTRUCTION_EDITOR_CLASSES))
@@ -129,111 +130,6 @@ def test_every_require_model_available_caller_passes_qualified_and_selection():
 # pipeline's own checks after. Every Hub call is a stub: the synthetic configs
 # are written to a temporary tree and the pin is monkeypatched to their
 # hashes, as test_instruction_edit_gate does. Nothing downloads or loads.
-
-RESOLVE = loading.resolve_model  # before the synthetic loader replaces it
-INSTALLED_EDIT_CALL = inspect.signature(diffusers.FluxKontextPipeline.__call__)
-MEASURED = instruction_edit.LoaderChoice(
-    quantization=instruction_edit.QUALIFIED_ENVELOPE.quantization,
-    offload=instruction_edit.QUALIFIED_ENVELOPE.offload, device="cuda",
-    platform=instruction_edit.QUALIFIED_ENVELOPE.platform, loader_execution=None,
-    diffusers_version=instruction_edit.QUALIFIED_ENVELOPE.diffusers_version,
-)
-
-
-class Measured(module.DiffusersBackend):
-    """An open gate reporting the loader facts the card measured.
-
-    The synthetic selection itself stays on the CPU, so the load never asks
-    for a device; only the envelope's answer is the card's.
-    """
-
-    loader_facts = MEASURED
-
-    def instruction_edit_qualified(self) -> bool:
-        return True
-
-    def instruction_edit_loader(self, selected):
-        return self.loader_facts
-
-
-class PinnedEditor:
-    """The installed Kontext call's names, the VAE scale and a load hook."""
-
-    vae_scale_factor = 8
-
-    def __call__(self, **kwargs):
-        raise AssertionError("a loader test invoked generation")
-
-    def enable_vae_slicing(self):
-        pass
-
-
-PinnedEditor.__name__ = PinnedEditor.__qualname__ = "FluxKontextPipeline"
-PinnedEditor.__call__.__signature__ = INSTALLED_EDIT_CALL  # type: ignore[attr-defined]
-
-
-def _write(tree, configs):
-    for path, value in configs.items():
-        target = tree.joinpath(*path.split("/"))
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(value, indent=2), encoding="utf-8")
-
-
-def _pin(monkeypatch, configs):
-    hashes = preflight.validate_configs(
-        instruction_edit.KONTEXT_V1.model_id, instruction_edit.KONTEXT_V1.revision, configs,
-    ).config_hashes
-    monkeypatch.setattr(preflight, "QUALIFIED_CONFIG_HASHES", MappingProxyType(dict(hashes)))
-
-
-@pytest.fixture
-def kontext_hub(synthetic_loader, monkeypatch, tmp_path):
-    """The pinned tree on a stubbed Hub, an editor selected on the CPU, and
-    a measured stand-in sharing the synthetic loader's release hook."""
-    import huggingface_hub
-
-    fixture_backend, control, events = synthetic_loader
-    selected = replace(module.settings, model_id=instruction_edit.KONTEXT_V1.model_id, device="cpu",
-                       offload="none", quantization="fp8")
-    monkeypatch.setattr(module, "current_settings", lambda startup: selected)
-    monkeypatch.setattr(loading, "resolve_model", RESOLVE)
-    tree = tmp_path / "snapshots" / instruction_edit.KONTEXT_V1.revision
-    configs = _preflight_configs()
-    _pin(monkeypatch, configs)
-    hub = SimpleNamespace(configs=configs, served=configs, downloaded=None, tree=tree, calls=[], pipe=PinnedEditor)
-
-    def snapshot(model_id, *, revision, allow_patterns):
-        hub.calls.append(("configs", model_id, revision, tuple(allow_patterns)))
-        events.append("configs")
-        _write(tree, hub.served)
-        return str(tree)
-
-    class Editor:
-        @classmethod
-        def download(cls, model_id, **kwargs):
-            hub.calls.append(("weights", model_id, kwargs))
-            events.append("download")
-            if hub.downloaded is not None:
-                _write(tree, hub.downloaded)
-            (tree / "transformer" / "diffusion_pytorch_model.safetensors").write_bytes(b"synthetic")
-            return str(tree)
-
-        @classmethod
-        def from_pretrained(cls, model_id, **kwargs):
-            assert model_id == str(tree)
-            assert kwargs["quantization_config"] is not None
-            kwargs.clear()
-            events.append("pretrained")
-            pipe = hub.pipe()
-            control.pipe_ref = weakref.ref(pipe)
-            return pipe
-
-    monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot)
-    monkeypatch.setattr(sys.modules["diffusers"], "FluxKontextPipeline", Editor, raising=False)
-    backend = Measured()
-    monkeypatch.setattr(backend, "_release", fixture_backend._release)
-    return backend, control, events, hub
-
 
 def test_kontext_fetches_only_pinned_configs_before_weights(kontext_hub):
     backend, _, events, hub = kontext_hub

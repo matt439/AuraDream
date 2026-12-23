@@ -414,7 +414,7 @@ def test_delete_unstarred_still_refuses_an_excluded_word_and_the_literal_fallbac
 
 
 def _ladder_terms(record, *, by_run=False):
-    # What the lightbox's CFG comparison asks the gallery (web/lightbox-cfg.js,
+    # What the lightbox's CFG comparison asks the gallery (web/scripts/lightbox-cfg.js,
     # ladderQuery): the seed - or the run, for a seed past 2**53 - with the
     # size, steps, refine source and mu, in the checkpoint's exact scope.
     mu = "none" if record["mu"] is None else record["mu"]
@@ -477,7 +477,7 @@ def test_the_cfg_ladder_query_is_one_checkpoints_and_skips_refine_passes(client,
 def test_the_cfg_ladder_query_pages_past_a_full_page_of_other_prompts(client, fake, store):
     # A seed kept fixed across many prompts at one size fills the ladder's
     # first page with images of other prompts; the lightbox reads on by the
-    # id cursor (`before`, fetchLadder in web/lightbox-cfg.js) and finds the
+    # id cursor (`before`, fetchLadder in web/scripts/lightbox-cfg.js) and finds the
     # older neighbour on a later page, in the same scope and search.
     _, low = run_one(client, prompt="an old mill", guidance_scale=2, steps=8, seed=42)
     _, high = run_one(client, prompt="an old mill", guidance_scale=5, steps=8, seed=42)
@@ -851,3 +851,20 @@ def test_a_gallery_page_carries_the_newest_id_read_with_it(client, store):
     assert client.post("/api/images/bin", json={"ids": [theirs.id]}).status_code == 200
     assert client.get("/api/gallery").json()["newest_image_id"] == theirs.id
     assert client.get("/api/gallery/bin").json()["newest_image_id"] == theirs.id
+
+
+def test_gallery_and_rerun_share_4000_char_search_limit(client):
+    ok = "a" * 2500
+    too_long = "a" * 4001
+    assert client.get("/api/gallery", params={"search": ok}).status_code == 200
+    assert client.get("/api/gallery", params={"search": too_long}).status_code == 422
+    assert client.get("/api/gallery/bin", params={"search": ok}).status_code == 200
+    assert client.get("/api/gallery/bin", params={"search": too_long}).status_code == 422
+    for path, body in (
+        ("/api/rerender/preview", {"search": ok, "width": 512, "height": 512}),
+        ("/api/swap-tags/preview", {"search": ok, "swaps": [{"find": "a", "replace": "b"}]}),
+        ("/api/refine/batch/preview", {"search": ok}),
+        ("/api/more-seeds/preview", {"search": ok}),
+    ):
+        assert client.post(path, json=body).status_code in (200, 404)
+        assert client.post(path, json={**body, "search": too_long}).status_code == 422

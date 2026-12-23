@@ -2,35 +2,26 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Path, Query
-from fastapi.exceptions import RequestValidationError
-from fastapi.routing import APIRoute
 from fastapi.responses import JSONResponse
 
 from .. import saved_searches
 from ..app_context import AppServices
 from ..schemas.saved_searches import SavedSearchCollection, SavedSearchFields, SavedSearchUpdate
+from .bounded_route import fixed_validation_route
 
 
-class _SavedSearchRoute(APIRoute):
-    def get_route_handler(self):
-        handler = super().get_route_handler()
+def _translate_saved_search(exc: Exception) -> JSONResponse | None:
+    if isinstance(exc, saved_searches.SavedSearchesError):
+        if exc.conflict_id is not None:
+            return JSONResponse(status_code=exc.status, content={"detail": str(exc), "conflict_id": exc.conflict_id})
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from None
+    return None
 
-        async def validated(request):
-            try:
-                return await handler(request)
-            except RequestValidationError:
-                # Pydantic errors can retain arbitrary query text, field names
-                # and invalid Unicode. Keep this public response fixed.
-                raise HTTPException(
-                    status_code=422,
-                    detail="Saved search fields are invalid. Check the name, query, ticks and revision.",
-                ) from None
-            except saved_searches.SavedSearchesError as exc:
-                if exc.conflict_id is not None:
-                    return JSONResponse(status_code=exc.status, content={"detail": str(exc), "conflict_id": exc.conflict_id})
-                raise HTTPException(status_code=exc.status, detail=str(exc)) from None
 
-        return validated
+_SavedSearchRoute = fixed_validation_route(
+    "Saved search fields are invalid. Check the name, query, ticks and revision.",
+    translate=_translate_saved_search,
+)
 
 
 def create_router(services: AppServices) -> APIRouter:

@@ -64,9 +64,17 @@ function canvas2d(width, height) {
   return canvas;
 }
 
+function releaseMaskPadded() {
+  if (!maskPadded) return;
+  maskPadded.width = 0;
+  maskPadded.height = 0;
+  maskPadded = null;
+}
+
 // A new mask over a source of width x height: empty, or `kept` - what a close
 // that ran nothing left on this image (maskSnapshot) - put back.
 function resetMask(width, height, kept = null) {
+  releaseMaskPadded();
   maskWidth = width;
   maskHeight = height;
   els.inpaintCanvas.width = width;
@@ -244,7 +252,7 @@ function drawMask() {
 // faded towards it, and the composite blended the old picture back in a
 // frame round the new one. The same here for the tint and the export.
 function featheredDraw(ctx) {
-  if (!maskFeatherPx) { ctx.drawImage(maskLayer, 0, 0); return; }
+  if (!maskFeatherPx) { releaseMaskPadded(); ctx.drawImage(maskLayer, 0, 0); return; }
   const sigma = maskFeatherPx / 2;
   const pad = Math.ceil(3 * sigma);
   const w = maskWidth;
@@ -579,7 +587,7 @@ function maskPointerDown(event) {
   els.inpaintCanvas.focus({ preventScroll: true });
   // Captured, so the stroke goes on past the picture's edge and ends there;
   // a pointer the browser no longer has (a synthetic one) paints uncaptured.
-  try { els.inpaintCanvas.setPointerCapture(event.pointerId); } catch { /* not an active pointer */ }
+  capturePointer(els.inpaintCanvas, event.pointerId);
   maskCursorShown = false;
   if (middlePan || maskPanSelected || (maskSpacePan && canPan)) {
     maskPanDrag = { by: event.pointerId, x: event.clientX - maskPan.x, y: event.clientY - maskPan.y };

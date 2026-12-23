@@ -24,17 +24,11 @@ class BrowseUnavailable(BundleError):
     """A fixed, user-facing refusal safe to display for a private bundle view."""
 
 
+from ..error_text import sentence as sentence
+
+
 class BundleChanged(BundleError):
     pass
-
-
-def sentence(text: str) -> str:
-    # `BundleError` and `CryptoError` say a lowercase clause ("the bundle
-    # password is incorrect"); the page shows a sentence, on every route.
-    text = text.strip()
-    if not text:
-        return ""
-    return text[:1].upper() + text[1:] + ("" if text.endswith((".", "!", "?")) else ".")
 
 
 _CHUNK = 1024 * 1024
@@ -65,9 +59,13 @@ _DB_REQUIRED = {
 
 def _connect_read(path: Path):
     conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA trusted_schema=OFF")
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA trusted_schema=OFF")
+        return conn
+    except BaseException:
+        conn.close()
+        raise
 
 
 def _rows(path: Path) -> list[dict]:

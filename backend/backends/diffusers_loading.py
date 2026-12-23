@@ -19,7 +19,6 @@ from ..execution import (
     CompilerMetadata,
     ExecutionSpec,
     canonical_execution,
-    canonical_loader_execution,
 )
 from ..instruction_edit import KONTEXT_V1
 from ..model_defaults import defaults_for
@@ -52,35 +51,20 @@ class _DiffusersLoadingMixin:
         _cache_owner: fbc_cache.FirstBlockCacheOwner | None
         _cache_disposal: _CacheDisposal | None
         _pending_cache_disposal: _CacheDisposal | None
-        _active_calls: int
         _loaded_execution: ExecutionSpec | None
-        _loaded_execution_metadata: CompilerMetadata | None
-        _loaded_model_id: str | None
-        _loaded_snapshot_dir: str | None
-        _loaded_quantization: str | None
-        _loaded_nunchaku_format: str | None
-        _loaded_offload: str | None
-        _loaded_device: str | None
-        _loaded_tiled_refine_snapshot: str | None
-        _loaded_tiled_refine_refusal: str | None
-        _loaded_regional_refusal: str | None
-        _loaded_controlnet_qualified: bool
-        _loaded_controlnet_owner_refusal: str | None
-        _loaded_diffusers_version: str | None
-        _lora_path: str | None
-        _lora_scale: float | None
-        _console_progress: bool
-        _expander: Any
-        _expander_lock: threading.Lock
-        _expander_error: str | None
-        _upsampler: Any
-        _last_peak: tuple[int | None, int | None]
-        _last_mask_crop: dict[str, int] | None
-        _refiner_pipe: Any
-        _refiner_class: type | None
-        _inpaint_pipe: Any
+        _tiled_refine_candidate: Any
+        _lora: tuple[str, float] | None
+        _peak: tuple[int, int] | None
+        _mask_crop: Any
+        _denoiser_cache: tuple[str, Any] | None
+        _denoiser_model_id: str | None
+        _refine_class: tuple[type, type | None] | None
+        _refine_pipe: Any
+        _refine_params: set[str]
         _inpaint_class: tuple[type, type | None] | None
-        _applied_denoiser: Any
+        _inpaint_pipe: Any
+        _inpaint_params: set[str]
+        _console_progress: bool
 
         def _apply_console_progress(self, pipe: Any) -> None: ...
         def is_ready(self) -> bool: ...
@@ -95,18 +79,9 @@ class _DiffusersLoadingMixin:
 
     def _tiled_refine_loader_refusal(self, selected: Any, *, check_card: bool = True) -> str | None:
         recipe = tiled_refine_contract
-        if (
-            (selected.model_id, selected.quantization, selected.offload)
-            != (recipe.MODEL_ID, recipe.QUANTIZATION, recipe.OFFLOAD)
-            or selected.device not in ("cuda", "cuda:0")
-            or selected.loader_execution_error is not None
-            or canonical_loader_execution(selected.loader_execution) is not None
-        ):
+        if not recipe.selection_matches(selected):
             return recipe.LOADER_REQUIRED
-        platform, version, gpu, native = self.refine_host()
-        if platform != "win32" or version != "0.42.1" or native is not True or (
-            check_card and gpu != "NVIDIA GeForce RTX 5080"
-        ):
+        if not recipe.host_matches(self.refine_host(), check_card=check_card):
             return recipe.LOADER_REQUIRED
         return None
 
@@ -347,7 +322,7 @@ class _DiffusersLoadingMixin:
                     if callable(fn):
                         try:
                             fn()
-                        except Exception:  # noqa: BLE001 - purely opportunistic
+                        except Exception:  # purely opportunistic
                             _db().log.debug("%s unavailable", opt)
                 finally:
                     fn = None  # no bound-method reference in a failed load frame
@@ -509,9 +484,10 @@ class _DiffusersLoadingMixin:
         """Private structural refusal before adapter/input/hook preparation."""
         _db().attention_selection.require_native_environment()
         selected = _db().current_settings(_db().settings)
-        # Open: neither this check nor the load-time one passes `then_refine`,
-        # which the pure matrix refuses. Whether a Then refine pass must reach
-        # that refusal here is the execution owner's decision, not settled.
+        # `then_refine` is a job-level spec (`ThenRefine`), never a
+        # `GenerateRequest` field: each follow-up pass arrives as its own
+        # request with `refine=<id>`, which `cache_candidate_reason` refuses.
+        # Job-level `then_refine` + `step_cache` refusal belongs at job admission.
         reason = _db().cache_candidate_reason(
             execution, _db().compiler_metadata(), model_id=selected.model_id,
             quantization=selected.quantization, offload=selected.offload, device=selected.device,
@@ -522,6 +498,124 @@ class _DiffusersLoadingMixin:
             raise ValueError(reason)
         if reference:
             raise ValueError("The first request cache recipe needs direct generation without reference images.")
+
+    @staticmethod
+    def _note_if_failed(error: BaseException, label: str, check: Callable[[], object]) -> None:
+        try:
+            check()
+        except BaseException as secondary:
+            error.add_note(f"{label}: {type(secondary).__name__}: {secondary}")
+
+    def _require_private_base_call(
+        self,
+        runner: Any,
+        kwargs: dict[str, Any],
+        *,
+        override_message: str,
+        base_call_message: str,
+        check_owner: Callable[[], None] | None = None,
+    ) -> None:
+        if _db().ATTENTION_ENVIRONMENT_WARNING is not None:
+            raise ValueError(override_message)
+        if check_owner is not None:
+            check_owner()
+        if runner is not self._pipe or self._lora is not None or kwargs.get("num_images_per_prompt") != 1:
+            raise ValueError(base_call_message)
+
+    def _prepare_cached_call(
+        self,
+        runner: Any,
+        kwargs: dict[str, Any],
+        execution: ExecutionSpec,
+        disposal: _CallDisposal | None,
+        registration: Any,
+        attention: Any,
+        cache: Any,
+    ) -> Any:
+        if execution.step_cache != "fbc-005-v1" or execution.compilation is not None or execution.attention_backend is not None:
+            raise ValueError("this private cache call supports only the initial cache recipe")
+        self._require_private_base_call(
+            runner,
+            kwargs,
+            override_message="Private cached execution refuses a nonnative external override.",
+            base_call_message="the first cached call needs its base pipeline, no LoRA and one image",
+        )
+        if kwargs.get("true_cfg_scale") not in (None, 1.0):
+            raise ValueError("the first cached call needs ordinary guidance without true CFG")
+        if type(disposal) is not _CallDisposal:
+            raise RuntimeError("the cached call needs an explicit disposal lifetime")
+        if registration is not None or attention is not None:
+            raise RuntimeError("the cached pipeline has another execution owner")
+        if disposal.request_supplied:
+            self._require_request_cache_candidate(
+                execution, num_images=kwargs["num_images_per_prompt"],
+                true_cfg=kwargs.get("true_cfg_scale"),
+            )
+            _db().fbc_cache.require_native_attention(getattr(runner, "transformer", None))
+            cache = disposal.prepare_cache(runner)
+        if type(cache) is not _db().fbc_cache.FirstBlockCacheOwner:
+            raise RuntimeError("the cached pipeline has no valid exclusive owned cache")
+        disposal.require(self, self._cache_disposal)
+        assert self._cache_disposal is not None
+        self._cache_disposal.require(self, cache)
+        cache.require(getattr(runner, "transformer", None))
+        _db().fbc_cache.require_native_attention(getattr(runner, "transformer", None))
+        return cache
+
+    def _require_attention_call(
+        self,
+        runner: Any,
+        kwargs: dict[str, Any],
+        execution: ExecutionSpec,
+        registration: Any,
+        attention: Any,
+    ) -> Any:
+        if execution.attention_backend != "cudnn-v1" or execution.compilation is not None or execution.step_cache is not None:
+            raise ValueError("this private attention call supports only the initial attention recipe")
+
+        def _check_owner() -> None:
+            if registration is not None or type(attention) is not _db().attention_selection.AttentionSelection:
+                raise RuntimeError("the attention pipeline has no valid exclusive owned selection")
+
+        self._require_private_base_call(
+            runner,
+            kwargs,
+            override_message="Private attention execution refuses a nonnative external override.",
+            base_call_message="the first attention call needs its base pipeline, no LoRA and one image",
+            check_owner=_check_owner,
+        )
+        attention.require(getattr(runner, "transformer", None))
+        return attention
+
+    def _require_regional_call(
+        self,
+        runner: Any,
+        kwargs: dict[str, Any],
+        execution: ExecutionSpec,
+        registration: Any,
+        attention: Any,
+    ) -> Any:
+        if (execution.compilation != "regional-v1" or execution.attention_backend is not None
+                or execution.step_cache is not None):
+            raise ValueError("this private call boundary supports only the initial regional recipe")
+
+        def _check_owner() -> None:
+            if type(registration) is not _db().regional_compile.RegionalRegistration:
+                raise RuntimeError("the regional pipeline has no valid owned registration")
+            if attention is not None:
+                raise RuntimeError("the initial regional recipe cannot own an attention selection")
+
+        self._require_private_base_call(
+            runner,
+            kwargs,
+            override_message="Regional execution requires native attention without a nonnative external override.",
+            base_call_message="the first regional call needs its base pipeline, no LoRA and one image",
+            check_owner=_check_owner,
+        )
+        registration.require(getattr(runner, "transformer", None))
+        self._require_compiler_cache()
+        _db().attention_selection.require_native_attention(getattr(runner, "transformer", None))
+        return registration
 
     def _invoke_pipeline_prepared(self, runner: Any, kwargs: dict[str, Any], disposal: _CallDisposal | None) -> Any:
         """One actual call boundary; eager calls never import compiler policy."""
@@ -542,41 +636,19 @@ class _DiffusersLoadingMixin:
                     raise RuntimeError("an unrecorded cache owner cannot execute as Eager")
                 return runner(**kwargs)
             if execution.step_cache is not None:
-                if execution.step_cache != "fbc-005-v1" or execution.compilation is not None or execution.attention_backend is not None:
-                    raise ValueError("this private cache call supports only the initial cache recipe")
-                if _db().ATTENTION_ENVIRONMENT_WARNING is not None:
-                    raise ValueError("Private cached execution refuses a nonnative external override.")
-                if runner is not self._pipe or self._lora is not None or kwargs.get("num_images_per_prompt") != 1:
-                    raise ValueError("the first cached call needs its base pipeline, no LoRA and one image")
-                if kwargs.get("true_cfg_scale") not in (None, 1.0):
-                    raise ValueError("the first cached call needs ordinary guidance without true CFG")
-                if type(disposal) is not _CallDisposal:
-                    raise RuntimeError("the cached call needs an explicit disposal lifetime")
-                if registration is not None or attention is not None:
-                    raise RuntimeError("the cached pipeline has another execution owner")
-                if disposal.request_supplied:
-                    self._require_request_cache_candidate(
-                        execution, num_images=kwargs["num_images_per_prompt"],
-                        true_cfg=kwargs.get("true_cfg_scale"),
-                    )
-                    _db().fbc_cache.require_native_attention(getattr(runner, "transformer", None))
-                    cache = disposal.prepare_cache(runner)
-                if type(cache) is not _db().fbc_cache.FirstBlockCacheOwner:
-                    raise RuntimeError("the cached pipeline has no valid exclusive owned cache")
-                disposal.require(self, self._cache_disposal)
-                assert self._cache_disposal is not None
-                self._cache_disposal.require(self, cache)
-                cache.require(getattr(runner, "transformer", None))
-                _db().fbc_cache.require_native_attention(getattr(runner, "transformer", None))
+                cache = self._prepare_cached_call(
+                    runner, kwargs, execution, disposal, registration, attention, cache,
+                )
                 try:
                     with cache.cached_call():
                         try:
                             result = runner(**kwargs)
                         except BaseException as error:
-                            try:
-                                _db().fbc_cache.require_native_attention(getattr(runner, "transformer", None))
-                            except BaseException as changed:
-                                error.add_note(f"Native attention verification also failed: {type(changed).__name__}: {changed}")
+                            self._note_if_failed(
+                                error,
+                                "Native attention verification also failed",
+                                lambda: _db().fbc_cache.require_native_attention(getattr(runner, "transformer", None)),
+                            )
                             raise
                         _db().fbc_cache.require_native_attention(getattr(runner, "transformer", None))
                         return result
@@ -585,39 +657,19 @@ class _DiffusersLoadingMixin:
             if cache is not None or self._cache_disposal is not None:
                 raise RuntimeError("the initial uncached recipe cannot own a cache")
             if execution.attention_backend is not None:
-                if execution.attention_backend != "cudnn-v1" or execution.compilation is not None or execution.step_cache is not None:
-                    raise ValueError("this private attention call supports only the initial attention recipe")
-                if _db().ATTENTION_ENVIRONMENT_WARNING is not None:
-                    raise ValueError("Private attention execution refuses a nonnative external override.")
-                if registration is not None or type(attention) is not _db().attention_selection.AttentionSelection:
-                    raise RuntimeError("the attention pipeline has no valid exclusive owned selection")
-                if runner is not self._pipe or self._lora is not None or kwargs.get("num_images_per_prompt") != 1:
-                    raise ValueError("the first attention call needs its base pipeline, no LoRA and one image")
-                attention.require(getattr(runner, "transformer", None))
+                attention = self._require_attention_call(runner, kwargs, execution, registration, attention)
                 try:
                     result = runner(**kwargs)
                 except BaseException as error:
-                    try:
-                        attention.require(getattr(runner, "transformer", None))
-                    except BaseException as cleanup:
-                        error.add_note(f"Attention ownership verification also failed: {type(cleanup).__name__}: {cleanup}")
+                    self._note_if_failed(
+                        error,
+                        "Attention ownership verification also failed",
+                        lambda: attention.require(getattr(runner, "transformer", None)),
+                    )
                     raise
                 attention.require(getattr(runner, "transformer", None))
                 return result
-            if (execution.compilation != "regional-v1" or execution.attention_backend is not None
-                    or execution.step_cache is not None):
-                raise ValueError("this private call boundary supports only the initial regional recipe")
-            if _db().ATTENTION_ENVIRONMENT_WARNING is not None:
-                raise ValueError("Regional execution requires native attention without a nonnative external override.")
-            if type(registration) is not _db().regional_compile.RegionalRegistration:
-                raise RuntimeError("the regional pipeline has no valid owned registration")
-            if attention is not None:
-                raise RuntimeError("the initial regional recipe cannot own an attention selection")
-            if runner is not self._pipe or self._lora is not None or kwargs.get("num_images_per_prompt") != 1:
-                raise ValueError("the first regional call needs its base pipeline, no LoRA and one image")
-            registration.require(getattr(runner, "transformer", None))
-            self._require_compiler_cache()
-            _db().attention_selection.require_native_attention(getattr(runner, "transformer", None))
+            registration = self._require_regional_call(runner, kwargs, execution, registration, attention)
             diagnostics = registration.diagnostics
             token: object | None = None
             stage: regional_compile.FailureStage = "forward"
@@ -633,33 +685,43 @@ class _DiffusersLoadingMixin:
                 self._require_compiler_cache()
             except BaseException as error:
                 if stage == "forward":
-                    try:
+                    def _verify_regional_attention() -> None:
                         registration.require(getattr(runner, "transformer", None))
                         _db().attention_selection.require_native_attention(getattr(runner, "transformer", None))
-                    except BaseException as changed:
-                        error.add_note(f"Regional Native attention verification also failed: {type(changed).__name__}: {changed}")
-                    try:
-                        self._require_compiler_cache()
-                    except BaseException as changed:
-                        error.add_note(f"Regional compiler cache verification also failed: {type(changed).__name__}: {changed}")
-                try:
-                    # Ignore any unexpected suppression. Bare re-raise below keeps
-                    # the primary's identity, traceback and original cause chain.
-                    policy.__exit__(type(error), error, error.__traceback__)
-                except BaseException as cleanup:
-                    error.add_note(f"Regional compiler policy cleanup also failed: {type(cleanup).__name__}: {cleanup}")
-                try:
-                    diagnostics.finish_first_call(token, "cancelled" if isinstance(error, Cancelled) else "failed", failure_stage=stage)
-                except BaseException as changed:
-                    error.add_note(f"Regional diagnostic update also failed: {type(changed).__name__}: {changed}")
+
+                    self._note_if_failed(
+                        error,
+                        "Regional Native attention verification also failed",
+                        _verify_regional_attention,
+                    )
+                    self._note_if_failed(
+                        error,
+                        "Regional compiler cache verification also failed",
+                        self._require_compiler_cache,
+                    )
+                # Ignore any unexpected suppression. Bare re-raise below keeps
+                # the primary's identity, traceback and original cause chain.
+                outcome = "cancelled" if isinstance(error, Cancelled) else "failed"
+                self._note_if_failed(
+                    error,
+                    "Regional compiler policy cleanup also failed",
+                    lambda err=error: policy.__exit__(type(err), err, err.__traceback__),
+                )
+                self._note_if_failed(
+                    error,
+                    "Regional diagnostic update also failed",
+                    lambda: diagnostics.finish_first_call(token, outcome, failure_stage=stage),
+                )
                 raise
             try:
                 policy.__exit__(None, None, None)
             except BaseException as error:
-                try:
-                    diagnostics.finish_first_call(token, "cancelled" if isinstance(error, Cancelled) else "failed", failure_stage="policy_exit")
-                except BaseException as changed:
-                    error.add_note(f"Regional diagnostic update also failed: {type(changed).__name__}: {changed}")
+                outcome = "cancelled" if isinstance(error, Cancelled) else "failed"
+                self._note_if_failed(
+                    error,
+                    "Regional diagnostic update also failed",
+                    lambda: diagnostics.finish_first_call(token, outcome, failure_stage="policy_exit"),
+                )
                 raise
             diagnostics.finish_first_call(token, "returned")
             return result
@@ -769,6 +831,17 @@ class _DiffusersLoadingMixin:
             fetch.append(("ERNIE's prompt rewriter", _db().loading.PROMPT_EXPANDER_BYTES))
         return {"loaded": loaded, "fetch": fetch, "name": "ERNIE's prompt rewriter", "translate": True}
 
+    @staticmethod
+    def _register_and_place(pipe: Any, components: dict[str, Any], current: Any) -> None:
+        pipe.register_modules(**components)
+        try:
+            _db().loading.place_pipeline(pipe, current)
+        except BaseException:
+            for name in components:
+                if hasattr(pipe, name):
+                    setattr(pipe, name, None)
+            raise
+
     def expand_prompt(
         self, prompt: str, width: int, height: int, should_cancel: CancelFn | None = None,
     ) -> str:
@@ -792,11 +865,10 @@ class _DiffusersLoadingMixin:
                 # The synchronous download/load may finish into the cache;
                 # an abandoned request must not start the GPU rewrite after it.
                 check()
-                pipe.register_modules(**components)
                 # The offload chain was built while PE was absent. Rebuild it
                 # so invoking pe.generate moves that model to the chosen card
                 # and back just like the image pipeline's other components.
-                _db().loading.place_pipeline(pipe, _db().current_settings(_db().settings))
+                self._register_and_place(pipe, components, _db().current_settings(_db().settings))
             try:
                 check()
                 expanded = enhance(prompt, pipe._execution_device, width=width, height=height)
@@ -821,10 +893,9 @@ class _DiffusersLoadingMixin:
             # The synchronous download/load may finish into the cache;
             # an abandoned request must not start the GPU work after it.
             check()
-            pipe.register_modules(**components)
             # Rebuilt so the upsampler is the offload chain's first model:
             # moved to the card for its own call and off it after.
-            _db().loading.place_pipeline(pipe, current)
+            self._register_and_place(pipe, components, current)
         try:
             check()
             expanded = pipe.upsample_prompt(prompt, should_cancel)

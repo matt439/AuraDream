@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from PIL import Image
 
-from . import card_facts, storage, tiled_refine_contract
+from . import card_facts, tiled_refine_contract
 from .controlnet_contract import SIZE, UNRESOLVED, WEIGHTS, ControlMode, ControlNetPreview, ControlNetSpec, weight_info
-from .execution import canonical_loader_execution
+from .gallery_source_proof import prove_gallery_source
 from .instruction_edit import InstructionEditSource, descriptor_from_image
 
 if TYPE_CHECKING:
@@ -20,10 +20,7 @@ if TYPE_CHECKING:
 
 # Both modes reproduced on the guarded Animagine run of 2026-11-22.
 QUALIFIED_MODES: frozenset[ControlMode] = frozenset({"pose", "depth"})
-LOADER_REQUIRED = (
-    "ControlNet requires Animagine XL 4.0, FP8 with model offload, "
-    "Windows RTX 5080 CUDA 0, Eager/Native and diffusers 0.42.1."
-)
+LOADER_REQUIRED = f"ControlNet requires {tiled_refine_contract.ENVELOPE_WORDS}"
 HELD = "This ControlNet mode is awaiting its guarded GPU trial."
 
 
@@ -31,19 +28,11 @@ def loader_refusal(
     backend: GenerationBackend, selected: Settings, *, mode: ControlMode | None = None,
     check_hardware: bool = True,
 ) -> str | None:
-    if (
-        (selected.model_id, selected.quantization, selected.offload)
-        != (tiled_refine_contract.MODEL_ID, tiled_refine_contract.QUANTIZATION, tiled_refine_contract.OFFLOAD)
-        or selected.device not in ("cuda", "cuda:0") or selected.loader_execution_error is not None
-        or canonical_loader_execution(selected.loader_execution) is not None
-    ):
+    if not tiled_refine_contract.selection_matches(selected):
         return LOADER_REQUIRED
     if not any(backend.controlnet_qualified(candidate) is True for candidate in (WEIGHTS if mode is None else [mode])):
         return HELD
-    platform, version, gpu, native = backend.refine_host()
-    if platform != "win32" or version != "0.42.1" or native is not True:
-        return LOADER_REQUIRED
-    if check_hardware and gpu != "NVIDIA GeForce RTX 5080":
+    if not tiled_refine_contract.host_matches(backend.refine_host(), check_card=check_hardware):
         return LOADER_REQUIRED
     return backend.controlnet_owner_refusal()
 
@@ -78,24 +67,26 @@ def guide_matches_path(path: Path, proof: InstructionEditSource) -> bool:
 
 @contextmanager
 def _guide(source: int, expected: InstructionEditSource | None) -> Iterator[tuple[InstructionEditSource, Image.Image]]:
-    (path,) = storage.reference_paths([source], "ControlNet guide")
-    record = storage.get_image(source)
-    if record is None or path.name != record.filename or path.is_symlink() or path.is_junction():
-        raise ValueError(f"ControlNet guide #{source} changed or is a linked file.")
-    try:
-        with Image.open(path, formats=["PNG"]) as handle:
-            if handle.size != SIZE or (record.width, record.height) != SIZE:
-                raise ValueError(f"ControlNet guide #{source} must be 1024 × 1024 pixels.")
-            if storage.content_hash(handle) != record.content_hash:
-                raise ValueError(f"ControlNet guide #{source} no longer matches its gallery pixels.")
-            rgb = handle.convert("RGB")
-    except (OSError, Image.DecompressionBombError) as exc:
-        raise ValueError(f"ControlNet guide #{source} cannot be decoded.") from exc
-    with closing(rgb):
-        proof = descriptor_from_image(record.filename, rgb)
-        if expected is not None and proof != expected:
-            raise ValueError(f"ControlNet guide #{source} no longer matches its recorded RGB pixels.")
-        yield proof, rgb
+    def _require_size(record, handle) -> None:
+        if handle.size != SIZE or (record.width, record.height) != SIZE:
+            raise ValueError(f"ControlNet guide #{source} must be 1024 × 1024 pixels.")
+
+    proven = prove_gallery_source(
+        source,
+        noun="ControlNet guide",
+        linked_message=f"ControlNet guide #{source} changed or is a linked file.",
+        decode_message=f"ControlNet guide #{source} cannot be decoded.",
+        validate_handle=_require_size,
+        dimensions_error=ValueError(f"ControlNet guide #{source} must be 1024 × 1024 pixels."),
+        check_provenance="handle",
+        provenance_message=f"ControlNet guide #{source} no longer matches its gallery pixels.",
+        recorded=expected,
+        recorded_error=ValueError(f"ControlNet guide #{source} no longer matches its recorded RGB pixels."),
+        keep_rgb=True,
+    )
+    assert proven.rgb is not None
+    with closing(proven.rgb):
+        yield proven.proof, proven.rgb
 
 
 def preview(draft: ControlNetPreview) -> ControlNetSpec:

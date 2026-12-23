@@ -661,19 +661,11 @@ function forgetSwapImages(gone) {
   if (swapAnswer.ids.some((id) => gone.has(id))) scheduleSwapCheck(0);
 }
 
-function swapBackdrop(event) {
-  if (event.target !== els.swapDialog) return;
-  const box = els.swapDialog.getBoundingClientRect();
-  const inside = event.clientX >= box.left && event.clientX <= box.right
-    && event.clientY >= box.top && event.clientY <= box.bottom;
-  if (!inside) els.swapDialog.close();
-}
-
 function setupSwap() {
   els.swap.onclick = openSwapDialog;
   els.swapAdd.onclick = addSwapRow;
-  const hintToggle = document.getElementById?.('swap-hint-toggle');
-  const hintEl = document.getElementById?.('swap-hint');
+  const hintToggle = els.swapHintToggle;
+  const hintEl = els.swapHint;
   if (hintToggle && hintEl) {
     hintToggle.onclick = () => {
       const open = hintEl.classList.toggle('swap-hint-collapsed');
@@ -682,7 +674,7 @@ function setupSwap() {
   }
   els.swapCancel.onclick = () => els.swapDialog.close();
   els.swapQueue.onclick = () => { void queueSwap(); };
-  els.swapDialog.addEventListener('click', swapBackdrop);
+  bindDialogBackdropClose(els.swapDialog, () => els.swapDialog.close());
   els.swapRows.addEventListener('input', (e) => {
     const row = e.target.closest('.swap-row');
     if (row && e.target.matches('.swap-find, .swap-replace')) syncSwapRowMode(row);

@@ -14,7 +14,7 @@ from ..config import Settings
 from ..execution import require_configured_loader_available, require_default_execution, resolve_execution
 from ..preset_validation import PresetValidation, validate_payload
 from ..schemas.preset_portability import MAX_PORTABLE_BYTES, PORTABLE_FILENAME, PresetImportCommit, PresetImportPreview, PresetImportRequest
-from ..schemas.generate import error_detail
+from ..schemas.generate import error_detail, format_error_items
 from ..schemas.presets import Preset, PresetCheck, PresetCollection, PresetCreate, PresetFields, PresetSave, PresetUpdate
 
 _ITEM = r"/api/presets/[a-f0-9]{32}"
@@ -45,10 +45,7 @@ def _translate(request, exc: Exception) -> None:
         if request.url.path in _IMPORT_PATHS:
             raise HTTPException(status_code=422, detail="The setup import fields are invalid.") from None
         # Never echo an invalid saved prompt or malformed Unicode.
-        detail = "; ".join(
-            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
-            for error in exc.errors()
-        )
+        detail = format_error_items(exc.errors())
         raise HTTPException(status_code=422, detail=detail) from exc
     if isinstance(exc, presets.PresetsError):
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc

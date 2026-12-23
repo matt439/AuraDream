@@ -1,6 +1,6 @@
 [
   {"navigate": "http://127.0.0.1:7871/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints, 20000)"},
   {"expect": "els.steps.value === '40' && els.cfg.value === '5' && els.mu.value === ''"},
   {"expect": "!els.negative.disabled && !els.mu.disabled && !els.gridMu.disabled && els.trueCfg.disabled"},
@@ -27,18 +27,16 @@
   {"log": "'At CFG 5 the uncond pass already runs, so the live negative costs nothing; the blank Mu is the fixed shift 6, mu 1.79; the grid suggests NetaYume\\'s own neighbourhood'"},
   {"expect": "els.negNote.textContent === '(runs at CFG > 1, no extra cost)' && els.mu.placeholder === '1.79' && els.gridSteps.placeholder === '30,40,50' && els.gridCfg.placeholder === '4,5,6'"},
   {"eval": "choose('1:1', 1); els.negative.value = 'blurry'; els.mu.value = '1.8'; els.seed.value = '7871'; void startJob('/api/generate', collect());"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => viewerRecords.length === 1 && !busy)"},
   {"expect": "viewerRecords.length === 1 && viewerRecords[0].model_id === 'duongve/NetaYume-Lumina-Image-2.0' && viewerRecords[0].steps === 40 && viewerRecords[0].guidance_scale === 5"},
   {"expect": "viewerRecords[0].negative_prompt === 'blurry' && viewerRecords[0].true_cfg === 5 && viewerRecords[0].mu === 1.8"},
-
   {"log": "'the checkpoint goes by the start-up menu\\'s name, v4 and all - the repository is named for the parent - in the topbar, the facts and the prompt check, with the public id in their titles and on the record'"},
   {"expect": "els.statusText.textContent === 'NetaYume Lumina v4' && els.statusText.title === 'duongve/NetaYume-Lumina-Image-2.0'"},
   {"expect": "(() => { const dd = [...factsList(viewerRecords[0]).querySelectorAll('div')].find((d) => d.querySelector('dt').textContent === 'Model').querySelector('dd'); return dd.textContent === 'NetaYume Lumina v4 · ' + viewerRecords[0].quantization && dd.title === 'duongve/NetaYume-Lumina-Image-2.0'; })()"},
   {"eval": "els.analyze.click();"},
   {"expect": "(async () => { for (let i = 0; i < 400; i++) { if (!els.promptAnalysis.hidden && els.analysisModel.textContent === 'NetaYume Lumina v4' && els.analysisModel.title === 'duongve/NetaYume-Lumina-Image-2.0') return true; await new Promise((r) => setTimeout(r, 50)); } return false; })()"},
   {"eval": "closeAnalysis(); showError('');"},
-
   {"log": "'Another workflow\\'s system instruction ahead of <Prompt Start> (diffusers\\' own Lumina 2 one) is cut with its marker: Apply leaves the image description alone, and the check of it is clean - Apply once cut the marker only and kept the instruction as description'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__check = (text) => { els.prompt.value = text; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click(); }; __check('You are an assistant designed to generate superior images with the superior degree of image-text alignment based on textual prompts or user prompts. <Prompt Start> 1girl, solo, silver hair, night, moon');"},
   {"expect": "__until(() => analysisResult?.source === els.prompt.value && !els.promptAnalysis.hidden)"},

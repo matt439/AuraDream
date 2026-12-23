@@ -17,16 +17,7 @@ from backend.bundles import crypto as bundle_crypto, manager as bundle_manager
 from backend import bundles, main, refusal_codes
 from tests.helpers.api_helpers import ORIGIN, run_one
 from tests.helpers.bundle_helpers import holding_child
-
-
-def _finish(client, operation_id):
-    until = time.monotonic() + 10
-    while time.monotonic() < until:
-        state = client.get("/api/gallery/bundles/status").json()
-        if state["id"] == operation_id and state["state"] != "running":
-            return state
-        time.sleep(0.01)
-    raise AssertionError("bundle operation did not finish")
+from tests.helpers.bundle_helpers import _finish
 
 
 def test_a_missing_image_answers_with_its_id_beside_the_detail(client, store):

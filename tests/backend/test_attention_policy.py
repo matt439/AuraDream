@@ -25,10 +25,10 @@ from backend.backends.base import Cancelled
 from backend.backends import diffusers_backend as backend_module
 from backend.backends import fbc_cache as fbc
 from backend.execution import CompilerMetadata, ExecutionSpec, attention_candidate_reason, cache_candidate_reason
-from tests.backend.test_pipeline_ownership import synthetic_loader
-from tests.backend.test_fbc_backend import cache_loader as cache_loader
-from tests.backend.test_fbc_cache import world as world
-from tests.backend.test_fbc_request import _call, request_runtime as request_runtime
+from tests.helpers.pipeline_helpers import synthetic_loader
+from tests.helpers.fbc_helpers import cache_loader
+from tests.helpers.fbc_helpers import world
+from tests.helpers.fbc_helpers import _call, request_runtime
 
 
 REASON = "Private execution requires a Native attention startup, environment and imported dispatcher baseline."

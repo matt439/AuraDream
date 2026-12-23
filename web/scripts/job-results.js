@@ -101,6 +101,25 @@ function showViewerFailure(data, made, atLoad) {
 // submission this page made; `sheet` a job that
 // opens as its sheet; `foreign` another tab's job this page picked up
 // (isForeign), whose end is said as that - no Use seed, no title held.
+function buildNotMadeSpan(data, submitted, foreign) {
+  const notMade = document.createElement('span');
+  notMade.className = 'not-made';
+  notMade.dataset.model = submitted?.model ?? data.model_id ?? loadedModel;
+  notMade.dataset.lead = foreign ? `${ANOTHER_TABS_JOB} was not made` : 'Not made';
+  notMade.textContent = notMadeText(notMade.dataset.lead, 'error');
+  return notMade;
+}
+
+function formatFinishSplitNote(jobId, data, submitted) {
+  const split = submitted?.split;
+  if (!split || !split.includes(jobId)) return '';
+  const what = data.swap != null ? 'this swap'
+    : data.refine_batch != null ? 'this batch refine'
+      : data.more_seeds != null ? 'these more seeds' : 'this submission';
+  const size = data.width && data.height ? `, at ${data.width}×${data.height}` : '';
+  return ` Job ${split.indexOf(jobId) + 1} of ${split.length} of ${what}${size}.`;
+}
+
 function finishJob(jobId, data, { submitted, sheet, foreign = false, staleBefore = false }) {
   const images = data.images ?? [];
   const made = data.image_count ?? images.length;
@@ -120,14 +139,7 @@ function finishJob(jobId, data, { submitted, sheet, foreign = false, staleBefore
   // where the viewer holds images (syncLoadFailure).
   // Marked, so the status can reword it once the load is no longer failed
   // (syncLoadFailure): the card and the line it pointed at go then.
-  if (atLoad) {
-    const notMade = document.createElement('span');
-    notMade.className = 'not-made';
-    notMade.dataset.model = submitted?.model ?? data.model_id ?? loadedModel;
-    notMade.dataset.lead = foreign ? `${ANOTHER_TABS_JOB} was not made` : 'Not made';
-    notMade.textContent = notMadeText(notMade.dataset.lead, 'error');
-    line.push(notMade);
-  }
+  if (atLoad) line.push(buildNotMadeSpan(data, submitted, foreign));
   // Nothing made - every cell skipped - leaves the line to the skipped cells.
   if (data.status === 'done' && data.started_at && data.finished_at && made) {
     // Fewer distinct pictures than images is an axis that changed nothing,
@@ -157,10 +169,7 @@ function finishJob(jobId, data, { submitted, sheet, foreign = false, staleBefore
       // One of the jobs a press split by size (Swap tags, Mass refine) or by
       // run (More seeds): which one, since its count is that job's, not the
       // press's.
-      const split = submitted?.split;
-      const part = split && split.includes(jobId)
-        ? ` Job ${split.indexOf(jobId) + 1} of ${split.length} of ${data.swap != null ? 'this swap' : data.refine_batch != null ? 'this batch refine' : data.more_seeds != null ? 'these more seeds' : 'this submission'}${data.width && data.height ? `, at ${data.width}×${data.height}` : ''}.`
-        : '';
+      const part = formatFinishSplitNote(jobId, data, submitted);
       line.push(`Finished ${plural(made, 'image')}${deleted} in ${took}${seeds}.${part}${distinct}`);
       // Both are the result's too, in its ⋯ (viewer.js), and a phone draws
       // them there alone (styles/phone.css): `.result-dup`.

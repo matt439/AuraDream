@@ -388,41 +388,51 @@ function handJobFocus(to) {
 // runs after a refusal has been said in `slot`, for the caller to say it in
 // its own words. Resolves on a refusal, once the job has ended, or - for one
 // queued behind the watched job - once the server has taken it.
+function jobSubmissionHold(payload, { model, revision, slot }) {
+  if (modelChangeHold()) { sayModelChangeHold(slot); return true; }
+  const modelHold = submissionModelHold({ model, revision });
+  if (modelHold) { showError(modelHold, false, { slot }); return true; }
+  if (serverOffline) { showError(OFFLINE_MESSAGE, false, { slot }); void refreshStatus(); return true; }
+  if (expandingPrompt) { showError('Wait for prompt expansion to finish.', false, { slot }); return true; }
+  if (critiquing) { showError('Wait for the critic to finish.', false, { slot }); return true; }
+  if (assistantRun) { showError('Wait for the prompt assistant to finish.', false, { slot }); return true; }
+  const recipe = payload.execution;
+  const executionWhy = executionLoadHold() || (recipe && Object.values(recipe).some((value) => value != null) ? EXECUTION_UNAVAILABLE : '');
+  if (executionWhy) { showError(executionWhy, false, { slot }); return true; }
+  if ('prompt' in payload && !payload.prompt) { showError('Enter a prompt first.'); return true; }
+  if (Number.isInteger(payload.seed) && !Number.isSafeInteger(payload.seed)) {
+    showError(`Seeds above ${Number.MAX_SAFE_INTEGER} cannot be sent exactly from the browser; use a smaller seed, or the CLI.`, false, { slot });
+    return true;
+  }
+  return false;
+}
+
+function recordAcceptedSubmission(jobId, answer, path, payload, { sheet, asker, model, revision }) {
+  const { seed, more = [] } = answer;
+  ownJobs.add(jobId);
+  void refreshStatus();
+  const split = more.length ? [jobId, ...more.map((extra) => extra.job_id)] : null;
+  submissions.set(jobId, { path, payload, seed, run_id: answer.run_id, sheet, asker, model, revision, split, at: Date.now() });
+  jobLabels.set(jobId, submissionLabel(path, payload));
+  const budgetMinutes = answer.budget_minutes ?? payload?.budget_minutes;
+  noteEstimate(answer, budgetMinutes ? budgetMinutes * 60 : null);
+  for (const extra of more) {
+    ownJobs.add(extra.job_id);
+    submissions.set(extra.job_id, { path, payload, seed: extra.seed, run_id: extra.run_id, sheet: false, asker, model, revision, split, at: Date.now() });
+    jobLabels.set(extra.job_id, submissionLabel(path, payload));
+    noteEstimate(extra, null);
+    void nameJob(extra.job_id);
+  }
+  return { seed, more };
+}
+
 async function startJob(path, payload, {
   sheet = false, panel = true, slot = els.error, placeholder = null, onAccepted = null, onRefused = null,
   model = loadedModel, revision = modelRevision, gridImages = null,
 } = {}) {
   if (submitting) return;
-  if (modelChangeHold()) { sayModelChangeHold(slot); return; }
-  const modelHold = submissionModelHold({ model, revision });
-  if (modelHold) { showError(modelHold, false, { slot }); return; }
-  // A saved request can run again after switching back to its checkpoint.
-  // Bind this new submission to the current selection so another tab cannot
-  // replace it between this check and the server accepting the request.
+  if (jobSubmissionHold(payload, { model, revision, slot })) return;
   if (model === loadedModel) revision = modelRevision;
-  // Held while the status poll gets no answer: the press says why, and the
-  // poll asks again at once, so a server already back lets the next through.
-  if (serverOffline) { showError(OFFLINE_MESSAGE, false, { slot }); void refreshStatus(); return; }
-  if (expandingPrompt) { showError('Wait for prompt expansion to finish.', false, { slot }); return; }
-  // The critic's server has the card until it answers; a job would queue
-  // behind it on the server anyway, but a click that seems to do nothing for
-  // fifteen seconds reads as a lost one.
-  if (critiquing) { showError('Wait for the critic to finish.', false, { slot }); return; }
-  if (assistantRun) { showError('Wait for the prompt assistant to finish.', false, { slot }); return; }
-  const recipe = payload.execution;
-  const executionWhy = executionLoadHold() || (recipe && Object.values(recipe).some((value) => value != null) ? EXECUTION_UNAVAILABLE : '');
-  if (executionWhy) { showError(executionWhy, false, { slot }); return; }
-  // A re-render carries no prompt of its own - every cell brings its record's.
-  if ('prompt' in payload && !payload.prompt) { showError('Enter a prompt first.'); return; }
-  // A double holds every integer only up to 2^53 - 1: a Seed typed past it -
-  // 9007199254740993, a 64-bit seed pasted from another tool - was sent as
-  // its rounded neighbour, which then ran and was recorded while the box
-  // still showed the seed typed. The server takes up to 2^63 - 1; the CLI
-  // sends those exactly.
-  if (Number.isInteger(payload.seed) && !Number.isSafeInteger(payload.seed)) {
-    showError(`Seeds above ${Number.MAX_SAFE_INTEGER} cannot be sent exactly from the browser; use a smaller seed, or the CLI.`, false, { slot });
-    return;
-  }
   // The control pressed, for a sheet the job opens at its end (finishJob).
   const asker = document.activeElement;
   showError('');
@@ -445,31 +455,9 @@ async function startJob(path, payload, {
       headers: { 'Content-Type': 'application/json', ...(revision === null ? {} : { 'X-AuraDream-Model-Revision': String(revision) }) },
       body: JSON.stringify(gridImages === null ? payload : { ...payload, expected_images: gridImages }),
     });
-    const { job_id, seed, more = [] } = answer;
+    const { job_id } = answer;
     setSubmitting(false);
-    ownJobs.add(job_id);
-    // The topbar's "loading…" now, not at the next poll, beside the panel's
-    // own "loading weights".
-    void refreshStatus();
-    // A submission the server split into several jobs (Swap tags: one per
-    // size) answers the first as every other does and the rest in `more`:
-    // this page's own, queued behind the first, each named by the server.
-    // `split` is all of them in order, for each one's finish line to say
-    // which part of the press it was (finishJob).
-    const split = more.length ? [job_id, ...more.map((extra) => extra.job_id)] : null;
-    submissions.set(job_id, { path, payload, seed, run_id: answer.run_id, sheet, asker, model, revision, split, at: Date.now() });
-    jobLabels.set(job_id, submissionLabel(path, payload));
-    // The server's price for each, in the reply, so a row has it from its
-    // first render. A budget is the grid's (or Finish run's) own minutes.
-    const budgetMinutes = answer.budget_minutes ?? payload?.budget_minutes;
-    noteEstimate(answer, budgetMinutes ? budgetMinutes * 60 : null);
-    for (const extra of more) {
-      ownJobs.add(extra.job_id);
-      submissions.set(extra.job_id, { path, payload, seed: extra.seed, run_id: extra.run_id, sheet: false, asker, model, revision, split, at: Date.now() });
-      jobLabels.set(extra.job_id, submissionLabel(path, payload));
-      noteEstimate(extra, null);
-      void nameJob(extra.job_id);
-    }
+    const { seed, more } = recordAcceptedSubmission(job_id, answer, path, payload, { sheet, asker, model, revision });
     // Read when they join the queue, which may have changed by then. One a
     // listing out before this answer already made the watched job is the
     // page's current job, not a "Next:" row whose × would cancel it.

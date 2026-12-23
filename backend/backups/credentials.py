@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 import os
 import unicodedata
-from uuid import UUID
+
+from backend import sidecar_io
 
 WINDOWS_PROVIDER = "windows-credential-manager-v1"
 # The target prefix, blob magic and username are frozen from the old name
@@ -56,15 +57,10 @@ class CredentialAccessDenied(CredentialError):
 
 
 def _uuid(value: object) -> str:
-    if not isinstance(value, str) or len(value) != 36:
+    checked = sidecar_io.canonical_nonzero_uuid(value)
+    if checked is None:
         raise CredentialError(_REFERENCE_ERROR)
-    try:
-        parsed = UUID(value)
-    except ValueError:
-        parsed = None
-    if parsed is None or not parsed.int or str(parsed) != value:
-        raise CredentialError(_REFERENCE_ERROR)
-    return value
+    return checked
 
 
 @dataclass(frozen=True)

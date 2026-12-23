@@ -281,14 +281,6 @@ function shortcutsClosed() {
   }
 }
 
-function shortcutsBackdrop(event) {
-  if (event.target !== els.shortcutsDialog) return;
-  const box = els.shortcutsDialog.getBoundingClientRect();
-  const inside = event.clientX >= box.left && event.clientX <= box.right
-    && event.clientY >= box.top && event.clientY <= box.bottom;
-  if (!inside) closeShortcuts();
-}
-
 function shortcutKey(event) {
   if (els.shortcutsDialog.open) {
     // Wrap at the ends; let the browser traverse the dialog in DOM order.

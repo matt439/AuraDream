@@ -14,7 +14,8 @@ import os
 import shutil
 import threading
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -26,6 +27,22 @@ _scan_lock = threading.Lock()
 
 class ScanBusy(Exception):
     pass
+
+
+def scan_locked() -> bool:
+    """True while a cache scan, plan or delete holds the scan reservation."""
+    return _scan_lock.locked()
+
+
+@contextmanager
+def hold_scan() -> Iterator[None]:
+    """Non-blocking scan reservation; raises ``ScanBusy`` if already held."""
+    if not _scan_lock.acquire(blocking=False):
+        raise ScanBusy
+    try:
+        yield
+    finally:
+        _scan_lock.release()
 
 
 # A checkpoint delete renames a repository it takes whole out of the Hub
@@ -179,12 +196,8 @@ def snapshot(cache_dir: Path | None = None, annotate: Callable[[dict, CacheIndex
     leaves. `annotate(answer, index)`, under the same reservation, adds to
     the answer from the scan's index (the checkpoint delete's holds,
     `model_cache_delete.annotate_holds`)."""
-    if not _scan_lock.acquire(blocking=False):
-        raise ScanBusy
-    try:
+    with hold_scan():
         return _snapshot(cache_dir, annotate)
-    finally:
-        _scan_lock.release()
 
 
 def _snapshot(cache_dir: Path | None = None, annotate: Callable[[dict, CacheIndex], None] | None = None) -> dict:

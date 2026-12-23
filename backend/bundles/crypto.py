@@ -31,7 +31,7 @@ import unicodedata
 from contextlib import ExitStack
 from pathlib import Path
 
-from . import leases as bundle_leases
+import backend.bundles.leases as bundle_leases
 from .failure_state import retained_failure
 
 from cryptography.exceptions import InvalidTag
@@ -39,7 +39,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 # Frozen pre-rename literals (Local Diffusion): existing .ldbundle files carry
-# them, and web/bundles.js's BUNDLE_MAGIC must stay equal to MAGIC.
+# them, and web/scripts/bundles.js's BUNDLE_MAGIC must stay equal to MAGIC.
 MAGIC = b"LDBUNDLE"
 SUFFIX = ".ldbundle"
 _VERSION = 1

@@ -34,7 +34,7 @@ BUNDLE_STAGING = ".auradream-staging"
 # The same directory as Local Diffusion named it. Nothing stages there any
 # more; only what a killed operation of that build left is swept from it.
 LEGACY_BUNDLE_STAGING = (".local-diffusion-staging",)
-# What bundles.py and api_bundles.py create beside the database: export's
+# What `backend/bundles/` and `backend/api/bundles.py` create beside the database: export's
 # snapshot directory and import's merge directory (tempfile's eight random
 # characters), and uploads from before they moved to BUNDLE_STAGING.
 _BUNDLE_WORK = re.compile(r"\.bundle-(?:import-|merge-|upload-)?[a-z0-9_]{8}(?:\.part)?")

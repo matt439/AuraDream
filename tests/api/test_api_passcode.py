@@ -1,7 +1,7 @@
 """The passcode over HTTP: the layer in its place in `main`, its two routes,
 the sign-in page, and `main.run`'s refusal and log lines.
 
-The parts alone are tests/test_passcode.py; every route, walked from the
+The parts alone are tests/scripts/test_passcode.py; every route, walked from the
 app's table, is tests/test_api_passcode_routes.py. No test here puts the
 passcode in a URL or a process argument.
 """
@@ -788,3 +788,46 @@ def test_the_page_reads_the_gates_code_and_draws_nothing_until_it_is_asked():
     assert footer.index('id="model-picker-note"') < footer.index('id="model-sign-out"')
     fake = (WEB.parent / "tools" / "fake_server.py").read_text(encoding="utf-8")
     assert 'open_prefixes=("/api/fake/",)' in fake and "app_main._passcode_gate = None" in fake
+
+
+def test_multiple_cookie_header_tuples_authenticate_and_sign_out(tmp_path):
+    """HTTP/2 and HTTP/3 proxies can split Cookie across multiple header tuples."""
+    import asyncio
+
+    page = tmp_path / "passcode.html"
+    page.write_text("sign in", encoding="utf-8")
+    active = passcode.Gate(PASSCODE, port=7860)
+    token = active.mint()
+    seen: list[str] = []
+
+    async def inner(scope, _receive, send):
+        seen.append(scope["path"])
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    layer = passcode.PasscodeMiddleware(inner, lambda: active, page)
+    headers = [
+        (b"cookie", b"other=1"),
+        (b"cookie", f"{active.cookie_name}={token}".encode("ascii")),
+    ]
+
+    async def call(method: str, path: str) -> int:
+        status = 0
+
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+
+        scope = {"type": "http", "method": method, "path": path, "headers": headers, "scheme": "http"}
+        await layer(scope, receive, send)
+        return status
+
+    assert asyncio.run(call("GET", "/api/status")) == 200
+    assert seen == ["/api/status"]
+    before = active.sign_outs
+    assert asyncio.run(call("POST", passcode.SIGN_OUT_PATH)) == 204
+    assert active.sign_outs == before + 1

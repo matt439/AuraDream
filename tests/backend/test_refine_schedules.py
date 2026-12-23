@@ -18,8 +18,9 @@ from backend.backends.diffusers_backend import DiffusersBackend
 from backend.model_defaults import defaults_for
 from backend.schemas import GenerateRequest
 
-from tests.backend.test_profiles import CASES
-from tests.backend.test_refine import SIBLINGS
+from tests.helpers.backend_helpers import CASES
+from tests.helpers.refine_test_helpers import SIBLINGS
+from tests.helpers.backend_helpers import FLUX1
 
 
 @pytest.mark.parametrize("policy, mu_supported, expected", [
@@ -169,10 +170,6 @@ def test_duplicate_advisory_keeps_sources_seeds_and_prompts_distinct():
 # its answers to the schedule the card measured (docs/verified.md).
 
 # The scheduler configs the checkpoints publish, as their repos write them.
-FLUX1 = {  # FLUX.1 Krea dev and dev: a shift that grows with the size
-    "base_image_seq_len": 256, "base_shift": 0.5, "max_image_seq_len": 4096, "max_shift": 1.15,
-    "num_train_timesteps": 1000, "shift": 3.0, "use_dynamic_shifting": True,
-}
 Z_IMAGE_TURBO = {"num_train_timesteps": 1000, "use_dynamic_shifting": False, "shift": 3.0}
 
 

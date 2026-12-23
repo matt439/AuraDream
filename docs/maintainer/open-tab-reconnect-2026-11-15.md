@@ -34,7 +34,7 @@ Pausing can allow another completed cell; counts are measured, not assumed.
 Raw JSON and browser/server logs are retained in new external scratch paths.
 
 ```powershell
-python tools/recovery_restart_probe.py --data <NEW-scratch-path> --port 8357 --open-tab
+python tools/trials/recovery_restart_probe.py --data <NEW-scratch-path> --port 8357 --open-tab
 ```
 
 CPU checks: 29 cold-refusal/trial-kit/docs-map tests passed, Ruff passed,

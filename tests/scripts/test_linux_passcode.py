@@ -1,5 +1,5 @@
 """The scripts' passcode, run for real by bash in the stub sandbox
-(`tests/linux_script_helpers.py`): read from the service's environment file,
+(`tests/helpers/linux_script_helpers.py`): read from the service's environment file,
 sent as a header, refused in its own words, never printed (Linux only)."""
 from __future__ import annotations
 

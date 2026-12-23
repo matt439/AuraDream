@@ -275,12 +275,13 @@ def _save_held(p, should_cancel, what: str, image, ran, **fields):
 
 
 def _then_refine_passes(p, backend, records, spec, pass_run, job_id, on_progress, should_cancel, streak,
-                        *, quiet: bool, live: bool):
+                        *, quiet: bool, live: bool, total_failed: int = 0, total_units: int | None = None):
     """A pass of each record a cell just saved, as the server's worker runs
     them (`JobManager._passes`): Mass refine's of that record, saved under
     the pass run; a failure keeps its base, and three in a row end the run.
     (records made, passes failed, streak)."""
-    from backend.refine_batch import QUEUED, plan
+    from backend.refine_batch import plan
+    from backend.then_refine import queued_cell
 
     made, failed = [], 0
     for record in records:
@@ -295,21 +296,21 @@ def _then_refine_passes(p, backend, records, spec, pass_run, job_id, on_progress
             print(f"  pass of #{record.id}", flush=True)
         started = time.perf_counter()
         try:
-            if outcome.status != QUEUED:
-                raise ValueError(outcome.detail or outcome.status)
-            cell = outcome.cell
+            cell = queued_cell(outcome)
             images = backend.generate(
                 cell.request, seed=cell.seed, on_progress=on_progress, should_cancel=should_cancel,
             )
         except p.Cancelled:
             break
-        except Exception as exc:  # noqa: BLE001 - one pass's failure, not the night's
+        except Exception as exc:  # one pass's failure, not the night's
             failed += 1
             streak += 1
             if live:
                 print("\r" + " " * 40 + "\r", end="")
             print(f"  pass of #{record.id} failed: {type(exc).__name__}: {exc}", file=sys.stderr)
-            if streak >= 3:
+            if p.jobs.JobManager._too_many_failures(
+                streak, total_failed + failed, total_units if total_units is not None else len(records),
+            ):
                 raise
             continue
         streak = 0

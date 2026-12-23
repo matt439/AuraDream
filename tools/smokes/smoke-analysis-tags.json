@@ -1,9 +1,8 @@
 [
   {"navigate": "http://127.0.0.1:7887/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"eval": "document.getElementById('analysis-details').querySelector('summary').click()"},
   {"expect": "__when(() => (document.getElementById('status-dot').className.includes('ready') && tagVocabularyEnabled && !els.analysisCritic.hidden), 20000)"},
-
   {"log": "'The rewrite is checked without the tag index: a finding on the prompt that rests on it (here the order, a Series before a Character) is not called fixed when the rewrite lacks it, only not flagged'"},
   {"eval": "els.prompt.value = '1girl, honkai: star rail, firefly (honkai: star rail), masterpiece'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
   {"expect": "__when(() => !els.analyze.hasAttribute('aria-busy') && (analysisResult.body.style === 'tags' && analysisResult.body.findings.some((f) => f.rule === 'guide.order' && f.message.startsWith('\"honkai: star rail\" (Series) comes before'))))"},
@@ -11,10 +10,8 @@
   {"expect": "__when(() => (!critiquing && critiqueResult !== null && critiqueResult.body.rewrite.includes('honkai: star rail, firefly (honkai: star rail)') && !critiqueResult.body.rewrite_findings.some((f) => f.rule === 'guide.order')))"},
   {"expect": "(() => { const notes = [...els.criticResult.querySelectorAll('.critic-checked > .analysis-note')].map((n) => n.textContent); return notes.length === 1 && notes[0].startsWith('Not flagged on the rewrite, whose check asks the tag index nothing of its own - these may still apply: \"honkai: star rail\" (Series) comes before') && [...els.criticResult.querySelectorAll('.critic-checked .analysis-carried')].every((c) => c.textContent === 'also in your prompt'); })()"},
   {"eval": "closeAnalysis();"},
-
   {"log": "'Docked from 1800 px on a tag checkpoint: the chips stay across both columns, as wide as with the check closed, and the check starts under them - so the image just made does not move at all as the check opens, nor Generate, and stays wholly in view. With the chip tray label, + tag and hint: 6, 32 and 40 tags at 2560x1305 and at 2048x1040 at 125%, where 40 in the left column alone had taken the image 8 px past the fold'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__img = () => els.viewer.querySelector('img:not(.preview)'); window.__inView = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= document.querySelector('.topbar').getBoundingClientRect().bottom && r.bottom <= innerHeight; }; window.__spans = () => { const c = els.tagValidation.getBoundingClientRect(); const s = document.querySelector('.stage').getBoundingClientRect(); return c.height > 0 && Math.abs(c.left - s.left) <= 1 && Math.abs(c.right - s.right) <= 1; }; window.__docked = () => { const p = els.promptAnalysis.getBoundingClientRect(); const v = els.viewer.getBoundingClientRect(); const c = els.tagValidation.getBoundingClientRect(); return __spans() && p.left >= v.right && p.top >= c.bottom && Math.abs(p.top - v.top) <= 1 && p.bottom <= document.querySelector('.gallery-head').getBoundingClientRect().top && getComputedStyle(els.promptAnalysis).position === 'static'; }; window.__tags = (n) => ['1girl', 'solo', 'green hair', 'long hair', 'smile', 'looking at viewer', 'blue eyes', 'school uniform', 'outdoors', 'cherry blossoms', 'day', 'blue sky', 'cloud', 'standing', 'holding book', 'pleated skirt', 'white shirt', 'red ribbon', 'wind', 'petals', 'upper body', 'hair ornament', 'hair between eyes', 'bangs', 'closed mouth', 'collarbone', 'sailor collar', 'neckerchief', 'short sleeves', 'serafuku', 'tree', 'branch', 'falling petals', 'sunlight', 'depth of field', 'blurry background', 'light particles', 'from side', 'cowboy shot', 'masterpiece'].slice(0, n).join(', '); window.__trayDone = (n) => !els.tagValidation.hidden && els.tagValidation.dataset.state === 'checked' && tagMeasured?.text === __tags(n) && els.tagValidation.querySelectorAll('.tag-check').length === n; window.__render = (n) => { closeAnalysis(); els.prompt.value = __tags(n); els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.width.value = els.height.value = '1024'; els.steps.value = '4'; own('steps'); els.seed.value = ''; scrollTo(0, 0); generate(); }; window.__settled = (n) => !busy && viewerRecords.at(-1)?.prompt === __tags(n) && !!__img() && __trayDone(n); window.__checked = (n) => !els.promptAnalysis.hidden && analysisResult?.source === __tags(n) && !analysisStale && __docked(); window.__mark = () => { window.__at = [__img().getBoundingClientRect().top, els.tagValidation.getBoundingClientRect().height, els.generate.getBoundingClientRect().top]; }; window.__still = () => els.tagValidation.getBoundingClientRect().height === __at[1] && __img().getBoundingClientRect().top === __at[0] && __inView(__img()) && els.generate.getBoundingClientRect().top === __at[2];"},
-
   {"viewport": [2560, 1305, 1]},
   {"log": "'Idle - nothing made yet this session - the chips span both columns too and the check starts under them; its cap leaves them out, so with the critic answer in it its bottom is still in the window'"},
   {"eval": "els.prompt.value = __tags(40); els.prompt.dispatchEvent(new Event('input', {bubbles: true})); scrollTo(0, 0); els.analyze.click();"},
@@ -25,7 +22,6 @@
   {"log": "(() => { const p = els.promptAnalysis; const r = p.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scroll: p.scrollHeight, client: p.clientHeight, chips: els.tagValidation.getBoundingClientRect().bottom, window: innerHeight }; })()"},
   {"expect": "(() => { const p = els.promptAnalysis; const r = p.getBoundingClientRect(); const head = document.querySelector('.gallery-head').getBoundingClientRect(); return !!els.viewer.querySelector(':scope > .placeholder:not(.held)') && __spans() && r.top >= els.tagValidation.getBoundingClientRect().bottom && r.bottom <= innerHeight && p.scrollHeight > p.clientHeight && head.right <= r.left; })()"},
   {"eval": "closeAnalysis();"},
-
   {"log": "'Idle with Gallery beside ticked: the check takes the gallery\\'s column - the column\\'s own box, not its content\\'s height - and with the critic\\'s answer in it scrolls inside that box, its head stuck at the top and its Close under the pointer; the chips over the idle viewer do not move as it opens, nor the page scroll'"},
   {"eval": "els.besideTick.click();"},
   {"expect": "__until(() => els.stage.classList.contains('beside') && getComputedStyle(els.library).position === 'fixed' && !!els.viewer.querySelector(':scope > .placeholder:not(.held)') && __trayDone(40))"},
@@ -39,7 +35,6 @@
   {"expect": "(() => { const p = els.promptAnalysis; const head = p.querySelector('.analysis-head').getBoundingClientRect(); return p.scrollTop > 100 && Math.abs(head.top - p.getBoundingClientRect().top) <= 2 && __column(); })()"},
   {"eval": "closeAnalysis(); els.besideTick.click();"},
   {"expect": "__until(() => !els.stage.classList.contains('beside') && getComputedStyle(els.library).display === 'contents')"},
-
   {"eval": "__render(40);"},
   {"expect": "__until(() => __settled(40))"},
   {"eval": "__mark();"},
@@ -84,7 +79,6 @@
   {"expect": "__still() && getComputedStyle(els.viewer.querySelector('.result-side')).flexDirection === 'column'"},
   {"eval": "closeAnalysis(); els.besideTick.click();"},
   {"expect": "__until(() => !els.stage.classList.contains('beside') && getComputedStyle(els.library).display === 'contents')"},
-
   {"viewport": [2048, 1040, 1.25]},
   {"eval": "__render(40);"},
   {"expect": "__until(() => __settled(40))"},
@@ -105,7 +99,6 @@
   {"click": "#btn-analyze"},
   {"expect": "__until(() => __checked(6))"},
   {"expect": "__still()"},
-
   {"viewport": [1400, 900, 1]},
   {"log": "'Below 1800 px the check stacks over the viewer, under the chips, and its cap - 55% of the window - leaves the chips out: with 40 tags and the critic answer in it, it scrolls inside itself, its head stuck, and the image just made still starts in the top three quarters of the window (at 55vh it started at 817 of 900)'"},
   {"eval": "__render(40);"},
@@ -120,7 +113,6 @@
   {"eval": "els.promptAnalysis.scrollTop = els.promptAnalysis.scrollHeight;"},
   {"expect": "(() => { const p = els.promptAnalysis; const r = p.getBoundingClientRect(); const head = p.querySelector('.analysis-head').getBoundingClientRect(); const close = els.analysisClose.getBoundingClientRect(); return p.scrollTop > 100 && Math.abs(head.top - r.top) <= 2 && document.elementFromPoint(close.left + close.width / 2, close.top + close.height / 2) === els.analysisClose; })()"},
   {"eval": "closeAnalysis(); scrollTo(0, 0);"},
-
   {"viewport": [1280, 720, 1]},
   {"log": "'At 1280x720, beside 40 tags\\' chips, the cap is 55% of the window less the chips, the floor - 15% of the window, between 8rem and 12rem - under it, where a fixed 12rem floor overrode it: the check keeps its head and a few lines of findings, scrolling under it, and the image just made starts in the top three quarters of the window (0.76 of it under the 12rem floor)'"},
   {"eval": "scrollTo(0, 0); els.analysisSummary.textContent = ''; els.analyze.click();"},
@@ -133,7 +125,6 @@
   {"eval": "els.promptAnalysis.scrollTop = els.promptAnalysis.scrollHeight;"},
   {"expect": "(() => { const p = els.promptAnalysis; const r = p.getBoundingClientRect(); const head = p.querySelector('.analysis-head').getBoundingClientRect(); const close = els.analysisClose.getBoundingClientRect(); return p.scrollTop > 100 && Math.abs(head.top - r.top) <= 2 && document.elementFromPoint(close.left + close.width / 2, close.top + close.height / 2) === els.analysisClose; })()"},
   {"eval": "closeAnalysis(); scrollTo(0, 0);"},
-
   {"viewport": [1280, 600, 1]},
   {"log": "'At 1280x600 the floor sets the cap: 55% of the window less 40 tags\\' chips leaves less than 8rem, and the check is 8rem tall, 15% of the window being less (a fixed 12rem floor made it 192 px and started the image at 0.91 of the window), its head stuck over findings that scroll under it and its Close under the pointer; the image just made starts in the window\\'s top 85%'"},
   {"eval": "scrollTo(0, 0); els.analysisSummary.textContent = ''; els.analyze.click();"},

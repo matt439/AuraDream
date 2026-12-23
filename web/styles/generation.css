@@ -286,7 +286,7 @@
   line-height: 1;
   border: 0;
   border-radius: 0 0 0 var(--r-sm);
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--scrim-mid);
   color: #fff;
   cursor: pointer;
 }
@@ -491,7 +491,7 @@
    the tab bar (styles/phone.css). */
 @media (max-width: 900px) and (not ((pointer: coarse) and (700px <= width) and (height > 500px))), ((pointer: coarse) and (max-height: 500px)) {
   #btn-new-image {
-    position: fixed; top: calc(var(--topbar-h) + var(--sp-2)); left: 50%; translate: -50% 0; z-index: 15;
+    position: fixed; top: calc(var(--topbar-h) + var(--sp-2)); left: 50%; translate: -50% 0; z-index: var(--z-float);
     padding-inline: var(--sp-3); border-radius: 999px;
     background: var(--panel-2); color: var(--text); box-shadow: var(--shadow-pop);
   }

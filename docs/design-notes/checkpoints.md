@@ -153,7 +153,7 @@ sites that already matched lite ids (`launch._match`, `api_runs._model_name`,
 asks for the old id, follows the 307 inside huggingface_hub (its client
 follows redirects; a file HEAD follows a same-host one itself) and lands in
 the cache under the old id's folder, where the cache check looks.
-`tests/test_lite_aliases.py` answers the 307s with an httpx `MockTransport`
+`tests/backend/test_lite_aliases.py` answers the 307s with an httpx `MockTransport`
 under huggingface_hub's own client: the access check's HEAD and auth check,
 a refusal behind the redirect, and a download whose snapshot the cache
 check then reads as complete. Should lite-infer ever drop the redirect, the
@@ -407,7 +407,7 @@ Sources: [official model card and Turbo files](https://huggingface.co/circleston
 [official shared component tree](https://huggingface.co/circlestone-labs/Anima-Base-v1.0-Diffusers),
 [Diffusers conversion](https://github.com/huggingface/diffusers/blob/main/scripts/convert_anima_to_diffusers.py),
 and the installed Diffusers 0.40 Anima modular blocks. Runtime evidence belongs
-in `verified.md`; CPU stub tests and fake-browser checks do not measure quality
+in `docs/verified.md`; CPU stub tests and fake-browser checks do not measure quality
 or VRAM.
 
 ## Anima Aesthetic v1.1: a distinct selection from the same repository
@@ -448,7 +448,7 @@ profile, guide, control refusals and applied saved settings in the browser.
 Sources: [official release](https://huggingface.co/circlestone-labs/Anima/commit/594c27fea35648b87c86a9b4d5436a6024c820b5),
 [Aesthetic prompting](https://huggingface.co/circlestone-labs/Anima#aesthetic-version-prompting),
 and the shared component/conversion sources above. GPU evidence is recorded
-separately in `verified.md`.
+separately in `docs/verified.md`.
 
 ## Anima 2.9B Preview v1: the expanded community checkpoint
 
@@ -498,7 +498,7 @@ browser smoke checks its controls, guide and saved settings. Real FP8/model
 offload renders, previews and saved metadata passed on the RTX 5080 at
 1024x1024 and 1152x1536. Cancellation and same-seed repeatability also passed
 at 1024x1024. The inspected samples, timings and explicitly approved RAM limits are recorded in
-`verified.md`; they do not establish a quality advantage or other loading
+`docs/verified.md`; they do not establish a quality advantage or other loading
 modes, batch sizes or resolutions.
 
 Automated validation on 2026-10-24: the full suite passed 3,474 tests and
@@ -596,7 +596,7 @@ and the resume key all read the same way, and a row from before the column
 as "guidance_scale if there was a negative prompt", which is what ran then.
 `CellKey` gained the element before the seed; `grid.run_id` names a cell
 by the old six-element key whenever `true_cfg` is None, so every existing
-run id survives (pinned in `tests/test_grid.py`). The UI's True CFG box is
+run id survives (pinned in `tests/backend/test_grid.py`). The UI's True CFG box is
 greyed - not hidden - where the knob does not exist, the negative prompt
 follows whichever box decides, and Reuse fills it only on a checkpoint that
 has it. Verified on the card 2026-09-08 (FLUX.1 Krea dev, fp8): a negative
@@ -804,7 +804,7 @@ Measured on the card 2026-10-25, that aid loses most of a whole expansion:
 `MarianTranslator._chunks` packs sentences up to the token limit, so an
 expansion goes in as one chunk, and Marian translates part of it and drops
 the rest with no error, where one sentence at a time keeps every one
-(`verified.md`, Behaviour, the Marian row). Fixed 2026-10-25 (`GEN#21`):
+(`docs/verified.md`, Behaviour, the Marian row). Fixed 2026-10-25 (`GEN#21`):
 `_chunks` now sends one sentence per sequence - split after `。！？；!?;`, a
 newline, or a full stop before whitespace - all in one `generate()` batch,
 cutting only a sentence longer than the token limit, at the limit, and the
@@ -843,9 +843,9 @@ two hashes on both checkpoints, Z-Image's pair 4.5/255 apart on average
 with 17% of pixels off by more than 8 (a different seed: 36/255, 85%),
 ERNIE's 14-24/255 and 58-75% (a different seed: 41/255, 94%) - visibly
 different details on the 8-step model, not rounding. The fp8 path on
-Windows reproduces (see `verified.md`), so a duplicate count or a re-render
+Windows reproduces (see `docs/verified.md`), so a duplicate count or a re-render
 hash is that path's guarantee only. 2026-10-25 showed it is not even
-within one process (`verified.md`, Behaviour, the Nunchaku row: a repeat
+within one process (`docs/verified.md`, Behaviour, the Nunchaku row: a repeat
 inpaint 0.7-0.8 levels off, text-to-image later in the process 3.8-10.8);
 the same acceptance covers it (`docs/rules.md` keeps the duplicate count
 and a re-render's hash as the fp8 path's guarantee only, and
@@ -944,7 +944,7 @@ with its backticks, the sentence was said twice. Beside images, where there is
 no card, the sentence is said once with its commands in quotation marks. What
 the server would refuse in pydantic's words - a prompt past 4,000 characters
 (`EXPAND_MAX_CHARS`, held equal to `PromptExpansionRequest`'s `max_length` by
-`tests/test_ernie.py`), a W or H that is not whole pixels in range - is refused
+`tests/backend/test_ernie.py`), a W or H that is not whole pixels in range - is refused
 at its box, in the panel's words.
 
 A result whose box changed while it ran is still never written over the change,
@@ -1379,7 +1379,7 @@ it disagreed (Animagine names the steps, in a sentence marked as the
 app's in `prompt_sources`; Illustrious's token advice no longer moves
 quality forward; Kohaku lists person count; NoobAI's group is Date), and
 Check's no-order note drops "its guide states none" where author orders
-follow. `tests/test_tag_order_agreement.py` is the guard: served order and
+follow. `tests/prompt/test_tag_order_agreement.py` is the guard: served order and
 author orders equal to Check's answer over HTTP for every tag checkpoint,
 every menu group placed in a step, distinct headings, every step named in
 the ? prose, and no "quality tags early" under an order.
@@ -1433,7 +1433,7 @@ one that cannot be fetched, the server not answering) is "Tokens: cut unknown",
 never "no cut", since there is no count to hold to the three quarters. The
 page measures the first 4000 code points (`PROMPT_MAX_CHARS`, tag-tokens.js, held
 equal to `PromptMeasureRequest`'s and `GenerateRequest`'s `max_length` by
-`tests/test_api_analysis_tags.py`). Past them the line leads with "Over 4000
+`tests/api/test_api_analysis_tags.py`). Past them the line leads with "Over 4000
 characters: Generate and Check refuse it", in amber, then the count of what
 was counted and its cut, and the summary line says it once (the chip tray's
 label says "over 4000 characters" the same way). Before, the measure refused
@@ -1626,7 +1626,7 @@ including the checkpoint's extra CLIP `position_ids` buffer (the loader skips
 non-state keys). The cached tree is 6,945,302,591 bytes. A second process reused
 it without conversion and loaded the FP8 pipeline in 7 seconds. All three test
 PNGs retained the official model id and requested settings, not the cache path.
-GPU samples and their quality limits are recorded in `verified.md`. The
+GPU samples and their quality limits are recorded in `docs/verified.md`. The
 2026-09-19 prompting rewrite passed 335 Python tests and the 19-check
 Illustrious smoke on the fake server; no GPU sample was taken for it, since
 it changes text and one button, not the pipeline.
@@ -1673,8 +1673,8 @@ does not prove that this checkpoint learned a tag.
 Size help recommends about 1 MP and retains the author's seven exact reference
 dimensions. Shared presets select nearby framings and do not exactly reproduce
 every listed size. Larger tiers remain available without a claim of author
-support or local quality. GPU evidence belongs in `verified.md`; fake-browser
-coverage is `tools/smoke-noobai.json`, port 7891.
+support or local quality. GPU evidence belongs in `docs/verified.md`; fake-browser
+coverage is `tools/smokes/smoke-noobai.json`, port 7891.
 
 Sources checked 2026-10-07:
 
@@ -1724,7 +1724,7 @@ extend the inference path's text budget.
 
 Source facts and implementation choices are distinct from local quality
 or performance measurements. The fake-browser recipe is
-`tools/smoke-rouwei.json`, port 7890; actual card results belong in
+`tools/smokes/smoke-rouwei.json`, port 7890; actual card results belong in
 `docs/verified.md`.
 
 Sources checked 2026-10-07:
@@ -1809,8 +1809,8 @@ hires pass - 1.5x and a strength in the author's range, measured on this
 checkpoint. Since 2026-10-18 ordinary Refine also offers the author's
 Anime6B upscaler as an opt-in alongside Lanczos; that new GAN path still
 needs card qualification. The size tooltip keeps the separate-steps
-difference explicit. The fake-server smoke is `tools/smoke-wai.json`
-on port 7873; actual card measurements belong in `verified.md`.
+difference explicit. The fake-server smoke is `tools/smokes/smoke-wai.json`
+on port 7873; actual card measurements belong in `docs/verified.md`.
 
 Sources checked 2026-09-26:
 - [Author's v17 release card and permissions](https://tensor.art/models/990778216270553015/WAI-illustrious-v17).
@@ -1885,9 +1885,9 @@ Sources checked 2026-09-19: [author's model card](https://huggingface.co/SeeSee2
 [pinned scheduler](https://huggingface.co/SeeSee21/Z-Anime/blob/0f5fb51464638a2f7328a1d74590281e63e1fde2/diffusers/scheduler/scheduler_config.json),
 [standard encoder config](https://huggingface.co/Tongyi-MAI/Z-Image/blob/04cc4abb7c5069926f75c9bfde9ef43d49423021/text_encoder/config.json),
 and the installed Diffusers pipeline loader and `ZImagePipeline` source.
-`tests/test_nested_models.py` checks preflight ordering, quantization, tree
+`tests/backend/test_nested_models.py` checks preflight ordering, quantization, tree
 selection, the pinned encoder override and the retained public id; `smoke-z-anime.json` checks the UI on
-port 7868. Card measurements belong in `verified.md`.
+port 7868. Card measurements belong in `docs/verified.md`.
 
 ## Kohaku XL Zeta: ordinary SDXL with its own hybrid prompt guide
 
@@ -1946,7 +1946,7 @@ the same raw prompt context to omit prose from its advisory unknown-tag
 line. Check and the critic refuse only reordered candidates that would
 split a comma-containing passage, explaining the app's precaution rather
 than offering an unsafe Apply or claiming an additional author rule.
-`tests/test_prompt_parts.py` and the actual-browser
+`tests/prompt/test_prompt_parts.py` and the actual-browser
 `smoke-mixed-prompts.json` passed against CPU fixtures and an isolated fake
 server. They establish editor and API behavior, not model output quality.
 
@@ -2069,7 +2069,7 @@ Sources:
 - [Neta Lumina prompt book](https://neta.art/blog/neta_lumina_prompt_book/) (read 2026-11-01).
 - Installed Diffusers 0.40 `pipeline_lumina2.py` and `convert_lumina2_to_diffusers`.
 
-Runtime measurements belong in `verified.md`; conversion tests and browser
+Runtime measurements belong in `docs/verified.md`; conversion tests and browser
 smoke checks alone do not measure output quality, speed or VRAM.
 
 ## NewBie Exp0.1: pinned components and an explicit sampling recipe
@@ -2186,7 +2186,7 @@ Sources, checked 2026-09-26:
   implementation reference pinned to `e061f982c6c1e162309f9df919662e6fa61e60ea`.
 - [Native Jina architecture reference](https://huggingface.co/jinaai/jina-embeddings-v3/blob/343dbf534c76fe845f304fa5c2d1fd87e1e78918/config.json).
 
-`tools/smoke-newbie.json` checks the profile, XML example selection and
+`tools/smokes/smoke-newbie.json` checks the profile, XML example selection and
 persistence, size warning and saved settings using the fake server on 7872,
 and since 2026-10-05 what the area review found an XML prompt needs elsewhere
 on the page: the token line under the prompt where no chips count (Animagine

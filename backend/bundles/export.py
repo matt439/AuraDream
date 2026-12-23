@@ -20,12 +20,13 @@ from datetime import timezone
 from pathlib import Path, PurePosixPath
 
 from ..backups import receipts as backup_receipts
-from . import capacity as bundle_capacity, crypto as bundle_crypto, images as bundle_images
+import backend.bundles.capacity as bundle_capacity
+import backend.bundles.crypto as bundle_crypto
+import backend.bundles.images as bundle_images
 from .. import gallery_lock, storage
 from .archive import _DATABASE, _FORMAT, _MANIFEST, _READ_AHEAD_MAX
 from .common import _CHUNK, _WORKERS, BundleChanged, BundleError, Progress, _mask_rows, _quiet
-from ..controlnet_contract import ControlNetSpec
-from ..metadata import detailer_from_json, edit_from_json
+from ..metadata import detailer_from_json
 
 
 def _bundles():
@@ -172,25 +173,76 @@ def _links_outside(rows: list[dict]) -> int:
     return sum(source not in held for row in rows for _, source in bundle_images._image_links(row))
 
 
-def _cyclic_proven_sources(rows: dict[int, dict]) -> set[int]:
-    """Imported dependency cycles never become usable numeric links."""
-    cyclic: set[int] = set()
-    finished: set[int] = set()
-    for image_id in rows:
-        path: list[int] = []
-        seen: set[int] = set()
-        current: int | None = image_id
-        while current is not None and current in rows and current not in finished:
-            if current in seen:
-                cyclic.update(path[path.index(current):])
-                break
-            seen.add(current)
-            path.append(current)
-            edit = edit_from_json(rows[current].get("edit"))
-            condition = bundle_images._conditioning(rows[current])
-            current = edit.source if edit is not None else condition.source if isinstance(condition, ControlNetSpec) else None
-        finished.update(path)
-    return cyclic
+def _check_export_space(settings, directory: Path, files, *, ids: list[int] | None, managed) -> None:
+    wal = settings.db_path.with_name(settings.db_path.name + "-wal")
+    database = sum(p.stat().st_size for p in (settings.db_path, wal) if p.exists())
+    with storage._session() as conn:
+        retained_cells = conn.execute("SELECT 1 FROM run_jobs LIMIT 1").fetchone() is not None
+    if managed is None:
+        _bundles()._check_space([(directory, database + sum(p.stat().st_size for _, p in files), "write the bundle"),
+                      (settings.db_path.parent, database * (2 if ids is not None or retained_cells else 1),
+                       "copy the gallery database for the bundle")])
+    else:
+        _bundles()._check_space([(directory, database + sum(p.stat().st_size for _, p in files), "write the bundle"),
+                      (settings.db_path.parent, database * (3 if retained_cells else 1),
+                       "copy the gallery database for the managed bundle"),
+                      (settings.db_path.parent, bundle_capacity.JOURNAL_TEMP_BYTES,
+                       "record the managed bundle receipt")])
+
+
+def _clear_gallery_after_export(
+    settings, work: Path, files, rows: list[dict], manifest: dict, result: dict, progress: Progress,
+) -> dict:
+    try:
+        current_files = _bundles()._inventory()
+        if ({name for name, _ in current_files} != {name for name, _ in files}
+                or _bundles()._rows(settings.db_path) != rows):
+            raise BundleError("the gallery changed outside the app while its bundle was written; nothing was cleared")
+        progress("checking", 0, len(current_files))
+        with ThreadPoolExecutor(_WORKERS, thread_name_prefix="bundle-hash") as pool:
+            same = list(pool.map(lambda item: _unchanged(item[1], manifest["files"][item[0]]), current_files))
+        for (_, source), unchanged in zip(current_files, same):
+            if not unchanged:
+                raise BundleError(f"{source.name} changed while its bundle was written; nothing was cleared")
+        progress("clearing", 0, len(files))
+        with storage._session() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            for _, source in files:
+                try:
+                    _bundles()._remove_file(source)
+                except OSError:
+                    result["retained"].append(str(source.resolve()))
+            remaining = {p.name for member, p in files
+                         if member.startswith("images/") and p.suffix.lower() == ".png" and p.exists()}
+            deleted = [r["id"] for r in rows if r["filename"] not in remaining]
+            conn.executemany("DELETE FROM images WHERE id = ?", [(i,) for i in deleted])
+            conn.executemany("DELETE FROM masks WHERE hash = ?", [
+                (PurePosixPath(member).stem,) for member, p in files
+                if member.startswith("masks/") and not p.exists()
+            ])
+            if not result["retained"]:
+                conn.execute("DELETE FROM run_jobs")
+        result["deleted_ids"] = deleted
+        replacement = work / "empty.sqlite3"
+        _bundles()._backup(settings.db_path, replacement)
+        conn = sqlite3.connect(replacement)
+        try:
+            conn.execute("VACUUM")
+        finally:
+            conn.close()
+        _bundles()._replace_database(replacement)
+        result["cleared"] = not result["retained"]
+    except Exception as exc:
+        result["cleanup_error"] = str(exc)
+        try:
+            survivors = _bundles()._inventory()
+        except Exception:
+            survivors = files
+        result["retained"] = list(dict.fromkeys([
+            *result["retained"], *(str(p.resolve()) for _, p in survivors if p.exists()),
+            str(settings.db_path.resolve()),
+        ]))
+    return result
 
 
 def export_bundle(expected: int | None = None, password: str | None = None, progress: Progress = _quiet, *,
@@ -227,27 +279,7 @@ def export_bundle(expected: int | None = None, password: str | None = None, prog
             before = {"images": len(chosen), "binned": sum(bool(r.get("binned_at")) for r in chosen)}
         directory = _bundles()._directory()
         directory.mkdir(parents=True, exist_ok=True)
-        # The archive holds every file whole, and the snapshot is a full copy
-        # of the database - its write-ahead log folded in. Removing retained
-        # cells or an unchosen selection needs VACUUM's second copy: refuse
-        # here rather than fill the disk partway through.
-        wal = settings.db_path.with_name(settings.db_path.name + "-wal")
-        database = sum(p.stat().st_size for p in (settings.db_path, wal) if p.exists())
-        with storage._session() as conn:
-            retained_cells = conn.execute("SELECT 1 FROM run_jobs LIMIT 1").fetchone() is not None
-        if managed is None:
-            _bundles()._check_space([(directory, database + sum(p.stat().st_size for _, p in files), "write the bundle"),
-                          (settings.db_path.parent, database * (2 if ids is not None or retained_cells else 1),
-                           "copy the gallery database for the bundle")])
-        else:
-            # Early DB+WAL heuristic only. A VACUUM can need two additional
-            # copies while the snapshot already exists; reserve three here.
-            # Final archive sizing below uses the actual compacted snapshot.
-            _bundles()._check_space([(directory, database + sum(p.stat().st_size for _, p in files), "write the bundle"),
-                          (settings.db_path.parent, database * (3 if retained_cells else 1),
-                           "copy the gallery database for the managed bundle"),
-                          (settings.db_path.parent, bundle_capacity.JOURNAL_TEMP_BYTES,
-                           "record the managed bundle receipt")])
+        _check_export_space(settings, directory, files, ids=ids, managed=managed)
         # The name is for the person saving it, on their own machine: local
         # wall-clock time. Nothing reads a time back out of the name.
         name = f"auradream-{_bundles().datetime.now().astimezone():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}"
@@ -404,65 +436,4 @@ def export_bundle(expected: int | None = None, password: str | None = None, prog
                 # A backup ends at the verified read-back: nothing is cleared,
                 # so there is nothing for the second inventory to protect.
                 return result
-            try:
-                current_files = _bundles()._inventory()
-                if ({name for name, _ in current_files} != {name for name, _ in files}
-                        or _bundles()._rows(settings.db_path) != rows):
-                    raise BundleError("the gallery changed outside the app while its bundle was written; nothing was cleared")
-                progress("checking", 0, len(current_files))
-                with ThreadPoolExecutor(_WORKERS, thread_name_prefix="bundle-hash") as pool:
-                    same = list(pool.map(lambda item: _unchanged(item[1], manifest["files"][item[0]]), current_files))
-                for (_, source), unchanged in zip(current_files, same):
-                    if not unchanged:
-                        raise BundleError(f"{source.name} changed while its bundle was written; nothing was cleared")
-                progress("clearing", 0, len(files))
-                with storage._session() as conn:
-                    # The write lock first: a database another program holds
-                    # refuses here, before any file is removed. Rows are
-                    # deleted only for files that really went, and reported
-                    # only once that commits; a crash in between leaves rows
-                    # whose files a re-import of this bundle restores.
-                    conn.execute("BEGIN IMMEDIATE")
-                    for _, source in files:
-                        try:
-                            _bundles()._remove_file(source)
-                        except OSError:
-                            result["retained"].append(str(source.resolve()))
-                    remaining = {p.name for member, p in files
-                                 if member.startswith("images/") and p.suffix.lower() == ".png" and p.exists()}
-                    deleted = [r["id"] for r in rows if r["filename"] not in remaining]
-                    conn.executemany("DELETE FROM images WHERE id = ?", [(i,) for i in deleted])
-                    # A mask's row goes with its file, as an image's does.
-                    conn.executemany("DELETE FROM masks WHERE hash = ?", [
-                        (PurePosixPath(member).stem,) for member, p in files
-                        if member.startswith("masks/") and not p.exists()
-                    ])
-                    if not result["retained"]:
-                        # A successful bundle-and-clear ends every retained
-                        # run, including jobs that never wrote an image.
-                        conn.execute("DELETE FROM run_jobs")
-                # The surviving rows remain accurate even if Windows refuses
-                # the subsequent replacement of the original database file.
-                result["deleted_ids"] = deleted
-                replacement = work / "empty.sqlite3"
-                _bundles()._backup(settings.db_path, replacement)
-                conn = sqlite3.connect(replacement)
-                try:
-                    conn.execute("VACUUM")
-                finally:
-                    conn.close()
-                _bundles()._replace_database(replacement)
-                result["cleared"] = not result["retained"]
-            except Exception as exc:
-                result["cleanup_error"] = str(exc)
-                # The archive is already durable: always return its location,
-                # even when external edits or a filesystem error prevent cleanup.
-                try:
-                    survivors = _bundles()._inventory()
-                except Exception:
-                    survivors = files
-                result["retained"] = list(dict.fromkeys([
-                    *result["retained"], *(str(p.resolve()) for _, p in survivors if p.exists()),
-                    str(settings.db_path.resolve()),
-                ]))
-            return result
+            return _clear_gallery_after_export(settings, work, files, rows, manifest, result, progress)

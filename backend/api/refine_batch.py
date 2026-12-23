@@ -215,11 +215,10 @@ def create_router(services: AppServices) -> APIRouter:
         the images the user could still fix (too big, a LoRA missing) are said.
         """
         ids, results, cells, _ = await refine_batch_plan(services, request)
-        if request.expected is not None and sorted(set(request.expected)) != ids:
-            raise HTTPException(
-                status_code=409,
-                detail="the selection changed since the check; review the refine again",
-            )
+        submission.require_expected(
+            request.expected, ids,
+            "the selection changed since the check; review the refine again",
+        )
         counts = submission.status_counts(results)
         if not cells:
             # As the dialog's hold words it (`refineBatchHold`): "already has the

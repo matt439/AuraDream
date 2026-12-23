@@ -30,47 +30,11 @@ from diffusers import FlowMatchEulerDiscreteScheduler
 from diffusers.modular_pipelines.anima.before_denoise import AnimaImg2ImgSetTimestepsStep
 from diffusers.modular_pipelines.modular_pipeline import PipelineState
 from diffusers.utils.torch_utils import randn_tensor
-from tests.backend.test_anima_pipeline import _Conditioner, _TextEncoder, _Tokenizer, _Transformer, _VAE
+from tests.helpers.anima_helpers import _Conditioner, _TextEncoder, _Tokenizer, _Transformer, _VAE
+from tests.helpers.anima_helpers import MEAN, STD, _EncodingVAE, _Posterior, _text_pipe
 
 ANIMA_IDS = ("circlestone-labs/Anima", "circlestone-labs/Anima@aesthetic-v1.1", "Gazingstars123/Anima-2.9B")
-MEAN = [0.25, -0.5, 0.125]
-STD = [2.0, 0.5, 4.0]
 SDXL_ID = "cagliostrolab/animagine-xl-4.0"  # refine's non-mu (SDXL) rounding
-
-
-class _Posterior:
-    """Mode and sample differ, so a sampled encode cannot pass for the mode."""
-
-    def __init__(self, mode):
-        self._mode = mode
-
-    def mode(self):
-        return self._mode
-
-    def sample(self, generator=None):
-        return self._mode + 100 + torch.randn(self._mode.shape, generator=generator)
-
-
-class _EncodingVAE(_VAE):
-    def __init__(self):
-        super().__init__()
-        self.config = SimpleNamespace(z_dim=3, latents_mean=list(MEAN), latents_std=list(STD))
-        self.encoded = []
-
-    def encode(self, image):
-        self.encoded.append(image.clone())
-        return SimpleNamespace(latent_dist=_Posterior(image[..., ::8, ::8]))
-
-
-def _text_pipe(cls):
-    pipe = cls(
-        tokenizer=_Tokenizer(), t5_tokenizer=_Tokenizer(),
-        text_encoder=_TextEncoder(), text_conditioner=_Conditioner(),
-        transformer=_Transformer(), vae=_EncodingVAE(),
-        scheduler=FlowMatchEulerDiscreteScheduler(shift=3.0),
-    )
-    pipe.set_progress_bar_config(disable=True)
-    return pipe
 
 
 @pytest.fixture(params=[AnimaTurboPipeline, AnimaAestheticPipeline, AnimaPreviewPipeline])

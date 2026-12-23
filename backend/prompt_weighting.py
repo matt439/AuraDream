@@ -10,11 +10,10 @@ guard of its own.
 """
 from __future__ import annotations
 
-import json
 import re
 from typing import TYPE_CHECKING
 
-from .prompt_rules import QUOTED
+from .prompt_text import QUOTED, is_json, unescape_parens
 from .schemas import PromptFinding
 
 if TYPE_CHECKING:
@@ -45,20 +44,11 @@ def _whole_item(text: str, start: int, end: int) -> bool:
 
 
 def _plain(words: str) -> str:
-    return " ".join(words.replace("\\(", "(").replace("\\)", ")").split())
+    return " ".join(unescape_parens(words).split())
 
 
 def _is_json(text: str) -> bool:
-    stripped = text.strip()
-    if stripped[:1] not in ("{", "["):
-        return False
-    try:
-        json.loads(stripped)
-    # A few thousand `[` - well inside the prompt's length limit - nest deeper
-    # than the parser recurses, and that is not JSON anyone typed.
-    except (ValueError, RecursionError):
-        return False
-    return True
+    return is_json(text)
 
 
 def _weighting_spans(text: str) -> list[tuple[int, int, str, str]]:

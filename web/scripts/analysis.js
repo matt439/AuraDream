@@ -274,8 +274,8 @@ function syncNegativeShow(show) {
 const writeBlocked = (button) => analysisStale || ('negative' in button.dataset && els.negative.disabled);
 
 // Why a write is dead, in its title: a dead Use rewrite kept "Replace the
-// prompt with the rewrite", an offer it was refusing.
-const STALE_REASON = 'The prompt or the references changed since this check; Check again first';
+// prompt with the rewrite", an offer it was refusing. `STALE_REASON` lives in
+// page-helpers.js so pass-check buttons (refine-prompt.js) share it.
 const NEGATIVE_GREYED = 'The negative prompt is greyed at these settings, so nothing written there would run';
 const NEGATIVE_UNSHOWN = 'The negative prompt is greyed at these settings, so its words cannot be selected';
 

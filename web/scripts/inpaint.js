@@ -51,6 +51,7 @@ let inpaintMaskState = 'none';
 let inpaintMaskRefusal = '';
 let inpaintUploadTimer;
 let inpaintUploadEpoch = 0;
+let inpaintMaskResends = 0;
 // When the server last stored or kept the mask (Date.now()), and the timer
 // that keeps it while the dialog stays open on it: an unused mask is swept
 // an hour after its last upload (`gallery_delete.sweep_masks`), and a dialog
@@ -71,10 +72,9 @@ const inpaintPreviewMark = { pending: false, polled: false };  // markPreview (s
 // What the last preview refused, and the request it answered for (as JSON).
 let inpaintProblem = null;
 let inpaintPreviewed = null;
-let inpaintCheckTimer;
-let inpaintCheckEpoch = 0;
 let inpaintChecked = null;
 let inpaintPromptTools = null;
+let inpaintPromptCheck = null;
 let inpaintExtrasWired = false;
 
 function ensureInpaintExtras() {
@@ -84,19 +84,38 @@ function ensureInpaintExtras() {
       fold: els.inpaintMore,
       prompt: els.inpaintPrompt,
       negative: els.inpaintNegative,
-      fromButton: document.getElementById?.('inpaint-from-panel'),
-      fromNote: document.getElementById?.('inpaint-from-note'),
-      suggestions: document.getElementById?.('inpaint-tag-suggestions'),
-      tags: document.getElementById?.('inpaint-tags'),
+      fromButton: els.inpaintFromPanel,
+      fromNote: els.inpaintFromNote,
+      suggestions: els.inpaintTagSuggestions,
+      tags: els.inpaintTags,
+      source: () => inpaintSource,
       isOpen: () => !!inpaintSource && els.inpaintDialog.open,
       onChanged: inpaintChanged,
       onCheck: scheduleInpaintCheck,
     });
     inpaintPromptTools.bind();
   }
+  if (!inpaintPromptCheck) {
+    inpaintPromptCheck = createPassPromptCheck({
+      box: els.inpaintCheck,
+      said: els.inpaintCheckSaid,
+      fold: els.inpaintMore,
+      prompt: els.inpaintPrompt,
+      negative: els.inpaintNegative,
+      hasSource: () => !!inpaintSource,
+      isOpen: () => !!inpaintSource && els.inpaintDialog.open,
+      buildBody: () => inpaintRequest().body,
+      payload: (body) => ({
+        ...body, mask: undefined, mask_crop: undefined, strength: undefined, strength_axis: undefined, seeds: undefined,
+      }),
+      tools: () => inpaintPromptTools,
+      onChanged: inpaintChanged,
+      onChecked: (next) => { inpaintChecked = next; },
+    });
+  }
   if (!inpaintExtrasWired) {
     inpaintExtrasWired = true;
-    const compare = document.getElementById?.('inpaint-compare');
+    const compare = els.inpaintCompare;
     if (compare) {
       compare.onclick = () => fillInpaintCompare(compare, els.inpaintStrength, els.inpaintSteps, inpaintChanged, inpaintFailed);
     }
@@ -205,11 +224,10 @@ function openInpaint(rec, from = null) {
   const opened = ++inpaintOpenEpoch;
   clearTimeout(inpaintUploadTimer);
   clearTimeout(inpaintTimer);
-  clearTimeout(inpaintCheckTimer);
   clearInterval(inpaintKeepTimer);
   inpaintUploadEpoch++;
   inpaintEpoch++;
-  inpaintCheckEpoch++;
+  inpaintPromptCheck?.invalidate();
   const kept = !from ? inpaintKept.get(rec.id) : null;
   const draft = kept && kept.model === loadedModel ? kept : null;
   inpaintKept.delete(rec.id);
@@ -270,12 +288,12 @@ function openInpaint(rec, from = null) {
   els.inpaintDraftText.textContent = draft ? `Your unsent mask and settings for #${rec.id}, as you left them.` : '';
   inpaintProblem = null;
   inpaintPreviewed = null;
+  inpaintMaskResends = 0;
   inpaintFailed('');
   els.inpaintPreview.textContent = '';
   els.inpaintPreview.hidden = false;
   els.inpaintStrength.removeAttribute('aria-invalid');
-  inpaintChecked = null;
-  renderInpaintCheck();
+  inpaintPromptCheck?.clear();
   inpaintPromptTools?.reset();
   syncInpaint();
   // Scrolled to the top only as it opens: Start over fills it in place, and
@@ -469,6 +487,7 @@ function maskGoneRefusal(err) {
 // a mask already stored costs nothing on the server.
 function inpaintMaskChanged() {
   if (!inpaintSource) return;
+  inpaintMaskResends = 0;
   inpaintMaskEditing();
   inpaintUploadTimer = setTimeout(() => { void uploadInpaintMask(); }, 300);
 }
@@ -549,9 +568,9 @@ function syncInpaint() {
   els.inpaintStrength.placeholder = String(inpaintStartStrength());
   const note = inpaintStrengthNote();
   els.inpaintStrengthNote.textContent = note;
-  const tipNote = document.getElementById?.('inpaint-strength-tip-note');
+  const tipNote = els.inpaintStrengthTipNote;
   if (tipNote) tipNote.textContent = note ? ` ${note}` : '';
-  syncInpaintCompare(document.getElementById?.('inpaint-compare'), els.inpaintSteps);
+  syncInpaintCompare(els.inpaintCompare, els.inpaintSteps);
   syncPassSampling(inpaintSampling());
   inpaintPromptTools?.syncFromPanel();
   els.inpaintUnavailable.hidden = inpaintSupported;
@@ -590,15 +609,7 @@ function inpaintCropClick(event) {
 // The server's box ({box, working, scale}) drawn dashed over the picture, in
 // the source's proportions, or nothing.
 function showInpaintCropBox(area) {
-  const src = inpaintSource;
-  const box = els.inpaintCropBox;
-  if (!area || !src || !els.inpaintCrop.checked) { box.hidden = true; return; }
-  const [x1, y1, x2, y2] = area.box;
-  box.style.left = `${(100 * x1) / src.width}%`;
-  box.style.top = `${(100 * y1) / src.height}%`;
-  box.style.width = `${(100 * (x2 - x1)) / src.width}%`;
-  box.style.height = `${(100 * (y2 - y1)) / src.height}%`;
-  box.hidden = false;
+  showCropBox(els.inpaintCropBox, area, inpaintSource && [inpaintSource.width, inpaintSource.height], els.inpaintCrop.checked);
 }
 
 // The dialog's sampling boxes, for syncPassSampling.
@@ -727,6 +738,7 @@ async function previewInpaint() {
       body: JSON.stringify(preview),
     }));
     if (epoch !== inpaintEpoch) return;
+    inpaintMaskResends = 0;
     const strengths = p.values.strength ?? [];
     const steps = p.values.steps?.[0];
     const run = !sweep && typeof steps === 'number' && strengths.length === 1
@@ -752,8 +764,11 @@ async function previewInpaint() {
     // The adapter gone: asked again without it, the refusal said instead.
     if (await dropInpaintLora(err)) return previewInpaint();
     // The mask swept while the dialog sat open: the picture it holds goes
-    // up again, and that upload asks the preview again.
-    if (maskGoneRefusal(err) && await resendInpaintMask()) return undefined;
+    // up again once, and that upload asks the preview again.
+    if (maskGoneRefusal(err) && inpaintMaskResends < 1) {
+      inpaintMaskResends++;
+      if (await resendInpaintMask()) return undefined;
+    }
     if (epoch !== inpaintEpoch) return;
     inpaintProblem = inpaintSourceGone(err);
     els.inpaintPreview.classList.add('warn');
@@ -792,11 +807,13 @@ async function runInpaint() {
   // what refuses a strength past 1 or one that leaves no step. One that took
   // the adapter out (dropInpaintLora) has said so, and this press stops there.
   const drops = inpaintLoraDrops;
-  while (inpaintPreviewed !== JSON.stringify(inpaintRequest().preview)) {
+  let previewTries = 0;
+  while (inpaintPreviewed !== JSON.stringify(inpaintRequest().preview) && previewTries++ < 3) {
     clearTimeout(inpaintTimer);
     inpaintWaiting = true;
     try { await previewInpaint(); } finally { inpaintWaiting = false; }
     if (!inpaintSource || !els.inpaintDialog.open || submitting || inpaintLoraDrops !== drops) return;
+    if (inpaintMaskState !== 'stored') break;
   }
   if (els.inpaintRun.getAttribute('aria-disabled') === 'true') {
     const held = submitHold();
@@ -892,6 +909,8 @@ function inpaintClosed() {
   const ran = inpaintRan || inpaintSending;
   if (maskStroke) endStroke();
   endMaskPan();
+  releaseMaskPadded();
+  inpaintMaskResends = 0;
   if (src && !ran) {
     const values = inpaintValues();
     const edited = [...Object.keys(inpaintBoxes()), 'crop'].some((key) => values[key] !== inpaintFilled?.[key]);
@@ -904,13 +923,12 @@ function inpaintClosed() {
   inpaintFrom = null;
   inpaintLora = null;
   inpaintEpoch++;
-  inpaintCheckEpoch++;
   inpaintUploadEpoch++;
   inpaintOpenEpoch++;
   clearTimeout(inpaintTimer);
-  clearTimeout(inpaintCheckTimer);
   clearTimeout(inpaintUploadTimer);
   clearInterval(inpaintKeepTimer);
+  inpaintPromptCheck?.invalidate();
   inpaintPromptTools?.reset();
   els.inpaintBrush.hidden = true;
   const back = inpaintReturn;
@@ -928,90 +946,21 @@ function inpaintClosed() {
 // A source that has gone cannot be inpainted again - the prompt and settings
 // go into the panel instead, at the panel's own size.
 async function reuseInpaint(rec) {
-  let source;
-  try {
-    // The bin's rows too, so a binned source is offered a Restore rather
-    // than said to be gone for good.
-    source = await api(`/api/images/${rec.refine}?binned=true`);
-  } catch (err) {
-    if (!imageGone(err)) { showError(err.message); return; }
-    reuseIntoPanel(rec, false,
-      `#${rec.refine}, the source this was inpainted from, is no longer in the gallery, `
-      + 'so the inpaint cannot be made again. The size is left as it was.');
-    return;
-  }
-  if (source.binned_at) { showError(sourceGoneWords(source, 'binned', 'inpaint'), true); return; }
+  const source = await fetchPassSource(rec.refine, 'inpaint', {
+    onGone: (id) => reuseIntoPanel(rec, false,
+      `#${id}, the source this was inpainted from, is no longer in the gallery, `
+      + 'so the inpaint cannot be made again. The size is left as it was.'),
+  });
+  if (!source) return;
   openInpaint(source, rec);
 }
 
 // ------------------------------------------------------------- the prompt check
 
 function scheduleInpaintCheck(delay = 400) {
-  clearTimeout(inpaintCheckTimer);
-  inpaintCheckTimer = setTimeout(checkInpaintPrompt, delay);
+  inpaintPromptCheck?.schedule(delay);
 }
 
-// The prompt check on the inpaint's own prompt, as the Refine dialog's: cold,
-// off the image queue, advice only - its failures are silent.
-async function checkInpaintPrompt() {
-  if (!inpaintSource || !els.inpaintDialog.open) return;
-  const epoch = ++inpaintCheckEpoch;
-  const { body } = inpaintRequest();
-  if (!body.prompt) { inpaintChecked = null; renderInpaintCheck(); return; }
-  const asked = inpaintCheckAsked(body);
-  let result = null;
-  try {
-    result = await api('/api/prompt/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...body, mask: undefined, mask_crop: undefined, strength: undefined, strength_axis: undefined, seeds: undefined,
-      }),
-    });
-  } catch { /* advice only */ }
-  if (epoch !== inpaintCheckEpoch) return;
-  inpaintChecked = result ? { ...asked, body: result } : null;
-  renderInpaintCheck();
-}
-
-function inpaintCheckAsked(body) {
-  return { prompt: body.prompt, negative: body.negative_prompt ?? '', negativeOff: els.inpaintNegative.disabled };
-}
-
-// Refine's lines (refine-prompt.js): where each encoder stops reading, with
-// Show selecting the rest of this dialog's box, and a rule's whole-field
-// rewrite with Apply.
-function renderInpaintCheck() {
-  renderPassCheck({
-    box: els.inpaintCheck, said: els.inpaintCheckSaid, checked: inpaintChecked,
-    select: selectInpaintFrom, apply: applyInpaintFinding,
-  });
-  syncInpaintCheck();
-}
-
-// Show and Apply are dead while a box holds other text than was checked, and
-// on a greyed negative prompt, as Refine's.
 function syncInpaintCheck() {
-  if (!inpaintSource) return;
-  const { body } = inpaintRequest();
-  syncPassCheck(els.inpaintCheck, inpaintChecked, inpaintCheckAsked(body), els.inpaintNegative.disabled);
-}
-
-function selectInpaintFrom(field, text, cut) {
-  selectPassFrom(els.inpaintPrompt, els.inpaintNegative, els.inpaintMore, field, text, cut);
-}
-
-// A rule's rewrite, written the way typing writes (replaceBoxText), so
-// Ctrl+Z gives back what the box held; the fold opens first, since a box in
-// a closed one takes no focus.
-function applyInpaintFinding(finding) {
-  const el = finding.field === 'negative_prompt' ? els.inpaintNegative : els.inpaintPrompt;
-  if (el.disabled) return;
-  els.inpaintMore.open = true;
-  replaceBoxText(el, finding.suggestion);
-  inpaintPromptTools?.hideSuggestions();
-  inpaintPromptTools?.size();
-  inpaintChanged();
-  scheduleInpaintCheck(0);
-  inpaintPromptTools?.scheduleTags(0);
+  inpaintPromptCheck?.sync();
 }

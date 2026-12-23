@@ -19,6 +19,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from . import prompt_text
+
 # Safebooru's Cloudflare answers every non-browser client with a 403 challenge
 # page (checked 2026-10-30); the main host still serves the tag API.
 _API_BASE = "https://danbooru.donmai.us"
@@ -121,10 +123,21 @@ def alias_verdict(tag: str, canonical: dict) -> dict:
     }
 
 
+def special_tags(helper: dict) -> set[str]:
+    """Lowercase model-specific tags listed in a guide's tag helper."""
+    names = {
+        tag.lower()
+        for group in helper.get("groups", [])
+        for tag in group.get("tags", [])
+    }
+    names.update(tag.lower() for tag in helper.get("recommended_suffix", []))
+    return names
+
+
 def normalize_tag(tag: str) -> str:
     """Turn a prompt's spaced form, its parentheses escaped or not (the
     model cards' examples escape them), into a Danbooru name."""
-    text = tag.strip().lower().replace(r"\(", "(").replace(r"\)", ")")
+    text = prompt_text.unescape_parens(tag.strip().lower())
     text = re.sub(r"\s+", "_", text)
     return re.sub(r"_+", "_", text).strip("_")
 

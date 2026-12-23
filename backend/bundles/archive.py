@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from ..backups import receipts as backup_receipts
-from . import crypto as bundle_crypto, leases as bundle_leases
+import backend.bundles.crypto as bundle_crypto
+import backend.bundles.leases as bundle_leases
 from .. import tiled_refine_contract
 from .common import _CHUNK, _WORKERS, MASK_HASH, BrowseUnavailable, BundleError, Progress, _basename, _mask_rows, _quiet, _rows
 from .images import _inspect_mask, _inspect_source
@@ -162,6 +163,157 @@ def _open_archive(path: Path, password: str | None, derived: tuple[bytes, bytes]
         yield archive
 
 
+@dataclass(frozen=True)
+class ArchiveVerifyOptions:
+    """Optional verification settings bundled for `_verify_archive`."""
+
+    password: str | None = None
+    rows: list[dict] | None = None
+    inspect: Callable = lambda row, data: _inspect_source(row, data)
+    extract: Callable[[str], bool] | None = None
+    merge: tuple[Path, int] | None = None
+    derived: tuple[bytes, bytes] | None = None
+    masks: dict[str, dict] | None = None
+    managed: backup_receipts.ManagedIdentity | None = None
+    read_owner: bundle_leases.ArchiveRead | None = None
+    opened: zipfile.ZipFile | None = None
+    catalogue: Callable[[bytes], tuple[list[dict], dict[str, dict]]] | None = None
+    selection: ArchiveSelection | None = None
+    progress: Progress = _quiet
+
+
+def _validate_archive_entries(
+    archive: zipfile.ZipFile,
+    infos: list[zipfile.ZipInfo],
+    names: list[str],
+    *,
+    managed: backup_receipts.ManagedIdentity | None,
+    selection: ArchiveSelection | None,
+) -> tuple[dict, dict, set[str]]:
+    if len(names) != len(set(n.casefold() for n in names)):
+        raise BundleError("the bundle contains duplicate filenames")
+    if _MANIFEST not in names or archive.getinfo(_MANIFEST).file_size > _MANIFEST_MAX:
+        raise BundleError("the bundle manifest is missing or too large")
+    for info in infos:
+        mode = info.external_attr >> 16
+        if info.is_dir() or stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0, stat.S_IFREG)):
+            raise BundleError("the bundle contains a directory or special file")
+        if info.flag_bits & 1 or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            raise BundleError("the bundle uses an unsupported encryption or compression")
+        if info.filename != _MANIFEST and not _valid_member(info.filename):
+            raise BundleError(f"unsafe bundle member: {info.filename}")
+        if info.compress_size > info.file_size + info.file_size // 1000 + 1024:
+            raise BundleError(f"{info.filename} is stored larger than its contents")
+    manifest = json.loads(archive.read(_MANIFEST))
+    if (not isinstance(manifest, dict) or manifest.get("format") not in {_FORMAT, *_LEGACY_FORMATS}
+            or type(manifest.get("version")) is not int or manifest["version"] not in (1, 2, 3, 4)):
+        raise BundleError("this is not a supported AuraDream bundle")
+    if backup_receipts.MARKER in manifest or managed is not None:
+        try:
+            marker = backup_receipts.read_marker(manifest.get(backup_receipts.MARKER))
+        except backup_receipts.ReceiptError:
+            raise BundleError("the bundle's managed identity is invalid") from None
+        if managed is not None and marker != managed:
+            raise BundleError("the bundle's managed identity does not match this export")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or set(files) != set(names) - {_MANIFEST} or _DATABASE not in files:
+        raise BundleError("the bundle manifest does not match its files")
+    active = set(files)
+    if selection is not None:
+        if manifest != selection.verified_manifest:
+            raise BrowseUnavailable("the saved bundle changed since it was opened")
+        active = {_DATABASE, *selection.members}
+    return manifest, files, active
+
+
+def _track_archive_rows(found: list[dict], manifest: dict, files: dict) -> dict[str, dict]:
+    if len(found) != manifest.get("records"):
+        raise BundleError("the manifest's record count does not match its database")
+    needed_sources = set()
+    tiled_roots = set()
+    has_tiled_results = False
+    has_spatial_results = False
+    for row in found:
+        try:
+            edit = edit_from_json(row.get("edit"))
+            detailer = detailer_from_json(row.get("detailer"))
+        except (TypeError, ValueError) as exc:
+            raise BundleError(f"invalid instruction-edit metadata for {row['filename']}: {exc}") from exc
+        if edit is not None:
+            if manifest["version"] == 1:
+                raise BundleError("version 1 bundles cannot carry instruction edits")
+            if edit.source is not None:
+                needed_sources.add(edit.source)
+        if detailer is not None and detailer.plan.source_id is not None:
+            needed_sources.add(detailer.plan.source_id)
+        try:
+            tiled_refine = tiled_refine_from_json(row.get("tiled_refine"))
+        except (TypeError, ValueError) as exc:
+            raise BundleError(f"invalid Tiled Refine metadata for {row['filename']}: {exc}") from exc
+        if tiled_refine is not None:
+            if manifest["version"] < 3:
+                raise BundleError("Tiled Refine requires bundle version 3")
+            has_tiled_results = True
+            if tiled_refine.source is not None:
+                tiled_roots.add(tiled_refine.source)
+        try:
+            conditioning = conditioning_from_json(row.get("spatial_conditioning"))
+        except (TypeError, ValueError) as exc:
+            raise BundleError(f"invalid spatial conditioning metadata for {row['filename']}: {exc}") from exc
+        if conditioning is not None:
+            if manifest["version"] < 4:
+                raise BundleError("Spatial conditioning requires bundle version 4")
+            has_spatial_results = True
+        if isinstance(conditioning, ControlNetSpec) and conditioning.source is not None:
+            needed_sources.add(conditioning.source)
+        if "images/" + row["filename"] not in files:
+            raise BundleError(f"the bundle is missing {row['filename']}")
+    if manifest["version"] == 3 and not has_tiled_results:
+        raise BundleError("bundle version 3 is only supported for archives with Tiled Refine results")
+    if manifest["version"] == 4 and not has_spatial_results:
+        raise BundleError("bundle version 4 is only supported for archives with spatial conditioning results")
+    return {"images/" + row["filename"]: {
+        **row, "_bundle_version": manifest["version"],
+        "_full_source_proof_needed": row["id"] in needed_sources or row["id"] in tiled_roots,
+        "_tiled_root_needed": row["id"] in tiled_roots,
+    } for row in found}
+
+
+def _read_archive_member(
+    archive: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    target: Path | None,
+    stager: _Stager,
+    *,
+    whole: bool,
+    row: dict | None,
+    mask: bool,
+) -> tuple[bytes | None, "hashlib._Hash"]:
+    digest = hashlib.sha256()
+    data = None
+    output = target.open("xb") if target and not whole else None
+    try:
+        with archive.open(info) as source:
+            if whole:
+                data = source.read()
+                if not row and not mask:
+                    digest.update(data)
+                if target:
+                    stager.write(target, data, sync=not row)
+            while not whole and (chunk := source.read(_CHUNK)):
+                digest.update(chunk)
+                if output:
+                    output.write(chunk)
+        if output and info.filename != _DATABASE:
+            output.flush()
+            stager.close(output)
+            output = None
+    finally:
+        if output:
+            output.close()
+    return data, digest
+
+
 def _verify_archive(path: Path, destination: Path | None = None, *, password: str | None = None,
                     rows: list[dict] | None = None, inspect=_inspect_source,
                     extract: Callable[[str], bool] | None = None,
@@ -173,132 +325,40 @@ def _verify_archive(path: Path, destination: Path | None = None, *, password: st
                     opened: zipfile.ZipFile | None = None,
                     catalogue: Callable[[bytes], tuple[list[dict], dict[str, dict]]] | None = None,
                     selection: ArchiveSelection | None = None,
-                    progress: Progress = _quiet) -> tuple[dict, list[dict] | None, dict]:
+                    progress: Progress = _quiet,
+                    options: ArchiveVerifyOptions | None = None) -> tuple[dict, list[dict] | None, dict]:
     """Read every member once, verifying ZIP CRC, the manifest SHA-256 and, for
-    a password-protected bundle, every chunk's tag.
-
-    The database member is read first. Each tracked PNG (from `rows`, or from
-    the database unpacked into `destination`) is passed to `inspect` from the
-    bytes just read, on the decode pool. `extract` may decline to write a
-    member that will never be installed. `merge` names the directory where
-    the live database's copy (of the given size) will take the bundle's rows,
-    for the free-space check. `derived` is export's own (header, key), which
-    spares a second scrypt run. Each `masks/` member is decoded on the same
-    pool and held to its name and to its row in `masks` (that table, by
-    hash; read from the unpacked database where it is not given), its
-    result its size. Returns the manifest, the rows and each tracked
-    member's inspection result, the masks' included. A read-only browser
-    borrows its pinned `opened` ZIP and consumes the verified database
-    through `catalogue` in memory, with neither extraction nor a merge.
-    A restore borrows that same ZIP. It checks the already verified manifest
-    again and rechecks the database and selected members as it stages them.
-    """
-    if selection is not None and (opened is None or destination is None):
+    a password-protected bundle, every chunk's tag."""
+    opts = options if options is not None else ArchiveVerifyOptions(
+        password=password, rows=rows, inspect=inspect, extract=extract, merge=merge,
+        derived=derived, masks=masks, managed=managed, read_owner=read_owner,
+        opened=opened, catalogue=catalogue, selection=selection, progress=progress,
+    )
+    if opts.selection is not None and (opts.opened is None or destination is None):
         raise ValueError("an archive selection requires its verified view and a staging directory")
-    source_scope = nullcontext(opened) if opened is not None else _open_archive(path, password, derived, read_owner)
+    source_scope = (
+        nullcontext(opts.opened) if opts.opened is not None
+        else _open_archive(path, opts.password, opts.derived, opts.read_owner)
+    )
+    rows = opts.rows
+    masks = opts.masks
     try:
         with source_scope as archive, _Pool() as pool, _Stager() as stager:
             infos = archive.infolist()
             names = [info.filename for info in infos]
-            if len(names) != len(set(n.casefold() for n in names)):
-                raise BundleError("the bundle contains duplicate filenames")
-            if _MANIFEST not in names or archive.getinfo(_MANIFEST).file_size > _MANIFEST_MAX:
-                raise BundleError("the bundle manifest is missing or too large")
-            for info in infos:
-                mode = info.external_attr >> 16
-                if info.is_dir() or stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0, stat.S_IFREG)):
-                    raise BundleError("the bundle contains a directory or special file")
-                if info.flag_bits & 1 or info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
-                    raise BundleError("the bundle uses an unsupported encryption or compression")
-                if info.filename != _MANIFEST and not _valid_member(info.filename):
-                    raise BundleError(f"unsafe bundle member: {info.filename}")
-                # A whole-member read() fetches all of compress_size in one
-                # call, so padding after an early-ending deflate stream would
-                # bypass every file_size cap. Deflate never grows data by more.
-                if info.compress_size > info.file_size + info.file_size // 1000 + 1024:
-                    raise BundleError(f"{info.filename} is stored larger than its contents")
-            manifest = json.loads(archive.read(_MANIFEST))
-            if (not isinstance(manifest, dict) or manifest.get("format") not in {_FORMAT, *_LEGACY_FORMATS}
-                    or type(manifest.get("version")) is not int or manifest["version"] not in (1, 2, 3, 4)):
-                raise BundleError("this is not a supported AuraDream bundle")
-            if backup_receipts.MARKER in manifest or managed is not None:
-                try:
-                    marker = backup_receipts.read_marker(manifest.get(backup_receipts.MARKER))
-                except backup_receipts.ReceiptError:
-                    raise BundleError("the bundle's managed identity is invalid") from None
-                if managed is not None and marker != managed:
-                    raise BundleError("the bundle's managed identity does not match this export")
-            files = manifest.get("files")
-            if not isinstance(files, dict) or set(files) != set(names) - {_MANIFEST} or _DATABASE not in files:
-                raise BundleError("the bundle manifest does not match its files")
-            active = set(files)
-            if selection is not None:
-                if manifest != selection.verified_manifest:
-                    raise BrowseUnavailable("the saved bundle changed since it was opened")
-                active = {_DATABASE, *selection.members}
+            manifest, files, active = _validate_archive_entries(
+                archive, infos, names, managed=opts.managed, selection=opts.selection,
+            )
             if destination is not None:
                 unpacked = sum(info.file_size for info in infos
-                               if selection is None or info.filename in active)
+                               if opts.selection is None or info.filename in active)
                 needs = [(destination, unpacked, "unpack this bundle")]
-                if merge is not None:
-                    needs.append((merge[0], merge[1] + archive.getinfo(_DATABASE).file_size,
+                if opts.merge is not None:
+                    needs.append((opts.merge[0], opts.merge[1] + archive.getinfo(_DATABASE).file_size,
                                   "merge its records beside the gallery database"))
                 _check_space(needs)
 
-            def track(found: list[dict]) -> dict[str, dict]:
-                if len(found) != manifest.get("records"):
-                    raise BundleError("the manifest's record count does not match its database")
-                needed_sources = set()
-                tiled_roots = set()
-                has_tiled_results = False
-                has_spatial_results = False
-                for row in found:
-                    try:
-                        edit = edit_from_json(row.get("edit"))
-                        detailer = detailer_from_json(row.get("detailer"))
-                    except (TypeError, ValueError) as exc:
-                        raise BundleError(f"invalid instruction-edit metadata for {row['filename']}: {exc}") from exc
-                    if edit is not None:
-                        if manifest["version"] == 1:
-                            raise BundleError("version 1 bundles cannot carry instruction edits")
-                        if edit.source is not None:
-                            needed_sources.add(edit.source)
-                    if detailer is not None and detailer.plan.source_id is not None:
-                        needed_sources.add(detailer.plan.source_id)
-                    try:
-                        tiled_refine = tiled_refine_from_json(row.get("tiled_refine"))
-                    except (TypeError, ValueError) as exc:
-                        raise BundleError(f"invalid Tiled Refine metadata for {row['filename']}: {exc}") from exc
-                    if tiled_refine is not None:
-                        if manifest["version"] < 3:
-                            raise BundleError("Tiled Refine requires bundle version 3")
-                        has_tiled_results = True
-                        if tiled_refine.source is not None:
-                            tiled_roots.add(tiled_refine.source)
-                    try:
-                        conditioning = conditioning_from_json(row.get("spatial_conditioning"))
-                    except (TypeError, ValueError) as exc:
-                        raise BundleError(f"invalid spatial conditioning metadata for {row['filename']}: {exc}") from exc
-                    if conditioning is not None:
-                        if manifest["version"] < 4:
-                            raise BundleError("Spatial conditioning requires bundle version 4")
-                        has_spatial_results = True
-                    if isinstance(conditioning, ControlNetSpec) and conditioning.source is not None:
-                        needed_sources.add(conditioning.source)
-                    if "images/" + row["filename"] not in files:
-                        raise BundleError(f"the bundle is missing {row['filename']}")
-                if manifest["version"] == 3 and not has_tiled_results:
-                    raise BundleError("bundle version 3 is only supported for archives with Tiled Refine results")
-                if manifest["version"] == 4 and not has_spatial_results:
-                    raise BundleError("bundle version 4 is only supported for archives with spatial conditioning results")
-                # Private copies leave export's pre-cleanup snapshot unchanged.
-                return {"images/" + row["filename"]: {
-                    **row, "_bundle_version": manifest["version"],
-                    "_full_source_proof_needed": row["id"] in needed_sources or row["id"] in tiled_roots,
-                    "_tiled_root_needed": row["id"] in tiled_roots,
-                } for row in found}
-
-            tracked = track(rows) if rows is not None else {}
+            tracked = _track_archive_rows(rows, manifest, files) if rows is not None else {}
             masks = {} if masks is None and rows is not None else masks
             inspected_masks = []
             order = sorted((name for name in files if name in active), key=lambda n: n != _DATABASE)
@@ -308,8 +368,7 @@ def _verify_archive(path: Path, destination: Path | None = None, *, password: st
                 if (not isinstance(expected, dict) or type(expected.get("size")) is not int
                         or expected["size"] != info.file_size or not isinstance(expected.get("sha256"), str)):
                     raise BundleError(f"invalid size or checksum for {name}")
-                digest = hashlib.sha256()
-                write = destination is not None and (name == _DATABASE or extract is None or extract(name))
+                write = destination is not None and (name == _DATABASE or opts.extract is None or opts.extract(name))
                 target = destination.joinpath(*PurePosixPath(name).parts) if destination is not None and write else None
                 if target:
                     stager.directory(target.parent)
@@ -317,69 +376,41 @@ def _verify_archive(path: Path, destination: Path | None = None, *, password: st
                 mask = _mask_member(name)
                 if (row or mask) and info.file_size > _MAX_IMAGE_BYTES:
                     raise BundleError(f"{name} is too large to be a gallery image")
-                # Tracked PNGs are rewritten (and synced) before installation;
-                # everything else may be installed as is, so it is synced.
-                # Both are written off the reading thread when held whole.
-                # A mask is decoded as a tracked PNG is, so it is held whole too.
-                memory_catalogue = name == _DATABASE and catalogue is not None
+                memory_catalogue = name == _DATABASE and opts.catalogue is not None
                 if memory_catalogue and info.file_size > _BROWSE_DATABASE_MAX:
                     raise BrowseUnavailable("this catalogue exceeds the 64 MiB limit for browsing in memory")
-                whole = row or mask or memory_catalogue or (name != _DATABASE and info.file_size <= _READ_AHEAD_MAX)
-                data = None
-                output = target.open("xb") if target and not whole else None
-                try:
-                    with archive.open(info) as source:
-                        if whole:
-                            # A tracked PNG's size is bounded above; it is
-                            # hashed on the pool, before its inspection.
-                            data = source.read()
-                            if not row and not mask:
-                                digest.update(data)
-                            if target:
-                                stager.write(target, data, sync=not row)
-                        while not whole and (chunk := source.read(_CHUNK)):
-                            digest.update(chunk)
-                            if output:
-                                output.write(chunk)
-                    if output and name != _DATABASE:
-                        output.flush()
-                        stager.close(output)
-                        output = None
-                finally:
-                    if output:
-                        output.close()
+                whole = bool(row or mask or memory_catalogue or (name != _DATABASE and info.file_size <= _READ_AHEAD_MAX))
+                data, digest = _read_archive_member(archive, info, target, stager, whole=whole, row=row, mask=mask)
                 if row:
-                    assert data is not None  # Tracked members take the bounded whole-read branch above.
+                    assert data is not None
                     weight = _png_weight(data)
                     if row.get("_tiled_root_needed"):
                         weight += _TILED_PREPARE_BYTES
-                    pool.submit(name, weight, _checked, name, expected["sha256"], inspect, row, data)
-                    data = None  # the bytes go with their inspection, not with the next member
+                    pool.submit(name, weight, _checked, name, expected["sha256"], opts.inspect, row, data)
                 elif mask:
                     assert data is not None
                     known = (masks or {}).get(PurePosixPath(name).stem)
                     pool.submit(name, _png_weight(data), _checked, name, expected["sha256"], _mask_check,
                                 (name, known), data)
                     inspected_masks.append(name)
-                    data = None
                 elif digest.hexdigest() != expected["sha256"]:
                     raise BundleError(f"the bundle checksum failed for {name}")
-                if name == _DATABASE and catalogue is not None:
+                if name == _DATABASE and opts.catalogue is not None:
                     assert data is not None
-                    rows, masks = catalogue(data)
-                    tracked = track(rows)
+                    rows, masks = opts.catalogue(data)
+                    tracked = _track_archive_rows(rows, manifest, files)
                     del data
                 elif name == _DATABASE and rows is None and destination is not None:
                     rows = _rows(destination / _DATABASE)
-                    tracked = track(rows)
-                    if selection is not None:
-                        rows = [row for row in rows if row["id"] in selection.image_ids]
+                    tracked = _track_archive_rows(rows, manifest, files)
+                    if opts.selection is not None:
+                        rows = [row for row in rows if row["id"] in opts.selection.image_ids]
                     if masks is None:
                         masks = _mask_rows(destination / _DATABASE)
-                progress("verifying", done, len(order))
+                opts.progress("verifying", done, len(order))
             results = pool.results(["images/" + row["filename"] for row in rows or []] + inspected_masks)
             stager.wait()
-            if selection is not None:
+            if opts.selection is not None:
                 manifest = {**manifest, "files": {name: files[name] for name in order}}
             return manifest, rows, results
     except (zipfile.BadZipFile, json.JSONDecodeError, UnicodeError, EOFError) as exc:

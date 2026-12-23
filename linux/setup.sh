@@ -152,31 +152,13 @@ else
     note "No C compiler here. torch's Triton kernels compile a small C module the first time they run, and some checkpoints' first image fails without one ('Failed to find C compiler')."
     say "         Install one with: sudo apt install gcc (or set TORCH_DISABLE_NATIVE_JIT=1 in the service's environment file, as wsl/env.sh does)."
 fi
-# The prompt critic's pinned llama.cpp build (backend/critic.py) takes glibc
-# 2.38 or newer and three libraries from the system rather than its own tree.
-# The app checks the same before the critic's first 5 GB download, and
-# refuses there without them. (Copied from wsl/setup.sh.)
-glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
-glibc=${glibc#glibc }
-if [ -n "$glibc" ] && ! printf '%s\n' 2.38 "$glibc" | sort -V -C; then
-    note "glibc $glibc is older than the 2.38 the prompt critic's llama.cpp build needs (Ubuntu 24.04 or newer), so the page will not offer the critic."
-else
-    libraries=$("$(command -v ldconfig || echo /sbin/ldconfig)" -p 2>/dev/null || true)
-    critic_packages=""
-    for need in libgomp.so.1:libgomp1 libssl.so.3:libssl3 libcrypto.so.3:libssl3; do
-        if [ -n "$libraries" ] && ! grep -q "[[:space:]]${need%%:*} (.*x86-64" <<<"$libraries"; then
-            case " $critic_packages " in
-                *" ${need#*:} "*) ;;
-                *) critic_packages="$critic_packages ${need#*:}" ;;
-            esac
-        fi
-    done
-    if [ -n "$critic_packages" ]; then
-        note "The prompt critic's llama.cpp needs$critic_packages, not installed here; 'sudo apt install$critic_packages' before its first use."
-    else
-        ok "The prompt critic's system libraries are here (glibc ${glibc:-unknown}, libgomp1, libssl3)."
-    fi
-fi
+# The prompt critic's pinned llama.cpp build (backend/critic/__init__.py) takes
+# glibc 2.38 or newer and three libraries from the system rather than its own
+# tree. The app checks the same before the critic's first 5 GB download, and
+# refuses there without them.
+# shellcheck source=linux/critic_libs.sh
+. "$(dirname "${BASH_SOURCE[0]}")/critic_libs.sh"
+check_critic_libs note ok
 
 # 4. uv and Python 3.13 -----------------------------------------------------------
 say ''

@@ -5,7 +5,7 @@
 
 The table is `backend.model_info.capability_table()`: the catalogue's rows
 and the flags the Models notes say, from the same function. It reads no
-weights and reaches no Hub. `tests/test_capabilities.py` fails while the
+weights and reaches no Hub. `tests/backend/test_capabilities.py` fails while the
 document differs, so run this with --write after a catalogue or profile
 change.
 """

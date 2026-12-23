@@ -9,7 +9,7 @@ const composerSizes = {
   '9:7': {'1': [1152, 896], '1.5': [1440, 1120], '2': [1632, 1264], '4': [2320, 1808]},
 };
 
-// Represented-field subset of web/panel.js resetPanel(). The sample model's
+// Represented-field subset of web/scripts/panel.js resetPanel(). The sample model's
 // defaults come from backend/model_defaults.py's exact WAI v17 profile.
 // Real Reset also clears conditioning, grid, editing drafts and saved panel
 // state; those operations do not exist in this disconnected prototype.

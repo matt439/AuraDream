@@ -23,6 +23,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from importlib import metadata
 from math import gcd
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from PIL import Image
@@ -631,3 +632,20 @@ def text_to_image_words(reason: str | None) -> str:
         "FLUX.1 Kontext [dev] edits a gallery image; it does not generate from text, "
         f"and instruction editing is held: {reason}"
     )
+
+
+def prove_source_file(
+    outputs_dir: Path, filename: str, width: int, height: int,
+) -> InstructionEditSource | None:
+    """Prove a stored PNG basename against ``width``×``height`` without following links."""
+    try:
+        checked = InstructionEditSource._bare_png(filename)
+        path = outputs_dir / checked
+        if path.is_symlink() or path.is_junction():
+            return None
+        with Image.open(path, formats=["PNG"]) as image:
+            if image.size != (width, height):
+                return None
+            return descriptor_from_image(checked, image)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None

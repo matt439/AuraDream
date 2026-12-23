@@ -1,4 +1,4 @@
-"""Gallery bundles' request bodies (`api_bundles.py`, which re-exports them)."""
+"""Gallery bundles' request bodies (`backend/api/bundles.py`, which re-exports them)."""
 from __future__ import annotations
 
 from typing import Literal

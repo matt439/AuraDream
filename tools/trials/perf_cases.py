@@ -36,7 +36,7 @@ BATCH = 1
 SHAPES: dict[str, tuple[int, int]] = {"A": (1024, 1024), "B": (1360, 768)}
 
 # Verbatim author examples from guides.py, one per category, held to the
-# guides by tests/test_perf_cases.py. Krea's four examples have no plain
+# guides by tests/tools/test_perf_cases.py. Krea's four examples have no plain
 # scene, so the scene is BFL's FLUX.1 example.
 PROMPTS: dict[str, str] = {
     "scene": (

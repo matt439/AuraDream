@@ -7,7 +7,7 @@ by a path. It is no gallery image: no row in `images`, no card, never a
 reference or a source, and what is stored can only ever be used as a mask
 over the image it was sized to, so the upload is not a way to import a
 picture. Model-free: nothing here reads the checkpoint, so the switch never
-waits on it; `bundle_manager.GalleryAdmission` counts it as a gallery reader.
+waits on it; `bundles.manager.GalleryAdmission` counts it as a gallery reader.
 
 An outpaint's mask is never uploaded - the server builds it at submit
 (`storage.stamp_outpaints`) - but its presets are answered here
@@ -24,9 +24,11 @@ from fastapi.responses import FileResponse
 
 from .. import outpaint, refine, storage
 from ..app_context import AppServices
-from ..refusal_codes import IMAGE_BINNED, IMAGE_UNKNOWN, CodedLookupError
-from ..refusals import Refused, refusal
+from ..error_text import sentence
+from ..refusal_codes import IMAGE_UNKNOWN, CodedLookupError
+from ..refusals import refusal
 from ..schemas import MaskStored, OutpaintPreset, OutpaintPresets
+from .helpers import read_capped_body, record_or_404
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
@@ -42,20 +44,12 @@ def _body_cap(services: AppServices) -> int:
 
 async def _capped_body(request: Request, cap: int) -> bytes:
     """The body, refused past `cap` before or while it arrives."""
-    refusal = HTTPException(
-        status_code=413,
-        detail=f"The mask is over {cap // (1 << 20)} MiB, more than any picture a refine pass takes; "
+    return await read_capped_body(
+        request,
+        cap,
+        f"The mask is over {cap // (1 << 20)} MiB, more than any picture a refine pass takes; "
         "it was not stored.",
     )
-    length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > cap:
-        raise refusal
-    body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > cap:
-            raise refusal
-    return bytes(body)
 
 
 def _store(services: AppServices, data: bytes, source: int) -> MaskStored:
@@ -126,7 +120,7 @@ def create_router(services: AppServices) -> APIRouter:
             # An unknown source from the source check is a 404; a binned one
             # is refused as a submission refuses it, its code beside it.
             status = 404 if getattr(exc, "code", None) == IMAGE_UNKNOWN else 422
-            raise refusal(status, message[:1].upper() + message[1:] + ".", exc) from exc
+            raise refusal(status, sentence(message), exc) from exc
         except OSError as exc:
             # The disk, or the gallery cleared while this waited on it.
             raise HTTPException(
@@ -169,14 +163,7 @@ def create_router(services: AppServices) -> APIRouter:
         which holds every one). 404 for an image that is gone or binned, a
         binned one saying so - the page offers a Restore rather than calling
         it deleted."""
-        record = await asyncio.to_thread(storage.get_image, image_id, True)
-        if record is None:
-            raise Refused(404, f"no gallery image with id {image_id}", IMAGE_UNKNOWN, [image_id])
-        if record.binned_at is not None:
-            raise Refused(
-                404, f"no gallery image with id {image_id} (#{image_id} is in the recycle bin)",
-                IMAGE_BINNED, [image_id],
-            )
+        record = await record_or_404(image_id, missing_prefix=f"no gallery image with id {image_id}")
         limits = services.settings()
         name = f"#{record.id}"
         answers = outpaint.presets(

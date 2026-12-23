@@ -31,19 +31,14 @@ from backend.model_defaults import defaults_for, hints_for
 from backend.schemas import GenerateRequest, default_strength
 
 # `tests/` has no __init__.py; pytest puts this directory on sys.path.
-from tests.backend.test_klein import KleinLikePipeline
-from tests.backend.test_profiles import CASES
-from tests.backend.test_schedule import STEPS, StubPipeline
+from tests.helpers.refine_test_helpers import KleinLikePipeline
+from tests.helpers.backend_helpers import CASES
+from tests.helpers.refine_test_helpers import STEPS, StubPipeline
 from tests.helpers.backend_helpers import loaded_backend
+from tests.helpers.refine_test_helpers import RefinableMain, SIBLINGS
 
 # The four families diffusers 0.40 ships an image-to-image class for, of the
 # pipelines this app's catalogue loads.
-SIBLINGS = {
-    "FluxPipeline": "FluxImg2ImgPipeline",
-    "StableDiffusionXLPipeline": "StableDiffusionXLImg2ImgPipeline",
-    "ZImagePipeline": "ZImageImg2ImgPipeline",
-    "QwenImagePipeline": "QwenImageImg2ImgPipeline",
-}
 ANIMA_CLASSES = ("AnimaTurboPipeline", "AnimaAestheticPipeline", "AnimaPreviewPipeline")
 
 
@@ -430,7 +425,7 @@ def test_a_gallery_from_before_refining_gains_the_columns(tmp_path, monkeypatch)
     import sqlite3
 
     from backend import storage
-    from tests.storage.test_storage import OLD_SCHEMA
+    from tests.helpers.gallery_helpers import OLD_SCHEMA
 
     outputs = tmp_path / "outputs"
     outputs.mkdir()
@@ -554,35 +549,6 @@ def test_a_database_merge_remaps_the_source_id(store, monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------- the backend
-
-
-class RefinableMain(KleinLikePipeline):
-    """A text-to-image stand-in with what `refine.build` reads off a real
-    pipeline - its components and its config - and the offload reset."""
-
-    def __init__(self):
-        super().__init__()
-        self.scheduler = SimpleNamespace(sigmas=[1.0, 0.5, 0.0])
-        self.denoiser = object()
-        self.freed = 0
-
-    @property
-    def components(self):
-        return {"scheduler": self.scheduler, "denoiser": self.denoiser, "vae": self.vae}
-
-    @property
-    def config(self):
-        return {"flag": True}
-
-    def maybe_free_model_hooks(self):
-        self.freed += 1
-
-    def __call__(self, prompt, width, height, num_inference_steps, guidance_scale,
-                 num_images_per_prompt, generator, callback_on_step_end, sigmas=None,
-                 negative_prompt=None):
-        self.calls.append(dict(prompt=prompt, negative_prompt=negative_prompt))
-        image = Image.new("RGB", (width, height))
-        return type("Result", (), {"images": [image] * num_images_per_prompt})()
 
 
 class Img2ImgStub:

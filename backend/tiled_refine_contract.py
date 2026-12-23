@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .execution import canonical_loader_execution
 from .instruction_edit import InstructionEditSource, PositiveSource
 
 RecipeName = Literal["private-provisional-sdxl-four-region-2048-v1"]
@@ -26,10 +27,31 @@ STRENGTH = 0.35
 TILES = 4
 DENOISED_STEPS = TILES * int(STEPS * STRENGTH)
 HELD = "This backend cannot run Tiled Refine."
-LOADER_REQUIRED = (
-    "Tiled Refine requires Animagine XL 4.0, FP8 with model offload, "
+ENVELOPE_WORDS = (
+    "Animagine XL 4.0, FP8 with model offload, "
     "Windows RTX 5080 CUDA 0, Eager/Native and diffusers 0.42.1."
 )
+LOADER_REQUIRED = f"Tiled Refine requires {ENVELOPE_WORDS}"
+
+
+def selection_matches(selected: Any) -> bool:
+    return (
+        (selected.model_id, selected.quantization, selected.offload)
+        == (MODEL_ID, QUANTIZATION, OFFLOAD)
+        and selected.device in ("cuda", "cuda:0")
+        and selected.loader_execution_error is None
+        and canonical_loader_execution(selected.loader_execution) is None
+    )
+
+
+def host_matches(host: tuple[str, str | None, str | None, bool], *, check_card: bool = True) -> bool:
+    platform, version, gpu, native = host
+    return (
+        platform == "win32"
+        and version == "0.42.1"
+        and native is True
+        and (not check_card or gpu == "NVIDIA GeForce RTX 5080")
+    )
 UNRESOLVED_SOURCE = "The recorded Tiled Refine source has not been resolved to a gallery image."
 
 

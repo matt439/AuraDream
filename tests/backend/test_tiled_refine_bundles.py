@@ -18,24 +18,7 @@ from backend.bundles.common import BundleError
 from backend.schemas import GenerateRequest
 from tests.helpers.bundle_helpers import bundle_snapshot, png_metadata, save_source, use_destination
 from tests.helpers.instruction_edit_helpers import save_edit
-
-
-def save_tiled_refine():
-    with closing(Image.new("RGB", tiled.ROOT_SIZE, (15, 28, 61))) as root_image:
-        ImageDraw.Draw(root_image).rectangle((33, 17, 400, 700), fill=(230, 75, 140))
-        root = storage.save_image(root_image, GenerateRequest(prompt="root"), 1, 0, tiled.MODEL_ID)
-    spec = tiled_refine_admission.bind_source(tiled.TiledRefineSpec(source=root.id, recipe=tiled.RECIPE_NAME))
-    request = GenerateRequest(
-        prompt="keep the building", negative_prompt="blur", width=tiled.CANVAS_SIZE[0], height=tiled.CANVAS_SIZE[1],
-        steps=tiled.STEPS, guidance_scale=tiled.GUIDANCE_SCALE, strength=tiled.STRENGTH, tiled_refine=spec,
-    ).applied(negative_prompt_supported=True, cfg_threshold=1.0)
-    with closing(Image.new("RGB", tiled.CANVAS_SIZE, (26, 56, 122))) as result:
-        child = storage.save_image(result, request, 2, 0, tiled.MODEL_ID, quantization=tiled.QUANTIZATION)
-    return root, child, spec
-
-
-def backup(**kwargs):
-    return Path(bundles.export_bundle(keep_gallery=True, **kwargs)["path"])
+from tests.helpers.bundle_helpers import backup, save_tiled_refine
 
 
 def update_proof(child, spec, **fields):

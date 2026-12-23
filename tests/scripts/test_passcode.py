@@ -1,7 +1,7 @@
 """The passcode's parts, with no app: the setting, when it is asked, the
 token, the comparison and the limiter (`backend/passcode.py`).
 
-The HTTP side is tests/test_api_passcode.py; the walk of every route is
+The HTTP side is tests/api/test_api_passcode.py; the walk of every route is
 tests/test_api_passcode_routes.py.
 """
 from __future__ import annotations

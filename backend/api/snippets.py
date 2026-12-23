@@ -6,7 +6,7 @@ from fastapi.responses import Response
 from fastapi.exceptions import RequestValidationError
 
 from .. import snippet_portability, snippets
-from ..schemas.snippet_portability import MAX_PORTABLE_BYTES, SnippetImportCommit, SnippetImportPreview, SnippetImportRequest
+from ..schemas.snippet_portability import MAX_PORTABLE_BYTES, PORTABLE_FILENAME, SnippetImportCommit, SnippetImportPreview, SnippetImportRequest
 from ..app_context import AppServices
 from .bounded_route import bounded_json_route
 from ..schemas.snippets import SnippetCollection, SnippetFields, SnippetUpdate
@@ -42,12 +42,9 @@ def create_router(services: AppServices) -> APIRouter:
     router = APIRouter(route_class=_SnippetRoute)
 
     def read_or_change(values=None, **kwargs) -> SnippetCollection:
-        try:
-            database = services.settings().db_path
-            items = snippets.change(database, values, **kwargs) if kwargs or values is not None else snippets.read(database)
-            return SnippetCollection(items=items)
-        except snippets.SnippetsError as exc:
-            raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+        database = services.settings().db_path
+        items = snippets.change(database, values, **kwargs) if kwargs or values is not None else snippets.read(database)
+        return SnippetCollection(items=items)
 
     @router.get("/api/snippets", response_model=SnippetCollection)
     def list_snippets():
@@ -62,7 +59,7 @@ def create_router(services: AppServices) -> APIRouter:
         data = snippet_portability.export_portable(snippets.read(services.settings().db_path))
         return Response(
             content=data, media_type="application/json",
-            headers={"Content-Disposition": 'attachment; filename="auradream-snippets.json"',
+            headers={"Content-Disposition": f'attachment; filename="{PORTABLE_FILENAME}"',
                      "Cache-Control": "no-store"},
         )
 

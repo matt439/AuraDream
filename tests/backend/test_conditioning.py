@@ -19,7 +19,7 @@ from backend.backends.diffusers_backend import DiffusersBackend
 from backend.schemas import GenerateRequest
 
 # `tests/` has no __init__.py; pytest puts this directory on sys.path.
-from tests.backend.test_klein import KleinLikePipeline
+from tests.helpers.refine_test_helpers import KleinLikePipeline
 from tests.helpers.backend_helpers import loaded_backend
 
 
@@ -350,7 +350,7 @@ def test_only_the_masked_area_needs_a_source_and_a_mask():
     from pydantic import ValidationError
 
     from backend.schemas.mask_crop import MASK_CROP_NEEDS_A_MASK, MASK_CROP_WITH_EDIT
-    from tests.backend.test_instruction_edit_identity import request as edit_request
+    from tests.helpers.instruction_edit_helpers import request as edit_request
 
     for extra in ({}, {"refine": 7}):
         with pytest.raises(ValidationError, match=MASK_CROP_NEEDS_A_MASK):

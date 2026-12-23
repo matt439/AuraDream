@@ -24,7 +24,7 @@ tests; manual dispatch always requests them. The workflow itself has no
 The range comparison follows [GitHub's push/PR diff semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#git-diff-comparisons),
 and the lightweight install uses [uv's dependency groups](https://docs.astral.sh/uv/concepts/projects/dependencies/#dependency-groups).
 The rules' Tests section owns the exact path policy and commands;
-`tests/test_ci_changes.py` covers the classifier with temporary Git histories.
+`tests/tools/test_ci_changes.py` covers the classifier with temporary Git histories.
 Hosted execution remains unverified until this workflow is pushed and run.
 
 ## CI runs a commit once
@@ -71,7 +71,7 @@ entries and Windows torchvision 0.28.0+cu130 entry have no `hash` field.
 The two Linux torchvision entries do have hashes. No artifact was downloaded
 or rehashed to reconstruct the missing values. Preserve the current lock and
 resolve that discrepancy during the [optional compiler proposal's isolated
-lock review](maintainer/plan-regional-compilation.md#dependency-proposal-and-remaining-artifact-check-2026-10-28);
+lock review](../maintainer/plans/plan-regional-compilation.md#dependency-proposal-and-remaining-artifact-check-2026-10-28);
 the historical measurement is not proof that the present lock retains it.
 
 ## The log file
@@ -180,18 +180,18 @@ What the server answers:
 | `/api/status`, `/api/loras`, `/api/models`, `/api/model/load`, `/api/model/switch`, `/api/model/unload` | `main.py` | paths, the card, the running commit; loading, switching (a download with the machine's Hugging Face token) and unloading |
 | `/api/models/favourites`, `/api/models/favourites/import` | `api_model_favourites.py` | the gallery's model stars and the one-time import of a browser's earlier set |
 | `/api/models/storage` | `api_model_storage.py` | the read-only model-cache inventory (Models > On disk) |
-| `/api/generate`, `/api/grid`, `/api/grid/preview` | `api_generate.py` | queueing work |
-| `/api/rerender`, `/api/swap-tags`, `/api/refine/batch`, `/api/more-seeds`, `/api/instruction-edit` and their previews | `api_rerender.py`, `api_swap.py`, `api_refine_batch.py`, `api_more_seeds.py`, `api_instruction_edit.py` | queueing work from gallery rows |
-| `/api/runs/{id}` and Finish run | `api_runs.py` | run details, queueing the rest |
-| `/api/jobs…`: list, one job, cancel, pause, front, skip | `api_jobs.py` | the queue and its controls |
-| `GET /api/jobs/{id}/stream` | `api_jobs.py` | the SSE stream: progress, live previews, saved records |
-| `/api/gallery…`, `/api/runs`, `/api/images…`: records, thumbnails, favorite, bin, restore, purge, Empty bin, Delete unstarred | `api_gallery.py` | reading and deleting the gallery |
-| `/api/gallery/bundles…`: list, preview, status, password, export, import, upload, `files/{name}` | `api_bundles.py` | exporting, downloading, uploading and merging whole galleries |
-| `/api/gallery/automatic-backup` and its reload | `api_backup.py` | backup configuration and status |
-| `/api/gallery/saved-searches…`, `/api/presets…`, `/api/snippets…` | `api_saved_searches.py`, `api_presets.py`, `api_snippets.py` | the saved libraries, their export and import |
-| `/api/masks…`, `/api/images/{id}/outpaint-presets` | `api_masks.py` | storing and reading masks |
-| `/api/png/settings` | `api_png.py` | a PNG's text chunks read back |
-| `/api/prompt/…`, `/api/tags/…` | `api_prompt.py` | Expand and the critic (GPU work), Check, tag lookup |
+| `/api/generate`, `/api/grid`, `/api/grid/preview` | `backend/api/generate.py` | queueing work |
+| `/api/rerender`, `/api/swap-tags`, `/api/refine/batch`, `/api/more-seeds`, `/api/instruction-edit` and their previews | `backend/api/rerender.py`, `swap.py`, `refine_batch.py`, `more_seeds.py`, `instruction_edit.py` | queueing work from gallery rows |
+| `/api/runs/{id}` and Finish run | `backend/api/runs.py` | run details, queueing the rest |
+| `/api/jobs…`: list, one job, cancel, pause, front, skip | `backend/api/jobs.py` | the queue and its controls |
+| `GET /api/jobs/{id}/stream` | `backend/api/jobs.py` | the SSE stream: progress, live previews, saved records |
+| `/api/gallery…`, `/api/runs`, `/api/images…`: records, thumbnails, favorite, bin, restore, purge, Empty bin, Delete unstarred | `backend/api/gallery.py` | reading and deleting the gallery |
+| `/api/gallery/bundles…`: list, preview, status, password, export, import, upload, `files/{name}` | `backend/api/bundles.py` | exporting, downloading, uploading and merging whole galleries |
+| `/api/gallery/automatic-backup` and its reload | `backend/api/backup.py` | backup configuration and status |
+| `/api/gallery/saved-searches…`, `/api/presets…`, `/api/snippets…` | `backend/api/saved_searches.py`, `presets.py`, `snippets.py` | the saved libraries, their export and import |
+| `/api/masks…`, `/api/images/{id}/outpaint-presets` | `backend/api/masks.py` | storing and reading masks |
+| `/api/png/settings` | `backend/api/png.py` | a PNG's text chunks read back |
+| `/api/prompt/…`, `/api/tags/…` | `backend/api/prompt.py` | Expand and the critic (GPU work), Check, tag lookup |
 | `/api/fake/…` | `tools/fake_server.py` only | the fake's knobs; it adds them to `main.app` and serves it with its own `uvicorn.run` on 127.0.0.1, never through `main.run` |
 
 What calls the server without a browser, each over plain `urllib`, `curl`
@@ -210,13 +210,13 @@ or .NET with no credentials:
 | `bin\auradream-server.ps1` | nothing itself: it runs `linux/control.sh` and `linux/update.sh` over ssh and prints the page's address | the server, by ssh |
 | `tools/run_smoke.py` (`_wait_ready`) | `GET /api/status` until 200 | loopback, a fake |
 | `tools/browser.mjs` and the smokes | the page, and through it everything above | loopback, a fake |
-| `tools/check_run_continue.py`, `tools/trial_fixture.py`, `tools/trial_walkthrough.py` | API calls and page steps | loopback, a fake |
+| `tools/trials/check_run_continue.py`, `tools/trials/trial_fixture.py`, `tools/trials/trial_walkthrough.py` | API calls and page steps | loopback, a fake |
 | `web/sw.js` | `GET /` (`credentials: 'same-origin'`), and `/static/offline.html` once at install | the browser |
 | `web/offline.html` | `GET /static/manifest.webmanifest` as its probe, then `location.replace('/')` | the browser |
 | the browser itself | the manifest and icons `index.html`'s head names, for a home-screen icon | the browser, the manifest without cookies |
 
 Not a surface of this server: the critic's `llama-server` (its own loopback
-process and key, `critic_server.py`), and the wake URL
+process and key, `backend/critic/server.py`), and the wake URL
 `bin\auradream-server.ps1` may post to.
 
 ### The setting, and when it is on
@@ -437,7 +437,7 @@ The cached `offline.html` shows without a passcode; it holds nothing
 private.
 
 In the page, `/api/status` gains `passcode` (true while the gate is on),
-which shows a **Sign out** item. `api()` (`web/state.js`) reads a 401 whose
+which shows a **Sign out** item. `api()` (`web/scripts/state.js`) reads a 401 whose
 `code` is `passcode_required` as signed out: the topbar says so in the place
 `goOffline`'s "server not answering" uses, with a Sign in button that
 reloads. The page never reloads by itself, since the composer may hold
@@ -521,10 +521,10 @@ in the README only with stage 3.
    mounts, the four documentation routes) and pins that each answers
    without credentials today; it then becomes the table: with the gate on,
    each is 401 except the open list, so a route added later is covered or
-   the test fails. `tests/test_passcode.py`: the token (minted, expired,
+   the test fails. `tests/scripts/test_passcode.py`: the token (minted, expired,
    tampered, wrong version, renewed), the comparison, the limiter on an
    injected clock, the on/off table over host and allowed hosts, the
-   8-character floor. `tests/test_api_passcode.py`: the sign-in page at `/`
+   8-character floor. `tests/api/test_api_passcode.py`: the sign-in page at `/`
    with the probes' title; the cookie's attributes, `Secure` only on https;
    Bearer; the stream opening with a cookie and refused without; a
    cross-site sign-in refused without counting; a wrong Host still 400; a
@@ -535,15 +535,15 @@ in the README only with stage 3.
 2. **The callers.** `generate_remote`, `server_probe.running_commit`, the
    doctor's rows, `linux/common.sh` and `linux/control.sh`, the commented
    line in `install-service.sh`'s environment file. Tests in
-   `tests/test_cli.py` (a server that asks: the header sent, the 401 and
-   429 words, the passcode never in the output), `tests/test_doctor.py`,
-   the server probe's tests, `tests/test_linux_passcode.py` (split from
-   `tests/test_linux_scripts.py` on 2026-11-13; a stub server
+   `tests/backend/test_cli.py` (a server that asks: the header sent, the 401 and
+   429 words, the passcode never in the output), `tests/tools/test_doctor.py`,
+   the server probe's tests, `tests/scripts/test_linux_passcode.py` (split from
+   `tests/scripts/test_linux_scripts.py` on 2026-11-13; a stub server
    that asks; busy and status read through it; a 401 and a 429 each said in
    their own words, with stop and update refusing; an environment file whose
    passcode holds a space or a `$` refused before it is sourced, the value
    never printed) and
-   `tests/test_install_scripts.py` (the title probe still answers
+   `tests/scripts/test_install_scripts.py` (the title probe still answers
    `auradream` against the sign-in page).
 3. **The page.** `api()`'s signed-out state, Sign out, the fake's knob, and
    `smoke-passcode` (sharing a port, its own scratch `--data`): the sign-in
@@ -564,8 +564,8 @@ in the README only with stage 3.
 Built 2026-11-10: `backend/passcode.py`, `settings.passcode`, the layer in
 `main.py` with `hold_model_for_request` moved inside it, `web/passcode.html`,
 `passcode` in `/api/status`, and `main.run`'s refusal and log lines. Tests:
-`tests/test_api_passcode_routes.py` (the walk), `tests/test_passcode.py`,
-`tests/test_api_passcode.py`. Nothing above was redesigned. What the source
+`tests/api/test_api_passcode_routes.py` (the walk), `tests/scripts/test_passcode.py`,
+`tests/api/test_api_passcode.py`. Nothing above was redesigned. What the source
 decided, and the few things the design had not said:
 
 - With the gate off two answers did change, as the reorder says they
@@ -607,7 +607,7 @@ decided, and the few things the design had not said:
   proxy-headers layer as `main.run` configures it: believed from 127.0.0.1,
   not from another address. A real proxy is stage 4's, or `DEV#33`'s.
 - `docs/rules.md`'s Layout already lists `passcode.py`, ahead of stage 3's
-  docs: `tests/test_docs_maps.py` fails on a backend module it lacks.
+  docs: `tests/tools/test_docs_maps.py` fails on a backend module it lacks.
 - The route-table test was written first and passes with the gate off as
   it does on the code before the gate; it was not committed against that
   code separately.
@@ -633,12 +633,12 @@ doctor's Commit row and its new **Passcode** row; `linux/common.sh`'s
 `ask` (the Python `server_busy` and `linux/control.sh`'s `server_answers`
 and `do_status` now run on) and its check of the environment file; the
 commented line in `install-service.sh`'s environment file. Tests:
-`tests/test_server_probe.py` (new), `tests/test_doctor.py`,
-`tests/test_cli_via_server.py` (where `--via-server`'s tests live since
-`test_cli.py` was split), `tests/test_cli.py`,
-`tests/test_linux_scripts.py` (its passcode tests in
-`tests/test_linux_passcode.py` since 2026-11-13), `tests/test_install_scripts.py`, and a
-stand-in server that asks, `tests/passcode_stub.py`. With no passcode set
+`tests/tools/test_server_probe.py` (new), `tests/tools/test_doctor.py`,
+`tests/backend/test_cli_via_server.py` (where `--via-server`'s tests live since
+`test_cli.py` was split), `tests/backend/test_cli.py`,
+`tests/scripts/test_linux_scripts.py` (its passcode tests in
+`tests/scripts/test_linux_passcode.py` since 2026-11-13), `tests/scripts/test_install_scripts.py`, and a
+stand-in server that asks, `tests/helpers/passcode_stub.py`. With no passcode set
 and none asked, every request these callers make is the one it was. What
 the source decided, and what the design had not said:
 
@@ -709,18 +709,18 @@ the source decided, and what the design had not said:
   `LC_ALL=C`, so "letters" means ASCII's.
 - The scripts' Python reads the passcode's bytes from `os.environb` and
   sends them as they are, so nothing is decoded on the way.
-- `tests/test_linux_scripts.py` (since 2026-11-13 split three ways, the
-  passcode's tests in `tests/test_linux_passcode.py`) runs on Linux only. It was run under WSL
+- `tests/scripts/test_linux_scripts.py` (since 2026-11-13 split three ways, the
+  passcode's tests in `tests/scripts/test_linux_passcode.py`) runs on Linux only. It was run under WSL
   (Ubuntu, the project's own Linux virtualenv's Python, nothing
   installed): 230 passed, and 240 with the review's tests.
 
 ### Stage 3 as built
 
-Built 2026-11-10: the page's signed-out state (`web/state.js`'s `api()`,
-`web/status.js`'s `goSignedOut`, `serverAnswers` and `signOut`), Sign in in
+Built 2026-11-10: the page's signed-out state (`web/scripts/state.js`'s `api()`,
+`web/scripts/status.js`'s `goSignedOut`, `serverAnswers` and `signOut`), Sign in in
 the topbar and Sign out in the Models panel (`web/index.html`), the fake's
-`POST /api/fake/passcode`, `tools/smoke-passcode.json`, the gated steps at
-the end of `tools/smoke-offline.json`, and the docs (README, `docs/usage.md`,
+`POST /api/fake/passcode`, `tools/smokes/smoke-passcode.json`, the gated steps at
+the end of `tools/smokes/smoke-offline.json`, and the docs (README, `docs/usage.md`,
 `docs/setup.md`, `docs/rules.md`, `AGENTS.md`). Checked in a real browser
 through those two smokes at 1400x900 and on the phone tier (393x852,
 touch), the sign-in page under `phone_audit.js`. Nothing above was
@@ -775,7 +775,7 @@ redesigned. What the source decided, and what the design had not said:
   crosses unencrypted and whom the passcode keeps out, not the other three
   points, which are the docs'.
 - **Tests.** The knob itself has no pytest (no test starts the fake); the
-  two smokes drive it. `tests/test_api_passcode.py` gains one test holding
+  two smokes drive it. `tests/api/test_api_passcode.py` gains one test holding
   the page to the gate's code and paths and the two buttons hidden in the
   markup.
 - **Reviewed the same day** against this note, in a browser through the
@@ -933,7 +933,7 @@ held-button convention (a control held for a reason is `aria-disabled` with
 the reason as its title) was kept by review and by the expectations each
 smoke happened to write about its own button.
 
-`tools/a11y_audit.js` is in `phone_audit.js`'s shape: injected by a smoke,
+`tools/smokes/a11y_audit.js` is in `phone_audit.js`'s shape: injected by a smoke,
 tests only, a report of lists and an `ok`. It checks four things the review
 named: controls with no accessible name, duplicate ids, `aria-disabled`
 without a reason, and open dialogs without a label.
@@ -962,7 +962,7 @@ Choices worth keeping:
   aria-label, label, contents, title, placeholder), not the browser's own
   computation. CDP's accessibility tree would give that, at the cost of a
   driver change for every caller; the cases the page uses are few, and
-  `tests/test_a11y_audit.py` pins each one in a real browser. A
+  `tests/tools/test_a11y_audit.py` pins each one in a real browser. A
   `display: contents` element has no box, so `checkVisibility()` says false
   of it; without the audit treating it as rendered, every radio of the
   Models panel read as unnamed.

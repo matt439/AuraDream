@@ -10,7 +10,7 @@ from backend import main, model_selection, storage
 from backend.jobs import RunPersistenceFailed
 from backend.more_seeds_intents import IntentLedger
 from tests.helpers.api_helpers import stream_job
-from tests.api.test_api_more_seeds import plant, preview, queue
+from tests.helpers.run_helpers import plant, more_seeds_preview as preview, queue
 
 
 def secure(client, **body):

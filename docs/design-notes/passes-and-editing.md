@@ -379,7 +379,7 @@ out, and the fit goes unchecked until the load, as for a config out of reach,
 the listing after the status turns ready answering from the live denoiser;
 builds go one at a time. Every other weight load in the process - Expand's
 rewriter, the translator - runs with the pipeline loaded, when the fit reads
-the live denoiser and builds nothing. `tests/test_conditioning.py` runs each
+the live denoiser and builds nothing. `tests/backend/test_conditioning.py` runs each
 case on threads; on the card, three fresh WAI processes with Load pressed
 0.87 s after the page opened each loaded, the listing logging the fit
 unchecked during the load.
@@ -429,7 +429,7 @@ nobody checked), and only where the sibling's `__call__` takes
 `callback_on_step_end` `load()` insists on - and every argument in
 `refine.CARRIED` that the text-to-image call takes. `CARRIED` is the list
 `generate()` passes besides the size, held to that function's source by
-`tests/test_refine.py`: a sibling that lacked `negative_prompt` or `sigmas`
+`tests/backend/test_refine.py`: a sibling that lacked `negative_prompt` or `sigmas`
 would have it dropped by the backend's drop loop, at DEBUG, and render a
 refine the row then describes wrongly. In diffusers 0.40 that gives FLUX.1
 (Krea dev, dev, schnell), SDXL (Animagine, Kohaku, Illustrious, WAI),
@@ -440,7 +440,7 @@ the other local classes still have no registered sibling. A table of families wa
 written: the loader is model-agnostic, and so is this. Each profile carries
 `refine_supported` as its guess before a load, `describe()` answers from the
 class after it, `/api/status` merges the two like `reference_supported`, and
-`tests/test_refine.py` holds every guess to the installed diffusers.
+`tests/backend/test_refine.py` holds every guess to the installed diffusers.
 If the live class supports the pass but the profile has no strength, status
 reports `refine.DEFAULT_STRENGTH`, matching request defaults and the tooltip.
 
@@ -546,7 +546,7 @@ makes one call per image with that image's generator (a scalar: the sample,
 then the noise, from one stream, on every pipeline), which costs a text
 encode and a VAE encode per image instead of per batch and makes the
 invariant true by construction rather than per pipeline. Measured on the
-card (`verified.md`): image 2 of a batch of two is byte-identical to a solo
+card (`docs/verified.md`): image 2 of a batch of two is byte-identical to a solo
 run of its seed, on SDXL, FLUX.1 and Z-Image alike. Progress counts through the images
 (`batch["index"] * steps + step`), so a batch's bar does not start over.
 
@@ -624,7 +624,7 @@ after one 2x pass every later source opened at 2x - past what the card
 holds (it fills at 2.4 MP), and on FLUX.1 at a size where the profile's
 own 0.1 starts near sigma 0.65-0.92 and repaints the subject. Open and
 Enter, the fastest path, ran exactly that. The line is the profile's
-measured one where `verified.md` has it, so WAI, which ran 8.6 MP, still
+measured one where `docs/verified.md` has it, so WAI, which ran 8.6 MP, still
 opens at 1.5x; an unmeasured SDXL checkpoint opens capped at the generic
 line, one click from 1.5x or 2x. The guard is unchanged and is still the
 only refusal. A run at the size the dialog opened at in place of the scale
@@ -753,8 +753,8 @@ at about half noise for a 1.5x pass of a 1 MP image:
 
 The rows marked arithmetic have not been run here: they are the installed
 scheduler's formula applied to each checkpoint's shift, not a measurement,
-and `verified.md` says which are which. Every value leaves at least one step
-of its profile's own step count (`tests/test_refine.py`), or the Refine
+and `docs/verified.md` says which are which. Every value leaves at least one step
+of its profile's own step count (`tests/backend/test_refine.py`), or the Refine
 dialog on a 4-step checkpoint would open on a request the schema refuses. A
 checkpoint the table does not know has no number of its own and runs at
 `refine.DEFAULT_STRENGTH`. Two consequences are FLUX.1's alone, and the
@@ -782,7 +782,7 @@ and the sweep, and one visible line says how a sweep is written. The
 rounding came from Z-Anime's 0.15, which puts both neighbours on a tie: in
 floats 0.5 * 0.15 / 0.05 is 1.4999999999999998 and 1.5 * 0.15 / 0.05 is
 4.499999999999999, which floored the sweep to 0.05,0.15,0.2 (-0.10/+0.05)
-where 0.1,0.15,0.25 are the three `verified.md` measured. Rounding the
+where 0.1,0.15,0.25 are the three `docs/verified.md` measured. Rounding the
 hundredths instead does not fix it, and Python's `round()` is half to even
 where `Math.round` is not, so the two copies would have disagreed at 0.25.
 The button only fills the box; a sweep is never remembered. The review plan
@@ -852,8 +852,8 @@ sequence-length and default-schedule lines in `START_RECIPES`, for
 `FluxImg2ImgPipeline`, `QwenImageImg2ImgPipeline` and
 `ZImageImg2ImgPipeline`, and `SHIFT_CALL` - are held to the installed
 diffusers source the way the analyser's templates are, every flow refine
-profile must have a recipe, and `tests/test_refine_schedules.py` reproduces
-`verified.md`'s FLUX.1 sigmas on a real `FlowMatchEulerDiscreteScheduler`
+profile must have a recipe, and `tests/backend/test_refine_schedules.py` reproduces
+`docs/verified.md`'s FLUX.1 sigmas on a real `FlowMatchEulerDiscreteScheduler`
 with and without Mu. The loaded scheduler is never touched, since a job may be
 running on it, and nothing is built over the loaded components outside a job:
 the VAE scale is the text-to-image pipeline's, held equal to the sibling's.
@@ -883,7 +883,7 @@ RouWei names only a GAN upscaler, so this is one implementation of that
 kind of preparation, not a claim that its author used Anime6B. Refine still
 runs the part of Steps that Strength leaves, rather than the author's
 separate hires step count. Qualified on the card 2026-10-21
-(`verified.md`, Refine pass, "R-ESRGAN 4x+ Anime6B"): about a second
+(`docs/verified.md`, Refine pass, "R-ESRGAN 4x+ Anime6B"): about a second
 of GAN, no added peak, deterministic, slightly crisper line work at 0.35,
 and its faint tile borders do not survive the refine.
 
@@ -940,7 +940,7 @@ SDXL Refine 69/69 and Sheet 205/205 browser expectations passed. The fake
 runs used fresh galleries and waited for the exact ready model; an initial
 WAI startup-race run is retained as invalid fixture evidence. All owned
 fakes and verified leftover browser trees stopped. Card qualification
-followed 2026-10-21 (`GEN#5`, `verified.md`, Refine pass).
+followed 2026-10-21 (`GEN#5`, `docs/verified.md`, Refine pass).
 
 **A dialog, not a mode of the panel.** The pass first shipped as a field
 under Size: the card's Refine button rewrote the panel - prompt, seed,
@@ -950,7 +950,7 @@ was confusing in use, and it needed guards of its own: a remembered source
 retained across reloads, Generate and Run grid blocked while a retained
 source could not run, a comparison clearing a remembered strength axis, a
 seed the panel shared between direct renders and passes. Since 2026-10-04
-the pass is a modal dialog (`web/refine.js`), opened by a card's ⤢, the
+the pass is a modal dialog (`web/scripts/refine.js`), opened by a card's ⤢, the
 lightbox's Refine and Reuse on a refined record - and, since the results
 viewer gave the image just made the card's tools (U28, U45), by a viewer
 result's ⤢ and its column's Refine…, which share the card's handler
@@ -1220,19 +1220,19 @@ not hold for it, and a 4 MP image could not be refined to anything larger.
 `refine_max_side` and `refine_max_pixels` are any 2 MP preset at 2x (4448,
 and 1776x1184 x 4 = 8,411,136 pixels), read off `sizes.py` like the others;
 the page derives the same two numbers from its copy of the table, held to
-the server's by `tests/test_profiles.py`. The schema's `width`/`height`
+the server's by `tests/backend/test_profiles.py`. The schema's `width`/`height`
 bound is the larger, and `_direct_renders_stay_in_the_presets` holds a
 request without a source to the presets' side; `check_budget` holds a pass
 to its own pixels and skips the batch budget, which bounds images resident
 in one call. It is a typo guard, not a VRAM model, as the preset one is:
-measured on 2026-10-04 (`verified.md`), WAI ran 8.6 MP at 5.5 GiB with the
+measured on 2026-10-04 (`docs/verified.md`), WAI ran 8.6 MP at 5.5 GiB with the
 card two-thirds used, Z-Anime filled the card at 4.2 MP and took 715 s at
 8.4 MP while spilling into system memory, and FLUX.1 fills it at 2.4 MP.
 What fits is quoted, not modelled: a profile's `refine_measured` is the
-largest pass `verified.md`'s "Past 4 MP" table ran without spilling - the
+largest pass `docs/verified.md`'s "Past 4 MP" table ran without spilling - the
 row's checkpoint, its quantization and the size: 1536x1536 on FLUX.1 Krea
 dev and on Z-Anime, 2560x3360 on WAI, past the guard, so no size the dialog
-offers is tight there, all at fp8 - and `tests/test_profiles.py` holds each
+offers is tight there, all at fp8 - and `tests/backend/test_profiles.py` holds each
 to its row. The page gets its pixels as `defaults.refine_tight_pixels` and
 its words as `hints.refine_tight`, so past it the size line says "may run
 tight on 16GB VRAM, past the 1536×1536 (2.36 MP) measured on FLUX.1 Krea
@@ -1373,7 +1373,7 @@ headroom and the plainest path (a 4-channel UNet, the per-step
 blend, no sequence growth) and covers six checkpoints; Z-Image's class is
 the same shape over a flow schedule. The user widened the plan's "SDXL
 first" to both. The first release enabled `inpaint_supported` on those nine
-checkpoints. `tests/test_inpaint.py` fails if a profile enables a class that
+checkpoints. `tests/backend/test_inpaint.py` fails if a profile enables a class that
 is missing or deferred, or if a catalogue class is left off without being
 in the list, so a deferral is always written down. Deferred profiles also
 carry `inpaint_deferred`, which only changes the sentence: "not enabled
@@ -1382,13 +1382,13 @@ load can only take an inpaint away (it needs the profile's True and the
 class), every False is final before a load (`inpaint_settled`). The Nunchaku
 Z-Image repos share the Z-Image profile and so answer True; an inpaint over
 a Nunchaku transformer ran on the card 2026-10-25 (Z-Image Turbo and FLUX.1
-Krea dev lite under WSL, `verified.md` Inpaint, "Under Nunchaku"): it keeps
+Krea dev lite under WSL, `docs/verified.md` Inpaint, "Under Nunchaku"): it keeps
 every unmasked pixel and costs less of the card than fp8, but like
 everything under Nunchaku it does not reproduce bit for bit, not even
 within one process.
 
 **FLUX.1 enabled (2026-10-19, INP#3).** The card ran Krea dev's inpaint at
-1 MP (`verified.md`, Inpaint, "FLUX.1 Krea dev"): 0.16 GiB allocated over
+1 MP (`docs/verified.md`, Inpaint, "FLUX.1 Krea dev"): 0.16 GiB allocated over
 the text-to-image render, no spill, so no crop is needed there; it
 reproduces, cancels and previews through the blend. `FluxPipeline` left
 `INPAINT_DEFERRED`, and the three FLUX.1 profiles (Krea dev, dev, schnell,
@@ -1414,7 +1414,7 @@ default, read with `inspect` from the installed class at the load
 the code; the tip says it is the installed diffusers' default, not the
 checkpoint's. The card measured that default as the right start on WAI v17,
 Animagine XL 4.0 and Z-Anime on 2026-10-17 (lower strengths kept the masked
-part's colour; `verified.md`, Inpaint), so it stays the number, and what the
+part's colour; `docs/verified.md`, Inpaint), so it stays the number, and what the
 note adds is where it was measured: those three profiles carry
 `inpaint_strength_measured`, their own label, and `hints_for` words the note
 (`hints.inpaint_strength`) as measured there, or as measured on the
@@ -1427,7 +1427,7 @@ and says so, and a load that answers replaces it where the box is untouched.
 A request with a mask and no strength - the CLI's `--mask`, the API - starts
 at the same library default, read off the profile's `inpaint_family` (the
 text-to-image class it runs, held to the catalogue's by
-`tests/test_inpaint.py`) so no load is needed
+`tests/backend/test_inpaint.py`) so no load is needed
 (`schemas_generate.default_inpaint_strength`): it had run at the refine
 strength, so the CLI and the dialog recorded different strengths for one
 operation.
@@ -1451,8 +1451,8 @@ start in place of the installed diffusers' default rather than the
 library's number; `hints_for` words the rest - measured on the card on Krea
 dev, where the library's 0.6 kept the old colour, or, on dev and schnell,
 measured on Krea dev, which runs the same class, not on this checkpoint.
-`tests/test_profiles.py` holds the words to `verified.md`'s subsection and
-`tests/test_inpaint.py` the 0.6 to the installed class.
+`tests/backend/test_profiles.py` holds the words to `docs/verified.md`'s subsection and
+`tests/backend/test_inpaint.py` the 0.6 to the installed class.
 
 **Its own dialog.** The user's answer to the plan's first question, against
 the review's plan of a canvas in the Refine dialog. Refine's scale buttons,
@@ -1541,7 +1541,7 @@ switched off for an inpaint: the step callback hands the inpaint class and
 its latents to `_preview` as a refine's does, and Z-Image's class blends the
 kept region back into the latents before the callback, which carries them
 in the text-to-image layout - so Z-Image keeps its preview through the
-blend (`tests/test_inpaint.py` holds the order to the source). Whether that
+blend (`tests/backend/test_inpaint.py` holds the order to the source). Whether that
 preview looks right is the card's to say, and it has not been looked at.
 
 **Why no `inpaint_measured`.** The plan gave a profile one only where it
@@ -1616,7 +1616,7 @@ was deferred 2026-10-20 behind FLUX.1 outpaint on the card, which joined
 cleanly 2026-10-21, closing it) are later or closed phases of the plan;
 the masked-area crop is built (above); FLUX.1 was enabled 2026-10-19 (above);
 outpainting is built (below). Memory, time, determinism and what a strength
-keeps were measured 2026-10-17 on WAI, Animagine and Z-Anime (`verified.md`,
+keeps were measured 2026-10-17 on WAI, Animagine and Z-Anime (`docs/verified.md`,
 Inpaint): an inpaint costs a refine pass of its size, and the library
 default is the right starting strength there. The [October 20](../verified.md#the-other-sdxl-profiles-and-the-undistilled-z-image-2026-10-20)
 and [October 24 follow-ups](../verified.md#z-image-turbo-an-sdxl-lora-the-seam-by-number-2026-10-24)
@@ -1703,7 +1703,7 @@ server's fill; that stays later (`INP#10`), also decided then.
 outpainting, so the first build's 32 px band was this app's own and the
 dialog said nothing measured it. On 2026-10-17 the card ran 0, 32, 64 and
 128 px on WAI v17, Animagine XL 4.0 and Z-Anime, one source and prompt
-each, judged by eye at the original's edge (`verified.md`, Outpaint): 0
+each, judged by eye at the original's edge (`docs/verified.md`, Outpaint): 0
 leaves a hard cut, 64 starts a faint double image and 128 a plain one, and
 32 joined best of the four. `outpaint.BAND` stays 32, and the band note,
 the CLI's `--band` help and `docs/usage.md` say what was measured and on
@@ -1716,7 +1716,7 @@ the "starts at N% noise" line on Z-Image at the canvas's size, and the live
 preview through the blend. FLUX.1's outpaint (enabled with its inpaint,
 2026-10-19) starts at the profile's 0.95 like its inpaint, carries the same
 note, and says "starts at N% noise" too. FLUX.1 Krea dev's outpaint was
-measured 2026-10-21 (`verified.md`, Outpaint): it joined cleanly at the
+measured 2026-10-21 (`docs/verified.md`, Outpaint): it joined cleanly at the
 default, and 32 stays the band. The [November 18 follow-up](../verified.md#flux-devschnell-refine-inpaint-and-outpaint)
 measured the bounded native dev and schnell recipes.
 

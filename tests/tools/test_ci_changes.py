@@ -72,8 +72,8 @@ def test_prose_and_documentation_assets_are_documentation(path):
 
 
 @pytest.mark.parametrize("path", [
-    "backend/main.py", "tools/ci_changes.py", "tests/test_ci_changes.py",
-    "web/app.js", "docs/prototype.js", "docs/prototype/index.html",
+    "backend/main.py", "tools/ci_changes.py", "tests/tools/test_ci_changes.py",
+    "web/scripts/app.js", "docs/prototype.js", "docs/prototype/index.html",
     "docs/verify.py", "docs/check.json", "docs/README.yml", "docs/env.sh",
     ".github/workflows/ci.yml", ".github/PULL_REQUEST_TEMPLATE.md",
     "pyproject.toml", "uv.lock", "README.png", "backend/README.md",
@@ -97,7 +97,7 @@ def test_prose_the_tests_open_runs_the_tests():
     assert {"AGENTS.md", "docs/rules.md", "docs/verified.md"} <= opened
     # The one exception, said here rather than hidden from the scan above:
     # docs/usage.md's capability table is generated from the catalogue
-    # (tests/test_capabilities.py, GEN#56), so every change that can move it
+    # (tests/backend/test_capabilities.py, GEN#56), so every change that can move it
     # is a code change and runs that test. A hand edit to the table in a
     # usage.md-only change does not, until `_TESTED_PROSE` names the file -
     # a change to the CI definition, which is Matt's ruleset edit to make.

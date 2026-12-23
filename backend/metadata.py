@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import unicodedata
 import zlib
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, IO
 
 from .execution import ExecutionSpec, canonical_execution, execution_from_json
@@ -136,6 +136,57 @@ def text_chunk(keyword: str, text: str) -> bytes:
         return _chunk(b"tEXt", keyword.encode("latin-1") + b"\0" + text.encode("latin-1"))
     except UnicodeEncodeError:
         return _chunk(b"iTXt", keyword.encode("latin-1") + b"\0\0\0\0\0" + text.encode("utf-8"))
+
+
+def rewrite_png_metadata(
+    source: IO[bytes],
+    target: IO[bytes],
+    meta: dict,
+    *,
+    extra_text: Sequence[tuple[str, str]] = (),
+    chunk_size: int = 1 << 20,
+) -> None:
+    """Stream a PNG from ``source`` to ``target`` replacing app text chunks.
+
+    Inserts the replacement before the first ``IDAT``/``IEND`` so header-only
+    readers see it, leaves all other chunks untouched, and raises
+    ``ValueError`` on malformed input or missing image data.
+    """
+    if source.read(8) != PNG_SIGNATURE:
+        raise ValueError("not a PNG image")
+    replacement = metadata_chunk(meta)
+    owned = {key.encode("ascii") for key in PNG_METADATA_KEYS}
+    for key, value in extra_text:
+        replacement += text_chunk(key, value)
+        owned.add(key.encode("ascii"))
+    target.write(PNG_SIGNATURE)
+    inserted = False
+    while header := source.read(8):
+        if len(header) != 8:
+            raise ValueError("truncated PNG")
+        length, kind = int.from_bytes(header[:4], "big"), header[4:]
+        start = source.tell()
+        keyword = text_keyword(kind, source.read(min(length, 80)))
+        source.seek(start)
+        if keyword in owned:
+            source.seek(length + 4, 1)
+            continue
+        # Pillow reads metadata preceding image data during Image.open().
+        if kind in {b"IDAT", b"IEND"} and not inserted:
+            target.write(replacement)
+            inserted = True
+        target.write(header)
+        remaining = length + 4
+        while remaining:
+            block = source.read(min(chunk_size, remaining))
+            if not block:
+                raise ValueError("truncated PNG")
+            target.write(block)
+            remaining -= len(block)
+        if kind == b"IEND":
+            break
+    if not inserted:
+        raise ValueError("PNG has no image data")
 
 
 def _chunk(kind: bytes, payload: bytes) -> bytes:

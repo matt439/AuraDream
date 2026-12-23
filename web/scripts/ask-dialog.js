@@ -103,12 +103,3 @@ function askClosed() {
   askAnswer = null;
   answer?.(els.confirmDialog.returnValue);
 }
-
-// A press outside the dialog's box - on its backdrop - is Cancel.
-function askBackdrop(event) {
-  if (event.target !== els.confirmDialog) return;
-  const box = els.confirmDialog.getBoundingClientRect();
-  const inside = event.clientX >= box.left && event.clientX <= box.right
-    && event.clientY >= box.top && event.clientY <= box.bottom;
-  if (!inside) els.confirmDialog.close('');
-}

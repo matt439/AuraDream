@@ -2,34 +2,25 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
-from fastapi.exceptions import RequestValidationError
-from fastapi.routing import APIRoute
 
 from .. import model_list
 from ..app_context import AppServices
 from ..schemas.model_list import ModelList, ModelListChange, ModelListImport
+from .bounded_route import fixed_validation_route
 
 PREFIX = "/api/models/list"
 PATHS = frozenset({PREFIX, PREFIX + "/import"})
 
 
-class _ModelListRoute(APIRoute):
-    def get_route_handler(self):
-        handler = super().get_route_handler()
+def _translate_model_list(exc: Exception) -> None:
+    if isinstance(exc, model_list.ModelListError):
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from None
 
-        async def validated(request):
-            try:
-                return await handler(request)
-            except RequestValidationError:
-                # Pydantic's errors can echo the sent ids; keep the answer fixed.
-                raise HTTPException(
-                    status_code=422,
-                    detail="Model list fields are invalid. Check the model ids and the list choice.",
-                ) from None
-            except model_list.ModelListError as exc:
-                raise HTTPException(status_code=exc.status, detail=str(exc)) from None
 
-        return validated
+_ModelListRoute = fixed_validation_route(
+    "Model list fields are invalid. Check the model ids and the list choice.",
+    translate=_translate_model_list,
+)
 
 
 def create_router(services: AppServices) -> APIRouter:

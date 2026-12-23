@@ -11,19 +11,13 @@ from collections import Counter
 from collections.abc import Collection
 
 from . import prompt_text
-from .tags import is_model_tag
+from .tags import is_model_tag, special_tags
 
 
 REORDER_PROSE_DETAIL = (
     "The app withheld a reordered version because it would split a natural-language "
     "passage at its commas. Keep that passage together when changing the order."
 )
-
-
-def _special(helper: dict) -> set[str]:
-    names = {tag.lower() for group in helper.get("groups", []) for tag in group.get("tags", [])}
-    names.update(tag.lower() for tag in helper.get("recommended_suffix", []))
-    return names
 
 
 def _prose_ranges(
@@ -40,7 +34,7 @@ def _prose_ranges(
     evidence of dictionary absence, although a definite sentence needs none.
     """
     items = prompt_text.comma_items(prompt)
-    special = _special(helper)
+    special = special_tags(helper)
     prefix = (helper.get("artist_prefix") or "").lower()
     quoted = prompt_text._quoted_spans(prompt)
     eligible, anchors = [], []

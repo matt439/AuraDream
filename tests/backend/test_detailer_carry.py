@@ -15,50 +15,7 @@ from backend.detailer import CorrectedRegion, DetailerPlan, DetectorFacts, Drawn
 from backend.instruction_edit import descriptor_from_image
 from backend.schemas import GenerateRequest
 from tests.helpers.bundle_helpers import bundle_snapshot, png_metadata, save_source, use_destination
-
-
-def chain(store, *, edited=False):
-    source = save_source("original", seed=42)
-    with Image.open(store.settings.outputs_dir / source.filename) as picture:
-        proof = descriptor_from_image(source.filename, picture)
-    detector = DetectorFacts(
-        id="owned-fixture", runtime="fixture", version="1", asset_revision="1", asset_sha256="1" * 64,
-        preprocessing="fixture RGB pixels",
-    )
-    regions = [
-        Region(id="face", kind="face", box=(24, 24, 72, 72), confidence=0.9, detector=detector.id),
-        Region(id="hand", kind="hand", box=(120, 120, 180, 180), confidence=0.8, detector=detector.id),
-    ]
-    if edited:
-        regions = [
-            CorrectedRegion(**regions[0].model_dump(), detected_box=(10, 24, 72, 72), origin="corrected"),
-            DrawnRegion(id="hand", kind="hand", box=regions[1].box, origin="drawn"),
-        ]
-    masks = []
-    for region in regions:
-        with region_mask(256, 256, region, 8, 4) as mask:
-            masks.append(store.store_mask(mask)[0])
-    plan = DetailerPlan(
-        version="detailer-v2" if edited else "detailer-v1",
-        source_id=source.id, source=proof, detectors=[detector], candidates=regions,
-        accepted=[region.id for region in regions], masks=masks, padding=8, feather=4,
-        threshold=0.5, nms_iou=0.5, base_seed=100,
-        recipe={"prompt": "original", "steps": 20, "strength": 0.5, "model_id": "test/model"},
-    )
-    previous = source
-    children = []
-    for index, digest in enumerate(masks):
-        child = store.save_image(
-            Image.new("RGB", (256, 256), (100 + index, 40, 80)),
-            GenerateRequest(
-                prompt="original", width=256, height=256, steps=20, refine=previous.id,
-                mask=digest, strength=0.5, detailer=StoredDetailer(plan=plan, pass_index=index),
-            ),
-            seed=100 + index, duration_ms=123, model_id="test/model", run_id=plan.group_id,
-        )
-        children.append(child)
-        previous = child
-    return source, children
+from tests.helpers.mask_storage_helpers import chain
 
 
 def destination(store, monkeypatch, tmp_path):

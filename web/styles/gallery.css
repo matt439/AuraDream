@@ -67,9 +67,6 @@
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .viewer-slot .slot-frame { animation: none; background: var(--surface-well); }
-}
 /* After a failed first image the job's own account replaces the idle
    invitation, including when its live preview left the strip empty. */
 .viewer:is(:empty, :has(> .placeholder:only-child:not(.held))):has(+ #viewer-note > #viewer-failure:not([hidden])) {
@@ -180,8 +177,8 @@
 }
 .viewer.many .tile:is(:hover, :focus-within) > .tools { opacity: 1; }
 @media (pointer: coarse) { .viewer.many .tile > .tools { opacity: 1; } }
-.viewer.many .tools button { height: auto; padding: 4px 5px; background: transparent; border: none; color: rgba(244, 244, 248, 0.9); }
-.viewer.many .tools button:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.viewer.many .tools button { height: auto; padding: 4px 5px; background: transparent; border: none; color: var(--overlay-ink); }
+.viewer.many .tools button:hover { background: var(--hover-strong); color: #fff; }
 .viewer.many .tools .del:hover { background: color-mix(in srgb, var(--danger-strong) 26%, rgba(12, 12, 16, 0.72)); color: var(--danger); }
 
 /* A long run's strip from 2000 px: as many tiles across as fit - eleven at
@@ -526,13 +523,6 @@
 }
 .gallery-import-dialog {
   width: min(480px, calc(100vw - 2 * var(--gutter)));
-  max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad);
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface-overlay);
-  color: var(--text);
-  box-shadow: var(--shadow-overlay);
 }
 .gallery-import-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
 .gallery-import-head, .gallery-import-actions {
@@ -623,7 +613,7 @@
 /* Every image that opens the lightbox is in the tab order; the ring says which
    one Enter would open. Inset, since the card and the cell clip their overflow. */
 .viewer img:focus-visible, .recent img:focus-visible, .card img:focus-visible, .sheet-cell img:focus-visible {
-  outline: 2px solid var(--focus-ring, var(--accent-2));
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -682,6 +672,25 @@
     .gallery-footer::after { content: ""; flex-basis: 100%; order: 1; }
     .gallery-footer #btn-swap, .gallery-footer #btn-swap ~ button { order: 2; }
   }
+}
+@media (max-width: 700px) and (not (pointer: coarse)) {
+  .gallery-footer { gap: var(--sp-1); }
+  .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])),
+  .gallery-footer .picked, .gallery-footer #btn-select-clear:not([hidden]) {
+    margin-right: 0;
+  }
+}
+/* The beside column has the wide tier's larger type but only half a stage.
+   Keep every action in view while giving the pick count its own space. */
+@media (min-width: 1800px) {
+  .stage.beside .gallery-footer { gap: 3px; }
+  .stage.beside .gallery-footer .select-count { font-size: 11.5px; }
+  .stage.beside .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
+    font-size: 11px; padding-inline: 3px;
+  }
+  .stage.beside .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])),
+  .stage.beside .gallery-footer .picked,
+  .stage.beside .gallery-footer #btn-select-clear:not([hidden]) { margin-right: 0; }
 }
 .gallery-head h2 { font-size: var(--fs-lg); margin: 0; font-weight: 600; }
 #gallery-count { color: var(--muted); font-weight: 400; font-size: var(--fs-body-sm); }
@@ -800,12 +809,9 @@
 }
 
 .review-picked {
-  width: min(640px, calc(100vw - 2 * var(--gutter))); max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad); border: 1px solid var(--line); border-radius: var(--r-xl);
-  color: var(--text); background: var(--surface-overlay); box-shadow: var(--shadow-overlay);
+  width: min(640px, calc(100vw - 2 * var(--gutter)));
 }
 .review-picked[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.review-picked .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
 .review-picked h2, .review-picked p { margin: 0; }
 #review-picked-list {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 144px), 1fr)); gap: var(--sp-3);
@@ -898,7 +904,7 @@
    of its scrollbar (below). The z-index of the one-column "New image" pill:
    under the topbar's 20 and the floating tips' 40; over the cards. */
 #btn-gallery-top {
-  position: fixed; right: var(--gutter); bottom: var(--gutter); z-index: 15;
+  position: fixed; right: var(--gutter); bottom: var(--gutter); z-index: var(--z-float);
   padding-inline: var(--sp-3); border-radius: 999px;
   background: var(--panel-2); color: var(--text); box-shadow: var(--shadow-pop);
 }

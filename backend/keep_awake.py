@@ -85,23 +85,23 @@ WHO = "AuraDream"
 REASON = "AuraDream is in use"
 
 # The page's own timers, which an idle open tab keeps sending: the status
-# poll (web/app.js, every 3 s), the bundle dialog's status and automatic
-# backup reads (web/bundles.js, web/automatic-backup.js; their prefixes are
-# `bundle_manager.PREFIX` and `BACKUP_PREFIX`), the job streams and listings
-# that follow the status (web/job-stream.js, web/job-queue.js) and an
-# inpaint's mask keep-alive (web/inpaint.js, every 20 minutes).
+# poll (web/scripts/app.js, every 3 s), the bundle dialog's status and automatic
+# backup reads (web/scripts/bundles.js, web/scripts/automatic-backup.js; their prefixes are
+# `bundles.manager.PREFIX` and `BACKUP_PREFIX`), the job streams and listings
+# that follow the status (web/scripts/job-stream.js, web/scripts/job-queue.js) and an
+# inpaint's mask keep-alive (web/scripts/inpaint.js, every 20 minutes).
 _POLLED_GETS = frozenset({
     "/api/status",
     "/api/gallery/bundles/status",
     "/api/gallery/automatic-backup",
 })
 # A timed read the page sends only because an earlier one failed, or because
-# a status poll said its answer changed (web/model-switch.js's catalogue
-# retry and cache facts, web/model-shots.js's retry), carries this header
-# (`POLL_HEADER` in web/state.js): a GET with it is the page's own timer,
-# never someone using it. A write always counts, but for the one advisory
-# POST that writes nothing: the grid preview a status poll asks again when
-# the model loads or unloads (web/status.js; idle release's unload is one),
+# a status poll said its answer changed (web/scripts/model-switch.js's catalogue
+# retry and cache facts, web/scripts/model-shots.js's retry), carries this header
+# (`POLL_HEADER` in web/scripts/state.js): a GET with it is the page's own timer,
+# never someone using it. A write always counts, but for the advisory
+# POSTs that write nothing: the grid and tiled-refine previews a status poll asks
+# again when the model loads or unloads (web/scripts/status.js; idle release's unload is one),
 # which the grid section, a comparison and the image-pass dialogs share.
 POLL_HEADER = "x-auradream-poll"
 _POLLED_POSTS = frozenset({"/api/grid/preview", "/api/tiled-refine/preview"})
@@ -114,7 +114,7 @@ _FILE_PREFIXES = ("/static/", "/outputs/")
 def counts_as_activity(method: str, path: str, *, polled: bool = False) -> bool:
     """True for a request that is someone using AuraDream: page loads and API
     calls. Not HEAD or OPTIONS, the page's timed polls (above, and a GET -
-    or the grid preview's POST - marked `polled` by POLL_HEADER), the job
+    or the grid/tiled-refine preview's POST - marked `polled` by POLL_HEADER), the job
     streams, the mask keep-alive, nor a GET of the page's files."""
     method = (method or "").upper()
     if method in ("HEAD", "OPTIONS"):
@@ -254,22 +254,7 @@ class Inhibitor:
             proc, self._proc = self._proc, None
             if proc is None:
                 return
-            try:
-                if proc.stdin is not None:
-                    proc.stdin.close()      # cat reads the end of its input; systemd-inhibit lets go
-            except OSError:
-                pass
-            for stop in (None, proc.terminate, proc.kill):
-                try:
-                    if stop is not None:
-                        stop()
-                    proc.wait(timeout=self.STOP_WAIT)
-                    break
-                except subprocess.TimeoutExpired:
-                    continue
-                except OSError:
-                    break
-            _close(proc)
+            _stop(proc, self.STOP_WAIT)
 
 
 def _first_error_line(proc: Any) -> str:
@@ -420,12 +405,12 @@ class PowerRequest:
             try:
                 handle = self._api.create(self.reason)
                 self._api.set(handle)
-            except Exception as exc:  # noqa: BLE001 - a missing DLL entry is a refusal too
+            except Exception as exc:  # a missing DLL entry is a refusal too
                 if handle is not None:
                     try:
                         self._api.close(handle)
-                    except Exception:  # noqa: BLE001
-                        pass
+                    except Exception as close_exc:
+                        log.debug("Keep awake: closing failed power request: %s", close_exc)
                 self._refused = (str(exc) or type(exc).__name__, self._monotonic())
                 raise OSError(self._refused[0]) from None
             self._handle, self._refused = handle, None
@@ -439,7 +424,7 @@ class PowerRequest:
             for step in (self._api.clear, self._api.close):
                 try:
                     step(handle)
-                except Exception as exc:  # noqa: BLE001 - logged, never raised
+                except Exception as exc:  # logged, never raised
                     log.warning("Keep awake: letting go of the power request: %s", exc)
 
 
@@ -737,15 +722,15 @@ def hold_while(reason: str = REASON, *, inhibitor: Holder | None = None) -> Iter
     held: Holder = inhibitor if inhibitor is not None else platform_inhibitor(reason)
     try:
         held.hold()
-    except Exception as exc:  # noqa: BLE001 - keeping awake is best effort
+    except Exception as exc:  # keeping awake is best effort
         log.warning("Could not keep the PC awake: %s", exc)
     try:
         yield held
     finally:
         try:
             held.release()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:
+            log.warning("Keep awake: releasing hold failed: %s", exc)
 
 
 def off_status(idle_minutes: int) -> dict[str, Any]:
@@ -832,7 +817,7 @@ class KeepAwake:
         for fn in list(self._providers):
             try:
                 reason = fn()
-            except Exception as exc:  # noqa: BLE001 - logged once per provider
+            except Exception as exc:  # logged once per provider
                 if fn not in self._failed:
                     self._failed.add(fn)
                     log.warning("Keep awake: a busy check failed (%s: %s); it is ignored.",
@@ -861,7 +846,7 @@ class KeepAwake:
                 await asyncio.to_thread(self.inhibitor.hold)
             else:
                 await asyncio.to_thread(self.inhibitor.release)
-        except Exception as exc:  # noqa: BLE001 - logged once until a hold works
+        except Exception as exc:  # logged once until a hold works
             self._detail = str(exc) or type(exc).__name__
             if "hold" not in self._failed:
                 self._failed.add("hold")
@@ -909,7 +894,7 @@ class KeepAwake:
             wakeup.clear()
             try:
                 await self.check()
-            except Exception as exc:  # noqa: BLE001 - never ends the task
+            except Exception as exc:  # never ends the task
                 log.warning("Keep awake: a check failed (%s: %s).", type(exc).__name__, exc)
             try:
                 await asyncio.wait_for(wakeup.wait(), self.interval)
@@ -925,8 +910,8 @@ class KeepAwake:
             await asyncio.gather(task, return_exceptions=True)
         try:
             await asyncio.to_thread(self.inhibitor.release)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:
+            log.warning("Keep awake: stopping hold failed: %s", exc)
         if self._holding:
             log.info("No longer keeping the PC awake.")
         self._holding = False

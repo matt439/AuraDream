@@ -40,7 +40,7 @@ documented smoke ports and their +400 runs.
 ```powershell
 Get-PSDrive C
 $trialData = Join-Path $env:TEMP ('auradream-trial-A-' + [guid]::NewGuid().ToString('N'))
-uv run --no-sync python tools/trial_fixture.py --data $trialData --port 8312 --variant A
+uv run --no-sync python tools/trials/trial_fixture.py --data $trialData --port 8312 --variant A
 Get-Content (Join-Path $trialData 'fixture.json')
 uv run --no-sync python tools/fake_server.py --data $trialData --port 8312 --model black-forest-labs/FLUX.1-Krea-dev
 ```
@@ -163,7 +163,7 @@ $trialSteps = Join-Path $trialData 'walkthrough.json'
 $trialPort = (Get-Content $trialManifest -Raw | ConvertFrom-Json).port
 $bundleDirectory = (Invoke-RestMethod "http://127.0.0.1:$trialPort/api/gallery/bundles").directory
 if ($bundleDirectory -ne (Join-Path $trialData 'bundles')) { throw 'Expected the prepared trial gallery' }
-uv run --no-sync python tools/trial_walkthrough.py --manifest $trialManifest --output $trialSteps
+uv run --no-sync python tools/trials/trial_walkthrough.py --manifest $trialManifest --output $trialSteps
 Remove-Item Env:AURADREAM_PORT_OFFSET -ErrorAction SilentlyContinue
 $env:AURADREAM_VIEWPORT = '1400x900'
 $env:AURADREAM_DPR = '1'
@@ -201,7 +201,7 @@ from the TODO audit; the table below is that day's reading, kept as written.
 
 The kit was committed on 2026-10-18 (`9199031`); since then only the rename
 (`613ca30`) and a documentation alignment (`0604f5a`) touched
-`tools/trial_fixture.py`, `tools/trial_walkthrough.py` or this folder. The
+`tools/trials/trial_fixture.py`, `tools/trials/trial_walkthrough.py` or this folder. The
 app has since gained keyboard routes and compact setup (`UI#17`-`UI#19`,
 [plan](../../maintainer/plans/plan-shortcut-workflow.md)), Then refine
 ([plan](../../maintainer/plans/plan-then-refine.md)), named saved setups (`GEN#27`,
@@ -223,12 +223,12 @@ not run on this tree, so stage 1 may find more):
 | Part | Stale since | What is wrong |
 |---|---|---|
 | `trial_walkthrough.py:101-102`, `:176-177` | `UI#19` compact setup | They type into `#width`/`#height`, which now sit inside the closed `<details id="custom-size">` disclosure (`web/index.html:356-370`). The click is expected to miss a hidden input. A participant has the same extra press, so the driver must open the summary with real input and record it as a detour, not skip it. |
-| `trial_walkthrough.py:123` | Queue controls | It takes the first `button` in a queue row. Rows now hold cancel then the ↑ move-to-front button (`web/job-queue.js:149-175`). Cancel is still first, so this works by order alone; target `[data-queue-action="cancel"]` instead. |
+| `trial_walkthrough.py:123` | Queue controls | It takes the first `button` in a queue row. Rows now hold cancel then the ↑ move-to-front button (`web/scripts/job-queue.js:149-175`). Cancel is still first, so this works by order alone; target `[data-queue-action="cancel"]` instead. |
 | `trial_walkthrough.py` tasks 1-5 | `UI#17`-`UI#19` | No step uses `/` (focus search), M (More seeds preview) or `?` (contextual help). Task 3's sheet and task 4's searches are pointer-only. |
 | `trial_fixture.py:153-156` (`roles`) | `GEN#27`, `GAL#7`, Then refine | The fixture plants no saved setup, no saved search, no personal snippet and no Then refine job (a base and its pass in one job). The manifest has no alias for any of them. |
 | `trial_fixture.py:161-174` (`refusals`) | 2026-10-18 | Only the foreign Re-render and the binned refine source are recorded. The list above also names More seeds of another checkpoint, which is never recorded as a refusal. |
 | `trial_fixture.py:80`, `trial_walkthrough.py:226` | - | `fixture_version` 1. New roles need version 2, and the walkthrough must refuse a version 1 manifest rather than read it with roles missing. |
-| [Task cards](task-cards.md) task 5 | `GEN#27`, `GAL#7`, `UI#20` | Setups, saved searches and snippets have their own sidecars, outside bundles and gallery maintenance (`backend/api_bundles.py:248-253`; [setups plan](../../maintainer/plans/plan-generation-presets.md) "Saved contract"). The card does not ask for a prediction of what archive-and-clear leaves behind. |
+| [Task cards](task-cards.md) task 5 | `GEN#27`, `GAL#7`, `UI#20` | Setups, saved searches and snippets have their own sidecars, outside bundles and gallery maintenance (`backend/api/bundles.py:248-253`; [setups plan](../../maintainer/plans/plan-generation-presets.md) "Saved contract"). The card does not ask for a prediction of what archive-and-clear leaves behind. |
 | [Task cards](task-cards.md):41 | All of the above | The "do not require" list predates Then refine, saved setups and searches, and portability, so it neither includes nor excludes them. |
 | [Observation record](observation-template.md) | `UI#17`-`UI#19` | Input method is recorded once per session. There is no per-task field for the route taken (pointer, keyboard shortcut, context menu). |
 | [Agent baseline](expert-baseline-2026-10-18.md) | 2026-10-18 | Pinned to commit `17c7ef0` and the version 1 fixture. It is historical evidence and stays unchanged. |
@@ -239,7 +239,7 @@ not run on this tree, so stage 1 may find more):
 - Fixture data goes through the fake's real routes only, as now: setups via
   `POST /api/presets`, saved searches via `POST /api/gallery/saved-searches`,
   snippets via `POST /api/snippets`, Then refine via `POST /api/generate`
-  with `then_refine` (`backend/schemas_generate.py:709`). No direct SQLite
+  with `then_refine` (`backend/schemas/generate.py:709`). No direct SQLite
   or sidecar writes. Keep the 1 GiB headroom check, the new-path-only rule,
   the owned-runtime identity check and port 8312, away from the smoke ports
   and their +400 runs.
@@ -302,14 +302,14 @@ Matt's hands-on session then remains `DEV#1`, unchanged by this item.
 
 ### Result, 2026-10-30
 
-**Stage 1 (fixture version 2, driver).** `tools/trial_fixture.py` writes
+**Stage 1 (fixture version 2, driver).** `tools/trials/trial_fixture.py` writes
 `fixture_version` 2: the roles above plus `then_refine_base`,
 `then_refine_pass`, `setup`, `saved_search` and `snippet`, each made through
 its own route (`/api/generate` with `then_refine`, `/api/presets`,
 `/api/gallery/saved-searches`, `/api/snippets`), and the `foreign_more_seeds`
 refusal (422, "no selected batch can have more seeds (1 foreign)"). A dead
 runtime pid no longer hides the real setup failure behind WinError 87.
-`tools/trial_walkthrough.py` refuses any other version; presses Custom
+`tools/trials/trial_walkthrough.py` refuses any other version; presses Custom
 dimensions' summary before W/H; cancels the waiting row by
 `[data-queue-action="cancel"]`; uses `/` (task 3's run search and task 4's
 searches), `?` (task 3) and M (task 4, the keeper's lightbox: the More seeds
@@ -317,7 +317,7 @@ preview opens and nothing queues); records any press on an `aria-disabled`
 control with its title; reinstalls its request log after the reload; checks
 every press's target and every fill's focus; and checks task 4's rerenders
 are 512×512 and task 5 leaves the three sidecars. Checked:
-`tests/test_trial_kit.py` (cold: synthetic version 2 manifest, every pressed
+`tests/tools/test_trial_kit.py` (cold: synthetic version 2 manifest, every pressed
 `#id` in `web/index.html` or made by a page script, versions 1/None/3
 refused, the disclosure and cancel targets, the key routes, roles the driver
 reads are ones the fixture writes); fresh fixtures A and B prepared without

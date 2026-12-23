@@ -38,6 +38,13 @@ def test_every_smoke_is_on_exactly_one_row():
     assert sorted(named) == files
 
 
+def test_full_port_table_has_no_parallel_band_overlap():
+    runner = _runner()
+    plan = [(row, row.smokes) for row in _rows()]
+    bands = [runner.WORKER_SPAN * index for index in range(4)]
+    assert runner._port_plan_error(plan, bands) is None
+
+
 def test_every_row_claims_a_full_checkpoint_id():
     for row in _rows():
         assert "/" in row.model and " " not in row.model and "`" not in row.model, row
@@ -697,6 +704,17 @@ def test_converted_smokes_poll_their_expects_instead_of_sleeping(name):
         if "expect" in after:
             bare.append((index, step["wait"], after["expect"][:80]))
     assert bare == [], "fixed waits before an expect, with no why"
+
+
+@pytest.mark.parametrize("name", CONDITION_WAIT_SMOKES)
+def test_every_smoke_wait_carries_a_why(name):
+    steps = json.loads((ROOT / "tools" / "smokes" / f"{name}.json").read_text(encoding="utf-8"))
+    bare = [
+        (index, step["wait"])
+        for index, step in enumerate(steps)
+        if "wait" in step and (not isinstance(step.get("why"), str) or not step["why"].strip())
+    ]
+    assert bare == [], "fixed waits without a non-empty why"
 
 
 def test_an_unreadable_costs_file_leaves_every_row_equal(tmp_path):

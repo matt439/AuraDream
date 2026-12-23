@@ -8,16 +8,14 @@ Quantization is applied later by the normal per-component loader.
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any
 
 # Set remote-kernel policy before any diffusers import.
 from .. import config as _config  # noqa: F401
 from ..model_defaults import Z_ANIME_DISTILL_MODEL_ID
-from .single_file import CONVERSION_MARKER, HubFile, HubRepo, cache_root, sweep_work
+from .single_file import HubFile, HubRepo, cache_root, conversion_target, is_converted, resolve_converted
 
 log = logging.getLogger(__name__)
 
@@ -100,18 +98,7 @@ def _convert(destination: Path) -> None:
 
 
 def _target() -> tuple[Path, Path, str]:
-    recipe = json.dumps(RECIPE, sort_keys=True, indent=2) + "\n"
-    digest = hashlib.sha256(recipe.encode()).hexdigest()[:16]
-    target = cache_root() / f"z-anime-distill-8step-{digest}"
-    return target, target / CONVERSION_MARKER, recipe
-
-
-def _converted(target: Path, marker: Path, recipe: str) -> bool:
-    return (
-        marker.is_file()
-        and (target / "model_index.json").is_file()
-        and marker.read_text(encoding="utf-8") == recipe
-    )
+    return conversion_target("z-anime-distill-8step", RECIPE, root=cache_root())
 
 
 def converted_tree(model_id: str) -> str | None:
@@ -119,36 +106,19 @@ def converted_tree(model_id: str) -> str | None:
     if not matches(model_id):
         return None
     target, marker, recipe = _target()
-    return str(target) if _converted(target, marker, recipe) else None
+    return str(target) if is_converted(target, marker, recipe) else None
 
 
 def resolve_model(model_id: str, quantization: str) -> str:
     """Return the cached standard ZImagePipeline tree; keep the public id outside loading."""
     if not matches(model_id):
         return model_id
-    if quantization == "nunchaku":
-        raise RuntimeError(
-            "Z-Anime Distill-8-Step is not a Nunchaku Lite checkpoint. "
-            "Use AURADREAM_QUANT=fp8, int8 or none."
-        )
-    from huggingface_hub.utils._fixes import WeakFileLock
-
-    target, marker, recipe = _target()
-    root = target.parent
-    root.mkdir(parents=True, exist_ok=True)
-    with WeakFileLock(root / f"{target.name}.lock"):
-        sweep_work(target)
-        if _converted(target, marker, recipe):
-            return str(target)
-        if target.exists():
-            raise RuntimeError(f"Incomplete converted model cache; remove {target} and retry.")
-        log.info("converting Z-Anime Distill-8-Step on CPU once: %s", target)
-        with TemporaryDirectory(prefix=f"{target.name}-", dir=root, ignore_cleanup_errors=True) as work:
-            tree = Path(work) / "tree"
-            _convert(tree)
-            if not (tree / "model_index.json").is_file():
-                raise RuntimeError("Z-Anime Distill-8-Step conversion did not produce model_index.json")
-            (tree / marker.name).write_text(recipe, encoding="utf-8")
-            tree.rename(target)
-    log.info("converted model cached: %s", target)
-    return str(target)
+    return resolve_converted(
+        _target,
+        quantization,
+        checkpoint_name="Z-Anime Distill-8-Step",
+        error_label="Z-Anime Distill-8-Step",
+        convert=lambda tree: _convert(tree),
+        log_action="converting Z-Anime Distill-8-Step on CPU once",
+        logger=log,
+    )

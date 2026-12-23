@@ -9,9 +9,6 @@ gate.
 """
 from __future__ import annotations
 
-import json
-import os
-import tempfile
 from pathlib import Path
 
 from . import gallery_lock, model_info, sidecar_io
@@ -42,22 +39,9 @@ def canonical(model_id: str) -> str:
     return entry.repo if entry is not None else model_id
 
 
-def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate object key")
-        result[key] = value
-    return result
-
-
 def _read_file(path: Path, *, label: str) -> tuple[list[str], int]:
     try:
-        with sidecar_io.open_read(path) as stream:
-            raw = stream.read(MAX_FILE_BYTES + 1)
-        if len(raw) > MAX_FILE_BYTES:
-            raise ValueError("file is too large")
-        payload = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+        payload = sidecar_io.read_json(path, max_bytes=MAX_FILE_BYTES)
         if not isinstance(payload, dict) or set(payload) != {"version", "revision", "items"}:
             raise ValueError("unknown file schema")
         if type(payload["version"]) is not int or payload["version"] != _VERSION:
@@ -98,29 +82,13 @@ def _read_with_legacy(path: Path, database: Path) -> tuple[list[str], int, bool]
 
 
 def _write(path: Path, items: list[str], revision: int) -> None:
-    data = (json.dumps(
-        {"version": _VERSION, "revision": revision, "items": items}, ensure_ascii=False, indent=2,
-    ) + "\n").encode("utf-8")
-    if len(data) > MAX_FILE_BYTES:
-        raise ModelListError("The model list file would exceed 256 KiB.", 422)
-    temporary: Path | None = None
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            mode="wb", dir=path.parent, prefix=".auradream.model-list.",
-            suffix=".tmp", delete=False,
-        ) as stream:
-            temporary = Path(stream.name)
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        sidecar_io.replace(temporary, path)
-    finally:
-        if temporary is not None:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
+    sidecar_io.write_json(
+        path,
+        {"version": _VERSION, "revision": revision, "items": items},
+        max_bytes=MAX_FILE_BYTES,
+        prefix=".auradream.model-list.",
+        too_large=lambda: ModelListError("The model list file would exceed 256 KiB.", 422),
+    )
 
 
 def read(database: Path) -> tuple[list[str], int, bool]:

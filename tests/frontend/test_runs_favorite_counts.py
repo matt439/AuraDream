@@ -60,7 +60,7 @@ const result = (extra = {}) => ({ changed: [], already: [], binned: [], missing:
 async function turn() { for (let i = 0; i < 6; i++) await Promise.resolve(); }
 function released() { assert.equal(favoriteWriteIds.size, 0); assert.deepEqual(holdStates.at(-1), []); }
 `, context);
-vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context, { filename: 'web/gallery-actions.js' });
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), context, { filename: 'web/scripts/gallery-actions.js' });
 // Unrelated deletion presentation and live announcements are observation ports.
 // Favorite admission, API catches, propagation, refresh call sites and finally
 // cleanup remain the complete actual module implementations.

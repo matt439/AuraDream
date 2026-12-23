@@ -17,7 +17,7 @@
 # when its ssh port does not answer. docs/setup.md, "From another PC".
 # AURADREAM_SERVER_URL overrides open's page address for HTTPS or a proxy.
 #
-# Test seam (tests/test_auradream_server.py): AURADREAM_INSTALL_TEST_NO_BROWSER
+# Test seam (tests/scripts/test_auradream_server.py): AURADREAM_INSTALL_TEST_NO_BROWSER
 # makes open print the address without starting a browser. Dot-sourced, the
 # script defines its functions and runs nothing.
 param(

@@ -65,6 +65,7 @@ function syncRefineMethod() {
   els.refineTiledHint.hidden = !refineTiled;
   if (refineTiled) {
     if (reason) {
+      delete els.refineTiledHint.dataset.rendered;
       if (els.refineTiledHint.textContent !== reason) els.refineTiledHint.textContent = reason;
     } else if (plan) {
       const specs = [
@@ -87,6 +88,7 @@ function syncRefineMethod() {
         els.refineTiledHint.replaceChildren(bar, warn);
       }
     } else {
+      delete els.refineTiledHint.dataset.rendered;
       els.refineTiledHint.textContent = '';
     }
   }

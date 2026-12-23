@@ -296,3 +296,20 @@ def test_the_recycle_bin_survives_a_reindex_and_a_database_merge_but_not_a_png_o
     assert store.list_images(binned=True)[1] == 0
     assert store.list_images()[1] == 3
     assert live.filename in {r.filename for r in store.list_images()[0]}
+
+
+def test_copy_in_removes_partial_file_on_rename_failure(tmp_path, monkeypatch):
+    from backend import reindex_helpers
+
+    src = tmp_path / "src.png"
+    target = tmp_path / "out.png"
+    src.write_bytes(b"pngbytes")
+
+    def fail_rename(*_args):
+        raise OSError("rename failed")
+
+    monkeypatch.setattr(storage, "_rename_with_retry", fail_rename)
+    with pytest.raises(OSError, match="rename failed"):
+        reindex_helpers._copy_in(src, target)
+    assert not target.exists()
+    assert not target.with_name(target.name + ".part").exists()

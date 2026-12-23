@@ -699,7 +699,7 @@ selection mixing records with variables and records without them lays out
 like the same mixed filter over the originals - usually Starred over a
 `{var}` grid plus some one-off prompts: the variable axis replaces the Prompt
 axis, the plain records sit under `none`, and where two land in one cell the
-sheet shows the newest (`axesFor` and `renderSheet` in `web/sheet.js`).
+sheet shows the newest (`axesFor` and `renderSheet` in `web/scripts/sheet.js`).
 Keeping the Prompt axis for such a mix is a sheet change, not a re-render
 one.
 
@@ -797,6 +797,11 @@ gallery (#library, head and grid both, as `libraryPointer`; the grid's own
 `galleryPointer` is #library-scroll's, which the footer is not in) or the
 filter changes - when the head is laid out anew in any case. With the
 pointer elsewhere, an Escape from the keyboard, it comes back at once.
+
+*Later update:* `gallery.css` was widened to give the header room for both
+Re-render and Delete unstarred at desktop widths, so `syncHeadForPicks` now
+simply keeps Delete unstarred visible on pick without `unstarredGivesWay` or
+`libraryPointer`.
 
 **A tier instead of one size** (`GEN#33`, 2026-10-30). The head's
 Re-render renders every pick at the panel's one width and height, so a
@@ -1839,7 +1844,7 @@ server restarted under another checkpoint while the page stayed open would
 otherwise keep showing the old one's images. The revision also catches
 A-to-B-to-A changes between polls. The
 `tools/fake_server.py` gallery plants two images under a checkpoint it is
-not claiming, one starred, so `tools/smoke.json` can watch the tick reveal
+not claiming, one starred, so `tools/smokes/smoke.json` can watch the tick reveal
 them, the badge count them, the Runs picker follow and the dialog name the
 scope; `.gallery-head`'s search box has a 140px flex basis for the same
 change, because a row break is decided from each item's basis before
@@ -1960,9 +1965,9 @@ each session directory. To repeat against another revision, pass the first
 run's `source` directory as `--fixture`.
 
 ```powershell
-uv run --group dev python -m tools.gallery_workflow_benchmark "$env:TEMP/auradream-gallery-before"
-uv run --group dev python -m tools.gallery_workflow_benchmark "$env:TEMP/auradream-gallery-after" --fixture "$env:TEMP/auradream-gallery-before/source"
-uv run --group dev python -m tools.gallery_workflow_sql "$env:TEMP/auradream-gallery-before/source"
+uv run --group dev python -m tools.trials.gallery_workflow_benchmark "$env:TEMP/auradream-gallery-before"
+uv run --group dev python -m tools.trials.gallery_workflow_benchmark "$env:TEMP/auradream-gallery-after" --fixture "$env:TEMP/auradream-gallery-before/source"
+uv run --group dev python -m tools.trials.gallery_workflow_sql "$env:TEMP/auradream-gallery-before/source"
 ```
 
 ## The gallery's cards

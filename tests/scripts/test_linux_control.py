@@ -1,5 +1,5 @@
 """linux/control.sh, run for real by bash in the stub sandbox
-(`tests/linux_script_helpers.py`): status, stop, start, restart, logs and
+(`tests/helpers/linux_script_helpers.py`): status, stop, start, restart, logs and
 doctor against the stub systemd and a loopback AuraDream (Linux only)."""
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 [
   {"log": "'A Models catalogue reply asked for the runtime loader that a status then changes is not installed: the picker asks again, stays pending meanwhile, and never shows the old loader once the new one is saved. Fresh FLUX.1 Krea [dev] fake on 7959 with its own --data.'"},
   {"navigate": "http://127.0.0.1:7959/"},
-  {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => !!modelRuntimeSettings)", "fatal": true},
   {"click": "#btn-models"},
   {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending)", "fatal": true},

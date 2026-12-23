@@ -122,10 +122,8 @@ function copyItem(label, title, write, host, said, rec) {
 // The PNG as one clipboard item: the fetch is handed over as a promise, so
 // the write starts inside the click that asked for it.
 function copyImage(rec) {
-  const png = fetch(rec.url).then((res) => {
-    if (!res.ok) throw new Error(`the image answered ${res.status}`);
-    return res.blob();
-  }).then((blob) => (blob.type === 'image/png' ? blob : new Blob([blob], { type: 'image/png' })));
+  const png = fetchImageBlob(rec)
+    .then((blob) => (blob.type === 'image/png' ? blob : new Blob([blob], { type: 'image/png' })));
   return navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 }
 

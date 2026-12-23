@@ -110,7 +110,7 @@ def status_server():
         asked: list[str] = []
 
         class Handler(BaseHTTPRequestHandler):
-            def do_GET(self):  # noqa: N802 - http.server's name
+            def do_GET(self):  # http.server's name
                 asked.append(self.path)
                 self.send_response(code)
                 self.send_header("Content-Type", "application/json")

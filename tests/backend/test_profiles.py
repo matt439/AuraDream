@@ -10,7 +10,7 @@ GPU; the id -> class mapping is the one assumption this cannot verify offline
 The file also holds the rest of what the page and the CLI copy from the
 profiles: each checkpoint's sourced guide, the size tables in the page, the
 CLI and the README, and the refine/inpaint bounds and notes against
-web/refine-rules.js, web/refine.js and docs/verified.md.
+web/scripts/refine-rules.js, web/scripts/refine.js and docs/verified.md.
 """
 from __future__ import annotations
 
@@ -34,31 +34,9 @@ from backend.model_defaults import (
     hints_for,
 )
 from tests.helpers.backend_helpers import catalogue_repos
+from tests.helpers.backend_helpers import CASES
 
 ROOT = Path(__file__).resolve().parents[2]
-
-CASES = [
-    ("black-forest-labs/FLUX.1-Krea-dev", "FluxPipeline"),
-    ("krea/Krea-2-Turbo", "Krea2Pipeline"),
-    ("ricecake/Krea-2-Anime-tuned-Turbo", "Krea2Pipeline"),
-    ("krea/Krea-2-Raw", "Krea2Pipeline"),
-    ("black-forest-labs/FLUX.2-klein-4B", "Flux2KleinPipeline"),
-    ("black-forest-labs/FLUX.2-klein-base-4B", "Flux2KleinPipeline"),
-    ("black-forest-labs/FLUX.1-dev", "FluxPipeline"),
-    ("black-forest-labs/FLUX.1-schnell", "FluxPipeline"),
-    ("Tongyi-MAI/Z-Image-Turbo", "ZImagePipeline"),
-    ("SeeSee21/Z-Anime", "ZImagePipeline"),
-    ("SeeSee21/Z-Anime@distill-8step", "ZImagePipeline"),
-    ("Qwen/Qwen-Image", "QwenImagePipeline"),
-    ("baidu/ERNIE-Image-Turbo", "ErnieImagePipeline"),
-    ("cagliostrolab/animagine-xl-4.0", "StableDiffusionXLPipeline"),
-    ("KBlueLeaf/Kohaku-XL-Zeta", "StableDiffusionXLPipeline"),
-    ("OnomaAIResearch/Illustrious-XL-v2.0", "StableDiffusionXLPipeline"),
-    ("LyliaEngine/waiIllustriousSDXL_v170", "StableDiffusionXLPipeline"),
-    ("Minthy/RouWei-0.8", "StableDiffusionXLPipeline"),
-    ("Laxhar/noobai-XL-Vpred-1.0", "StableDiffusionXLPipeline"),
-    ("duongve/NetaYume-Lumina-Image-2.0", "Lumina2Pipeline"),
-]
 
 SCHNELL_LITE = "lite-infer/flux.1-schnell-nunchaku-lite-nvfp4_r32-bnb4-text-encoder"
 Z_IMAGE_LITE = "lite-infer/z-image-turbo-nunchaku-lite-nvfp4_r32-bnb4-text-encoder"
@@ -894,7 +872,7 @@ def test_the_batch_budget_names_what_to_use_instead():
 def test_a_refine_pass_reaches_every_2_mp_preset_at_2x():
     # A pass's own guard: past the 4 MP presets, since it takes its
     # composition from the source. The page's Refine dialog derives the same
-    # two numbers from its copy of the table (web/refine-rules.js).
+    # two numbers from its copy of the table (web/scripts/refine-rules.js).
     from backend.config import settings
     from backend.schemas import GenerateRequest
     from backend.seeds import MAX_BATCH
@@ -1002,8 +980,10 @@ def test_the_strength_sweep_is_the_dialogs_compare_3():
     assert strength_sweep(0.1, 10) == [0.1, 0.15]
     assert strength_sweep(0.8, 28) == [0.4, 0.8]
     assert "such as 0.05,0.1,0.15," in hints_for("black-forest-labs/FLUX.1-Krea-dev")["refine"]
+    rules_src = (ROOT / "web" / "scripts" / "refine-rules.js").read_text(encoding="utf-8")
+    assert "Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05" in rules_src
     src = (ROOT / "web" / "scripts" / "refine-compare.js").read_text(encoding="utf-8")
-    assert "Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05" in src
+    assert "roundStrengthSweep(" in src
     # The FLUX.1 note under Strength rides with the pass, and only there.
     assert "sigma 0.75" in hints_for("black-forest-labs/FLUX.1-Krea-dev")["refine_large"]
     assert "refine_large" not in hints_for("black-forest-labs/FLUX.1-Krea-dev", refine_supported=False)

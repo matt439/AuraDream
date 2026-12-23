@@ -1,5 +1,5 @@
 """Single and grid submission: Generate, Run grid and its preview. Re-render
-is `api_rerender.py`'s; run details and Finish run are `api_runs.py`'s."""
+is `backend/api/rerender.py`'s; run details and Finish run are `backend/api/runs.py`'s."""
 from __future__ import annotations
 
 import asyncio
@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from fastapi import APIRouter, HTTPException
 
-from .. import controlnet_admission, gallery_reports, grid, grid_budgets, mask_crop, submission, then_refine, tiled_refine_admission
+from .. import controlnet_admission, gallery_reports, grid, grid_budgets, refine, submission, then_refine, tiled_refine_admission
 from ..app_context import AppServices
 from ..controlnet_contract import ControlNetPreview
 from ..detached import detached
@@ -104,7 +104,7 @@ async def expand_grid(
         return cells, values, 0, 0, run_id
     # The queue first, then the gallery: see `not_yet_planned`.
     planned = services.jobs().planned_keys()
-    unheld = await submission.not_yet_rendered(services, cells, request.width, request.height)
+    unheld = await submission.not_yet_rendered(services, cells)
     kept = submission.not_yet_planned(services, unheld, planned)
     return kept, values, len(cells) - len(unheld), len(unheld) - len(kept), run_id
 
@@ -240,7 +240,7 @@ def create_router(services: AppServices) -> APIRouter:
         in_gallery = 0
         if not request.resume and (request.seed is not None or request.seed_axis.strip()):
             in_gallery = len(cells) - len(
-                await submission.not_yet_rendered(services, cells, request.width, request.height)
+                await submission.not_yet_rendered(services, cells)
             )
         images = sum(cell.request.num_images for cell in cells)
         listed = len(values.get("seed", []))
@@ -267,21 +267,22 @@ def create_router(services: AppServices) -> APIRouter:
         # where every cell starts at one point - the same steps, mu and strength
         # as the pipeline will run them - which a sweep's do not. Schedulers
         # only, no weights, and None before a load.
+        model_id = services.model_id()
+        applied_cells = [services.backend().applied(cell.request) for cell in cells] if cells else []
         start_sigma = None
         denoised_steps = None
         if request.refine is not None and cells:
-            applied = [services.backend().applied(cell.request) for cell in cells]
             from ..refine import start_index
 
             counts = {
-                None if (start := start_index(r.steps, r.strength, services.model_id(), r.inpainting)) is None
+                None if (start := start_index(r.steps, r.strength, model_id, r.inpainting)) is None
                 else r.steps - start
-                for r in applied if r.steps is not None and r.strength is not None
+                for r in applied_cells if r.steps is not None and r.strength is not None
             }
             if len(counts) == 1 and None not in counts:
                 denoised_steps = next(iter(counts))
-            if len({(r.width, r.height, r.steps, r.mu, r.strength) for r in applied}) == 1 and applied[0].refine is not None:
-                start_sigma = services.backend().start_sigma(applied[0])
+            if len({(r.width, r.height, r.steps, r.mu, r.strength) for r in applied_cells}) == 1 and applied_cells[0].refine is not None:
+                start_sigma = services.backend().start_sigma(applied_cells[0])
         elif spec is not None and cells and len({(cell.request.width, cell.request.height, cell.request.steps) for cell in cells}) == 1:
             # Then refine's pass, where every cell's starts at one point.
             start_sigma = services.backend().start_sigma(
@@ -292,7 +293,7 @@ def create_router(services: AppServices) -> APIRouter:
         area = None
         cropped = {
             (r.mask, r.outpaint, r.width, r.height, r.mask_crop)
-            for r in (services.backend().applied(cell.request) for cell in cells)
+            for r in applied_cells
             if r.mask_crop is not None
         }
         if len(cropped) == 1:
@@ -301,13 +302,12 @@ def create_router(services: AppServices) -> APIRouter:
                 mask=mask, outpaint=spec_outpaint, width=width, height=height, mask_crop=crop_spec,
             )
             try:
-                crop = await asyncio.to_thread(mask_crop.request_region, probe)
+                crop = await asyncio.to_thread(refine.request_region, probe)
             except (OSError, ValueError):
                 crop = None
             area = MaskCropArea.of(crop) if crop is not None else None
         # Each resolved prompt's encoder budget, cold as Check is: the CPU
         # tokenizers on a daemon thread, never the model or the gate.
-        model_id = services.model_id()
         budgets = await detached(
             lambda: grid_budgets.measure_cells(model_id, cells, services.backend().applied),
             "grid-budgets",

@@ -3,8 +3,8 @@
 `OutpaintSpec` as a row stores it and `Outpaint` as a request asks for it,
 with their grid checks (`_on_grid`) and key spelling; `MaskStored`, a stored
 mask's answer, and `OutpaintPreset(s)`, the presets route's. A leaf: no
-settings, only `outpaint`'s constants. `schemas_generate` imports `Outpaint`
-for the request, and `schemas.py` re-exports every model.
+settings, only `outpaint`'s constants. `backend/schemas/generate.py` imports `Outpaint`
+for the request, and `backend/schemas/__init__.py` re-exports every model.
 """
 from __future__ import annotations
 

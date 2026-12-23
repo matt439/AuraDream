@@ -7,21 +7,7 @@ from pydantic import ValidationError
 from backend import grid, more_seeds, refine_batch, then_refine
 from backend.instruction_edit import InstructionEditSpec, StoredInstructionEdit, edit_key
 from backend.schemas import GenerateRequest, GenerateSubmission, GridRequest, ImageRecord, ThenRefine
-
-
-def stored(**changes):
-    return StoredInstructionEdit.model_validate({
-        "source": 17, "recipe": "kontext-v1",
-        "edit_source": {"filename": "source.png", "hash": "ab" * 32, "width": 1024, "height": 1024},
-        **changes,
-    })
-
-
-def request(**changes):
-    return GenerateRequest(**{
-        "prompt": "make it night", "width": 512, "height": 512,
-        "edit": stored(), "seed": 7, **changes,
-    })
+from tests.helpers.instruction_edit_helpers import applied, request, stored
 
 
 def record(**changes):
@@ -33,10 +19,6 @@ def record(**changes):
         "created_at": "2026-10-27T00:00:00", "edit": stored(), "batch": 1,
         "run_id": "edit-run", **changes,
     })
-
-
-def applied(req):
-    return req.applied(negative_prompt_supported=False, cfg_threshold=1, instruction_edit_supported=True)
 
 
 def test_edit_defaults_are_its_recipe_and_do_not_inherit_running_checkpoint():

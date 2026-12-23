@@ -1,7 +1,7 @@
 """What the callers that are not a browser share about the passcode
 (`backend.server_probe`): the header, the gate's refusal read from an
 answer, and the running commit asked through it. Against a loopback
-stand-in (tests/passcode_stub.py) over real HTTP; the header is also read
+stand-in (tests/helpers/passcode_stub.py) over real HTTP; the header is also read
 back by the real gate. The commit's own tests are tests/test_build_info.py.
 """
 from __future__ import annotations

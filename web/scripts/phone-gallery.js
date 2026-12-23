@@ -475,15 +475,6 @@ function placeGalleryLine(closing = null) {
   else phoneHome(els.galleryError);
 }
 
-// A press on the dimmed page beside the sheet closes it (its box is the
-// dialog's; the backdrop's press is the dialog's own, outside its box).
-function gallerySheetBackdrop(e) {
-  const sheet = e.currentTarget;
-  if (e.target !== sheet) return;
-  const r = sheet.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) sheet.close();
-}
-
 // ⋯'s rows: an action's press closes the sheet first, in the same turn, so
 // the dialog it opens (Swap tags, Bundles, a question) or the view it
 // changes (the bin, a comparison) is what the screen shows, and Back's one
@@ -574,7 +565,7 @@ function initPhoneGallery() {
   $('gallery-more-close').addEventListener('click', () => moreSheet.close());
   for (const sheet of [filterSheet, moreSheet]) {
     sheet.addEventListener('close', gallerySheetClosed);
-    sheet.addEventListener('click', gallerySheetBackdrop);
+    bindDialogBackdropClose(sheet, () => sheet.close());
   }
   moreSheet.addEventListener('click', galleryMorePress, true);
   $('gallery-more-view').addEventListener('click', galleryViewPress);

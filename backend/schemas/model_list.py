@@ -1,9 +1,9 @@
 """Model list: canonical checkpoint ids, never loader state or images."""
 from __future__ import annotations
 
-import unicodedata
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from .common import has_control_chars
 
 MAX_MODEL_LIST = 200
 MAX_MODEL_ID = 512
@@ -16,7 +16,7 @@ def checked_model_id(value: object) -> str:
     value = value.strip()
     if not 1 <= len(value) <= MAX_MODEL_ID:
         raise ValueError("a model id is 1 to 512 characters")
-    if any(unicodedata.category(char) == "Cc" for char in value):
+    if has_control_chars(value):
         raise ValueError("a model id has no control characters")
     try:
         value.encode("utf-8")
@@ -31,7 +31,22 @@ def _checked_id_list(value: object, *, field_name: str) -> list[str]:
     return [checked_model_id(item) for item in value]
 
 
-class ModelListChange(BaseModel):
+def _optional_seed_list(value: object) -> list[str] | None:
+    if value is None:
+        return None
+    return _checked_id_list(value, field_name="seed")
+
+
+class _WithSeed(BaseModel):
+    seed: list[str] | None = Field(default=None, max_length=MAX_MODEL_LIST)
+
+    @field_validator("seed", mode="before")
+    @classmethod
+    def valid_seed(cls, value):
+        return _optional_seed_list(value)
+
+
+class ModelListChange(_WithSeed):
     """Add or remove one checkpoint from the gallery's model list. A set
     operation: it never overwrites another tab's change to a different id,
     so it needs no expected revision."""
@@ -39,39 +54,23 @@ class ModelListChange(BaseModel):
 
     model_id: str
     listed: bool
-    seed: list[str] | None = Field(default=None, max_length=MAX_MODEL_LIST)
 
     @field_validator("model_id", mode="before")
     @classmethod
     def valid_id(cls, value):
         return checked_model_id(value)
 
-    @field_validator("seed", mode="before")
-    @classmethod
-    def valid_seed(cls, value):
-        if value is None:
-            return None
-        return _checked_id_list(value, field_name="seed")
 
-
-class ModelListImport(BaseModel):
+class ModelListImport(_WithSeed):
     """A browser's earlier per-origin favourites set, merged in once at the user's press."""
     model_config = ConfigDict(extra="forbid", strict=True)
 
     model_ids: list[str] = Field(max_length=MAX_MODEL_LIST)
-    seed: list[str] | None = Field(default=None, max_length=MAX_MODEL_LIST)
 
     @field_validator("model_ids", mode="before")
     @classmethod
     def valid_ids(cls, value):
         return _checked_id_list(value, field_name="model_ids")
-
-    @field_validator("seed", mode="before")
-    @classmethod
-    def valid_seed(cls, value):
-        if value is None:
-            return None
-        return _checked_id_list(value, field_name="seed")
 
 
 class ModelList(BaseModel):

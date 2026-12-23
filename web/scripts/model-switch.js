@@ -464,16 +464,12 @@ function syncModelSwitch() {
     const chosen = modelChoice();
     const inspected = modelInspectedId();
     const info = modelCatalogueDetails[inspected];
-    const facts = $('model-capabilities-text');
+    const facts = els.modelCapabilitiesText;
     renderModelCapabilities(facts, inspected, info, { stale, pending: modelCataloguePending });
     const continueReady = canContinueToPrompt(chosen, unsaved);
     const continueLabel = continueReady ? 'Continue to prompt' : 'Close Models';
-    const close = $('btn-model-continue');
+    const close = els.modelContinue;
     if (close.textContent !== continueLabel) close.textContent = continueLabel;
-    close.classList.remove('primary');
-    close.classList.add('ghost', 'btn-quiet');
-    els.modelSwitch.classList.add('primary');
-    els.modelSwitch.classList.remove('ghost');
     if (els.modelPickerNoteText.textContent !== text) els.modelPickerNoteText.textContent = text;
     const noteBody = els.modelPickerNote.querySelector('.model-picker-note-body') ?? els.modelPickerNote;
     let progress = els.modelPickerNote.querySelector('.model-download-progress');
@@ -829,6 +825,37 @@ async function refreshModelCacheFacts() {
   finally { modelCacheFactsPending = false; }
 }
 
+function buildCatalogueQuery(selected) {
+  const query = new URLSearchParams();
+  if (selected?.quantization) query.set('quantization', selected.quantization);
+  if (selected?.format) query.set('format', selected.format);
+  if (selected?.offload) query.set('offload', selected.offload);
+  query.set('compilation', (performanceChoiceInvalid(els.modelCompilation) ? modelRuntimeSettings?.compilation : selected?.compilation) || 'eager');
+  query.set('attention', (performanceChoiceInvalid(els.modelAttention) ? modelRuntimeSettings?.attention : selected?.attention) || 'native');
+  return query;
+}
+
+function applyCatalogueSelects(body, wanted) {
+  for (const [control, key, choices] of [
+    [els.modelQuantization, 'quantization', 'quantizations'],
+    [els.modelOffload, 'offload', 'offloads'],
+    [els.modelFormat, 'format', 'formats'],
+  ]) {
+    const entries = body[choices] ?? [];
+    setModelOptions(control, JSON.stringify(entries), () => entries.map((entry) => {
+      const option = new Option(entry.label, entry.value);
+      option.dataset.description = entry.description || entry.label;
+      option.title = option.dataset.description;
+      return option;
+    }));
+    const value = wanted[key] ?? body[key];
+    if ([...control.options].some((o) => o.value === value)) selectModelValue(control, value);
+  }
+  for (const [control, key] of [[els.modelCompilation, 'compilation'], [els.modelAttention, 'attention']]) {
+    selectModelValue(control, wanted[key] ?? body.execution?.[key === 'attention' ? 'attention_backend' : key] ?? '');
+  }
+}
+
 async function refreshModelCatalogue({ current = false, polled = false } = {}) {
   const epoch = ++modelCatalogueEpoch;
   modelCataloguePending = true;
@@ -848,12 +875,7 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
   modelCataloguePendingRequested = `${requestedKind}|${selected.model_id || modelRuntimeSettings?.model_id || loadedModel}`;
   modelCataloguePendingRuntime = runtimeAsked;
   syncModelSwitch();
-  const query = new URLSearchParams();
-  if (selected?.quantization) query.set('quantization', selected.quantization);
-  if (selected?.format) query.set('format', selected.format);
-  if (selected?.offload) query.set('offload', selected.offload);
-  query.set('compilation', (performanceChoiceInvalid(els.modelCompilation) ? modelRuntimeSettings?.compilation : selected?.compilation) || 'eager');
-  query.set('attention', (performanceChoiceInvalid(els.modelAttention) ? modelRuntimeSettings?.attention : selected?.attention) || 'native');
+  const query = buildCatalogueQuery(selected);
   try {
     // `polled`: the timed retry after a failure (receiveModelSettings).
     const body = await api(`/api/models${query.size ? `?${query}` : ''}`, polled ? polledRead() : undefined);
@@ -900,24 +922,7 @@ async function refreshModelCatalogue({ current = false, polled = false } = {}) {
       if (chosen !== wantedModel) modelPickerEditedKeys.add('model_id');
     }
     renderModelOptions(chosen);
-    for (const [control, key, choices] of [
-      [els.modelQuantization, 'quantization', 'quantizations'],
-      [els.modelOffload, 'offload', 'offloads'],
-      [els.modelFormat, 'format', 'formats'],
-    ]) {
-      const entries = body[choices] ?? [];
-      setModelOptions(control, JSON.stringify(entries), () => entries.map((entry) => {
-        const option = new Option(entry.label, entry.value);
-        option.dataset.description = entry.description || entry.label;
-        option.title = option.dataset.description;
-        return option;
-      }));
-      const value = wanted[key] ?? body[key];
-      if ([...control.options].some((o) => o.value === value)) selectModelValue(control, value);
-    }
-    for (const [control, key] of [[els.modelCompilation, 'compilation'], [els.modelAttention, 'attention']]) {
-      selectModelValue(control, wanted[key] ?? body.execution?.[key === 'attention' ? 'attention_backend' : key] ?? '');
-    }
+    applyCatalogueSelects(body, wanted);
     // Unless edited, the server's checkbox as it is now: a poll may have
     // brought another tab's save while this request was in flight.
     els.modelLoadOnStartup.checked = (modelPickerEditedKeys.has('load_on_startup') ? wanted.load_on_startup

@@ -165,12 +165,12 @@ def check(model_id: str) -> Refusal | None:
     try:
         if download_facts(model_id)["cache_state"] == "complete":
             return None
-    except Exception:  # noqa: BLE001 - an unreadable cache settles nothing
+    except Exception:  # an unreadable cache settles nothing
         log.debug("cache check failed for %s", model_id, exc_info=True)
     for source in sources(model_id):
         try:
             _ask(source)
-        except Exception as exc:  # noqa: BLE001 - classified below
+        except Exception as exc:  # classified below
             kind = refused_kind(exc)
             if kind is None:
                 # Not known for this source; another may still say no.

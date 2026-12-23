@@ -8,14 +8,16 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .critic import context as critic_context, runtime as critic_runtime, server as critic_server, validation as critic_validation
+import backend.critic.context as critic_context
+import backend.critic.runtime as critic_runtime
+import backend.critic.validation as critic_validation
 from . import prompt_text, tag_lookup
 from .error_text import short_error
 from .model_defaults import defaults_for, guide_for
@@ -240,8 +242,8 @@ def build_context(model_id: str, request: PromptAssistantRequest) -> AssistantCo
         "focus_prompt": request.focus_prompt,
         "previous_dialogue": [message.model_dump() for message in request.history],
     }
-    system = critic_context._defused("\n".join(lines))
-    user = critic_context._defused(json.dumps(data, ensure_ascii=False))
+    system = critic_context.defused("\n".join(lines))
+    user = critic_context.defused(json.dumps(data, ensure_ascii=False))
     return AssistantContext(
         system=system, user=user, schema=_Answer.model_json_schema(),
         input_tokens=critic_context.estimate_tokens(system) + critic_context.estimate_tokens(user) + 32,
@@ -251,7 +253,7 @@ def build_context(model_id: str, request: PromptAssistantRequest) -> AssistantCo
 def check_fits(
     context: AssistantContext, *, estimated: bool = False, profile: AssistantModel | None = None,
 ) -> None:
-    count = context.input_tokens * (critic_context._ESTIMATE_FLOOR if estimated else 1)
+    count = context.input_tokens * (critic_context.ESTIMATE_FLOOR if estimated else 1)
     window = profile.context if profile else critic_runtime.CONTEXT
     minimum = profile.reasoning_budget + 1000 if profile else MIN_OUTPUT_TOKENS
     if count + minimum > window:
@@ -283,13 +285,7 @@ def counted_body(
     profile: AssistantModel | None = None,
 ) -> dict[str, Any]:
     """Check the actual rendered input count before inference; never trim conversation."""
-    status, rendered = critic_server._request(
-        "POST", base + "/apply-template", api_key,
-        {"messages": body["messages"], "chat_template_kwargs": body["chat_template_kwargs"]},
-        critic_context._COUNT_TIMEOUT,
-    )
-    template = rendered.get("prompt") if status == 200 and isinstance(rendered, Mapping) else None
-    count = critic_context._count(base, api_key, template, special=True) if isinstance(template, str) else None
+    count = critic_context.count_rendered_template(base, api_key, body)
     if count is None:
         log.warning("llama-server did not count the prompt assistant question; sized by the estimate")
         check_fits(context, profile=profile)
@@ -302,31 +298,14 @@ def counted_body(
 def _answer_object(content: str) -> dict[str, Any]:
     if len(content) > OUTPUT_MAX_CHARS * 2:
         raise critic_runtime.CriticError("the prompt assistant returned an oversized answer")
-    def unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        value: dict[str, Any] = {}
-        for key, item in pairs:
-            if key in value:
-                raise ValueError("duplicate JSON key")
-            value[key] = item
-        return value
-
-    pieces = content.split("</think>")
-    for index in reversed(range(len(pieces))):
-        # A quoted prompt may itself hold </think>; reconstruct the complete
-        # candidate rather than discarding the prefix inside that JSON string.
-        tail = "</think>".join(pieces[index:])
-        start = tail.find("{")
-        if start < 0:
-            continue
-        try:
-            value, end = json.JSONDecoder(object_pairs_hook=unique_keys).raw_decode(tail[start:])
-        except (json.JSONDecodeError, ValueError):
-            continue
-        if tail[start + end:].strip() not in ("", "```"):
-            continue
-        if isinstance(value, dict) and all(key in value for key in ("message", "drafts", "tags")):
-            return critic_context._restored(value)
-    raise critic_runtime.CriticError("the prompt assistant did not return a complete JSON answer")
+    value = critic_context.extract_think_json(
+        content,
+        predicate=lambda item: all(key in item for key in ("message", "drafts", "tags")),
+        unique_keys=True,
+        allowed_trailing=("", "```"),
+        missing_message="the prompt assistant did not return a complete JSON answer",
+    )
+    return critic_context.restored(value)
 
 
 def _changed_note(label: str, values: list[str]) -> str:
@@ -348,8 +327,8 @@ def _tag_items(prompt: str) -> dict[str, str] | None:
     items: dict[str, str] = {}
     # Match detect_style's existing comma/fullwidth-comma/newline reading. A
     # majority-tag style may still contain a prose piece: withhold that case.
-    for item in prompt_text._pieces(prompt):
-        if prompt_text._is_prose(item) or prompt_text.is_grid_variable(item):
+    for item in prompt_text.pieces(prompt):
+        if prompt_text.is_prose(item) or prompt_text.is_grid_variable(item):
             return None
         key = normalize_tag(item)
         if not key:
@@ -425,6 +404,34 @@ def _phrase_present(phrase: str, prompt: str) -> bool:
     return re.search(start + re.escape(phrase) + end, prompt) is not None
 
 
+def assist(
+    critic: Any,
+    model_id: str,
+    request: PromptAssistantRequest,
+    should_cancel: Callable[[], bool],
+    prepared: Any = None,
+) -> PromptAssistantResponse:
+    """Write a draft using the critic's transient keyed server.
+
+    The caller owns the image gate. Tag verification belongs outside it;
+    cancellation stops only the process captured by this invocation.
+    """
+    custom = getattr(critic, "assist", None)
+    if callable(custom):
+        return cast(PromptAssistantResponse, custom(model_id, request, should_cancel, prepared))
+    resolved = critic.resolve_prepared_assistant(prepared)
+    profile = resolved.profile
+    context = build_context(model_id, request)
+    check_fits(context, estimated=True, profile=profile)
+    content, label, seconds = critic.run_assistant_completion(
+        request_body(context, profile),
+        lambda base, key, body: counted_body(base, key, body, context, profile),
+        should_cancel,
+        resolved,
+    )
+    return validate_answer(content, model_id, request, model=label, seconds=seconds)
+
+
 def validate_answer(
     content: str, model_id: str, request: PromptAssistantRequest, *, model: str, seconds: float,
 ) -> PromptAssistantResponse:
@@ -451,10 +458,10 @@ def validate_answer(
             raise critic_runtime.CriticError("the prompt assistant returned an empty draft")
         review_notes: list[str] = []
         if request.mode == "improve":
-            tags, words = critic_validation._dropped(draft.prompt, source, style)
+            tags, words = critic_validation.dropped_content(draft.prompt, source, style)
             if tags:
                 review_notes.append(_changed_note("tags", tags))
-            elif len(words) >= 3:
+            if len(words) >= critic_validation.DROPPED_WORDS:
                 review_notes.append(_changed_note("words", words))
             lettering = [
                 match.group()[1:-1] for match in prompt_text.QUOTED.finditer(source)

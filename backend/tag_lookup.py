@@ -25,6 +25,7 @@ from .tags import (
     grid_variable_result,
     is_model_tag,
     normalize_tag,
+    special_tags,
     tag_vocabulary,
     too_long,
     too_long_result,
@@ -50,16 +51,6 @@ def active_vocabulary() -> TagVocabulary:
 
 def snapshot_date(index: TagVocabulary) -> str | None:
     return index.snapshot_date if isinstance(index, tag_snapshot.OfflineTagVocabulary) else None
-
-
-def special_tags(helper: dict) -> set[str]:
-    tags = {
-        tag.lower()
-        for group in helper.get("groups", [])
-        for tag in group.get("tags", [])
-    }
-    tags.update(tag.lower() for tag in helper.get("recommended_suffix", []))
-    return tags
 
 
 def model_tag_suggestions(helper: dict, query: str) -> list[dict]:
@@ -128,10 +119,17 @@ def lookup_tags(helper: dict, tags: list[str], *, vocabulary: TagVocabulary | No
             results.append(too_long_result(tag))
             continue
         result = {**next(answers), "tag": tag}
-        if artist_tag_name(helper, tag) is not None and result.get("valid") and result.get("category") != "artist":
+        if (
+            artist_tag_name(helper, tag) is not None
+            and (result.get("valid") or result.get("code") == "alias")
+            and result.get("category") != "artist"
+        ):
             assert prefix is not None, "an artist-prefixed name requires its guide's prefix"
             result.update(
-                valid=False, reason=f"the name after {prefix.strip()} is not a Danbooru artist", code="not_found"
+                valid=False,
+                reason=f"the name after {prefix.strip()} is not a Danbooru artist",
+                code="not_found",
+                canonical=None,
             )
         results.append(result)
     return results
@@ -178,7 +176,7 @@ def tag_categories(
         return None, None, []
     try:
         results = lookup_tags(helper, names, vocabulary=vocabulary)
-    except Exception as exc:  # noqa: BLE001 - advisory: a bad reply costs the order checks
+    except Exception as exc:  # advisory: a bad reply costs the order checks
         log.info("prompt analysis: tag categories unchecked: %s", short_error(exc))
         if not isinstance(exc, TagLookupUnavailable):
             log.debug("tag category traceback", exc_info=True)

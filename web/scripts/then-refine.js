@@ -133,13 +133,7 @@ function initThenRefine() {
   els.thenRefineClose.onclick = () => els.thenRefineDialog.close();
   // The backdrop closes it, as Escape does; a press on its own padding,
   // whose target is the dialog too, does not.
-  els.thenRefineDialog.addEventListener('click', (event) => {
-    if (event.target !== els.thenRefineDialog) return;
-    const box = els.thenRefineDialog.getBoundingClientRect();
-    const inside = event.clientX >= box.left && event.clientX <= box.right
-      && event.clientY >= box.top && event.clientY <= box.bottom;
-    if (!inside) els.thenRefineDialog.close();
-  });
+  bindDialogBackdropClose(els.thenRefineDialog, () => els.thenRefineDialog.close());
   // A held tick says why on a press, and stays off.
   els.thenRefine.addEventListener('click', (event) => {
     if (!thenRefineHeld()) return;

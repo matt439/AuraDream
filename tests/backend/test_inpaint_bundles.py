@@ -20,35 +20,13 @@ from backend import bundles, reindex, storage, submission
 from backend.metadata import PNG_MASK_KEY
 from backend.schemas import GenerateRequest
 from tests.helpers.bundle_helpers import use_destination, export_all, png_metadata, save_source, bundle_snapshot
-
-
-def _mask(size=(256, 256), box=(0, 0, 128, 64)) -> Image.Image:
-    image = Image.new("L", size, 0)
-    image.paste(255, box)
-    return image
+from tests.helpers.bundle_helpers import _inpaint_gallery, _inpainted, _mask
 
 
 def _png(image: Image.Image) -> bytes:
     out = io.BytesIO()
     image.save(out, format="PNG")
     return out.getvalue()
-
-
-def _inpainted(source, digest, *, seed=2, prompt="a red scarf"):
-    return storage.save_image(
-        Image.new("RGB", (source.width, source.height), (200, 10, 10)),
-        GenerateRequest(prompt=prompt, width=source.width, height=source.height, steps=28,
-                        refine=source.id, strength=0.6, mask=digest),
-        seed=seed, duration_ms=10, model_id="test/model", job_id="job-one", run_id="run-one",
-    )
-
-
-def _inpaint_gallery():
-    """A source, an inpaint of it under one mask, and a second mask nothing names."""
-    source = save_source("source", 1)
-    digest, _ = storage.store_mask(_mask())
-    unused, _ = storage.store_mask(_mask(box=(0, 0, 16, 16)))
-    return source, _inpainted(source, digest), digest, unused
 
 
 def _tamper(path: Path, member: str, *, data: bytes | None = None, rename: str | None = None) -> Path:

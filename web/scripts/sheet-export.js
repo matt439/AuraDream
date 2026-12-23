@@ -312,11 +312,7 @@ function saveCanvas(canvas, name) {
         resolve(false);
         return;
       }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      saveBlobAs(blob, name);
       resolve(true);
     }, 'image/png');
   });

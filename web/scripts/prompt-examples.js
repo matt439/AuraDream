@@ -6,7 +6,7 @@
 // An edit of a picture the prompt takes to be there already - BFL's "Turn
 // this cat into a dog" - which with no reference image renders from the words
 // alone. prompt_rules.EDIT_PROMPT, the check's note on it, is the same
-// pattern; tests/test_prompt_rules.py holds the two equal.
+// pattern; tests/prompt/test_prompt_rules_prose.py holds the two equal.
 const EDIT_PROMPT = /^\s*(turn|change|make|replace|remove|put|give)\b.*\b(this|these|the (photo|image|picture)|image \d)\b/i;
 
 // The Examples menu is built on open from the guide's current list, so a

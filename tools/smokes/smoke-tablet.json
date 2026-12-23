@@ -71,7 +71,6 @@
   {"expect": "__until(() => selectMode && els.contextMenu.hidden && selection.size === 1 && selection.has(+$('smoke-tab-card').dataset.id) && !backGoing)", "fatal": true},
   {"eval": "setSelectMode(false); clearSelection(); true"},
   {"expect": "__until(() => !selectMode && selection.size === 0 && backDepth === 0 && !backGoing)", "fatal": true},
-  {"wait": 300},
 
   {"log": "'A tapped card keeps thumbnails clean and hides the Clear X glyph beside the Clear word; keyboard Tab lands on the star badge'"},
   {"eval": "document.getElementById('btn-select').scrollIntoView({block: 'center'});"},

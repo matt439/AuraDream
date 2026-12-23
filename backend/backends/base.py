@@ -278,9 +278,9 @@ class GenerationBackend(abc.ABC):
         if getattr(request, "edit", None) is not None:
             require_execution_available(request.validate_edit(), qualified=self.instruction_edit_qualified())
         if getattr(request, "upscaler", None) is not None:
-            from .. import refine
+            from .. import refine_rules
 
-            reason = refine.upscaler_reason(request, self.describe()["model_id"])
+            reason = refine_rules.upscaler_reason(request, self.describe()["model_id"])
             if reason is not None:
                 raise ValueError(reason)
             if self.applied(request).upscaler != request.upscaler:

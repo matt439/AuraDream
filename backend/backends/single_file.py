@@ -9,12 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import re
-import shutil
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import NotRequired, TypedDict
+
+from .. import work_dirs
 
 log = logging.getLogger(__name__)
 
@@ -124,14 +125,7 @@ def _is_work(path: Path, target: Path) -> bool:
     but the `tree` a converter saves into - never a published tree, nor a
     user's copy named like one.
     """
-    if not re.fullmatch(re.escape(target.name) + r"-[a-z0-9_]{8}", path.name):
-        return False
-    if path.is_symlink() or path.is_junction() or not path.is_dir():
-        return False
-    try:
-        return {entry.name for entry in path.iterdir()} <= {"tree"}
-    except OSError:
-        return False
+    return work_dirs.is_work_dir(path, target, entry_ok=lambda name: name == "tree")
 
 
 def sweep_work(target: Path) -> None:
@@ -146,16 +140,7 @@ def sweep_work(target: Path) -> None:
     Local and best-effort: nothing here fails a load, and what cannot go yet
     is tried again on the next.
     """
-    try:
-        found = [path for path in target.parent.iterdir() if _is_work(path, target)]
-    except OSError:
-        return
-    for stale in found:
-        shutil.rmtree(stale, ignore_errors=True)
-        if stale.exists():
-            log.warning("could not remove an interrupted conversion yet: %s", stale)
-        else:
-            log.warning("removed an interrupted conversion: %s", stale)
+    work_dirs.sweep_work_dirs(target, is_work=_is_work, label="conversion", logger=log)
 
 
 def _convert(destination: Path, model_id: str = ILLUSTRIOUS_ID) -> None:
@@ -194,21 +179,78 @@ def _convert(destination: Path, model_id: str = ILLUSTRIOUS_ID) -> None:
     pipe.save_pretrained(destination, safe_serialization=True)
 
 
-def _target(model_id: str = ILLUSTRIOUS_ID) -> tuple[Path, Path, str]:
-    """The converted tree this recipe names, its marker and the recipe text."""
-    entry = _CHECKPOINTS[model_id.lower()]
-    recipe = json.dumps(entry.recipe, sort_keys=True, indent=2) + "\n"
+def conversion_target(
+    slug: str, recipe_data: Mapping[str, object], *, root: Path | None = None,
+) -> tuple[Path, Path, str]:
+    """The converted tree a recipe names, its marker path, and the recipe text."""
+    recipe = json.dumps(recipe_data, sort_keys=True, indent=2) + "\n"
     digest = hashlib.sha256(recipe.encode()).hexdigest()[:16]
-    target = cache_root() / f"{entry.slug}-{digest}"
+    target = (cache_root() if root is None else root) / f"{slug}-{digest}"
     return target, target / CONVERSION_MARKER, recipe
 
 
-def _converted(target: Path, marker: Path, recipe: str) -> bool:
+def is_converted(target: Path, marker: Path, recipe: str) -> bool:
     return (
         marker.is_file()
         and (target / "model_index.json").is_file()
         and marker.read_text(encoding="utf-8") == recipe
     )
+
+
+_converted = is_converted
+
+
+def resolve_converted(
+    target_factory: Callable[[], tuple[Path, Path, str]],
+    quantization: str,
+    *,
+    checkpoint_name: str,
+    error_label: str,
+    convert: Callable[[Path], None],
+    log_action: str,
+    logger: logging.Logger = log,
+    log_cached: bool = True,
+) -> str:
+    """Lock, sweep leftovers, convert once into a temp tree, mark and publish."""
+    if quantization == "nunchaku":
+        raise RuntimeError(
+            f"{checkpoint_name} is not a Nunchaku Lite checkpoint. "
+            "Use AURADREAM_QUANT=fp8, int8 or none."
+        )
+
+    from huggingface_hub.utils._fixes import WeakFileLock
+
+    target, marker, recipe = target_factory()
+    root = target.parent
+    root.mkdir(parents=True, exist_ok=True)
+    # Server and CLI processes may ask at the same time. Publish only a fully
+    # saved tree; a failed conversion leaves no cache hit for the next load.
+    with WeakFileLock(root / f"{target.name}.lock"):
+        # Converted or not: leftovers from before a finished conversion count too.
+        sweep_work(target)
+        if is_converted(target, marker, recipe):
+            return str(target)
+        if target.exists():
+            raise RuntimeError(f"Incomplete converted model cache; remove {target} and retry.")
+        logger.info("%s: %s", log_action, target)
+        # A cleanup that meets an open file leaves the rest to the next load's
+        # sweep rather than raising over the conversion's own error.
+        with TemporaryDirectory(prefix=f"{target.name}-", dir=root, ignore_cleanup_errors=True) as work:
+            tree = Path(work) / "tree"
+            convert(tree)
+            if not (tree / "model_index.json").is_file():
+                raise RuntimeError(f"{error_label} conversion did not produce model_index.json")
+            (tree / marker.name).write_text(recipe, encoding="utf-8")
+            tree.rename(target)
+    if log_cached:
+        logger.info("converted model cached: %s", target)
+    return str(target)
+
+
+def _target(model_id: str = ILLUSTRIOUS_ID) -> tuple[Path, Path, str]:
+    """The converted tree this recipe names, its marker and the recipe text."""
+    entry = _CHECKPOINTS[model_id.lower()]
+    return conversion_target(entry.slug, entry.recipe, root=cache_root())
 
 
 def converted_tree(model_id: str) -> str | None:
@@ -222,7 +264,7 @@ def converted_tree(model_id: str) -> str | None:
     if model_id.lower() not in _CHECKPOINTS:
         return None
     target, marker, recipe = _target(model_id)
-    return str(target) if _converted(target, marker, recipe) else None
+    return str(target) if is_converted(target, marker, recipe) else None
 
 
 def resolve_model(model_id: str, quantization: str) -> str:
@@ -230,38 +272,15 @@ def resolve_model(model_id: str, quantization: str) -> str:
     entry = _CHECKPOINTS.get(model_id.lower())
     if entry is None:
         return model_id
-    if quantization == "nunchaku":
-        raise RuntimeError(
-            f"{entry.name} is not a Nunchaku Lite checkpoint. "
-            "Use AURADREAM_QUANT=fp8, int8 or none."
-        )
-
-    from huggingface_hub.utils._fixes import WeakFileLock
-
-    target, marker, recipe = _target(model_id)
-    root = target.parent
-    root.mkdir(parents=True, exist_ok=True)
-    # Server and CLI processes may ask at the same time. Publish only a fully
-    # saved tree; a failed conversion leaves no cache hit for the next load.
-    with WeakFileLock(root / f"{target.name}.lock"):
-        # Converted or not: leftovers from before a finished conversion count too.
-        sweep_work(target)
-        if _converted(target, marker, recipe):
-            return str(target)
-        if target.exists():
-            raise RuntimeError(f"Incomplete converted model cache; remove {target} and retry.")
-        log.info(
-            "converting %s on CPU once (6.94 GB download plus about 7 GB cached tree): %s",
-            entry.recipe["source"]["repo_id"], target,
-        )
-        # A cleanup that meets an open file leaves the rest to the next load's
-        # sweep rather than raising over the conversion's own error.
-        with TemporaryDirectory(prefix=f"{target.name}-", dir=root, ignore_cleanup_errors=True) as work:
-            tree = Path(work) / "tree"
-            _convert(tree, model_id)
-            if not (tree / "model_index.json").is_file():
-                raise RuntimeError("Single-file conversion did not produce model_index.json")
-            (tree / marker.name).write_text(recipe, encoding="utf-8")
-            tree.rename(target)
-    log.info("converted model cached: %s", target)
-    return str(target)
+    return resolve_converted(
+        lambda: _target(model_id),
+        quantization,
+        checkpoint_name=entry.name,
+        error_label="Single-file",
+        convert=lambda tree: _convert(tree, model_id),
+        log_action=(
+            f"converting {entry.recipe['source']['repo_id']} on CPU once "
+            "(6.94 GB download plus about 7 GB cached tree)"
+        ),
+        logger=log,
+    )

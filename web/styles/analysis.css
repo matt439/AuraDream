@@ -383,7 +383,7 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
    every item - so the stage has no unseen heading of its own (`.sr-only`,
    above). */
 @media (min-width: 1800px) {
-  .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) {
+  .stage:not(.beside):where(:has(> #tag-validation-wide > #prompt-analysis:not([hidden]))) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--dock-w);
     grid-template-rows: auto auto 1fr;
@@ -396,7 +396,7 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
   .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) #tag-validation { grid-column: 1 / -1; grid-row: 1; }
   .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) > #viewer { grid-column: 1; grid-row: 2; }
   .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) > #viewer-note { grid-column: 1; grid-row: 3; }
-  .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) #prompt-analysis {
+  .stage:not(.beside):where(:has(> #tag-validation-wide > #prompt-analysis:not([hidden]))) #prompt-analysis {
     grid-column: 2; grid-row: 2 / span 2;
     contain: size; align-self: stretch;
     max-height: calc(100vh - var(--sticky-top) - 2 * var(--gutter) - var(--chips-h, 0px));
@@ -406,7 +406,7 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
      the column, which spans the note's 1fr row, grew that row by what the
      minimum lacked over an empty viewer even beside a tall image. Only while
      the viewer holds something: idle, it stays its one line (below). */
-  .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) > #viewer:not(:has(> .placeholder:not(.held))) {
+  .stage:not(.beside):where(:has(> #tag-validation-wide > #prompt-analysis:not([hidden]))) > #viewer:where(:not(:has(> .placeholder:not(.held)))) {
     min-height: min(36rem, calc(100vh - var(--sticky-top) - var(--gutter)));
   }
   /* Idle - nothing made this session - the viewer stays one line, and the
@@ -421,7 +421,7 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
     grid-template-rows: auto auto auto auto 1fr;
   }
   .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])):has(> #viewer > .placeholder:not(.held)) > * { grid-column: 1; }
-  .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])):has(> #viewer > .placeholder:not(.held)) #prompt-analysis {
+  .stage:not(.beside):where(:has(> #tag-validation-wide > #prompt-analysis:not([hidden])):has(> #viewer > .placeholder:not(.held))) #prompt-analysis {
     grid-row: 2 / 6; contain: none; align-self: start;
   }
   /* With no chips the check spans the viewer's rows from the first, and
@@ -429,7 +429,7 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
   .stage:not(.beside):has(> #tag-chips-wide > #tag-validation[hidden]):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) { grid-template-rows: auto 1fr; }
   .stage:not(.beside):has(> #tag-chips-wide > #tag-validation[hidden]):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) > #viewer { grid-row: 1; }
   .stage:not(.beside):has(> #tag-chips-wide > #tag-validation[hidden]):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) > #viewer-note { grid-row: 2; }
-  .stage:not(.beside):has(> #tag-chips-wide > #tag-validation[hidden]):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) #prompt-analysis {
+  .stage:not(.beside):where(:has(> #tag-chips-wide > #tag-validation[hidden]):has(> #tag-validation-wide > #prompt-analysis:not([hidden]))) #prompt-analysis {
     grid-row: 1 / span 2;
     max-height: calc(100vh - var(--sticky-top) - var(--gutter));
   }
@@ -480,15 +480,6 @@ a.analysis-source:hover, a.analysis-source:focus-visible { border-color: var(--a
 /* A preview that is a line of totals, a line of axes, and then the prompts a
    variable block resolved to, one per line. */
 .hint.pre { white-space: pre-line; }
-
-/* Soften unknown-tag chips: prose phrases or character names outside Danbooru
-   read as a gentle advisory rather than a screaming error state. */
-.tag-chip.unknown {
-  background: color-mix(in srgb, var(--warn) 8%, var(--panel-2));
-  border-color: color-mix(in srgb, var(--warn) 44%, var(--line-strong));
-  color: var(--text-2);
-}
-.tag-chip.unknown .tag-mark { color: var(--warn); }
 
 /* Keep the Prompting Guide ? popover off the Prompt/Negative/Size controls on
    two-column desktop: open cleanly beside the badge into the open stage area. */

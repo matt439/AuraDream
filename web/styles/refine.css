@@ -20,11 +20,6 @@
   margin-bottom: auto;
   overflow-y: auto;
   padding: var(--gutter);
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface-overlay);
-  color: var(--text);
-  box-shadow: var(--shadow-overlay);
 }
 /* The wide tier's type grows with the window (--ramp) and the controls'
    column with it, as the panel's does: at 460 px, Strength's 14.5 px label,
@@ -52,14 +47,8 @@
   max-height: calc(100vh - 2 * var(--sp-4));
   overflow-y: auto;
   padding: var(--gutter);
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface-overlay);
-  color: var(--text);
-  box-shadow: var(--shadow-overlay);
 }
 .confirm-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
-.confirm-dialog::backdrop { background: var(--backdrop); }
 .confirm-dialog h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.015em; }
 .confirm-text { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-body-sm); color: var(--text-2); }
 .confirm-text p { margin: 0; overflow-wrap: anywhere; }
@@ -69,7 +58,6 @@
   display: flex; justify-content: space-between; gap: var(--sp-3);
   padding-top: var(--sp-3); border-top: 1px solid var(--line);
 }
-.primary.destroy { background: var(--danger-strong); }
 .rf-head {
   display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
   padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line);
@@ -137,7 +125,7 @@
   border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel-2); overflow: hidden;
 }
 .rf-pass-list button:hover { border-color: var(--accent); }
-.rf-pass-list button:focus-visible { border-color: var(--accent); outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; }
+.rf-pass-list button:focus-visible { border-color: var(--accent); outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (forced-colors: active) {
   .rf-pass-list button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
@@ -280,7 +268,7 @@
   .rf-kept {
     display: block; position: absolute;
     outline: 1px dashed var(--text); outline-offset: -1px;
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 0 9999px var(--scrim-mid);
     pointer-events: none;
   }
 }

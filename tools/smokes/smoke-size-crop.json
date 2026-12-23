@@ -25,7 +25,7 @@
   {"eval": "window.__pass = viewerRecords.find((rec) => rec.refine === __source.id); void reusePass(__pass);"},
   {"expect": "__until(() => els.refineDialog.open && els.refineCropAnchor.value === 'bottom' && els.refineKept.style.top === '50%')"},
   {"eval": "els.refineDialog.close(); openLightbox(__pass, [__pass]);"},
-  {"wait": 400},
+  {"expect": "__until(() => !els.refineDialog.open && els.lightbox.open && els.lbImg.complete && lbList[lbIndex]?.id === __pass.id)"},
   {"key": "s"},
   {"expect": "__until(() => lbCompare.id === __pass.id && lbCompare.source?.id === __source.id && !els.lbSrcImg.hidden && sourceNote(__pass, __source).includes('(bottom)'))"},
   {"expect": "factsList(__pass).textContent.includes('Crop anchorbottom') && getComputedStyle(els.lbSrcImg).clipPath !== 'none'"},

@@ -1,19 +1,17 @@
 [
   {"log": "'the gallery cards, the Runs picker and the search box, against a fake server claiming the default Krea 2 Turbo on 7885 - a checkpoint with no refine pass and no references, so both of those card tools are dead here; and each card\\'s #N, size and seed over its tools, and from 1800 px the S/M and Fit/Crop choice of how the cards are drawn'"},
   {"navigate": "http://127.0.0.1:7885/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints, 20000)"},
   {"expect": "!refineSupported && !referenceSupported"},
   {"eval": "resetPanel(); showError(''); window.__post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then((r) => r.json()); window.__wait = async (id) => { for (let i = 0; i < 600; i++) { const s = await (await fetch('/api/jobs/' + id)).json(); if (s.status !== 'queued' && s.status !== 'running') return s; await new Promise((r) => setTimeout(r, 100)); } }; window.__cards = () => [...document.querySelectorAll('#gallery .card[data-id]')]; window.__rec = (id) => galleryRecords.find((r) => r.id === id);"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"log": "'(every non-empty text the two hidden star lines are given is kept in __said, line by line, so a check of what F said does not race the line emptying itself after five seconds)'"},
   {"eval": "window.__said = []; [[els.starSaid, 'page'], [els.lbStarSaid, 'lb']].forEach(([el, line]) => { if (el) new MutationObserver(() => { if (el.textContent) __said.push(line + ': ' + el.textContent); }).observe(el, {childList: true, characterData: true, subtree: true}); });"},
-
   {"log": "'a 40-image grid (the oldest), a two-prompt grid of four, a batch of two and ten single Generates'"},
   {"eval": "(async () => { const big = await __wait((await __post('/api/grid', {prompt: 'a lighthouse at dusk', steps_axis: '1,2,3,4,5,6,7,8', seeds: 5, width: 256, height: 256, seed: 1})).job_id); window.__oldest = Math.max(...(await api('/api/gallery?limit=100&search=job:' + big.job_id)).items.map((r) => r.id)); const grid = await __post('/api/grid', {prompt: 'a {size} cabin in the woods', prompt_axis: 'size = big | small', steps_axis: '6,8', width: 384, height: 256, seed: 10}); await __wait(grid.job_id); window.__gridRun = grid.run_id; const batch = await __wait((await __post('/api/generate', {prompt: 'portrait of an old fisherman', width: 256, height: 384, seed: 20, num_images: 2})).job_id); window.__batch = batch.images.map((r) => r.id); for (let i = 0; i < 10; i++) await __wait((await __post('/api/generate', {prompt: 'a red fox in the snow, take ' + i, width: 256, height: 256, seed: 100 + i})).job_id); })()"},
   {"eval": "resetGallery(); loadRuns();"},
   {"expect": "__until(() => galleryPending === null && total === 56 && galleryRecords.length === 48 && galleryMore && !!window.__gridRun && !runsLoading && els.runList.querySelectorAll('optgroup').length === 2 && [...els.runList.options].filter((o) => o.value).length === 11)"},
-
   {"log": "'the Runs picker: grids and batches first, labelled with their counts and prompts; then the newest eight single images, each by the second and the seed'"},
   {"eval": "window.__groups = [...els.runList.querySelectorAll('optgroup')]; api('/api/runs?limit=200').then((runs) => { window.__singles = runs.filter((r) => r.images === 1); })"},
   {"expect": "__groups.map((g) => g.label).join('|') === 'Grids and batches|Single images (the newest 8 of 10)'"},
@@ -52,7 +50,6 @@
   {"expect": "__until(() => galleryPending === null && total === 1 && els.runList.value === '')"},
   {"eval": "els.search.value = 'run:' + __singles[0].run_id; els.search.oninput();"},
   {"expect": "__until(() => galleryPending === null && total === 1 && els.runList.value === __singles[0].run_id)"},
-
   {"log": "'id: finds the image the page names #N, and a span of them; the search tip says so'"},
   {"eval": "window.__id = __batch[0]; els.search.value = '#' + __id; els.search.oninput();"},
   {"expect": "__until(() => !galleryPending && total === 0 && !els.galleryEmpty.hidden && els.galleryEmpty.querySelector('button')?.textContent === 'Search id:' + __id)", "fatal": true},
@@ -73,7 +70,6 @@
   {"expect": "els.favOnly.parentElement.textContent.trim() === 'Starred' && els.rerender.textContent.startsWith('Re-render 3 at ')"},
   {"eval": "els.search.value = ''; window.__reset = false; resetGallery().then(() => { window.__reset = true; });"},
   {"expect": "__when(() => __reset && !galleryPending && __cards().length === 48)"},
-
   {"log": "'every card: five tools, the star a button of its own; the image named by its id'"},
   {"eval": "window.__first = __cards()[0]; window.__t = (card) => [...card.querySelectorAll('.tools button')];"},
   {"expect": "__cards().every((c) => __t(c).map((b) => b.textContent).join('') === '↻⤢❐⊞✎⌦' && c.querySelector(':scope > button.star.fav-badge') && !c.querySelector('.tools .star'))"},
@@ -125,7 +121,6 @@
   {"expect": "__when(() => !__first.querySelector('.card-note') && getComputedStyle(__first.querySelector('.refine-tool'), '::after').content !== 'none' && __cap().content !== 'none', 3500)"},
   {"eval": "showError('', false, {slot: els.galleryError});"},
   {"expect": "els.galleryError.hidden && els.gallery.getBoundingClientRect().top === __gridTop"},
-
   {"log": "'the star is a button over the corner: hidden on an unstarred card until hover, a click stars it without opening the lightbox, and a starred card keeps it'"},
   {"eval": "document.activeElement.blur();"},
   {"hover": [5, 300]},
@@ -146,7 +141,6 @@
   {"expect": "__until(() => document.activeElement !== els.lbFav && __said.join('|') === 'lb: Unstarred #' + __first.dataset.id && els.lightbox.contains(els.lbStarSaid))"},
   {"key": "Escape"},
   {"expect": "__when(() => !els.lightbox.open)"},
-
   {"log": "'a refined record (planted in the page: this checkpoint has no pass): the card says so top left, clear of the star, and its Reuse names the pass and the Refine dialog'"},
   {"eval": "window.__pass = __cards()[3].dataset.id * 1; window.__realFetch = window.__realFetch ?? window.fetch; window.fetch = (url, options) => __realFetch(url, options).then(async (res) => { if (!String(url).startsWith('/api/gallery?') || !res.ok) return res; const body = await res.json(); for (const r of body.items) { if (r.id === __pass) { r.refine = __batch[0]; r.strength = 0.1; } if (r.id <= __oldest) r.created_at = new Date(Date.parse(r.created_at) - 86400000).toISOString(); } return new Response(JSON.stringify(body), {status: 200, headers: {'Content-Type': 'application/json'}}); }); resetGallery();"},
   {"expect": "__when(() => !galleryPending && !!document.querySelector('#gallery .card.refined[data-id=\"' + __pass + '\"]'))"},
@@ -171,12 +165,10 @@
   {"eval": "els.lora.querySelector('option[value=\"demo-style.safetensors\"]').remove(); syncReuseButtons(); window.__then = __heldTitle(); refreshLoras();"},
   {"expect": "__then.endsWith('; its reference image and its adapter will not carry over') && __heldTitle().endsWith('; its reference image will not carry over')"},
   {"eval": "__held.remove();"},
-
   {"log": "'a line across the grid where the local day changes - none before the first card, one between today and yesterday, still one once the next page lands'"},
   {"eval": "window.__breaks = () => [...document.querySelectorAll('#gallery .gallery-break')];"},
   {"expect": "__breaks().length === 1 && __breaks()[0].textContent.startsWith('Yesterday · ') && !__breaks()[0].dataset.id && getComputedStyle(__breaks()[0]).gridColumnStart === '1' && getComputedStyle(__breaks()[0]).gridColumnEnd === '-1' && Math.abs(__breaks()[0].getBoundingClientRect().width - els.gallery.clientWidth) < 1"},
   {"expect": "+__breaks()[0].previousElementSibling.dataset.id > __oldest && +__breaks()[0].nextElementSibling.dataset.id === __oldest && els.gallery.firstElementChild.matches('.card')"},
-
   {"log": "'one card is the keyboard\\'s way in: seven tab stops (its image, five tools, its star), every other card none - the one the lightbox handed focus back to'"},
   {"eval": "window.__stops = () => [...els.gallery.querySelectorAll('img, button')].filter((el) => el.tabIndex === 0);"},
   {"expect": "__stops().length === 8 && __stops().every((el) => el.closest('.card') === __passCard)"},
@@ -246,7 +238,6 @@
   {"log": "'(and the Runs picker, which counts images, is asked again, as after a delete)'"},
   {"expect": "__until(() => els.runList.innerHTML !== __runsBefore)"},
   {"eval": "showError('', false, {slot: els.galleryError});"},
-
   {"log": "'the tools fit the card at both wide sizes: Delete apart at the far end, nothing clipped'"},
   {"eval": "window.__fits = () => __cards().slice(0, 12).every((c) => { const t = c.querySelector('.tools'); const box = c.getBoundingClientRect(); const del = c.querySelector('.del').getBoundingClientRect(); return t.scrollWidth <= t.clientWidth && del.right <= box.right - 5 && __t(c).filter((b) => b.offsetParent).every((b) => b.getBoundingClientRect().width >= 18); }) && (() => { const t = __t(__cards()[0]).filter((b) => b.offsetParent); return t.at(-1).getBoundingClientRect().left - t.at(-2).getBoundingClientRect().right > 8; })();"},
   {"expect": "__fits()"},
@@ -256,9 +247,8 @@
   {"expect": "__when(() => getComputedStyle(els.gallery).gridTemplateColumns.split(' ').length === 7 && __fits())"},
   {"viewport": [1400, 900, 1]},
   {"expect": "__when(() => getComputedStyle(els.gallery).gridTemplateColumns.split(' ').length === 5)"},
-
   {"log": "'a job\\'s images join the head of the gallery the page holds: the day\\'s line where the day changes from the old head, and the keyboard\\'s card kept'"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"eval": "window.fetch = __realFetch; window.__cur = galleryCurrent; window.__head = galleryRecords[0]; __head.created_at = new Date(Date.parse(__head.created_at) - 2 * 86400000).toISOString(); els.gallery.querySelector('.card[data-id=\"' + __head.id + '\"]').dataset.made = __head.created_at; window.__n = galleryRecords.length; els.prompt.value = 'a day later'; els.width.value = 256; els.height.value = 256; startJob('/api/generate', collect())"},
   {"expect": "__until(() => galleryRecords.length === __n + 1 && +els.gallery.firstElementChild.dataset.id === galleryRecords[0].id)"},
   {"expect": "galleryRecords.length === __n + 1 && galleryRecords[1] === __head && +els.gallery.firstElementChild.dataset.id === galleryRecords[0].id && els.gallery.children[1].matches('.gallery-break') && els.gallery.children[2].dataset.id === String(__head.id) && galleryCurrent === __cur && __stops().length === 8 && __stops().every((el) => el.closest('.card') === currentCard())"},
@@ -279,7 +269,6 @@
   {"eval": "window.fetch = (url, options) => __realFetch(url, options).then(async (res) => { if (!String(url).startsWith('/api/gallery?') || !res.ok) return res; const body = await res.json(); for (const r of body.items) r.created_at = new Date(Date.parse(r.created_at) - 3 * 86400000).toISOString(); return new Response(JSON.stringify(body), {status: 200, headers: {'Content-Type': 'application/json'}}); }); resetGallery();"},
   {"expect": "__when(() => !galleryPending && els.gallery.firstElementChild.matches('.gallery-break') && els.gallery.children[1].matches('.card[data-id]') && els.gallery.firstElementChild.textContent === dayBreak(galleryRecords[0]).textContent && !els.gallery.firstElementChild.textContent.startsWith('Yesterday'))"},
   {"eval": "window.fetch = __realFetch;"},
-
   {"log": "'how the cards are drawn, from 1800 px: two pairs in the head - S or M, Fit or Crop - each one tab stop whose arrows move the focus and choose nothing, the choice remembered in this browser (auradream.gallery.v1) and read back at load; S puts eleven a row at QHD and nine at 125% with the tools still fitting, Crop fills the cards; hidden on a sheet, kept by Reset, and under 1800 px available in the compact View disclosure'"},
   {"eval": "window.fetch = __realFetch; showError('', false, {slot: els.galleryError}); resetGallery();"},
   {"expect": "__until(() => !!els.gallery.querySelector('.card img'))"},
@@ -307,9 +296,9 @@
   {"expect": "__when(() => __colsNow() === 9 && __fits())"},
   {"eval": "window.__beforeReload = true;"},
   {"navigate": "http://127.0.0.1:7885/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "(async () => { const ready = () => !window.__beforeReload && typeof els !== 'undefined' && !!els.gallery.querySelector('.card img'); for (let i = 0; i < 400 && !ready(); i++) await new Promise((r) => setTimeout(r, 50)); return ready(); })()"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "els.gallery.dataset.density === 's' && els.gallery.dataset.fit === 'cover' && getComputedStyle(els.gallery).gridTemplateColumns.split(' ').length === 9 && getComputedStyle(els.gallery.querySelector('.card img')).objectFit === 'cover' && [...els.cardView.querySelectorAll('button')].map((b) => b.getAttribute('aria-pressed') + ':' + b.tabIndex).join() === 'true:0,false:-1,false:-1,true:0'"},
   {"eval": "setSheet(true);"},
   {"expect": "__until(() => els.cardView.hidden && getComputedStyle(els.cardView).display === 'none')"},
@@ -329,7 +318,6 @@
   {"expect": "!$('card-view-control').open && document.activeElement === $('card-view-control').querySelector('summary')"},
   {"eval": "setCardView('density', 'm'); setCardView('fit', 'contain'); localStorage.removeItem('auradream.gallery.v1');"},
   {"eval": "resetPanel(); showError(''); els.search.value = ''; resetGallery();"},
-
   {"log": "'a job this page never saw: sent by a script at the fake\\'s full speed just after a status poll, so it is queued, run and ended before the next and never shows in active_jobs (elsewhereBusy never set) - the status\\'s newest image id moving takes it into the gallery within a poll or two, once, at the head (followGalleryHead, prependFinished, joinFinished), and the polls after it add nothing'"},
   {"eval": "window.__post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then((r) => r.json()); window.__wait = async (id) => { for (let i = 0; i < 600; i++) { const s = await (await fetch('/api/jobs/' + id)).json(); if (s.status !== 'queued' && s.status !== 'running') return s; await new Promise((r) => setTimeout(r, 20)); } }; window.__sawElsewhere = false; window.__elsewhereWatch = setInterval(() => { if (elsewhereBusy) window.__sawElsewhere = true; }, 5); window.__statusAt = 0; window.__statusCount = 0; window.__statusHeld = false; window.__receiveStatus = receiveStatus; receiveStatus = (...args) => { if (window.__statusHeld) return undefined; window.__statusAt = Date.now(); window.__statusCount += 1; return window.__receiveStatus(...args); };"},
   {"expect": "__until(() => __statusAt > 0 && Number.isInteger(newestImageSeen) && galleryPending === null && !sheetMode && galleryRecords.length > 0 && !elsewhereBusy && !busy)"},
@@ -342,14 +330,12 @@
   {"wait": 300, "why": "an absence: the two polls after the heron's own add no second copy of it, and nothing they began is still drawing"},
   {"expect": "!__sawElsewhere && galleryRecords[0].id === __heron && galleryRecords.filter((r) => r.id === __heron).length === 1 && [...els.gallery.querySelectorAll('.card[data-id]')].filter((c) => Number(c.dataset.id) === __heron).length === 1 && els.gallery.querySelectorAll('.card[data-id]').length === __cardsBefore + 1 && total === __totalBefore + 1 && newestImageSeen === __heron"},
   {"eval": "clearInterval(__elsewhereWatch);"},
-
   {"log": "'another tab\\'s jobs one after another (a queue of Generates, Mass refine split into jobs): the first one\\'s image joins this gallery while the second still runs, not at the end of the chain'"},
   {"eval": "(async () => { window.__pace = await __post('/api/fake/step', {seconds: 0.3}); window.__crane1Job = (await __post('/api/generate', {prompt: 'a crane in the reeds', steps: 4, width: 256, height: 256, seed: 310})).job_id; window.__crane2Job = (await __post('/api/generate', {prompt: 'a crane at night', steps: 40, width: 256, height: 256, seed: 311})).job_id; window.__crane1 = (await __wait(__crane1Job)).images[0].id; })()"},
   {"expect": "__until(() => window.__crane1 && elsewhereBusy && galleryRecords.some((r) => r.id === __crane1), 9000)"},
   {"eval": "(async () => { window.__crane2State = (await (await fetch('/api/jobs/' + __crane2Job)).json()).status; await __post('/api/fake/step', {seconds: __pace.previous}); window.__crane2 = (await __wait(__crane2Job)).images[0].id; })()"},
   {"expect": "__crane2State === 'running'"},
   {"expect": "__until(() => !elsewhereBusy && galleryRecords[0].id === __crane2 && galleryRecords[1].id === __crane1 && galleryRecords.filter((r) => r.id === __crane1).length === 1, 9000)"},
-
   {"log": "'more images than one page reaches back over, between two polls (an import in another tab): they join the head without the gallery starting again - the old head\\'s card is the same node, and the pages scrolled in stay'"},
   {"expect": "__until(() => galleryPending === null && !elsewhereBusy && !busy)"},
   {"eval": "(async () => { window.__statusHeld = true; window.__oldHeadCard = els.gallery.querySelector('.card[data-id]'); window.__oldTail = galleryRecords[galleryRecords.length - 1].id; window.__lenBefore = galleryRecords.length; window.__totalBefore2 = total; window.__poppies = (await __wait((await __post('/api/generate', {prompt: 'a field of poppies', runs: 60, width: 256, height: 256, seed: 320})).job_id)).images.map((r) => r.id); window.__statusHeld = false; })()"},
@@ -358,7 +344,6 @@
   {"expect": "__until(() => __poppies.every((id) => galleryRecords.some((r) => r.id === id)), 12000)"},
   {"expect": "__oldHeadCard.isConnected && galleryRecords.length === __lenBefore + 60 && galleryRecords[galleryRecords.length - 1].id === __oldTail && total === __totalBefore2 + 60 && els.gallery.querySelectorAll('.card[data-id]').length === galleryRecords.length"},
   {"eval": "receiveStatus = __receiveStatus;"},
-
   {"log": "'an exclusion (GAL#21): fox -blonde leaves the blonde foxes out, the page counts what the server does, and nothing in the panel moves; Delete unstarred takes -seed:100 and refuses -blonde. Last, as it plants images'"},
   {"expect": "(async () => { window.__panelRects = () => [...document.querySelectorAll('.panel button, .panel input, .panel select, .panel textarea')].filter((e) => e.getClientRects().length).map((e) => JSON.stringify(e.getBoundingClientRect())).join('|'); window.__panelBefore = __panelRects(); window.__blonde = []; for (const seed of [50, 51]) __blonde.push(...(await __wait((await __post('/api/generate', {prompt: 'a blonde fox by the river', width: 256, height: 256, seed})).job_id)).images.map((r) => r.id)); window.__excluded = (await api('/api/gallery?limit=1&search=' + encodeURIComponent('fox -blonde'))).total; window.__unstarred = (await api('/api/gallery/unstarred?search=' + encodeURIComponent('seed:>=100 -seed:100'))).unstarred; return __blonde.length === 2 && __excluded >= 10 && __unstarred >= 9 && await __until(() => newestImageSeen === Math.max(...__blonde) && galleryPending === null && !elsewhereBusy); })()", "fatal": true},
   {"eval": "els.search.value = 'fox -blonde'; els.search.oninput();"},
@@ -376,14 +361,13 @@
   {"eval": "showError('', false, {slot: els.galleryError}); els.search.value = 'fox'; els.search.oninput();"},
   {"expect": "(async () => { if (!await __until(() => galleryPending === null && total > 0 && !els.deleteUnstarred.hidden)) return false; window.__foxes = (await api('/api/gallery/unstarred?search=fox')).unstarred; window.__asked = []; deleteUnstarred(); return __foxes > 0 && await __until(() => __asked.length === 1 && __asked[0].startsWith('Delete ' + __foxes + ' unstarred images matching \"fox\"') && els.galleryError.textContent === ''); })()"},
   {"expect": "__panelRects() === __panelBefore"},
-
   {"log": "'a mistyped key (GAL#23): sed:42 finds nothing as prompt words, and the empty line says so with seed:42 a press away - the press searches it in place without scrolling the page; masterpiece:1.2, near no key, gets the plain line; step:30 and seeds:42 are mended to their nearest key though another is two edits away; the empty line of the bin the same hint; and the height of the head never moves'"},
   {"eval": "showError('', false, {slot: els.galleryError}); window.__head = () => document.querySelector('.gallery-head').getBoundingClientRect().height; els.search.value = 'zzqxv'; els.search.oninput();"},
   {"expect": "__until(() => galleryPending === null && total === 0 && !els.galleryEmpty.hidden && els.galleryEmpty.textContent.startsWith('No image matches this search.') && !els.galleryEmpty.querySelector('button'))"},
   {"eval": "window.__headBefore = __head(); els.search.value = 'sed:42'; els.search.oninput();"},
   {"expect": "__until(() => galleryPending === null && total === 0 && !els.galleryEmpty.hidden && els.galleryEmpty.textContent.startsWith('No image matches this search.') && els.galleryEmpty.textContent.includes('sed:42 was searched as prompt words; did you mean seed:42?') && els.galleryEmpty.querySelector('button')?.textContent === 'Search seed:42')"},
   {"expect": "__head() === __headBefore && els.galleryEmpty.querySelectorAll('button').length === 1"},
-  {"shot":"smoke-gallery-mistyped-key.png"},
+  {"shot": "smoke-gallery-mistyped-key.png"},
   {"eval": "window.__scrollAt = scrollY; els.galleryEmpty.querySelector('button').click();"},
   {"expect": "els.search.value === 'seed:42' && document.activeElement === els.search"},
   {"expect": "__until(() => galleryPending === null && (galleryRecords.length > 0 || !els.galleryEmpty.hidden) && galleryRecords.every((r) => r.seed === 42) && !els.galleryEmpty.textContent.includes('did you mean'))"},
@@ -403,10 +387,9 @@
   {"expect": "__until(() => binMode && els.search.value === 'seed:42' && galleryPending === null && !els.galleryEmpty.textContent.includes('did you mean') && __head() === __binHead)"},
   {"eval": "leaveBin(); els.search.value = ''; resetGallery();"},
   {"expect": "__until(() => !binMode && galleryPending === null && galleryRecords.length > 0)"},
-
   {"log": "'A status head arriving during search debounce leaves the replacement read to the search, including when an earlier catch-up reply lands during typing.'"},
   {"eval": "window.__oldStatus = receiveStatus; receiveStatus = () => {}; window.__debounceEvent = (text) => {els.search.value = text; els.search.dispatchEvent(new Event('input', {bubbles:true}));};"},
-  {"expect": "(async () => {await applyGalleryFilter({query:'', favorites:false, all_models:false}); return galleryRecords.length > 0 && !galleryPending;})()", "fatal":true},
+  {"expect": "(async () => {await applyGalleryFilter({query:'', favorites:false, all_models:false}); return galleryRecords.length > 0 && !galleryPending;})()", "fatal": true},
   {"eval": "(async () => { const job = await __post('/api/generate', {prompt:'debounce meadow fixture', steps:1, width:256, height:256, seed:41141}); window.__debouncedId = (await __wait(job.job_id)).images[0].id; })()"},
   {"eval": "window.__readApi = api; window.__headReads = []; window.__releaseOld = null; api = async (path, opts) => {if (!path.startsWith('/api/gallery?')) return __readApi(path, opts); __headReads.push(path); const first = __headReads.length === 1; const answer = await __readApi(path, opts); if (first) await new Promise(resolve => {__releaseOld = resolve;}); return answer;}; window.__oldHead = prependFinished(1, {upTo:__debouncedId}); void 0"},
   {"expect": "__until(() => typeof __releaseOld === 'function')", "fatal": true},

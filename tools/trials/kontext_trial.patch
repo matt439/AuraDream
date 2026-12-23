@@ -65,7 +65,7 @@
 +    </label>
      <p class="rf-source-line" id="edit-checkpoint"></p>
      <!-- What the card trial measured, always said (guides.py's _KONTEXT_DRIFT,
-          held equal by tests/test_instruction_edit_ui.py): one fixed line. -->
+          held equal by tests/frontend/test_instruction_edit_ui.py): one fixed line. -->
 --- a/web/scripts/state.js
 +++ b/web/scripts/state.js
 @@ -325,7 +325,7 @@

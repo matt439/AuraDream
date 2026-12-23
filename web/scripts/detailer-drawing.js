@@ -63,7 +63,7 @@ function detailerStagePoint(event) {
 function startDetailerDrag(event) {
   if (!detailerEdit || detailerDrag || detailerWorking || event.button !== 0) return;
   event.preventDefault();
-  els.detailerStage.setPointerCapture(event.pointerId);
+  capturePointer(els.detailerStage, event.pointerId);
   detailerDrag = { pointer: event.pointerId, start: detailerStagePoint(event), previous: els.detailerBounds.value };
 }
 

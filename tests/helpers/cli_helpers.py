@@ -101,3 +101,37 @@ def rewrite_record(path, change) -> None:
         info = PngImagePlugin.PngInfo()
         info.add_text("auradream", json.dumps(meta))
         image.save(path, format="PNG", pnginfo=info)
+
+
+@pytest.fixture
+def via_server(client, fake, monkeypatch):
+    from types import SimpleNamespace
+
+    from backend import generate_remote
+
+    for name in ("AURADREAM_MODEL_ID", "AURADREAM_QUANT", "AURADREAM_OFFLOAD"):
+        # Record the original absence too: apply_env may set a flag directly
+        # during this invocation, after the fixture cleared its environment.
+        monkeypatch.setenv(name, os.environ.get(name, ""))
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("AURADREAM_HOST", "127.0.0.1")
+    monkeypatch.setenv("AURADREAM_PORT", "7860")
+    calls = []
+
+    def request(base, path, *, body=None, data=None, headers=None, timeout=30):
+        assert base == "http://127.0.0.1:7860"
+        method = "POST" if body is not None or data is not None else "GET"
+        calls.append((method, path, body, headers or {}))
+        response = client.request(method, path, json=body, content=data, headers=headers)
+        if response.status_code >= 400:
+            raise generate_remote._ServerError(str(response.json()["detail"]), response.status_code)
+        return response.json()
+
+    def no_local_backend(*args):
+        pytest.fail("--via-server tried to construct/probe a local generation backend")
+
+    monkeypatch.setattr(generate_remote, "_server_json", request)
+    monkeypatch.setattr(generate_remote, "_SERVER_POLL_SECONDS", 0.01)
+    monkeypatch.setattr(generate, "_project", no_local_backend)
+    monkeypatch.setattr(generate, "_server_holds_gpu", no_local_backend)
+    return SimpleNamespace(client=client, backend=fake, calls=calls, request=request)

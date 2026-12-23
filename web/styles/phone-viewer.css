@@ -20,13 +20,13 @@
   .phone-preview-head {
     position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: var(--sp-3);
     padding: var(--safe-t) max(8px, var(--safe-r)) 8px max(8px, var(--safe-l));
-    background: linear-gradient(#000b, transparent); color: #fff;
+    background: linear-gradient(var(--scrim-pill), transparent); color: #fff;
   }
   .phone-preview-head h2 { margin: 0; font-size: var(--fs-md); }
   .phone-preview-foot {
     position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center;
     gap: var(--sp-3); padding: var(--sp-3) max(16px, var(--safe-r)) calc(var(--sp-3) + var(--safe-b)) max(16px, var(--safe-l));
-    background: #000c; color: #fff;
+    background: var(--scrim-dark); color: #fff;
   }
   .phone-preview-foot p { flex: 1; margin: 0; font-size: var(--fs-body-sm); }
   .lightbox {
@@ -37,7 +37,6 @@
        the tab bar's names and the cards' glyphs showed. */
     background: #000;
   }
-  .lightbox::backdrop { background: #000; }
   /* The stage is the screen: the picture fitted to all of it, the bars
      over its edges (a tap takes them away). No arrows: a swipe walks. */
   .lb-main { position: absolute; inset: 0; }
@@ -69,7 +68,7 @@
   .lb-main > .lb-zoom {
     position: absolute; z-index: 1; left: 50%; top: calc(var(--lbp-top-h) + var(--safe-t) + 8px);
     translate: -50% 0; width: auto; min-width: 0;
-    padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.66); color: #fff;
+    padding: 4px 12px; border-radius: 999px; background: var(--scrim-pill); color: #fff;
     opacity: 0; transition: opacity 0.2s; pointer-events: none;
   }
   .lb-main > .lb-zoom.shown { opacity: 1; }
@@ -79,7 +78,7 @@
   .lbp-foot {
     display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0;
     padding: 0 max(4px, var(--safe-r)) var(--safe-b) max(4px, var(--safe-l));
-    background: rgba(0, 0, 0, 0.82);
+    background: var(--scrim-dark);
   }
   .lbp-foot .error { margin: 0; padding: var(--sp-2) var(--sp-3) 0; min-height: 0; }
   .lbp-foot .star-said { margin: 0; padding: 0 var(--sp-3); }
@@ -206,7 +205,7 @@
     .lbp-foot :is(.error, .star-said) {
       position: absolute; right: 100%; bottom: calc(var(--safe-b) + 8px);
       width: max-content; max-width: 60vw; padding: var(--sp-2) var(--sp-3);
-      background: rgba(0, 0, 0, 0.82); border-radius: var(--r-md);
+      background: var(--scrim-dark); border-radius: var(--r-md);
     }
     .lb-side { right: calc(var(--lbp-rail-w) + var(--safe-r)); bottom: 0; padding-bottom: calc(var(--safe-b) + var(--sp-2)); }
     .lightbox[data-facts] .lb-side {
@@ -219,8 +218,8 @@
      docked menu, which shuts it; a heading naming what it is about; and a
      Cancel row last, apart from the rest. */
   .ctx-scrim:not([hidden]) {
-    display: block; position: fixed; inset: 0; z-index: 69;
-    background: rgba(0, 0, 0, 0.5);
+    display: block; position: fixed; inset: 0; z-index: var(--z-context-scrim);
+    background: var(--scrim-soft);
   }
   .context-menu li.heading {
     min-height: 40px; display: flex; align-items: center;

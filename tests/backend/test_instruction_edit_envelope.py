@@ -10,7 +10,7 @@ import pytest
 from backend import grid
 from backend import instruction_edit as edit
 from backend.execution import ExecutionSpec
-from tests.backend.test_instruction_edit_identity import applied, request, stored
+from tests.helpers.instruction_edit_helpers import applied, request, stored
 
 KONTEXT = "black-forest-labs/FLUX.1-Kontext-dev"
 ENVELOPE = {

@@ -241,18 +241,28 @@ def run(data: Path, port: int, *, browser_finish: bool = False, open_tab: bool =
         (data / "restart-evidence.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         return evidence
     finally:
-        if browser_process is not None and browser_process.poll() is None:
-            # Let the fatal browser predicate expire and run its normal browser
-            # cleanup before the bounded last-resort process termination.
+        try:
+            if browser_process is not None and browser_process.poll() is None:
+                # Let the fatal browser predicate expire and run its normal browser
+                # cleanup before the bounded last-resort process termination.
+                try:
+                    browser_process.wait(timeout=65)
+                except subprocess.TimeoutExpired:
+                    browser_process.terminate()
+                    try:
+                        browser_process.wait(timeout=15)
+                    except subprocess.TimeoutExpired:
+                        browser_process.kill()
+                        browser_process.wait(timeout=5)
+        finally:
             try:
-                browser_process.wait(timeout=65)
-            except subprocess.TimeoutExpired:
-                browser_process.terminate()
-                browser_process.wait(timeout=15)
-        if browser_log is not None:
-            browser_log.close()
-        stop()
-        log.close()
+                if browser_log is not None:
+                    browser_log.close()
+            finally:
+                try:
+                    stop()
+                finally:
+                    log.close()
 
 
 if __name__ == "__main__":

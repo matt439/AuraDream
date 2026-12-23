@@ -26,10 +26,10 @@ from backend.schemas import GenerateRequest
 
 # `tests/` has no __init__.py; pytest puts this directory on sys.path.
 from tests.helpers.instruction_edit_helpers import stored_edit
-from tests.backend.test_instruction_edit_call import KontextStub, _source
-from tests.backend.test_instruction_edit_identity import request as identity_request
-from tests.backend.test_instruction_edit_loader import MEASURED, kontext_hub  # noqa: F401 - fixture
-from tests.backend.test_pipeline_ownership import synthetic_loader  # noqa: F401 - fixture
+from tests.helpers.instruction_edit_loader_helpers import KontextStub, _source
+from tests.helpers.instruction_edit_helpers import request as identity_request
+from tests.helpers.instruction_edit_loader_helpers import MEASURED, kontext_hub
+from tests.helpers.pipeline_helpers import synthetic_loader
 
 HOST = (QUALIFIED_ENVELOPE.platform, QUALIFIED_ENVELOPE.diffusers_version)
 

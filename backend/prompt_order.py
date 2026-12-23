@@ -614,7 +614,7 @@ def lookup_items(model_id: str, prompt: str) -> list[str]:
     order's "partly checked" names its clauses as never asked
     (`prompt_check.order_detail`). Either way the categories an order places
     with are None or a lookup of every item a category could place
-    (`tests/test_prompt_rules_checkpoints.py` holds that). Sentences are in
+    (`tests/prompt/test_prompt_rules_checkpoints.py` holds that). Sentences are in
     neither: `category_items` leaves them out, and the order places them by
     their shape. Nothing for XML or JSON."""
     style = prompt_text.detect_style(prompt)

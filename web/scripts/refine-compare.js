@@ -9,7 +9,7 @@
 // past the pass's guard is left out, and so is one past the tight line, as
 // openingRefineSize never opens there; `dropped` names each and why, for the
 // button's title. Under two left, there is nothing to compare and the button
-// is held. tests/test_profiles.py holds the factors to the scale buttons'.
+// is held. tests/backend/test_profiles.py holds the factors to the scale buttons'.
 const REFINE_COMPARE_SCALES = [1, 1.5, 2];
 // Pressed: the dialog stands for the comparison, not the boxes' one size. A
 // scale button, a typed W or H, an open and Reuse each leave it; never
@@ -55,18 +55,7 @@ function compareSweep(steps = refineStepsNow()) {
       measured: true, reason: matches ? '' : refineStrengthSuggestions.steps_reason,
     };
   }
-  const values = [];
-  const dropped = [];
-  for (const factor of [0.5, 1, 1.5]) {
-    const value = +(Math.floor(+(factor * start / 0.05).toFixed(6) + 0.5) * 0.05).toFixed(2);
-    if (values.includes(value)) continue;
-    const why = value <= 0 ? `half of ${start} rounds to 0`
-      : value > 1 ? `${value} is past 1`
-        : Math.floor(steps * value) < 1 ? `${value} leaves no step at ${steps} steps` : null;
-    if (why) dropped.push(why);
-    else values.push(value);
-  }
-  return { start, values, dropped };
+  return { start, ...filterStrengthSweep(roundStrengthSweep(start), steps, `half of ${start} rounds to 0`) };
 }
 
 function compareStrengths(steps = refineStepsNow()) {

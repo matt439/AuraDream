@@ -146,7 +146,7 @@ _startup_overrides = startup_preferences.startup_overrides()
 def _compute_model_unsourced(environ: Mapping[str, str]) -> bool:
     """No checkpoint named: AURADREAM_MODEL_ID unset or empty once
     `launch.configure` has filled it from a saved choice, the environment or
-    --model (`tests/test_open_model_suggestion.py` runs that link)."""
+    --model (`tests/backend/test_open_model_suggestion.py` runs that link)."""
     return not environ.get("AURADREAM_MODEL_ID")
 
 
@@ -317,8 +317,12 @@ async def ensure_loaded() -> None:
 async def _load_in_background() -> None:
     try:
         await ensure_loaded()
-    except Exception:  # noqa: BLE001 - already recorded in _load_state
+    except LoadFailed:
+        # Already recorded in _load_state.
         pass
+    except Exception as exc:  # unexpected pre-load/lock failure
+        log.error("background model load failed unexpectedly: %s", short_error(exc))
+        log.debug("background load traceback", exc_info=True)
 
 
 jobs = JobManager(backend, ensure_loaded)
@@ -442,7 +446,7 @@ def _stop_critic() -> None:
     tokenizers, on the way out the worker, the weights and the tokenizers."""
     try:
         prompt_critic.unload()
-    except Exception as exc:  # noqa: BLE001 - Unload and shutdown go on without it
+    except Exception as exc:  # Unload and shutdown go on without it
         log.error("stopping the prompt critic failed: %s", short_error(exc))
         log.debug("critic stop traceback", exc_info=True)
 
@@ -495,6 +499,11 @@ async def lifespan(app: FastAPI):
         if _switch_task is not None and not _switch_task.done():
             _switch_task.cancel()
             await asyncio.gather(_switch_task, return_exceptions=True)
+        pending_loads = [task for task in list(_load_tasks) if not task.done()]
+        for task in pending_loads:
+            task.cancel()
+        if pending_loads:
+            await asyncio.gather(*pending_loads, return_exceptions=True)
         await bundle_manager.finish()
         # Stop the worker before dropping the weights it is using. unload() takes no
         # part in the job gate, so on its own it would leave a generation running
@@ -563,6 +572,11 @@ async def hold_model_for_request(request: Request, call_next):
         # A ticket's phase is request metadata, independent of the selected
         # checkpoint. It must remain readable while switching and must never
         # reserve the model or reject the page's older revision header.
+        return await call_next(request)
+    if (request.method == "POST" and len(parts) == 6 and parts[1:3] == ["api", "prompt"]
+            and parts[3] in {"expand", "assist"} and parts[4] and parts[5] == "stop"):
+        # Stop routes only cancel in-memory tickets and must keep working
+        # during switches, deletes and stale revisions.
         return await call_next(request)
     depends_on_model = path in {
         "/api/instruction-edit/preview", "/api/instruction-edit",
@@ -1079,6 +1093,7 @@ def _restore_preferences(previous, previous_preload) -> None:
         startup_preferences.restore_snapshot(settings.db_path, previous)
     except Exception as exc:
         log.error("could not restore startup settings: %s", short_error(exc))
+        log.debug("restore startup settings traceback", exc_info=True)
 
 
 def _refuse_busy_switch() -> None:
@@ -1108,7 +1123,7 @@ async def _refuse_hub_access(model_id: str) -> None:
     except TimeoutError:
         log.info("access check for %s timed out; switching anyway", model_id)
         return
-    except Exception as exc:  # noqa: BLE001 - an unanswered check never blocks
+    except Exception as exc:  # an unanswered check never blocks
         log.info("access check for %s failed (%s); switching anyway", model_id, short_error(exc))
         return
     if refusal is None:
@@ -1193,6 +1208,7 @@ async def switch_model(request: ModelSwitchRequest, http_request: Request) -> Mo
     except Exception as exc:
         _switching = False
         log.error("could not save startup settings: %s", short_error(exc))
+        log.debug("save startup settings traceback", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Could not save startup settings: {short_error(exc)}") from exc
     _startup_preload = preload
     _model_choice_saved = True
@@ -1351,7 +1367,7 @@ def _model_delete_refusal(plan: model_cache_delete.Plan, context: model_cache_de
         return busy("Another model request is in progress")
     if plan.fetching(prompt_encoding.pending_sources()):
         return busy("Check is reading a tokenizer from its files")
-    if model_cache_storage._scan_lock.locked():
+    if model_cache_storage.scan_locked():
         return busy("A cache inspection is running")
     if _deleting_model is not None:
         return busy(f"{_deleting_model} is being deleted")
@@ -1437,7 +1453,6 @@ async def _run_model_delete(model_id: str, pin: str) -> model_cache_delete.Outco
             lambda: model_cache_delete.delete(model_id, pin, _model_delete_context(_saved_start_entry())),
             name="model-cache-delete")
     finally:
-        invalidate_cache_facts()
         _deleting_model = None
 
 
@@ -1492,7 +1507,7 @@ app.include_router(api_masks.create_router(services))
 app.include_router(api_jobs.create_router(lambda: jobs))
 app.include_router(api_bundles.create_router(lambda: bundle_manager, services))
 app.include_router(api_bundle_browse.router)
-app.include_router(api_bundle_browse.create_restore_router(lambda: bundle_manager))
+app.include_router(api_bundle_browse.create_restore_router(lambda: bundle_manager, services))
 app.include_router(api_backup.create_router(_backup_service))
 app.include_router(api_gallery.create_router(
     lambda: jobs, services.model_scope, max_grid_images=settings.max_grid_images,

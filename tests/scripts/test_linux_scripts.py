@@ -1,5 +1,5 @@
 """linux/setup.sh, install-service.sh and update.sh, run for real by bash in
-the stub sandbox `tests/linux_script_helpers.py` describes (Linux only; the
+the stub sandbox `tests/helpers/linux_script_helpers.py` describes (Linux only; the
 static checks run everywhere). control.sh's tests are
 `test_linux_control.py`, and the passcode's `test_linux_passcode.py`.
 """
@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers.update_backup_helpers import older_copies as _older_copies
 from tests.helpers.linux_script_helpers import (  # noqa: F401  (fixtures by name)
     BASH,
     LINUX,
@@ -52,7 +53,7 @@ def test_scripts_are_ascii_lf_and_strict(script):
     data = script.read_bytes()
     assert b"\r" not in data                      # .gitattributes: *.sh eol=lf
     data.decode("ascii")
-    if script.name != "common.sh":                # sourced: the caller sets the options
+    if script.name not in ("common.sh", "critic_libs.sh"):  # sourced: the caller sets the options
         assert data.startswith(b"#!/usr/bin/env bash\n")
         assert b"\nset -euo pipefail\n" in data
 
@@ -560,21 +561,6 @@ def test_update_leaves_a_copy_from_the_same_commit_alone(sandbox):
     assert "left alone" in result.stdout
     assert copy.read_bytes() == b"gallery"
     assert (copy.parent / (copy.name + "-wal")).read_bytes() == b"the copy's journal"
-
-
-def _older_copies(root: Path) -> dict[str, Path]:
-    """Four named copies, a1 the oldest, and what never counts as one."""
-    copies = {}
-    for age, commit in enumerate(("a4a4a4a", "a3a3a3a", "a2a2a2a", "a1a1a1a"), start=1):
-        path = root / f"auradream-before-update-{commit}.db"
-        path.write_bytes(commit.encode())
-        os.utime(path, (1_700_000_000 - age * 3600, 1_700_000_000 - age * 3600))
-        copies[commit] = path
-    (root / "auradream-before-update-a1a1a1a.db-wal").write_bytes(b"journal")
-    (root / "auradream-before-update.db").write_bytes(b"the old fixed name")
-    (root / "auradream-before-update-notes.db").write_bytes(b"not a commit")
-    (root / "other-before-update-a0a0a0a.db").write_bytes(b"another database's")
-    return copies
 
 
 @on_linux

@@ -478,3 +478,31 @@ def test_loopback_requests_never_go_through_an_environment_proxy(monkeypatch, re
         ("GET", "/health", None), ("POST", "/v1/chat/completions", "Bearer k3y"),
     ]
     assert at_proxy == []
+
+
+def test_transient_watch_stop_error_does_not_mask_clean_finally_stop(monkeypatch, tmp_path):
+    target, ports, _ = _wrapped(monkeypatch, tmp_path, "fake_llama_server.py")
+    real_stop = critic_server._stop
+    calls = 0
+    cancel = [False]
+
+    def flaky_stop(proc):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("transient stop error")
+        return real_stop(proc)
+
+    def wait_then_cancel(*_args, **_kwargs):
+        cancel[0] = True
+        time.sleep(0.15)
+
+    monkeypatch.setattr(critic_server, "_stop", flaky_stop)
+    monkeypatch.setattr(critic_server, "_wait_until_healthy", wait_then_cancel)
+    server, model = target._prepared
+    from backend.backends.base import Cancelled
+
+    with pytest.raises(Cancelled):
+        target._run_completion(server, model, {}, lambda _b, _k, x: x, should_cancel=lambda: cancel[0])
+    assert calls == 2
+    assert not _listening(ports[0])

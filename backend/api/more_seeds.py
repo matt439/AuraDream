@@ -6,7 +6,7 @@ import asyncio
 
 from fastapi import APIRouter, HTTPException
 
-from .. import gallery_reports, grid, model_selection, more_seeds, submission, then_refine
+from .. import gallery_reports, model_selection, more_seeds, submission, then_refine
 from ..app_context import AppServices
 from ..more_seeds_intents import IntentProblem
 from ..more_seeds_planner import more_seeds_plan
@@ -81,24 +81,16 @@ def create_router(services: AppServices) -> APIRouter:
         # leaves the whole estimate out, and how many have none is said.
         seconds = 0.0
         unpriced = 0
-        # Each carried pass priced at its own size, as the grid preview
-        # prices Then refine's stand-ins (`then_refine.execution_units`).
-        units: dict[tuple[int, int], list[grid.Cell]] = {}
-        for batch in queued:
-            for unit in then_refine.execution_units(batch.cells, batch.then_refine):
-                units.setdefault((unit.request.width, unit.request.height), []).append(unit)
-        for (width, height), cells in units.items():
-            per_step_ms = await asyncio.to_thread(gallery_reports.step_cost_ms, width, height, model)
-            refine_costs = await asyncio.to_thread(gallery_reports.refine_cost_ms, width, height, model)
-            inpaint_costs = (
-                await asyncio.to_thread(gallery_reports.refine_cost_ms, width, height, model, inpaint=True)
-                if any(cell.request.inpainting for cell in cells) else None
-            )
-            # A masked-area-only pass by its working tier, never this size.
-            crop_costs = (
-                await asyncio.to_thread(gallery_reports.mask_crop_cost_ms, model)
-                if any(cell.request.mask_crop is not None for cell in cells) else None
-            )
+        all_units = [
+            unit
+            for batch in queued
+            for unit in then_refine.execution_units(batch.cells, batch.then_refine)
+        ]
+        prices, _ = await asyncio.to_thread(
+            gallery_reports.execution_estimates, all_units, model, disk=False,
+        )
+        for size, cells in submission.cells_by_size(all_units).items():
+            per_step_ms, refine_costs, inpaint_costs, crop_costs = prices[size]
             priced = gallery_reports.estimate_seconds(
                 cells, per_step_ms, refine_costs=refine_costs, inpaint_costs=inpaint_costs,
                 crop_costs=crop_costs,
@@ -175,11 +167,10 @@ def create_router(services: AppServices) -> APIRouter:
         nothing queueable, 422 naming every count.
         """
         ids, results, batches = await more_seeds_plan(services, request)
-        if request.expected is not None and sorted(set(request.expected)) != ids:
-            raise HTTPException(
-                status_code=409,
-                detail="the selection changed since the check; review the batches again",
-            )
+        submission.require_expected(
+            request.expected, ids,
+            "the selection changed since the check; review the batches again",
+        )
         queued = [batch for batch in batches if batch.status == more_seeds.QUEUED]
         if not queued:
             said = ", ".join(

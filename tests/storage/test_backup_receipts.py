@@ -235,3 +235,29 @@ def test_a_journal_named_before_the_rename_is_used_in_place(tmp_path):
     assert receipts.load(db, GALLERY) == (one, two)
     assert receipts.path_for(db) == legacy
     assert not (tmp_path / "auradream.backup-receipts-gallery.db.json").exists()
+
+
+def test_counted_archives_reads_once_and_rejects_duplicate_keys_and_symlinks(tmp_path, monkeypatch):
+    db = tmp_path / "gallery.db"
+    one = fact(tmp_path / "archives")
+    receipts.append(db, one)
+    reads = 0
+    real_open_read = receipts.sidecar_io.open_read
+
+    def counting_open(path):
+        nonlocal reads
+        reads += 1
+        return real_open_read(path)
+
+    monkeypatch.setattr(receipts.sidecar_io, "open_read", counting_open)
+    assert receipts.counted_archives(db, Path(one.directory)) == frozenset({one.name.casefold()})
+    assert reads == 1
+
+    journal = receipts.path_for(db)
+    journal.write_text('{"version":1,"gallery_id":"' + GALLERY + '","gallery_id":"' + GALLERY + '","receipts":[]}', encoding="utf-8")
+    with pytest.raises(receipts.ReceiptError):
+        receipts.counted_archives(db, Path(one.directory))
+
+    monkeypatch.setattr(Path, "is_symlink", lambda self: self == journal)
+    with pytest.raises(receipts.ReceiptError):
+        receipts.counted_archives(db, Path(one.directory))

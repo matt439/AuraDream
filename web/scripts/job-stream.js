@@ -64,6 +64,24 @@ const WAITING = {
 // `reattached` counts the times a stream that gave up found its job still
 // running and opened again (gaveUp), so a stream that keeps failing on a live
 // job stops trying and says so.
+function buildStandInTile(placeholder) {
+  const { figure, tile } = viewerTile('pending', placeholder.width, placeholder.height);
+  const img = document.createElement('img');
+  img.src = placeholder.src;
+  img.alt = '';
+  const caption = document.createElement('p');
+  caption.className = 'foot';
+  tile.append(img, caption);
+  return { figure, caption };
+}
+
+function updatePreviewFrame(previewEl, data) {
+  const frame = previewEl.querySelector('img');
+  frame.src = data.image;
+  frame.title = `live preview · step ${data.step}/${data.total_steps}`;
+  previewEl.querySelector('.foot').textContent = `Live preview · step ${data.step}/${data.total_steps}`;
+}
+
 function streamJob(jobId, { reattached = 0 } = {}) {
   // The finish line on show is a job's before this one from here on, until
   // this one's own end replaces it - or for good, if its stream gives up.
@@ -188,16 +206,8 @@ function streamJob(jobId, { reattached = 0 } = {}) {
     });
     const standIn = () => {
       landed();
-      const { figure, tile } = viewerTile('pending', placeholder.width, placeholder.height);
-      const img = document.createElement('img');
-      img.src = placeholder.src;
-      img.alt = '';
-      // Where the result's tools will be.
-      caption = document.createElement('p');
-      caption.className = 'foot';
-      tile.append(img, caption);
-      previewEl = figure;
-      stripAppend(figure);
+      ({ figure: previewEl, caption } = buildStandInTile(placeholder));
+      stripAppend(previewEl);
     };
 
     source.onmessage = (event) => {
@@ -247,10 +257,7 @@ function streamJob(jobId, { reattached = 0 } = {}) {
           stripAppend(previewEl);
           focusReplacement(previewEl);
         }
-        const frame = previewEl.querySelector('img');
-        frame.src = data.image;
-        frame.title = `live preview · step ${data.step}/${data.total_steps}`;
-        previewEl.querySelector('.foot').textContent = `Live preview · step ${data.step}/${data.total_steps}`;
+        updatePreviewFrame(previewEl, data);
       } else if (data.type === 'pause') {
         // A request alone leaves the current step, bars and timer in place.
         // The worker publishes a status when it reaches the actual hold.
@@ -361,14 +368,14 @@ function streamJob(jobId, { reattached = 0 } = {}) {
       if (alive) {
         showError('This job is still running, but its progress keeps getting lost: '
           + `reload the page to follow it. ${saved}`);
-      } else if (failure.offline) {
+      } else if (failure?.offline) {
         // The status poll's offline state takes it from here, and its first
         // answer takes this back.
         const text = `Can't reach the server — it may have stopped. ${saved} Start it again; the page will notice.`;
         showError(text, false, { offline: true });
         lost = { heading: 'Lost the server', text };
         void refreshStatus();
-      } else if (failure.status === 404) {
+      } else if (failure?.status === 404) {
         const planned = job?.planned_images;
         const text = made
           ? `The server restarted, and this job ended with it after ${made}${planned ? ` of ${planned}` : ''} `
@@ -381,7 +388,7 @@ function streamJob(jobId, { reattached = 0 } = {}) {
         lost = { heading: 'The server restarted', text };
         void refreshStatus();
       } else {
-        const text = `Lost this job's progress: ${failure.message}`;
+        const text = `Lost this job's progress: ${failure?.message ?? 'no job status returned'}`;
         showError(text);
         lost = { heading: 'Lost this job', text };
       }

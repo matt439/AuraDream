@@ -6,31 +6,9 @@
     #btn-saved-searches .short { display: inline; }
   }
 }
-@media (max-width: 700px) {
-  .gallery-footer { gap: var(--sp-1); }
-  .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])),
-  .gallery-footer .picked, .gallery-footer #btn-select-clear:not([hidden]) {
-    margin-right: 0;
-  }
-}
-/* The beside column has the wide tier's larger type but only half a stage.
-   Keep every action in view while giving the pick count its own space. */
-@media (min-width: 1800px) {
-  .stage.beside .gallery-footer { gap: 3px; }
-  .stage.beside .gallery-footer .select-count { font-size: 11.5px; }
-  .stage.beside .gallery-footer :is(#btn-picked, #btn-select-clear, #btn-select, #btn-swap, #btn-refine-batch, #btn-more-seeds, #btn-bin, #btn-saved-searches, #btn-bundles, #btn-gallery-import) {
-    font-size: 11px; padding-inline: 3px;
-  }
-  .stage.beside .gallery-footer .select-count:has(+ #btn-select-clear:not([hidden])),
-  .stage.beside .gallery-footer .picked,
-  .stage.beside .gallery-footer #btn-select-clear:not([hidden]) { margin-right: 0; }
-}
 .saved-searches-dialog {
   width: min(820px, calc(100vw - 2 * var(--gutter)));
-  max-height: calc(100dvh - 2 * var(--gutter));
-  padding: var(--panel-pad); border: 1px solid var(--line);
-  border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text);
-  box-shadow: var(--shadow-overlay); overflow: hidden;
+  overflow: hidden;
 }
 .saved-searches-dialog[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
 .saved-searches-head {

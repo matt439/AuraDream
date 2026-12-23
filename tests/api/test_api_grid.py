@@ -492,7 +492,7 @@ def test_the_prompt_variables_limit_is_a_saved_setups(client):
 
 
 def readable(detail):
-    """What `readableDetail` in web/state.js shows for a 422's detail."""
+    """What `readableDetail` in web/scripts/state.js shows for a 422's detail."""
     if isinstance(detail, str):
         return detail
     return "; ".join(

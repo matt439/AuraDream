@@ -205,42 +205,35 @@ def create_router(services: AppServices) -> APIRouter:
         rendered, else 422.
         """
         ids, results, cells = await swap_plan(services, request)
-        if request.expected is not None and sorted(set(request.expected)) != ids:
-            raise HTTPException(
-                status_code=409,
-                detail="the selection changed since the check; review the swaps again",
-            )
+        submission.require_expected(
+            request.expected, ids,
+            "the selection changed since the check; review the swaps again",
+        )
         counts = submission.status_counts(results)
         if not cells:
-            if counts.get("planned"):
-                if set(counts) <= {"rendered", "planned"}:
-                    detail = (
-                        "every image the swap would change is already in the gallery or queued"
-                        if counts.get("rendered") else
-                        "every image the swap would change is already queued or running"
-                    )
-                    raise HTTPException(status_code=409, detail=detail)
-                said = ", ".join(
-                    f"{n} {'already queued' if status == 'planned' else status.replace('_', ' ')}"
-                    for status, n in counts.items()
-                )
-                raise HTTPException(status_code=422, detail=f"no selected image would change ({said})")
-            if counts.get("rendered"):
+            if set(counts) == {"rendered"}:
                 raise HTTPException(
                     status_code=409, detail="every image the swap would change is already in the gallery"
                 )
-            said = ", ".join(f"{n} {status.replace('_', ' ')}" for status, n in counts.items())
+            if set(counts) <= {"rendered", "planned"}:
+                detail = (
+                    "every image the swap would change is already in the gallery or queued"
+                    if counts.get("rendered") else
+                    "every image the swap would change is already queued or running"
+                )
+                raise HTTPException(status_code=409, detail=detail)
+            said = ", ".join(
+                f"{n} {'already queued' if status == 'planned' else status.replace('_', ' ')}"
+                for status, n in counts.items()
+            )
             raise HTTPException(status_code=422, detail=f"no selected image would change ({said})")
         rows = tag_swap.parse_rows([(row.find, row.replace, row.add) for row in request.swaps])
         summary = "; ".join(row.describe() for row in rows)
         if request.field == "negative_prompt":
             summary = f"negative: {summary}"
-        sizes: dict[tuple[int, int], list[grid.Cell]] = {}
-        for cell in cells:
-            sizes.setdefault((cell.request.width, cell.request.height), []).append(cell)
         model, quantization = services.model_id(), services.quantization()
         accepted = []
-        for group in sizes.values():
+        for group in submission.cells_by_size(cells).values():
             job = await services.jobs().submit_cells(group, run_id=grid.run_id(group, model, quantization), swap=summary)
             accepted.append(JobAccepted.of(job))
         first = accepted[0]

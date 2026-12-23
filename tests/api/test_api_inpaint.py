@@ -17,6 +17,7 @@ from backend.metadata import PNG_MASK_KEY, PNG_METADATA_KEY
 from backend.schemas import GenerateRequest
 from tests.helpers.api_helpers import run_grid, run_one, stream_job, wait_for
 from tests.fakes import fake_fill
+from tests.helpers.api_helpers import _inpainted
 
 
 def _source(client, size: int = 256) -> dict:
@@ -352,14 +353,6 @@ def test_the_mask_check_reads_the_table_and_the_source(client, store, missing):
 # ------------------------------------------------- the gallery's own actions
 
 
-def _inpainted(client, fake, prompt="1girl, red hair, long hair") -> tuple[dict, dict, str]:
-    record = _source(client)
-    digest = _stored(client, record)
-    _, events = run_one(client, **_inpaint(record, digest, prompt=prompt, seed=9))
-    assert events[-1]["status"] == "done"
-    return record, events[-1]["images"][0], digest
-
-
 def test_more_seeds_and_swap_tags_run_over_the_same_mask(client, fake, store):
     record, made, digest = _inpainted(client, fake)
     # Each preview's queued row says what it runs as.
@@ -504,7 +497,7 @@ def test_load_settings_from_an_inpaint_png_carries_no_mask_source_or_size(client
     with Image.open(store.settings.outputs_dir / made["filename"]) as handle:
         chunks = {key: value for key, value in handle.info.items() if isinstance(value, str)}
     assert PNG_MASK_KEY in chunks
-    # The page blanks the mask's chunk, as it is no setting (web/png-settings.js).
+    # The page blanks the mask's chunk, as it is no setting (web/scripts/png-settings.js).
     chunks[PNG_MASK_KEY] = ""
     response = client.post("/api/png/settings", json={"name": "made.png", "chunks": chunks})
     assert response.status_code == 200, response.text

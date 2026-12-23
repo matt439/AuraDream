@@ -1,5 +1,5 @@
 """Settings read back from a PNG's text chunks, shared by `--from-image` and
-the page's Load settings from PNG (`api_png.py`).
+the page's Load settings from PNG (`backend/api/png.py`).
 
 Two blocks are read: this app's own JSON record (`metadata.embedded_metadata`,
 the whole reproduction set) and the A1111 'parameters' text that A1111,
@@ -19,7 +19,7 @@ from backend.execution import canonical_execution
 from backend.metadata import (
     canonical_detailer, canonical_edit, canonical_tiled_refine, validate_detailer_record, validate_tiled_refine_record,
 )
-from backend.refine import CROP_ANCHORS
+from backend.refine_rules import CROP_ANCHORS
 from backend.spatial_conditioning import canonical_conditioning, validate_record as validate_conditioning_record
 
 if TYPE_CHECKING:

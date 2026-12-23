@@ -53,9 +53,9 @@ from . import (
     flux3_loading,  # noqa: F401
     flux3_upsampler,  # noqa: F401
     loading,
-    moss_loading,  # noqa: F401
+    moss_loading,
     netayume_loading,
-    newbie_loading,  # noqa: F401
+    newbie_loading,
     regional_compile,  # noqa: F401
     schedule,
     single_file,
@@ -138,7 +138,7 @@ def cuda_unavailable_message(torch: Any) -> str:
         if torch.cuda.device_count() > 0:
             major, minor = torch.cuda.get_device_capability(0)
             capability = f" PyTorch reads the card as compute capability {major}.{minor}."
-    except Exception:  # noqa: BLE001 - only a detail; the refusal stands without it
+    except Exception:  # only a detail; the refusal stands without it
         capability = ""
     # Within `short_error`'s 320 characters, so the browser shows it whole.
     return (
@@ -533,12 +533,12 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
         try:
             if refine_qualification.applies(current_model_id(settings)) and not inpaint:
                 return self._refiner(pipe).start_sigma(steps, request.strength)
-            cropped = mask_crop.request_region(request)
+            cropped = refine.request_region(request)
             if cropped is not None:
                 width, height = request.denoise_size(cropped.working)
                 request = request.model_copy(update={"width": width, "height": height})
             return schedule.start_sigma(pipe, sibling, request, start)
-        except Exception:  # noqa: BLE001 - advice: no answer rather than a refused preview
+        except Exception:  # advice: no answer rather than a refused preview
             log.debug("no start sigma for this pass", exc_info=True)
             return None
 
@@ -605,7 +605,7 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
             return None
         try:
             return loras.Denoiser.of(type(pipe), component, module)
-        except Exception:  # noqa: BLE001 - a pipeline this cannot read is one the fit skips
+        except Exception:  # a pipeline this cannot read is one the fit skips
             log.debug("could not map %s's %s", type(pipe).__name__, component, exc_info=True)
             return None
 
@@ -616,19 +616,24 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
         # checkpoint is read from its cached conversion or not at all.
         model_id = current_model_id(settings)
         try:
-            if z_anime_loading.matches(model_id):
-                source_id = z_anime_loading.converted_tree(model_id)
-                if source_id is None:
-                    return None
-            else:
-                source_id = (
-                    anima_loading.converted_tree(model_id)
-                    or netayume_loading.converted_tree(model_id)
-                    or single_file.converted_tree(model_id)
-                    or model_id
-                )
+            key = model_id.lower()
+            converters = (
+                (z_anime_loading.matches(model_id), z_anime_loading.converted_tree),
+                (anima_loading.matches(model_id), anima_loading.converted_tree),
+                (moss_loading.matches(model_id), moss_loading.converted_tree),
+                (key == netayume_loading.MODEL_ID.lower(), netayume_loading.converted_tree),
+                (key == newbie_loading.MODEL_ID.lower(), newbie_loading.converted_tree),
+                (key in single_file._CHECKPOINTS, single_file.converted_tree),
+            )
+            source_id = model_id
+            for matched, lookup in converters:
+                if matched:
+                    source_id = lookup(model_id)
+                    if source_id is None:
+                        return None
+                    break
             return loading.denoiser(loading.resolve_model(source_id))
-        except Exception as exc:  # noqa: BLE001 - unanswered, not refused
+        except Exception as exc:  # unanswered, not refused
             log.info("adapter fit unchecked until the load: %s", exc)
             return None
 
@@ -666,7 +671,7 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
             self._lora = None
             try:
                 pipe.unload_lora_weights()
-            except Exception:  # noqa: BLE001 - already failing; do not mask it
+            except Exception:  # already failing; do not mask it
                 log.debug("could not unload the half-applied adapter", exc_info=True)
             raise
         self._lora = wanted
@@ -726,7 +731,8 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
                 import torch
 
                 torch.cuda.reset_peak_memory_stats(device)
-            except Exception:  # noqa: BLE001 - a measurement never fails a cell
+            except Exception as exc:  # a measurement never fails a cell
+                log.debug("VRAM peak reset failed: %s", exc)
                 device = None
         yield
         if device is not None:
@@ -734,7 +740,8 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
                 import torch
 
                 self._peak = (torch.cuda.max_memory_allocated(device), torch.cuda.max_memory_reserved(device))
-            except Exception:  # noqa: BLE001 - a measurement never fails a cell
+            except Exception as exc:  # a measurement never fails a cell
+                log.debug("VRAM peak read failed: %s", exc)
                 self._peak = None
 
     def _require_tiled_refine_owner(self) -> Any:
@@ -788,8 +795,8 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
             device = torch.device(selected.device)
             if torch.cuda.is_available() and (device.type == "cuda" or selected.offload != "none"):
                 return device.index if device.type == "cuda" and device.index is not None else 0
-        except Exception:  # noqa: BLE001 - a measurement never fails a cell
-            pass
+        except Exception as exc:  # a measurement never fails a cell
+            log.debug("peak device lookup failed: %s", exc)
         return None
 
     def _generate_images(
@@ -914,7 +921,7 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
                 if now - preview["last"] >= latent_preview.INTERVAL_SECONDS:
                     try:
                         jpeg = self._preview(runner, cb_kwargs.get("latents"), request, step, denoise["size"])
-                    except Exception as exc:  # noqa: BLE001 - a preview is never worth a cell
+                    except Exception as exc:  # a preview is never worth a cell
                         log.warning("live preview switched off: %s", exc)
                         preview["on"] = False
                     else:
@@ -1355,7 +1362,8 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
         try:
             begin = getattr(pipe.scheduler, "begin_index", None) or 0
             sigma = float(pipe.scheduler.sigmas[begin + step + 1])
-        except Exception:  # noqa: BLE001 - a scheduler without sigmas: draw it plain
+        except Exception as exc:  # a scheduler without sigmas: draw it plain
+            log.debug("preview sigma lookup failed: %s", exc)
             sigma = 0.0
         # SDXL's Euler sigmas are not flow matching's: put the latent in the
         # flow form `render` reads (a flow scheduler's passes unchanged).
@@ -1441,7 +1449,7 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
                 info["device_name"] = torch.cuda.get_device_name(index)
                 info["vram_total_mb"] = total // (1024 * 1024)
                 info["vram_used_mb"] = (total - free) // (1024 * 1024)
-        except Exception:  # noqa: BLE001 - status must never raise
-            pass
+        except Exception as exc:  # status must never raise
+            log.debug("device status lookup failed: %s", exc)
         return info
 

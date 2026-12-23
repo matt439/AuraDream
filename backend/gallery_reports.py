@@ -522,6 +522,9 @@ def _raw_sizes(blob: bytes) -> set[tuple[int, int]]:
     return sizes
 
 
+_IN_CHUNK = 400
+
+
 def _listed_run_sizes(conn: sqlite3.Connection, run_ids: list[str]) -> dict[str, list[tuple[int, int]]]:
     """Every listed run's sizes in the caller's one session (GAL#30): its
     retained requests define a run, its unfinished sizes included. The list
@@ -530,25 +533,30 @@ def _listed_run_sizes(conn: sqlite3.Connection, run_ids: list[str]) -> dict[str,
     row, or none, takes its images' sizes (binned rows too)."""
     if not run_ids:
         return {}
-    marks = ",".join("?" * len(run_ids))
     retained: dict[str, set[tuple[int, int]]] = {}
     unreadable: set[str] = set()
-    for row in conn.execute(f"SELECT run_id, cells FROM run_jobs WHERE run_id IN ({marks})", run_ids):
-        if row["run_id"] in unreadable:
-            continue
-        try:
-            retained.setdefault(row["run_id"], set()).update(_raw_sizes(row["cells"]))
-        except ValueError:
-            unreadable.add(row["run_id"])
-            retained.pop(row["run_id"], None)
+    for start in range(0, len(run_ids), _IN_CHUNK):
+        chunk = run_ids[start : start + _IN_CHUNK]
+        marks = ",".join("?" * len(chunk))
+        for row in conn.execute(f"SELECT run_id, cells FROM run_jobs WHERE run_id IN ({marks})", chunk):
+            if row["run_id"] in unreadable:
+                continue
+            try:
+                retained.setdefault(row["run_id"], set()).update(_raw_sizes(row["cells"]))
+            except ValueError:
+                unreadable.add(row["run_id"])
+                retained.pop(row["run_id"], None)
     sizes = {run_id: sorted(found) for run_id, found in retained.items() if found}
     rest = [run_id for run_id in run_ids if run_id not in sizes]
     if rest:
         images: dict[str, list[tuple[int, int]]] = defaultdict(list)
-        for row in conn.execute(
-            f"SELECT DISTINCT run_id, width, height FROM images WHERE run_id IN ({','.join('?' * len(rest))})", rest,
-        ):
-            images[row["run_id"]].append((row["width"], row["height"]))
+        for start in range(0, len(rest), _IN_CHUNK):
+            chunk = rest[start : start + _IN_CHUNK]
+            for row in conn.execute(
+                f"SELECT DISTINCT run_id, width, height FROM images WHERE run_id IN ({','.join('?' * len(chunk))})",
+                chunk,
+            ):
+                images[row["run_id"]].append((row["width"], row["height"]))
         sizes.update({run_id: sorted(images[run_id]) for run_id in rest})
     return sizes
 
@@ -566,11 +574,13 @@ def _zero_output_run_summaries(limit: int, model_id: str | None) -> Iterator[Run
             (*scope_params, limit),
         )]
         if run_ids:
-            marks = ",".join("?" * len(run_ids))
-            for row in conn.execute(
-                f"SELECT * FROM run_jobs WHERE run_id IN ({marks}) ORDER BY created_at, job_id", run_ids,
-            ):
-                by_run[row["run_id"]].append(row)
+            for start in range(0, len(run_ids), _IN_CHUNK):
+                chunk = run_ids[start : start + _IN_CHUNK]
+                marks = ",".join("?" * len(chunk))
+                for row in conn.execute(
+                    f"SELECT * FROM run_jobs WHERE run_id IN ({marks}) ORDER BY created_at, job_id", chunk,
+                ):
+                    by_run[row["run_id"]].append(row)
     for run_id in reversed(run_ids):
         try:
             saved = [decode_retained_job(row) for row in by_run.pop(run_id, [])]
@@ -635,11 +645,12 @@ def runs(limit: int = 20, model_id: str | None = None) -> list[RunSummary]:
         ).fetchall()
         firsts: dict[int, sqlite3.Row] = {}
         if groups:
-            marks = ",".join("?" * len(groups))
-            for row in conn.execute(
-                f"SELECT * FROM images WHERE id IN ({marks})", [g["first_id"] for g in groups]
-            ):
-                firsts[row["id"]] = row
+            first_ids = [g["first_id"] for g in groups]
+            for start in range(0, len(first_ids), _IN_CHUNK):
+                chunk = first_ids[start : start + _IN_CHUNK]
+                marks = ",".join("?" * len(chunk))
+                for row in conn.execute(f"SELECT * FROM images WHERE id IN ({marks})", chunk):
+                    firsts[row["id"]] = row
         listed_sizes = _listed_run_sizes(conn, [group["run_id"] for group in groups])
     summaries = []
     for group in groups:

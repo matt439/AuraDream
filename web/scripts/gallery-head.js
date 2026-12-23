@@ -78,8 +78,6 @@ function releaseHead() {
 // and the Starred tick is off, since with it on every match is a keeper.
 // Whether the search box reads as a strict scope is the server's call, at
 // the click. Not in the recycle bin, where Empty recycle bin has its place.
-// While cards are picked it may give its place to Re-render of them
-// (`unstarredGivesWay`, syncHeadForPicks).
 function syncDeleteUnstarred(now = false) {
   showInHead(els.deleteUnstarred, !(binMode || els.favOnly.checked || total <= 0), now);
   syncDeleteUnstarredHold();
@@ -96,12 +94,7 @@ function syncDeleteUnstarredHold() {
 
 // Keep Delete unstarred visible on pick rather than silently hiding it;
 // gallery.css gives the header enough room for both controls at desktop widths.
-let libraryPointer = false;
 function syncHeadForPicks() {
   syncRerender();
   syncDeleteUnstarred();
-}
-
-function libraryPointerLeft() {
-  libraryPointer = false;
 }

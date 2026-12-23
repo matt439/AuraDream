@@ -10,8 +10,8 @@ from backend import bundles, gallery_import, gallery_reports, png_settings, rein
 from backend.bundles.manager import BROWSE_PREFIX, RESTORE_PATH
 from tests.helpers.api_helpers import run_one
 from tests.helpers.bundle_helpers import export_all, png_metadata, save_source, use_destination
-from tests.api.test_api_bundle_restore import _open, _selected
-from tests.api.test_api_bundles import _finish
+from tests.helpers.bundle_helpers import _open, _selected
+from tests.helpers.bundle_helpers import _finish
 
 
 def _encode(format="PNG", size=(256, 256), *, mode="RGB", color=(23, 41, 91), **info):

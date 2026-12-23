@@ -11,9 +11,9 @@ from PIL import Image
 from backend import detailer, reindex, storage
 from backend.metadata import PNG_MASK_KEY
 from tests.helpers.bundle_helpers import png_metadata, save_source, use_destination
-from tests.backend.test_detailer_carry import chain
-from tests.storage.test_mask_crop_storage import BOX, WORKING, _as_an_older_build_left_it, _cropped, _rewrite_png
-from tests.backend.test_outpaint_storage import _outpainted, _strip_mask
+from tests.helpers.mask_storage_helpers import chain
+from tests.helpers.mask_storage_helpers import BOX, WORKING, _as_an_older_build_left_it, _cropped, _rewrite_png
+from tests.helpers.mask_storage_helpers import _outpainted, _strip_mask
 
 
 @pytest.mark.parametrize("database", [False, True])

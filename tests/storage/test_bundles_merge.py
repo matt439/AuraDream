@@ -353,3 +353,32 @@ def test_a_bundle_with_another_format_id_is_refused(store, monkeypatch, tmp_path
     with pytest.raises(bundles.BundleError, match="not a supported"):
         bundles.import_bundle(other)
     assert bundle_snapshot(store) == snapshot
+
+
+def test_cyclic_proven_sources_detects_mixed_edit_and_detailer_cycles():
+    from backend.detailer import DetailerPlan, DetectorFacts, Region, StoredDetailer, stored_json
+
+    region = Region(id="r0", kind="face", box=(16, 24, 56, 80), confidence=0.9, detector="test-face-v1")
+    plan = DetailerPlan(
+        source_id=1,
+        source={"filename": "a.png", "width": 512, "height": 512, "hash": "2" * 64},
+        detectors=[DetectorFacts(id="test-face-v1", runtime="fixture", version="1",
+                                 asset_revision="1", asset_sha256="a" * 64, preprocessing="RGB unchanged")],
+        candidates=[region], accepted=["r0"], masks=["b" * 64],
+        padding=8, feather=4, threshold=0.5, nms_iou=0.5, base_seed=12,
+        recipe={"prompt": "x", "steps": 10, "guidance_scale": 5.0,
+                "strength": 0.6, "model_id": "test/model", "quantization": "fp8"},
+    )
+    rows = {
+        1: {
+            "id": 1,
+            "edit": json.dumps({
+                "source": 2,
+                "recipe": "kontext-v1",
+                "edit_source": {"filename": "b.png", "width": 512, "height": 512, "hash": "1" * 64},
+            }),
+        },
+        2: {"id": 2, "detailer": stored_json(StoredDetailer(plan=plan, pass_index=0))},
+        3: {"id": 3},
+    }
+    assert bundles._cyclic_proven_sources(rows) == {1, 2}

@@ -1,7 +1,7 @@
 """More seeds' plan: what it makes of every selected batch.
 
-The planner both its routes (`api_more_seeds.py`) and run details
-(`api_runs.py`) call, so no router imports another; the batches, seeds and
+The planner both its routes (`backend/api/more_seeds.py`) and run details
+(`backend/api/runs.py`) call, so no router imports another; the batches, seeds and
 cells themselves are `more_seeds.py`'s, pure.
 """
 from __future__ import annotations

@@ -10,7 +10,7 @@ from threading import Barrier
 import pytest
 from pydantic import ValidationError
 
-from backend import gallery_lock, saved_searches
+from backend import gallery_lock, saved_searches, sidecar_io
 from backend.schemas.saved_searches import MAX_SAVED_SEARCHES, SavedSearchFields, SavedSearchUpdate
 from tests.helpers.bundle_helpers import holding_child
 
@@ -163,7 +163,7 @@ def test_write_failures_keep_previous_file_and_only_clean_owned_temp(tmp_path, m
     def fail(*args):
         raise PermissionError("secret query must never be logged")
 
-    monkeypatch.setattr(saved_searches.os, operation, fail)
+    monkeypatch.setattr(sidecar_io.os, operation, fail)
     with pytest.raises(saved_searches.SavedSearchesError, match="previous saved list") as error:
         saved_searches.change(database, fields(name="new"))
     assert error.value.__cause__ is None

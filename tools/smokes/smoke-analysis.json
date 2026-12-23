@@ -1,10 +1,9 @@
 [
   {"navigate": "http://127.0.0.1:7874/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "!document.getElementById('analysis-details').open"},
   {"eval": "document.getElementById('analysis-details').querySelector('summary').click()"},
   {"expect": "__when(() => (async () => { const end = Date.now() + 20000; while (Date.now() < end) { if (document.getElementById('status-dot').className.includes('ready') && !!lastHints) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })())"},
-
   {"log": "'Check sits in the Prompt caption after the tag helper and before Expand, on every checkpoint'"},
   {"expect": "__when(() => !els.analyze.hidden && !!(els.tagHelper.compareDocumentPosition(els.analyze) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(els.analyze.compareDocumentPosition(els.expandPrompt) & Node.DOCUMENT_POSITION_FOLLOWING))"},
   {"expect": "__when(() => els.promptAnalysis.hidden && els.promptAnalysis.getAttribute('role') === 'region' && els.promptAnalysis.getAttribute('aria-label') === 'Prompt check')"},
@@ -15,7 +14,6 @@
   {"expect": "__when(() => els.negative.disabled && els.negative.getAttribute('aria-describedby') === els.negNote.id && els.negNote.textContent.startsWith('(needs True CFG'))"},
   {"eval": "els.prompt.value = ''; els.analyze.click();"},
   {"expect": "els.error.textContent === 'Enter a prompt first.' && document.activeElement === els.prompt && els.promptAnalysis.hidden"},
-
   {"log": "'A long prompt with an absence and unquoted sign text: the CLIP cut, the negation and the quote, each with its source'"},
   {"eval": "els.prompt.value = 'A quiet harbour town at dawn with no people on the pier, a wooden sign that says open above the bakery door, fishing boats resting on calm water, soft pink and gold light across the rooftops, gulls circling above the masts, mist lifting from the bay, weathered stone walls covered in ivy, lanterns still glowing in the windows, a cat sleeping on a barrel, shot on a 35mm lens with gentle film grain and muted colours'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (!els.promptAnalysis.hidden && els.error.hidden && els.analyze.textContent === 'Check'))"},
@@ -29,7 +27,6 @@
   {"log": "'CLIP-L cut is drawn as a caution because the server calls it pooled-only; a role alone (NetaYume Gemma) is drawn as a loss'"},
   {"expect": "__when(() => (() => { const [clip, t5] = els.analysisEncoders.querySelectorAll('.encoder-row'); return clip.classList.contains('pooled') && !t5.classList.contains('pooled'); })())"},
   {"expect": "__when(() => (() => { const row = encoderRow({ name: 'Gemma 2 2B', field: 'prompt', tokens: 300, budget: 237, cut: 40, role: 'shares its 256 tokens with the anime system instruction', pooled_only: false, source: null }); return row.classList.contains('cut') && !row.classList.contains('pooled'); })())"},
-
   {"log": "'Clicking a finding selects its words; the cut selects what CLIP-L never reads; either scrolls the box to them from its far end - the words on line 2 to the top, the tail down from the top'"},
   {"media": {"prefers-reduced-motion": "no-preference"}},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; els.prompt.scrollTop = els.prompt.scrollHeight; els.analysisFindings.querySelector('.analysis-item.warn .analysis-message').click(); window.__flash = [els.prompt.classList.contains('box-flash'), getComputedStyle(els.prompt).animationName, getComputedStyle(els.prompt).animationDuration];"},
@@ -48,11 +45,9 @@
   {"expect": "document.activeElement === els.prompt && els.prompt.value.slice(els.prompt.selectionStart, els.prompt.selectionEnd) === 'no people'"},
   {"eval": "els.prompt.scrollTop = 0; els.analysisEncoders.querySelector('.analysis-link').click();"},
   {"expect": "els.prompt.selectionEnd === els.prompt.value.length && els.prompt.value.slice(els.prompt.selectionStart).startsWith('a 35mm lens') && els.prompt.scrollTop > els.prompt.clientHeight / 2"},
-
   {"log": "'FLUX.1: the subject first, as a chain with its source; a prose prompt has nothing to reorder, and says the order went unchecked'"},
   {"expect": "(() => { const chain = els.analysisOrder.querySelector('.order-chain'); return chain.textContent === 'subject first' && chain.title.length > 0 && !!els.analysisOrder.querySelector('a.analysis-source') && !els.analysisOrder.querySelector('button'); })()"},
   {"expect": "analysisResult.body.order_checked === false && els.analysisOrder.textContent.includes(\"Not checked: this app checks word order only in a tag checkpoint's comma-separated tags. Ask the critic, or test a reordered version under Compare on your own seeds.\") && els.analysisOrder.querySelector('a.analysis-source').href.endsWith('prompting_unified_building')"},
-
   {"log": "'Typing dims the check; words still in place select; Check again clears it'"},
   {"eval": "els.prompt.value += ', at sunrise'; els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "els.promptAnalysis.classList.contains('stale') && !els.analysisStale.hidden && !els.analysisAgain.hidden && [...els.promptAnalysis.querySelectorAll('[data-writes]')].every((b) => b.disabled) && els.compareRun.disabled"},
@@ -62,7 +57,6 @@
   {"expect": "[...els.promptAnalysis.querySelectorAll('[data-writes]')].every((b) => b.title === STALE_REASON) && els.compareRun.title === STALE_REASON"},
   {"eval": "els.analysisAgain.click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (!els.promptAnalysis.classList.contains('stale') && els.analysisStale.hidden && els.analysisAgain.hidden && analysisResult.source.endsWith('at sunrise')))"},
-
   {"log": "'Apply: the quote finding puts the sign text in quotes, and the check runs again'"},
   {"expect": "__when(() => els.compareOwn.value === '' && [...els.analysisFindings.querySelectorAll('.analysis-item')].find((li) => li.textContent.includes('reads as text to render')).querySelector('[data-writes]').title.endsWith('\\n' + KEEPS_PROMPT.trim()))"},
   {"eval": "window.__beforeApply = analysisResult.source; [...els.analysisFindings.querySelectorAll('.analysis-item')].find((li) => li.textContent.includes('reads as text to render')).querySelector('[data-writes]').click();"},
@@ -71,7 +65,6 @@
   {"expect": "__when(() => els.compareOwn.value === window.__beforeApply && !els.compareOwnNote.hidden && els.compareOwnNote.textContent === 'Your version holds the prompt before Apply - Run comparison tests both on the same seeds.' && [...els.compareOptions.querySelectorAll('label')].map((l) => l.textContent.trim()).join() === 'Original,Your version')"},
   {"eval": "els.compareOwn.value = ''; els.compareOwn.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "els.compareOwnNote.hidden && [...els.compareOptions.querySelectorAll('label')].map((l) => l.textContent.trim()).join() === 'Original'"},
-
   {"log": "'The critic: the first-use line (on a freshly started server), Thinking..., Generate refused until it answers'"},
   {"expect": "!els.analysisCritic.hidden && els.criticProgress.getAttribute('aria-live') === 'polite' && !els.criticLine.hasAttribute('aria-live') && !els.criticCost.hasAttribute('aria-live') && els.criticProgress.textContent === '' && criticStatus.label === 'fake critic' && els.criticLine.textContent === (promptCritiqueReady ? 'Local fake critic on the GPU, about 15 seconds; waits for image jobs.' : 'First use downloads llama.cpp b11206 and fake critic (about 4.5 GiB) once.')"},
   {"expect": "getComputedStyle(els.criticAsk).borderColor === (() => { const p = document.createElement('span'); p.style.color = 'var(--accent)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })() && (() => { const r = els.analysisClose.getBoundingClientRect(); return r.width >= 28 && r.height >= 28; })()"},
@@ -123,14 +116,12 @@
   {"expect": "comparedVariants().length >= 2 && !analysisStale && els.compareRun.getAttribute('aria-disabled') === 'true' && els.compareRun.title === 'Wait for the critic to finish' && els.generate.title === 'Wait for the critic to finish'"},
   {"eval": "critiquing = false; syncPromptExpansion();"},
   {"expect": "els.compareRun.getAttribute('aria-disabled') === 'false' && els.compareRun.title.startsWith('One grid:') && els.generate.title === 'Generate (Ctrl+Enter)'"},
-
   {"log": "'A cite of words that are not the checkpoint authors\\' own says whose they are, under the issue and in its tooltip; the app\\'s general advice (no page) is not labelled Guide (the fake cites only G1, so its answer is dressed as two such issues, then put back)'"},
   {"eval": "window.__critique = critiqueResult; const base = critiqueResult.body.issues[0]; critiqueResult = { body: { ...critiqueResult.body, issues: [{ ...base, cite_id: 'A1', source: 'author', cite: 'Start with the image type and subject.', url: 'https://docs.bfl.ai/guides/prompting_unified_building', note: \"BFL's guide for the whole FLUX family; Krea published no prompting rules of its own\" }, { ...base, cite_id: 'G1', source: 'guide', url: null, note: \"this app's general advice: no author sources are known for this checkpoint\" }] } }; renderCritic();"},
   {"expect": "(() => { const cite = els.criticResult.querySelectorAll('.critic-issue')[0].querySelector('.analysis-source'); const note = els.criticResult.querySelectorAll('.critic-issue')[0].querySelector('.critic-note'); return cite.textContent === `A1 · ${SOURCE_LABELS.author}` && cite.href.startsWith('https://docs.bfl.ai/') && note.textContent.endsWith('Krea published no prompting rules of its own') && cite.title.startsWith('Start with the image type') && cite.title.includes('Krea published no prompting rules') && cite.getAttribute('aria-label').includes(\"BFL's guide\"); })()"},
   {"expect": "(() => { const issue = els.criticResult.querySelectorAll('.critic-issue')[1]; const cite = issue.querySelector('.analysis-source'); return cite.textContent === 'G1 · General' && cite.tagName === 'SPAN' && !cite.hasAttribute('aria-label') && cite.title.includes('general advice') && !cite.textContent.includes(SOURCE_LABELS.guide) && issue.querySelector('.critic-note').textContent.startsWith(\"this app's general advice\"); })()"},
   {"eval": "critiqueResult = window.__critique; renderCritic();"},
   {"expect": "(() => { const issue = els.criticResult.querySelector('.critic-issue'); const cite = issue.querySelector('.analysis-source'); return els.criticResult.querySelectorAll('.critic-issue').length === 1 && cite.textContent === `G1 · ${SOURCE_LABELS.guide}` && !issue.querySelector('.critic-note') && !cite.hasAttribute('aria-label'); })()"},
-
   {"log": "'Use rewrite replaces the prompt, is remembered across a reload, and is checked again'"},
   {"eval": "window.__beforeRewrite = els.prompt.value; [...els.criticResult.querySelectorAll('button')].find((b) => b.textContent === 'Use rewrite').click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (els.prompt.value.startsWith('Rewritten: A quiet harbour') && analysisResult.source === els.prompt.value.trim() && !analysisStale && critiqueResult === null && document.activeElement === els.prompt))"},
@@ -141,13 +132,12 @@
   {"expect": "els.prompt.value === window.__beforeRewrite && analysisStale && els.promptAnalysis.classList.contains('stale')"},
   {"eval": "document.execCommand('redo');"},
   {"expect": "els.prompt.value.startsWith('Rewritten: A quiet harbour') && !analysisStale"},
-  {"wait": 500},
+  {"expect": "__until(() => storedPanel()?.prompt?.startsWith('Rewritten: A quiet harbour'))"},
   {"navigate": "http://127.0.0.1:7874/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"eval": "document.getElementById('analysis-details').querySelector('summary').click()"},
   {"expect": "__when(() => els.prompt.value.startsWith('Rewritten: A quiet harbour') && els.promptAnalysis.hidden)"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
-
+  {"inject": "smoke_helpers.js"},
   {"log": "'An edit while the critic thinks: its answer shows, dimmed, and nothing from it applies'"},
   {"eval": "els.prompt.value = 'A red fox at the edge of a pine forest with no people around, a small wooden sign that says \"open\", soft morning light'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (!els.promptAnalysis.hidden && !els.analysisCritic.hidden))"},
@@ -156,7 +146,6 @@
   {"expect": "__when(() => [...els.criticResult.querySelectorAll('button')].filter((b) => b.textContent.startsWith('Use')).every((b) => b.disabled && b.title === STALE_REASON) && els.compareRun.disabled && els.prompt.value.endsWith(' today'))"},
   {"log": "'The stale panel is dimmed, but not the message saying why: nothing around the status slot fades it'"},
   {"expect": "(() => { for (let e = els.analysisStatus; e; e = e.parentElement) if (getComputedStyle(e).opacity !== '1') return false; return true; })() && getComputedStyle(els.analysisFindings.closest('.analysis-section')).opacity === '0.8' && getComputedStyle(els.criticResult).opacity === '0.8' && getComputedStyle(els.criticResult).getPropertyValue('--muted').trim() === getComputedStyle(document.documentElement).getPropertyValue('--text-3').trim()"},
-
   {"log": "'Compare: the original against the rewrite on the same four seeds, then the sheet with a row each'"},
   {"eval": "els.prompt.value = els.prompt.value.replace(/ today$/, ''); els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "!els.promptAnalysis.classList.contains('stale')"},
@@ -191,13 +180,12 @@
   {"eval": "els.galleryError.querySelector('button').click();"},
   {"expect": "(async () => { for (let i = 0; i < 100; i++) { if (!sheetMode && els.search.value === '' && galleryRecords.some((r) => r.id === window.__madeOut)) return els.galleryError.hidden; await new Promise((r) => setTimeout(r, 50)); } return false; })()"},
   {"eval": "setSheet(false); els.search.value = ''; resetGallery(); els.batch.value = '1'; els.batch.dispatchEvent(new Event('input', {bubbles: true}));"},
-
   {"log": "'A prose prompt with its subject last: the order is shown as not checked, and nothing flagged does not read as a pass'"},
   {"eval": "els.trueCfg.value = ''; els.trueCfg.dispatchEvent(new Event('input', {bubbles: true})); els.negative.value = ''; els.negative.dispatchEvent(new Event('input', {bubbles: true})); els.prompt.value = 'Soft golden hour light spilling across misty alpine valleys, shot on a 35mm lens with shallow depth of field and gentle film grain, warm muted colours, and far below the peaks a lone hiker in a red jacket standing on a narrow ridge'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (analysisResult.body.findings.length === 0 && els.analysisSummary.textContent.endsWith('nothing flagged · order not checked') && els.analysisFindings.textContent.includes('its word order was not checked') && els.analysisOrder.textContent.includes('Ask the critic, or test a reordered version under Compare on your own seeds.')))"},
   {"log": "'One clause: the critic has nothing to reorder on an ordered checkpoint, and Compare takes a version of your own'"},
   {"eval": "els.prompt.value = 'A lone hiker in a red jacket standing on a narrow ridge above misty alpine valleys at golden hour'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
-  {"wait": 600},
+  {"expect": "__until(() => !els.analyze.hasAttribute('aria-busy') && analysisResult?.source === els.prompt.value.trim())"},
   {"eval": "els.criticAsk.click();"},
   {"expect": "__when(() => !critiquing && critiqueResult !== null && critiqueResult.body.reordered === null && critiqueResult.body.set_aside.length === 0 && ![...els.criticResult.querySelectorAll('.critic-variant-name')].some((e) => e.textContent === 'Reordered'))"},
   {"expect": "__when(() => [...els.compareOptions.querySelectorAll('label')].map((l) => l.textContent.trim()).join() === 'Original,Rewrite')"},
@@ -221,7 +209,6 @@
   {"eval": "compareChoice.rewrite = true; compareChoice.yours = true; els.compareOwn.value = ''; els.compareOwn.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "els.compareOwnFill.textContent === 'Start from the prompt'"},
   {"expect": "__when(() => els.comparePreview.textContent.startsWith('Only the original so far: write a version of your own above'))"},
-
   {"log": "'The check read the negative prompt as it runs: a greyed one is not read, and True CFG or an edit that changes what runs dims the check'"},
   {"eval": "els.trueCfg.value = ''; els.trueCfg.dispatchEvent(new Event('input', {bubbles: true})); els.negative.value = ''; els.negative.dispatchEvent(new Event('input', {bubbles: true})); els.prompt.value = 'A red fox in a snowy forest with no people around'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (!analysisStale && els.negative.disabled && analysisResult.negative === ''))"},
@@ -242,7 +229,6 @@
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (critiqueResult === null && !analysisStale && analysisResult.negative === 'people'))"},
   {"eval": "els.trueCfg.value = ''; els.trueCfg.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "els.negative.disabled && analysisStale"},
-
   {"log": "'On FLUX the activation boundary is True CFG, even with a main-CFG grid open: changes within the active range or to main CFG keep the check current'"},
   {"log": "'(waits for the grid preview to land: the fold opening fires a preview of its own and the True CFG box schedules a third, either superseding the one called here, and on a loaded machine the one that ends it can still be in flight at the next step)'"},
   {"eval": "els.gridCfg.value = '1,5'; els.gridSection.open = true; els.trueCfg.value = '4'; els.trueCfg.dispatchEvent(new Event('input', {bubbles: true})); previewGrid().then(() => new Promise((r) => { const t0 = Date.now(); const t = setInterval(() => { if (gridMaxCfg === 5 || Date.now() - t0 > 10000) { clearInterval(t); r(); } }, 50); }))"},
@@ -257,7 +243,6 @@
   {"eval": "els.trueCfg.value = '4'; els.trueCfg.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "analysisStale && !els.negative.disabled && !els.analysisAgain.hidden"},
   {"eval": "els.trueCfg.value = ''; els.trueCfg.dispatchEvent(new Event('input', {bubbles: true})); els.gridSection.open = false; els.gridCfg.value = ''; previewGrid()"},
-
   {"log": "'Offsets count code points: an emoji before a finding or a cut still selects its own words'"},
   {"eval": "els.negative.value = ''; els.negative.dispatchEvent(new Event('input', {bubbles: true})); els.prompt.value = '🦊 A red fox with no people around'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
   {"expect": "__when(() => !els.analyze.hasAttribute('aria-busy') && !!analysisResult)"},
@@ -267,13 +252,11 @@
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (els.analysisEncoders.querySelector('.analysis-link').textContent.startsWith('stops reading at \"word')))"},
   {"eval": "els.analysisEncoders.querySelector('.analysis-link').click();"},
   {"expect": "els.error.hidden && els.prompt.selectionEnd === els.prompt.value.length && els.prompt.value.slice(els.prompt.selectionStart).startsWith('word')"},
-
   {"log": "'Focus and state (2026-09-28 review): the cut excerpt whole, Check and Check again hand focus on, the critic keeps it and holds from its pre-check, Seeds read from the select, the critic reorder as the server kept it'"},
   {"log": "'The cut link counts code points: no half emoji after a word or inside CJK'"},
   {"eval": "els.prompt.value = Array.from({length: 75}, (_, i) => 'w' + i).join(' ') + ' ' + '中'.repeat(35) + '🦊' + '中'.repeat(10); els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && ((() => { const t = els.analysisEncoders.querySelector('.analysis-link').textContent; return t.isWellFormed() && t.endsWith('中🦊…\"'); })()))"},
   {"expect": "__when(() => excerpt('x' + '🦊'.repeat(40)).isWellFormed() && [...excerpt('x' + '🦊'.repeat(40))].length === 37)"},
-
   {"log": "'Check pressed on the two-column page: focus goes to the panel heading, which is in view; a Check whose button lost focus leaves it'"},
   {"eval": "els.prompt.value = 'A red fox at the edge of a pine forest, a small wooden sign, soft morning light'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); window.scrollTo(0, document.body.scrollHeight); els.analyze.focus(); els.analyze.click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && ((() => { const h = els.promptAnalysis.querySelector('.analysis-head h2'); const r = h.getBoundingClientRect(); return els.promptAnalysis.parentElement === els.tagValidationWide && document.activeElement === h && h.tabIndex === -1 && r.top >= document.querySelector('.topbar').getBoundingClientRect().bottom && r.bottom <= innerHeight; })()))"},
@@ -281,7 +264,6 @@
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && ((() => { const h = els.promptAnalysis.querySelector('.analysis-head h2'); return document.activeElement === h && h.getBoundingClientRect().top >= document.querySelector('.topbar').getBoundingClientRect().bottom; })()))"},
   {"eval": "window.scrollTo(0, 0); els.analyze.focus(); els.analyze.click(); els.prompt.focus();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy') && !!analysisResult) && (document.activeElement === els.prompt))"},
-
   {"log": "'Escape closes the check as Close does: from inside it, focus goes back to Check. The Examples menu, a search box with text and the lightbox take their Escape first, and the check stays; from the prompt it closes and the caret stays where it was'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; els.analyze.focus(); els.analyze.click();"},
   {"expect": "__until(() => !els.promptAnalysis.hidden && document.activeElement === els.promptAnalysis.querySelector('.analysis-head h2'))"},
@@ -307,7 +289,6 @@
   {"expect": "els.promptAnalysis.hidden && document.activeElement === els.prompt && els.prompt.selectionStart === 3"},
   {"eval": "els.analyze.click();"},
   {"expect": "__until(() => !els.promptAnalysis.hidden && !!analysisResult && !analysisStale)"},
-
   {"log": "'Check again hides itself when its check lands, and hands focus to the heading'"},
   {"eval": "els.prompt.value += ', at dusk'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analysisAgain.focus(); els.analysisAgain.click();"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (!analysisStale && els.analysisAgain.hidden && document.activeElement === els.promptAnalysis.querySelector('.analysis-head h2')))"},
@@ -316,14 +297,12 @@
   {"expect": "analysisStale && els.analysisStale.textContent === 'prompt changed since' && window.__writes === 0"},
   {"eval": "delete els.analysisStale.textContent; els.prompt.value = els.prompt.value.replace(/ at dusk again$/, ''); els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "!analysisStale"},
-
   {"log": "'Ask the critic keeps focus while it thinks (aria-disabled, not disabled), and its answer takes it'"},
   {"eval": "els.criticAsk.focus(); els.criticAsk.click();"},
   {"expect": "critiquing && document.activeElement === els.criticAsk && !els.criticAsk.disabled && els.criticAsk.getAttribute('aria-disabled') === 'true'"},
   {"eval": "askCritic();"},
   {"expect": "critiquing && els.error.hidden"},
   {"expect": "__when(() => !critiquing && critiqueResult !== null && document.activeElement === els.criticResult && els.criticResult.getAttribute('role') === 'group')"},
-
   {"log": "'On prose the critic reordering is its reading, not the documented order, and Use reordered says so; which reordering stands is for the server to decide, and the page offers what it kept'"},
   {"expect": "__when(() => critiqueResult.body.reordered && critiqueResult.body.reordered_kind === 'unchecked' && [...els.compareOptions.querySelectorAll('label')].map((l) => l.textContent.trim()).join() === 'Original,Reordered,Rewrite')"},
   {"expect": "__when(() => (() => { const b = [...els.criticResult.querySelectorAll('button')].find((x) => x.textContent === 'Use reordered'); return !!b && !b.title.includes('documented order') && b.title.includes(\"critic's reordering\") && b.title.includes('not one this app has checked'); })())"},
@@ -333,7 +312,6 @@
   {"eval": "critiqueResult.body.reordered_kind = 'allowed'; renderCritic(); renderCompare();"},
   {"expect": "(() => { const b = [...els.criticResult.querySelectorAll('button')].find((x) => x.textContent === 'Use reordered'); return !!b && b.title.includes('an order Check finds nothing wrong with, though it could not place every tag') && compareVariants().find((v) => v.label === 'reordered')?.prompt === critiqueResult.body.reordered; })()"},
   {"eval": "critiqueResult.body.reordered_kind = 'unchecked'; analysisResult.body.order_checked = false; renderCritic(); renderCompare();"},
-
   {"log": "'Asking about an edited prompt holds Generate, Expand, Unload and Check through the check it runs first; Check waits instead of dropping the critique'"},
   {"eval": "window.__api = api; window.__slow = 1000; window.__critiques = 0; api = (path, options) => { if (path === '/api/prompt/critique') window.__critiques += 1; return path === '/api/prompt/analyze' && window.__slow ? new Promise((r) => setTimeout(r, window.__slow)).then(() => window.__api(path, options)) : window.__api(path, options); };"},
   {"eval": "els.prompt.value += ', calm'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.criticAsk.click();"},
@@ -377,7 +355,6 @@
   {"expect": "critiquing && critiqueFailure === null && !els.criticResult.querySelector('.critic-failure')"},
   {"expect": "__when(() => !critiquing && critiqueResult !== null && !els.criticResult.querySelector('.critic-failure'))"},
   {"eval": "els.prompt.value += ', after'; els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
-
   {"log": "'The comparison reads the Seeds select itself: a value restored with no change event still counts'"},
   {"eval": "els.analyze.click();"},
   {"expect": "__when(() => !els.analyze.hasAttribute('aria-busy') && !!analysisResult)"},
@@ -385,14 +362,12 @@
   {"expect": "__when(() => comparePayload(comparedVariants()).seeds === 8 && els.comparePreview.textContent.startsWith('16 images · 2 versions'))"},
   {"expect": "__when(() => els.compareSeeds.getAttribute('autocomplete') === 'off' && els.compareOwn.getAttribute('autocomplete') === 'off')"},
   {"eval": "els.compareSeeds.value = '4'; els.compareOwn.value = ''; els.compareOwn.dispatchEvent(new Event('input', {bubbles: true}));"},
-
   {"log": "'Under 901 px Check leaves focus on its button: the panel is right below it'"},
   {"eval": "window.__narrow = document.createElement('iframe'); window.__narrow.style.cssText = 'width: 760px; height: 600px; position: fixed; left: 0; top: 0; z-index: 99'; window.__narrow.src = '/'; document.body.appendChild(window.__narrow);"},
   {"expect": "__when(() => window.__narrow.contentWindow.eval(\"document.getElementById('status-dot').className.includes('ready') && !!lastHints\"))"},
   {"eval": "window.__narrow.contentWindow.eval(\"els.prompt.value = 'A red fox in the snow'; els.analyze.focus(); els.analyze.click();\")"},
   {"expect": "__when(() => (window.__narrow.contentWindow.eval(\"!els.analyze.hasAttribute('aria-busy')\")) && (window.__narrow.contentWindow.eval('!els.promptAnalysis.hidden && els.promptAnalysis.parentElement === els.tagValidationHome && document.activeElement === els.analyze')))"},
   {"eval": "window.__narrow.remove();"},
-
   {"log": "'A comparison run with Favorites ticked opens every cell: nothing in a new run is starred, so the tick comes off and the sheet says so'"},
   {"eval": "window.__sheetSettled = () => new Promise((r) => { const t0 = Date.now(); const t = setInterval(() => { if ((sheetMode && !galleryPending) || Date.now() - t0 > 30000) { clearInterval(t); r(); } }, 100); });"},
   {"eval": "els.favOnly.checked = true; els.favOnly.onchange(); els.prompt.value = 'A lone hiker on a narrow ridge at dawn'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
@@ -407,7 +382,6 @@
   {"eval": "showJob(els.search.value.slice(4)); window.__sheetSettled()"},
   {"expect": "sheetMode && !els.favOnly.checked && document.querySelectorAll('#sheet-grid .sheet-cell:not(.empty)').length === 8 && els.sheetNote.textContent === '8 of 8 loaded'"},
   {"eval": "setSheet(false); els.search.value = ''; resetGallery();"},
-
   {"log": "'The chips and the check sit above the results on a wide page and go back under the prompt, in that order, once it narrows past 901 px (the frame is laid out at 1200 px before its page loads: loaded first, it could start narrow)'"},
   {"eval": "window.__narrow = document.createElement('iframe'); window.__narrow.style.cssText = 'width: 1200px; height: 700px; position: fixed; left: 0; top: 0; z-index: 99'; document.body.appendChild(window.__narrow); window.__narrow.getBoundingClientRect(); window.__narrow.src = '/'; window.__in = (js) => window.__narrow.contentWindow.eval(js);"},
   {"expect": "__when(() => (window.__in(\"document.getElementById('status-dot').className.includes('ready') && !!lastHints\")) && (window.__in('els.tagValidation.parentElement === els.tagChipsWide && els.promptAnalysis.parentElement === els.tagValidationWide && els.tagChipsWide.nextElementSibling === els.tagValidationWide')))"},
@@ -422,17 +396,14 @@
   {"eval": "window.__in('delete Element.prototype.moveBefore; els.compareOwn.setSelectionRange(0, 2);'); window.__narrow.style.width = '1200px';"},
   {"expect": "__when(() => window.__in('typeof els.promptAnalysis.moveBefore === \"undefined\" && els.promptAnalysis.parentElement === els.tagValidationWide && document.activeElement === els.compareOwn && els.compareOwn.selectionStart === 0 && els.compareOwn.selectionEnd === 2'))"},
   {"eval": "window.__narrow.remove();"},
-
   {"log": "'Close hides the check and hands focus back to Check'"},
   {"eval": "els.analysisClose.click();"},
   {"expect": "els.promptAnalysis.hidden && document.activeElement === els.analyze"},
-
   {"log": "'From 1800 px the open check docks beside the viewer: at 2560x1305 and 2048x1040 at 125% the image just made stays where it was, wholly in view, after Check, after the critic answers and for a Generate pressed with the check open; Generate does not move; at 1400x900 the check stays above the results'"},
   {"eval": "window.__inView = (el) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= document.querySelector('.topbar').getBoundingClientRect().bottom && r.bottom <= innerHeight; }; window.__docked = () => { const p = els.promptAnalysis.getBoundingClientRect(); const v = els.viewer.getBoundingClientRect(); const head = document.querySelector('.gallery-head').getBoundingClientRect(); return p.left >= v.right && p.top < v.bottom && head.top >= v.bottom && p.bottom <= head.top && getComputedStyle(els.promptAnalysis).position === 'static'; }; window.__dock = () => { els.prompt.value = 'A quiet harbour town at dawn with no people on the pier, a wooden sign that says open above the bakery door, fishing boats resting on calm water, soft pink and gold light across the rooftops, gulls circling above the masts, mist lifting from the bay, weathered stone walls covered in ivy, lanterns still glowing in the windows, a cat sleeping on a barrel, shot on a 35mm lens with gentle film grain and muted colours'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.width.value = els.height.value = '1024'; els.steps.value = '4'; own('steps'); els.seed.value = ''; scrollTo(0, 0); };"},
-
   {"viewport": [2560, 1305, 1]},
   {"eval": "__dock(); generate();"},
-  {"wait": 1500},
+  {"expect": "__until(() => !busy && !submitting && !!els.viewer.querySelector('img:not(.preview)'))"},
   {"eval": "window.__img = () => els.viewer.querySelector('img:not(.preview)'); window.__at = [__img().getBoundingClientRect().top, els.generate.getBoundingClientRect().top]; window.__head = document.querySelector('.gallery-head').getBoundingClientRect().top;"},
   {"expect": "!busy && __inView(__img()) && els.promptAnalysis.hidden"},
   {"click": "#btn-analyze"},
@@ -485,17 +456,15 @@
   {"eval": "window.__before = viewerRecords[0]?.id;"},
   {"keycombo": ["Control", "Enter"]},
   {"expect": "__until(() => !busy && viewerRecords[0]?.id !== __before && !els.promptAnalysis.hidden && __docked() && __inView(__img()) && __img().getBoundingClientRect().top === __at[0])"},
-
   {"viewport": [2048, 1040, 1.25]},
   {"eval": "closeAnalysis(); __dock(); generate();"},
-  {"wait": 1500},
+  {"expect": "__until(() => !busy && !submitting && !!els.viewer.querySelector('img:not(.preview)') && devicePixelRatio === 1.25 && innerWidth === 2048)"},
   {"eval": "window.__at = [__img().getBoundingClientRect().top, els.generate.getBoundingClientRect().top];"},
   {"expect": "!busy && devicePixelRatio === 1.25 && innerWidth === 2048 && __inView(__img())"},
   {"click": "#btn-analyze"},
   {"expect": "__when(() => (!els.analyze.hasAttribute('aria-busy')) && (!els.promptAnalysis.hidden && __docked() && __inView(__img()) && __img().getBoundingClientRect().top === __at[0] && els.generate.getBoundingClientRect().top === __at[1] && __inView(document.activeElement)))"},
   {"click": "#critic-ask"},
   {"expect": "__when(() => !critiquing && critiqueResult !== null && document.activeElement === els.criticResult && __docked() && __inView(__img()) && __img().getBoundingClientRect().top === __at[0] && els.promptAnalysis.getBoundingClientRect().bottom <= innerHeight)"},
-
   {"log": "'125%: Close stays on the head\\'s first line, in its corner, however the summary wraps'"},
   {"expect": "(() => { const head = els.promptAnalysis.querySelector('.analysis-head'), close = head.querySelector('.analysis-close').getBoundingClientRect(), h2 = head.querySelector('h2').getBoundingClientRect(); return close.top < h2.bottom && Math.abs(close.right - head.getBoundingClientRect().right) < 16 && getComputedStyle(head.querySelector('.analysis-close')).position === 'absolute'; })()"},
   {"viewport": [1400, 900, 1]},
@@ -519,13 +488,13 @@
   {"hover": [5, 5]},
   {"log": "'docked at 2560x1305, the same badge hangs its tip from the window too'"},
   {"viewport": [2560, 1305, 1]},
-  {"wait": 400},
+  {"expect": "__until(() => innerWidth === 2560 && innerHeight === 1305 && __docked())"},
   {"eval": "els.promptAnalysis.scrollTop = 1e6;"},
   {"hover": ".compare-seeds .help"},
   {"expect": "(() => { const r = __tip.getBoundingClientRect(); return getComputedStyle(__tip).position === 'fixed' && !__badge.classList.contains('clipped') && r.width > 0 && r.top >= document.querySelector('.topbar').getBoundingClientRect().bottom && r.bottom <= innerHeight && r.right <= document.documentElement.clientWidth && __onTop(); })()"},
   {"hover": [5, 5]},
   {"viewport": [1400, 900, 1]},
-  {"wait": 300},
+  {"expect": "__until(() => innerWidth === 1400 && innerHeight === 900)"},
   {"log": "'the Refine dialog follows the hold on Generate: while the critic thinks its Refine is aria-disabled with the same reason, and a press says it in the dialog'"},
   {"eval": "closeAnalysis(); showError(''); window.__realFetch = window.fetch; window.__gate = new Promise((r) => { window.__open = r; }); window.fetch = (u, ...a) => (String(u).includes('/api/prompt/critique') ? __gate.then(() => __realFetch(u, ...a)) : __realFetch(u, ...a)); els.prompt.value = 'a red fox in fresh snow'; void askCritic(); openRefine(galleryRecords[0]); window.__held = [critiquing, els.refineRun.getAttribute('aria-disabled'), els.refineRun.title, els.generate.title];"},
   {"expect": "__held[0] === true && __held[1] === 'true' && __held[2] === 'Wait for the critic to finish' && __held[3] === __held[2]"},
@@ -567,7 +536,6 @@
   {"eval": "els.prompt.value = Array.from({length: 700}, (_, i) => 'w' + (i + 1)).join(' '); els.prompt.dispatchEvent(new Event('input', {bubbles: true})); scheduleTagMeasure(0);"},
   {"expect": "__until(() => { syncPromptTokens(true); return els.promptTokens.textContent.startsWith('700/') && els.promptTokens.textContent.includes('stops reading at') && els.promptTokens.classList.contains('warn'); })"},
   {"eval": "resetPanel(); showError('');"},
-
   {"log": "'forced colours and reduced motion: real keyboard Check, source and cut-link focus, Show selecting the original words without animation, and Escape focus return'"},
   {"media": {"forced-colors": "active", "prefers-reduced-motion": "reduce"}},
   {"eval": "window.__hcRing = (el) => { const s = getComputedStyle(el), r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!hit && (hit === el || el.contains(hit)) && r.left >= -1 && r.right <= innerWidth + 1 && el.matches(':focus-visible') && s.outlineStyle !== 'none' && s.outlineWidth === '2px' && r.width > 0 && r.height > 0 && r.top >= document.querySelector('.topbar').getBoundingClientRect().bottom - 1 && r.bottom <= innerHeight + 1; }; window.__hcComposer = () => JSON.stringify([els.prompt.value, els.negative.value, els.steps.value, els.cfg.value, els.seed.value, els.width.value, els.height.value]); els.prompt.value = 'A quiet harbour town at dawn with no people on the pier, a wooden sign that says open above the bakery door, fishing boats resting on calm water, soft pink and gold light across the rooftops, gulls circling above the masts, mist lifting from the bay, weathered stone walls covered in ivy, lanterns still glowing in the windows, a cat sleeping on a barrel, shot on a 35mm lens with gentle film grain and muted colours'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); window.__hcKept = __hcComposer(); els.prompt.focus();"},

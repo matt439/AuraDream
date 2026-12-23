@@ -10,11 +10,16 @@ import pytest
 
 from backend import gallery_lock, main, snippet_portability as portable, snippets
 from backend.schemas.snippet_portability import SnippetImportCommit
-from backend.schemas.snippets import MAX_SNIPPETS, SnippetFields, SnippetUpdate
+from backend.schemas.snippets import SnippetFields, SnippetUpdate
+from tests.helpers.portability_helpers import (
+    chosen_rows as _chosen_rows,
+    commit_body as _commit_body,
+    preview_request,
+    storage_body as _storage_body,
+)
 
 
 FORMAT = "auradream.prompt-snippets"
-MAX_REQUEST_BYTES = 8 * 1024 * 1024 + 64 * 1024
 
 
 def fields(name="Style", text="soft light", target="prompt"):
@@ -30,42 +35,22 @@ def public(item):
 
 
 def preview(client, document, decisions=None):
-    body = {"payload": document}
-    if decisions is not None:
-        body["decisions"] = decisions
-    response = client.post("/api/snippets/import/preview", json=body)
-    assert response.status_code == 200, response.text
-    return response.json()
+    return preview_request(client, "/api/snippets", document, decisions)
 
 
 def chosen_rows(shown):
-    result = []
-    for row in shown["rows"]:
-        decision = {"index": row["index"], "action": row["action"]}
-        if row["action"] == "copy":
-            decision["name"] = row["snippet"]["name"]
-        if row["action"] == "replace":
-            decision.update(item_id=row["item_id"], revision=row["revision"])
-        result.append(decision)
-    return result
+    return _chosen_rows(shown, "snippet")
 
 
 def commit_body(document, shown, decisions=None):
-    return {
-        "payload": document,
-        "payload_digest": shown["payload_digest"],
-        "collection_revision": shown["collection_revision"],
-        "decisions": chosen_rows(shown) if decisions is None else decisions,
-    }
+    return _commit_body(document, shown, "snippet", decisions)
 
 
 def storage_body(database, document, decisions):
-    parsed = portable.validate_payload(document)
-    return SnippetImportCommit.model_validate({
-        "payload": document, "decisions": decisions,
-        "payload_digest": portable.payload_digest(parsed),
-        "collection_revision": portable.collection_revision(snippets.read(database)),
-    })
+    return _storage_body(
+        database, document, decisions,
+        portable_mod=portable, store_mod=snippets, commit_cls=SnippetImportCommit,
+    )
 
 
 def test_export_is_one_saved_snapshot_without_local_identity_or_a_write(client, store, monkeypatch):
@@ -91,6 +76,12 @@ def test_export_is_one_saved_snapshot_without_local_identity_or_a_write(client, 
     assert snippets.path_for(database).read_bytes() == before
 
 
+@pytest.mark.parametrize("bad_name", ["a\x7fb", "a\x85b"])
+def test_snippet_name_rejects_all_cc_control_characters(bad_name):
+    with pytest.raises(ValueError, match="control characters"):
+        SnippetFields(**fields(name=bad_name))
+
+
 def test_export_keeps_its_complete_snapshot_when_crud_commits_during_the_read(client, store, monkeypatch):
     database = store.settings.db_path
     original = snippets.change(database, SnippetFields(**fields()))[0]
@@ -109,15 +100,6 @@ def test_export_keeps_its_complete_snapshot_when_crud_commits_during_the_read(cl
     assert calls == [database]
     assert response.json()["items"] == [fields()]
     assert read(database)[0].text == "concurrent update"
-
-
-def test_export_and_preview_of_missing_collection_create_no_sidecar(client, store):
-    path = snippets.path_for(store.settings.db_path)
-    assert not path.exists()
-    assert client.get("/api/snippets/export").json() == payload()
-    shown = preview(client, payload(fields()))
-    assert shown["can_import"] and shown["changed"] and shown["add_count"] == 1
-    assert not path.exists()
 
 
 def test_preview_shows_duplicate_candidates_exact_ids_and_file_index_collisions(client, store):
@@ -188,19 +170,6 @@ def test_unrelated_crud_change_invalidates_whole_preview_without_saving_any_inco
     assert snippets.path_for(database).read_bytes() == before
 
 
-def test_replaying_a_successful_commit_is_stale_and_never_adds_copies_twice(client, store):
-    database = store.settings.db_path
-    snippets.change(database, SnippetFields(**fields()))
-    document = payload(fields())
-    shown = preview(client, document, [{"index": 0, "action": "copy"}])
-    body = commit_body(document, shown)
-    assert client.post("/api/snippets/import", json=body).status_code == 200
-    before = snippets.path_for(database).read_bytes()
-    assert client.post("/api/snippets/import", json=body).status_code == 409
-    assert snippets.path_for(database).read_bytes() == before
-    assert len(snippets.read(database)) == 2
-
-
 @pytest.mark.parametrize("change", ["digest", "payload", "missing_choice", "duplicate_choice", "extra_choice"])
 def test_tampered_or_incomplete_commit_is_refused_without_a_sidecar(client, store, change):
     document = payload(fields())
@@ -221,19 +190,6 @@ def test_tampered_or_incomplete_commit_is_refused_without_a_sidecar(client, stor
     assert not snippets.path_for(store.settings.db_path).exists()
 
 
-def test_stale_target_revision_is_refused_even_with_a_fresh_collection_pin(client, store):
-    database = store.settings.db_path
-    original = snippets.change(database, SnippetFields(**fields()))[0]
-    snippets.change(database, SnippetUpdate(**fields(text="updated"), revision=1), item_id=original.id)
-    document = payload(fields(text="incoming"))
-    fresh = preview(client, document)
-    stale = [{"index": 0, "action": "replace", "item_id": original.id, "revision": 1}]
-    before = snippets.path_for(database).read_bytes()
-    result = client.post("/api/snippets/import", json=commit_body(document, fresh, stale))
-    assert result.status_code == 409, result.text
-    assert snippets.path_for(database).read_bytes() == before
-
-
 def test_conflicting_replacement_choices_are_recomputed_before_any_write(client, store):
     database = store.settings.db_path
     local = snippets.change(database, SnippetFields(**fields()))[0]
@@ -247,149 +203,6 @@ def test_conflicting_replacement_choices_are_recomputed_before_any_write(client,
     response = client.post("/api/snippets/import", json=commit_body(document, shown, choices))
     assert response.status_code == 422, response.text
     assert snippets.path_for(database).read_bytes() == before
-
-
-@pytest.mark.parametrize("document", [payload(), payload(fields())])
-def test_empty_and_exact_match_only_previews_are_held_and_commit_does_not_write(client, store, document, monkeypatch):
-    database = store.settings.db_path
-    snippets.change(database, SnippetFields(**fields()))
-    before = snippets.path_for(database).read_bytes()
-    shown = preview(client, document)
-    assert not shown["changed"] and not shown["can_import"] and shown["reason"]
-
-    def forbidden(*args, **kwargs):
-        pytest.fail("a no-op import attempted a write")
-
-    monkeypatch.setattr(snippets, "_write", forbidden)
-    result = client.post("/api/snippets/import", json=commit_body(document, shown))
-    assert result.status_code == 422, result.text
-    assert snippets.path_for(database).read_bytes() == before
-
-
-@pytest.mark.parametrize("raw", [
-    b'{"payload":{"format":"auradream.prompt-snippets","version":1,"items":[]},"payload":{}}',
-    b'{"payload":{"format":"auradream.prompt-snippets","version":1,"items":[{"name":"a","name":"b","text":"x","target":"prompt"}]}}',
-    b'{"payload":{"format":"auradream.prompt-snippets","version":1,"items":[],"private_personal_text":true}}',
-    b'{"payload":{"format":"auradream.prompt-snippets","version":1,"items":[{"name":"a","text":"\\ud800","target":"prompt"}]}}',
-    b'{"payload":{"format":"auradream.prompt-snippets","version":true,"items":[]}}',
-    b'{"payload":{"format":"auradream.prompt-snippets","version":NaN,"items":[]}}',
-    b"[" * 17 + b"0" + b"]" * 17,
-    b'\xff',
-    json.dumps({"payload": payload()}).encode("utf-16"),
-])
-@pytest.mark.parametrize("route", ["/api/snippets/import/preview", "/api/snippets/import"])
-def test_raw_parser_refusals_are_fixed_and_never_echo_personal_input(client, store, raw, route):
-    response = client.post(route, content=raw, headers={"Content-Type": "application/json"})
-    assert response.status_code == 422, response.text
-    assert "private_personal_text" not in response.text
-    assert not snippets.path_for(store.settings.db_path).exists()
-
-
-@pytest.mark.parametrize("route", ["/api/snippets/import/preview", "/api/snippets/import"])
-def test_request_byte_limit_is_applied_before_json_parsing(client, store, route):
-    raw = b" " * (MAX_REQUEST_BYTES + 1)
-    response = client.post(route, content=raw, headers={"Content-Type": "application/json"})
-    assert response.status_code == 413, response.text
-    assert response.json()["detail"] == "The snippet import request is too large."
-    assert len(response.content) < 1024
-    assert not snippets.path_for(store.settings.db_path).exists()
-
-
-@pytest.mark.parametrize("raw", [b"broken", b'{"version":2,"items":[]}', b'{"version":true,"items":[]}'])
-def test_unreadable_destination_blocks_export_preview_and_commit_without_replacing_file(client, store, raw):
-    database = store.settings.db_path
-    document = payload(fields())
-    body = storage_body(database, document, [{"index": 0, "action": "add"}]).model_dump(mode="json")
-    path = snippets.path_for(database)
-    path.write_bytes(raw)
-    assert client.get("/api/snippets/export").status_code == 503
-    assert client.post("/api/snippets/import/preview", json={"payload": document}).status_code == 503
-    assert client.post("/api/snippets/import", json=body).status_code == 503
-    assert path.read_bytes() == raw
-
-
-def test_round_trip_between_scratch_databases_assigns_fresh_ids_and_repeats_as_exact_skips(tmp_path):
-    source = tmp_path / "source" / "gallery.db"
-    destination = tmp_path / "destination" / "gallery.db"
-    source.parent.mkdir()
-    destination.parent.mkdir()
-    original = snippets.change(source, SnippetFields(**fields(text="  exact\n🎨  ")))
-    original = snippets.change(source, SnippetFields(**fields("Negative", "blurry", "negative")))
-    raw = portable.export_portable(original)
-    document = json.loads(raw)
-    body = storage_body(destination, document, [
-        {"index": 0, "action": "add"}, {"index": 1, "action": "add"},
-    ])
-    saved = snippets.import_collection(destination, body)
-    assert [public(item.model_dump()) for item in saved] == document["items"]
-    assert {item.id for item in saved}.isdisjoint({item.id for item in original})
-    assert [item.revision for item in saved] == [1, 1]
-    assert snippets.read(source) == original and snippets.read(destination) == saved
-    repeated = portable.plan_merge(saved, portable.parse_portable(raw))
-    assert not repeated.changed and repeated.skip_count == 2
-    assert not source.exists() and not destination.exists()
-
-
-def test_two_simultaneous_imports_from_one_snapshot_allow_only_one_atomic_commit(tmp_path):
-    database = tmp_path / "gallery.db"
-    body = storage_body(database, payload(fields("Incoming")), [{"index": 0, "action": "add"}])
-    barrier = Barrier(2)
-
-    def import_once():
-        barrier.wait(timeout=30)
-        try:
-            return snippets.import_collection(database, body)
-        except (snippets.SnippetsError, portable.PortabilityError) as exc:
-            return exc.status
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(lambda _: import_once(), range(2)))
-    successes = [result for result in results if isinstance(result, list)]
-    assert len(successes) == 1 and results.count(409) == 1
-    assert snippets.read(database) == successes[0] and len(successes[0]) == 1
-
-
-@pytest.mark.parametrize("operation", ["write", "fsync", "replace"])
-def test_import_write_failures_preserve_every_old_row_and_remove_temporary_files(tmp_path, monkeypatch, operation):
-    database = tmp_path / "gallery.db"
-    snippets.change(database, SnippetFields(**fields("Kept")))
-    body = storage_body(database, payload(fields("Incoming 1"), fields("Incoming 2")), [
-        {"index": 0, "action": "add"}, {"index": 1, "action": "add"},
-    ])
-    path = snippets.path_for(database)
-    before = path.read_bytes()
-
-    def fail(*args, **kwargs):
-        raise PermissionError("synthetic storage failure")
-
-    if operation == "write":
-        temporary_file = snippets.tempfile.NamedTemporaryFile
-
-        class BrokenWriter:
-            def __init__(self, *args, **kwargs):
-                self.file = temporary_file(*args, **kwargs)
-
-            def __enter__(self):
-                self.file.__enter__()
-                return self
-
-            def __exit__(self, *args):
-                return self.file.__exit__(*args)
-
-            @property
-            def name(self):
-                return self.file.name
-
-            write = staticmethod(fail)
-
-        monkeypatch.setattr(snippets.tempfile, "NamedTemporaryFile", BrokenWriter)
-    else:
-        monkeypatch.setattr(snippets.os, operation, fail)
-    with pytest.raises((snippets.SnippetsError, portable.PortabilityError)) as error:
-        snippets.import_collection(database, body)
-    assert error.value.status == 503
-    assert path.read_bytes() == before
-    assert list(tmp_path.glob(".auradream.snippets.*.tmp")) == []
 
 
 def test_snippet_lock_contention_refuses_without_changing_the_destination(tmp_path, monkeypatch):
@@ -410,34 +223,6 @@ def test_snippet_lock_contention_refuses_without_changing_the_destination(tmp_pa
         snippets.import_collection(database, body)
     assert error.value.status == 409
     assert path.read_bytes() == before
-
-
-def test_commit_rechecks_final_count_under_lock_without_partial_additions(tmp_path):
-    database = tmp_path / "gallery.db"
-    first = snippets.change(database, SnippetFields(**fields("Local 0")))[0]
-    full = [first.model_copy(update={"id": f"{index:032x}", "name": f"Local {index}"}) for index in range(MAX_SNIPPETS)]
-    snippets._write(snippets.path_for(database), full)
-    body = storage_body(database, payload(fields("Too many")), [{"index": 0, "action": "add"}])
-    before = snippets.path_for(database).read_bytes()
-    with pytest.raises((snippets.SnippetsError, portable.PortabilityError)) as error:
-        snippets.import_collection(database, body)
-    assert error.value.status == 422
-    assert snippets.path_for(database).read_bytes() == before
-
-
-def test_commit_rechecks_combined_encoded_bytes_without_partial_additions(tmp_path):
-    database = tmp_path / "gallery.db"
-    escaped = "\x00" * 15999 + "x"
-    first = snippets.change(database, SnippetFields(**fields("Local 0", escaped)))[0]
-    local = [first.model_copy(update={"id": f"{index:032x}", "name": f"Local {index}"}) for index in range(50)]
-    snippets._write(snippets.path_for(database), local)
-    incoming = payload(*(fields(f"Incoming {index}", escaped) for index in range(50)))
-    body = storage_body(database, incoming, [{"index": index, "action": "add"} for index in range(50)])
-    before = snippets.path_for(database).read_bytes()
-    with pytest.raises((snippets.SnippetsError, portable.PortabilityError)) as error:
-        snippets.import_collection(database, body)
-    assert error.value.status == 422
-    assert snippets.path_for(database).read_bytes() == before
 
 
 @pytest.mark.parametrize("maintenance", [False, True])
@@ -480,37 +265,6 @@ def test_portability_routes_bypass_gallery_model_and_vault_work(client, store, f
     if maintenance:
         assert client.get("/api/snippets/import/unrelated").status_code == 409
         assert client.get("/api/snippets/export/unrelated").status_code == 409
-
-
-@pytest.mark.parametrize("route", ["/api/snippets/import/preview", "/api/snippets/import"])
-def test_import_routes_refuse_foreign_origin_before_writing(client, store, route):
-    result = client.post(route, json={"payload": payload(fields())}, headers={"Origin": "https://elsewhere.example"})
-    assert result.status_code == 403
-    assert not snippets.path_for(store.settings.db_path).exists()
-
-
-@pytest.mark.parametrize("declared_length", [None, "1"])
-def test_stream_limit_ignores_missing_or_incorrect_content_length(client, store, monkeypatch, declared_length):
-    from backend.api import snippets as api_snippets
-
-    monkeypatch.setattr(api_snippets, "MAX_IMPORT_REQUEST_BYTES", 128)
-    headers = {"Content-Type": "application/json"}
-    if declared_length is not None:
-        headers["Content-Length"] = declared_length
-    response = client.post(
-        "/api/snippets/import/preview", content=iter([b" " * 80, b" " * 80]), headers=headers,
-    )
-    assert response.status_code == 413
-    assert not snippets.path_for(store.settings.db_path).exists()
-
-
-def test_payload_has_its_own_byte_bound_inside_a_bounded_request(client, store, monkeypatch):
-    monkeypatch.setattr(portable, "MAX_PORTABLE_BYTES", 256)
-    response = client.post("/api/snippets/import/preview", json={
-        "payload": payload(fields(text="x" * 500)),
-    })
-    assert response.status_code == 422
-    assert not snippets.path_for(store.settings.db_path).exists()
 
 
 def test_duplicate_keys_in_local_sidecar_refuse_export_and_import_without_rewriting(client, store):

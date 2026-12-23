@@ -13,7 +13,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import archive as bundle_archive, crypto as bundle_crypto, images as bundle_images, leases as bundle_leases
+import backend.bundles.archive as bundle_archive
+import backend.bundles.crypto as bundle_crypto
+import backend.bundles.images as bundle_images
+import backend.bundles.leases as bundle_leases
 from .. import bundles, storage
 from .common import BrowseUnavailable, BundleError, _image_rows, _read_masks
 from .restore import RestoreCatalogue

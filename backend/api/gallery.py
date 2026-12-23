@@ -9,10 +9,12 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from .. import gallery_delete, gallery_import, gallery_reports, storage
 from ..jobs import JobManager
-from ..refusal_codes import IMAGE_BINNED, IMAGE_UNKNOWN, SELECTION_CHANGED
+from ..refusal_codes import IMAGE_UNKNOWN, SELECTION_CHANGED
 from ..refusals import Refused
 from ..schemas import BinResult, BinSummary, FavoritesBody, FavoritesResult, GalleryPage, IdsBody, ImageRecord, RestoreResult, PurgeBody, PurgeResult, RunSummary, UnstarredPreview
+from ..schemas.saved_searches import MAX_SEARCH_QUERY
 from ..search import SQLITE_INT, unstarred_scope
+from .helpers import read_capped_body, record_or_404
 
 
 def _unstarred_scope(search: str | None) -> str | None:
@@ -36,19 +38,7 @@ def _unstarred_scope(search: str | None) -> str | None:
 
 
 async def _record_or_404(image_id: int, binned: bool) -> ImageRecord:
-    """One image's record, the recycle bin's only when asked for.
-
-    A binned image answers 404 like a deleted one - the page's many readers
-    of it mean "gone from the gallery", and are right - with the reason
-    after it, for the reader that wants to offer a Restore. The page reads
-    the code (`image_unknown`, `image_binned`), never these words.
-    """
-    record = await asyncio.to_thread(storage.get_image, image_id, True)
-    if record is None:
-        raise Refused(404, "unknown image", IMAGE_UNKNOWN, [image_id])
-    if record.binned_at is not None and not binned:
-        raise Refused(404, f"unknown image (#{image_id} is in the recycle bin)", IMAGE_BINNED, [image_id])
-    return record
+    return await record_or_404(image_id, binned=binned, missing_prefix="unknown image")
 
 
 def create_router(
@@ -88,7 +78,7 @@ def create_router(
         # an offset over a gallery a sweep is writing into repeats the tail of one
         # page at the head of the next and skips as many older rows for good.
         before: int | None = Query(None, ge=1, le=SQLITE_INT[1]),
-        search: str | None = None,
+        search: str | None = Query(None, max_length=MAX_SEARCH_QUERY),
         favorites: bool = False,
         # The running checkpoint's images unless asked for every checkpoint's:
         # steps, CFG and mu are the checkpoint's, so another one's pictures are
@@ -140,16 +130,9 @@ def create_router(
         request: Request, name: str = Query("Pasted image", max_length=1024),
     ) -> ImageRecord:
         """Store a single uploaded image as a gallery source."""
-        cap = gallery_import.MAX_UPLOAD_BYTES
-        too_large = HTTPException(status_code=413, detail="Choose an image that is 32 MiB or smaller.")
-        length = request.headers.get("content-length", "")
-        if length.isdecimal() and int(length) > cap:
-            raise too_large
-        body = bytearray()
-        async for chunk in request.stream():
-            if len(body) + len(chunk) > cap:
-                raise too_large
-            body.extend(chunk)
+        body = await read_capped_body(
+            request, gallery_import.MAX_UPLOAD_BYTES, "Choose an image that is 32 MiB or smaller.",
+        )
         try:
             return await asyncio.to_thread(gallery_import.store, body, name)
         except ValueError as exc:
@@ -230,7 +213,7 @@ def create_router(
         limit: int = Query(48, ge=1, le=max(1024, max_grid_images)),
         offset: int = Query(0, ge=0, le=SQLITE_INT[1]),
         before: int | None = Query(None, ge=1, le=SQLITE_INT[1]),
-        search: str | None = None,
+        search: str | None = Query(None, max_length=MAX_SEARCH_QUERY),
     ) -> GalleryPage:
         """The recycle bin, paged as the gallery is, newest id first.
 

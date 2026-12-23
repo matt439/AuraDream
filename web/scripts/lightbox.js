@@ -60,9 +60,10 @@ let lbSidesTitle = '';
 // Sources by id, fetched once a session: a record, or null for one the
 // gallery no longer has.
 const lbSources = new Map();
-// Each image's count of passes made from it, asked once a session.
+// Each image's count of passes made from it, keyed by id and gallery filter scope.
 const lbPasses = new Map();
 let lbPassesTimer;
+let lbPassesTicket = 0;
 // The record the side column's facts were drawn for; a re-render of the same
 // one (a star, a status) keeps them, and the focus in them.
 let lbDrawn = null;
@@ -732,6 +733,15 @@ function lightboxFileName(rec) {
   return `${rec.id}-${model}-${rec.seed}.png`;
 }
 
+// Fetch a gallery image as a Blob. Starts fetch synchronously before any await
+// so callers like copyImage can hand the promise straight into ClipboardItem.
+function fetchImageBlob(rec) {
+  return fetch(rec.url).then((res) => {
+    if (!res.ok) throw new Error(`the image answered ${res.status}`);
+    return res.blob();
+  });
+}
+
 // A blob as a download named `name` (Download here; the phone's Share where
 // the browser shares no file).
 function saveBlobAs(blob, name) {
@@ -746,9 +756,7 @@ async function downloadLightboxImage() {
   const rec = lbList[lbIndex];
   if (!els.lightbox.open || !rec) return;
   try {
-    const response = await fetch(rec.url);
-    if (!response.ok) throw new Error(`the image answered ${response.status}`);
-    const blob = await response.blob();
+    const blob = await fetchImageBlob(rec);
     if (lbDownloadError?.id === rec.id) {
       if (els.lbError.textContent === lbDownloadError.text) showError('', false, { slot: els.lbError, mirror: false });
       lbDownloadError = null;
@@ -781,8 +789,10 @@ function passesLine(rec) {
     line.hidden = false;
   };
   clearTimeout(lbPassesTimer);
-  if (lbPasses.has(rec.id)) {
-    draw(lbPasses.get(rec.id));
+  const ticket = ++lbPassesTicket;
+  const key = `${rec.id}|${els.favOnly.checked}|${els.allModels.checked}`;
+  if (lbPasses.has(key)) {
+    draw(lbPasses.get(key));
     return line;
   }
   lbPassesTimer = setTimeout(async () => {
@@ -791,7 +801,8 @@ function passesLine(rec) {
     if (els.allModels.checked) params.set('all_models', 'true');
     try {
       const page = await api(`/api/gallery?${params}`);
-      lbPasses.set(rec.id, page.total);
+      if (!els.lightbox.open || ticket !== lbPassesTicket || lbList[lbIndex] !== rec) return;
+      lbPasses.set(key, page.total);
       draw(page.total);
     } catch { /* a convenience: the lightbox works without it */ }
   }, 200);
@@ -838,6 +849,7 @@ function closeLightbox({ keepPicker = false } = {}) {
   if (els.lightbox.open) els.lightbox.close();
   clearTimeout(lbCloseTimer);
   clearTimeout(lbPassesTimer);
+  lbPassesTicket += 1;
   // The readouts written only when they change start empty, so the next
   // open says where it is and at what zoom, as a fresh open always did.
   clearTimeout(lbZoomTimer);

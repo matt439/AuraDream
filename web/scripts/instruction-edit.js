@@ -54,7 +54,6 @@ let editRan = false;
 let editReturn = null;
 let editToModels = false;
 let editHandoff = null;
-let editBackdropWired = false;
 // The steps and guidance the dialog wrote from the preview, so a later
 // answer replaces only what the user has not typed over.
 let editFilled = { steps: '', guidance: '' };
@@ -131,19 +130,7 @@ function editFromCard(rec) {
 // instruction unsent on this image on this checkpoint, that, which it says.
 // The lightbox, where it was opened from, closes for it and comes back on a
 // close that ran nothing. Answers whether it opened.
-function editBackdrop(event) {
-  if (event.target !== els.editDialog) return;
-  const box = els.editDialog.getBoundingClientRect();
-  const inside = event.clientX >= box.left && event.clientX <= box.right
-    && event.clientY >= box.top && event.clientY <= box.bottom;
-  if (!inside) closeEdit();
-}
-
 async function openEdit(rec, from = null) {
-  if (!editBackdropWired) {
-    editBackdropWired = true;
-    els.editDialog.addEventListener?.('click', editBackdrop);
-  }
   if (!rec) return false;
   if (refuseBinned(rec, 'edit')) return false;
   if (editHandoff) {
@@ -606,17 +593,15 @@ async function continueEditHandoff(button) {
 async function reuseEdit(rec) {
   const id = rec.edit?.source;
   if (id == null) { showError(executionReuseReason(rec), false, { slot: els.galleryError }); return; }
-  let source;
-  try {
-    source = await api(`/api/images/${id}?binned=true`);
-  } catch (err) {
-    const said = imageGone(err)
-      ? `#${id}, the source this was edited from, is no longer in the gallery, so the edit cannot be reopened.`
-      : err.message;
-    showError(said, false, { slot: els.galleryError });
-    return;
-  }
-  if (source.binned_at) { showError(sourceGoneWords(source, 'binned', 'edit'), true, { slot: els.galleryError }); return; }
+  const source = await fetchPassSource(id, 'edit', {
+    slot: els.galleryError,
+    onGone: (missingId) => showError(
+      `#${missingId}, the source this was edited from, is no longer in the gallery, so the edit cannot be reopened.`,
+      false,
+      { slot: els.galleryError },
+    ),
+  });
+  if (!source) return;
   await openEdit(source, rec);
 }
 

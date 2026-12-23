@@ -207,7 +207,7 @@ def test_a_mask_gone_between_the_check_and_the_hold_keeps_its_code(client):
 def test_an_edit_says_whether_its_source_is_deleted_or_binned_by_code(client, store):
     rec = _plant(store)
     sentence = "Instruction-edit source #{} is missing or in the recycle bin."
-    ask = lambda image_id: client.post(  # noqa: E731
+    ask = lambda image_id: client.post(
         "/api/instruction-edit/preview", json={"source": image_id, "recipe": "kontext-v1"},
     )
     assert _refused(ask(9999), 422, "image_unknown", [9999]) == sentence.format(9999)
@@ -321,7 +321,7 @@ def test_a_checkpoint_delete_has_its_seven_codes():
 
 def test_a_checkpoint_delete_plan_says_unknown_and_absent_by_code(client):
     # The plan (`GET /api/models/storage/plan`) answers an id no entry names
-    # and an entry with nothing cached alike (tests/test_api_model_storage_delete.py
+    # and an entry with nothing cached alike (tests/api/test_api_model_storage_delete.py
     # has the scratch cache); `model_not_on_disk` is the one code for both.
     assert _refused(client.get("/api/models/storage/plan", params={"model_id": "nobody/nothing"}),
                     404, "model_not_on_disk") == (

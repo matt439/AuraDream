@@ -9,7 +9,7 @@ the reasoning, under headings of the same subject. Read the part for an area
 before changing it: the Layout is headed by part of the tree, Frontend and
 CLI by component and Tests by test and smoke area (`grep -nE "^##+ "
 docs/rules.md` lists the headings, the title and fenced shell comments
-aside). A section stays under `tests/test_rules_sections.py`'s length,
+aside). A section stays under `tests/tools/test_rules_sections.py`'s length,
 or for the four Rules sections it names (Model and loader, Reproduction, Jobs,
 Prompt analyser) under the length each had when the limit was set; one that
 outgrows it is split under headings of its own, moving whole bullets or
@@ -86,7 +86,7 @@ entrypoints stay at `backend/` top level).
   snapshots; process-lifetime quarantine never stores caller exceptions
 - `backend/backups/preferences.py` - names a database's backup settings
   sidecar (`path_for`); `backup_settings` reads and writes it. Its version-1
-  policy format is legacy, read as inactive; only `tests/backup_helpers.py`
+  policy format is legacy, read as inactive; only `tests/helpers/backup_helpers.py`
   still writes one
 - `backend/backups/settings.py` - explicit versioned activation (v2 plaintext,
   v3 the retention permission, v4 encrypted profiles and their credential
@@ -140,19 +140,30 @@ entrypoints stay at `backend/` top level).
 - `backend/presets.py` - bounded, revisioned named generation/grid drafts in
   their own atomic sidecar; `backend/schemas/presets.py` owns the strict raw
   payload and API capture types
+- `backend/work_dirs.py` — shared stale temporary work-directory matching
+  and best-effort cleanup used by `backends/single_file.py` and
+  `critic/runtime.py`
 - `backend/sidecar_io.py` - the one open-for-read and `os.replace` of every
   JSON sidecar (stars, snippets, setups, saved searches, startup choices,
   backup settings and receipts), retried for about half a second on a
-  Windows sharing violation, and `reserved_read`, which the four request
-  sidecars' reads take: this process's part of the sidecar's reservation
-  (`gallery_lock.local`), never its lock file, so a read never overlaps
-  this process's save nor waits on another's (`GAL#28`); a new sidecar
-  uses both, held by `tests/test_sidecar_io.py`
+  Windows sharing violation, `reserved_read` (this process's part of the
+  sidecar's reservation via `gallery_lock.local`, never its lock file, so a
+  read never overlaps this process's save nor waits on another's, `GAL#28`),
+  and the shared `unique_json_object`, `read_json`, finite `write_json`
+  (`allow_nan=False`) and `change_collection` helpers used by the collection
+  sidecars; a new sidecar uses them, held by `tests/backend/test_sidecar_io.py`
+- `backend/portability_common.py` - shared cold portable JSON codec, strict
+  recursive model revalidation, digests, merge planner (`MergePlan`,
+  `plan_merge`), preview builder and locked atomic `commit_import` used by
+  `preset_portability.py`, `snippet_portability.py`, `presets.py` and
+  `snippets.py`
 - `backend/preset_portability.py` - cold raw setup export, digests and explicit
   file-index merge plans; `backend/schemas/preset_portability.py` owns the native
   format and choices; `backend/strict_json.py` supplies bounded UTF-8 syntax for
-  that new document, without rerouting existing sidecar or snippet readers
-- `backend/api/bounded_route.py` - `bounded_json_route`, the `APIRoute` class
+  both setup and snippet portable documents (via `portability_common.py`),
+  without rerouting existing local sidecar readers
+- `backend/api/bounded_route.py` - `bounded_json_route` and `fixed_validation_route`, the `APIRoute` helpers
+- `backend/api/helpers.py` — shared non-route API helpers (`parse_content_length`, `read_capped_body`, `bundle_password`, `record_or_404`, `prompt_failure`, `critic_unsupported`, `refuse_critique_now`)
   `api_presets` and `api_snippets` build: their import POSTs read as bounded
   raw bytes (never trusting Content-Length) and parsed by the router's own
   strict parser before FastAPI's; each router passes its bound (read per
@@ -234,6 +245,12 @@ entrypoints stay at `backend/` top level).
   leaf over `mask_crop`'s constants, no settings
 - `backend/schemas/prompt.py` — Expand, Check (analysis, findings, orders),
   the chip count, the critic's critique, Danbooru tag suggestion/validation
+- `backend/schemas/common.py` — shared pure validators used across sidecar
+  schema modules (`has_control_chars`)
+- `backend/schemas/portability.py` — shared strict Pydantic bases and bounds
+  (`BaseImportDecision`, `CommitProofMixin`, `BaseMergeRowResponse`,
+  `BaseImportPreview`) subclassed by `preset_portability.py` and
+  `snippet_portability.py`
 - `backend/schemas/assistant.py` — bounded local prompt-assistant requests,
   conversation messages, pinned requirements, continuation briefs, focused
   options, drafts, literal comparisons, candidate tags and lookup verdicts
@@ -299,10 +316,10 @@ entrypoints stay at `backend/` top level).
   inspection, verified downloads and per-model context, thinking and sampling
   profiles; the critic's default remains independent
 - `backend/critic/issues.py` — what a critic issue says, for
-  `critic_validation.validate`: the restated-finding vocabulary (`_says`,
+  `backend/critic/validation.py`'s `validate`: the restated-finding vocabulary (`_says`,
   `_restated`, `_MEASURED`, `_PART_COUNT` and the patterns it builds on) and
   an order issue's wants (`_order_wants`, `_reversed`, `_clash`,
-  `_described`); pure, and never imports `critic_validation`
+  `_described`); pure, and never imports `validation`
 - `backend/translation.py` — lazy CPU-only Marian translation of ERNIE's
   expanded Chinese prompt for the UI; the Chinese prompt remains canonical.
   One sentence per sequence (`_chunks`), never packed: Marian drops most of
@@ -336,10 +353,14 @@ entrypoints stay at `backend/` top level).
 - `backend/seeds.py` — the seed range and the wrap, shared by server and CLI
 - `backend/loras.py` — the adapter directory: what is in it, and the file
   behind a name (the only place a request's name becomes a path)
-- `backend/refine.py` — the refine pass: the image-to-image class diffusers
+- `backend/refine.py` — the refine pass runtime: the image-to-image class diffusers
   ships beside a pipeline's own (`sibling`), that class built over the loaded
-  components (`build`), the steps a strength leaves, and the source scaled to
-  cover the requested size and cropped; a leaf module like `seeds`
+  components (`build`), source/mask loading, masked-area `request_region`,
+  and optional Anime6B GAN upscaler execution
+- `backend/refine_rules.py` — pure leaf refine/inpaint constants, schedule
+  rounding, `scaled`/`fitted` geometry, `canonical_mask`, `mask_hash`,
+  `mask_image_from_path`, `pipeline_mask`, and upscaler admission checks;
+  re-exported by `backend/refine.py`
 - `backend/refine_qualification.py` — import-cold measured Anima envelope table,
   supplied loader/hardware facts, per-request/source refusals and measured
   strength suggestions; it probes nothing and changes no reproduction keys
@@ -399,7 +420,7 @@ entrypoints stay at `backend/` top level).
   `padded`), the server-built mask (`mask`), the presets (`presets`, the
   refine guard's limits passed in) and the off-grid words
   (`source_off_grid`); numpy, Pillow and `sizes` only. Each fill and the
-  mask are frozen, their bytes pinned by `tests/test_outpaint.py`
+  mask are frozen, their bytes pinned by `tests/backend/test_outpaint.py`
 - `backend/mask_crop.py` — only the masked area's pure parts (INP#9): the
   frozen rule `bbox16` (`region`: the mask's box plus the padding on the 16
   grid at about 1 MP in the box's own aspect), the no-gain test
@@ -407,7 +428,7 @@ entrypoints stay at `backend/` top level).
   thresholded and widened by `radius` to the paste back's reach) and
   `paste_back`; numpy, Pillow, `sizes` and `refine`. The app crops, never
   the class's `padding_mask_crop`; the rule's boxes are pinned by
-  `tests/test_mask_crop.py`
+  `tests/storage/test_mask_crop.py`
 - `backend/tiled_refine_contract.py` — frozen GEN#49 recipe identity,
   portable original and prepared RGB proofs, key and exact 2x Lanczos preparation.
 - `backend/tiled_refine_admission.py` — live gallery root validation and
@@ -416,19 +437,19 @@ entrypoints stay at `backend/` top level).
 - `backend/tiled_refine.py` — GEN#49 CPU orchestration:
   the frozen 2048-square four-region masks, serial crop/overlay helpers,
   injected renderer, per-tile seeds and immutable result facts. Cancellation
-  discards the working composite. `tests/test_tiled_refine.py` pins the algorithm.
+  discards the working composite. `tests/backend/test_tiled_refine.py` pins the algorithm.
 - `backend/backends/tiled_refine_adapter.py` — the pinned recipe's
   serial SDXL inpaint calls with the loaded pipeline's shared components,
   per-tile generator, callbacks and offload. The ordinary job queue saves
-  one result per cell after the entire composite finishes. `tests/test_tiled_refine_adapter.py`
+  one result per cell after the entire composite finishes. `tests/backend/test_tiled_refine_adapter.py`
   checks source proof and the loaded candidate with CPU doubles.
 - `backend/sizes.py` — the preset table; the CLI's `--aspect/--mp`, config's
   `max_side`/`max_pixels` and a refine pass's `refine_max_side`/
-  `refine_max_pixels` (any 2 MP preset at 2x), `web/state.js`'s copy,
-  `web/refine-rules.js`'s two refine bounds, `index.html`'s `max=` and the README
-  table are all held to it by `tests/test_profiles.py`; `nearest_preset`
+  `refine_max_pixels` (any 2 MP preset at 2x), `web/scripts/state.js`'s copy,
+  `web/scripts/refine-rules.js`'s two refine bounds, `index.html`'s `max=` and the README
+  table are all held to it by `tests/backend/test_profiles.py`; `nearest_preset`
   maps a size to its aspect's entry at another tier for Re-render at a tier
-  (`tests/test_sizes.py`)
+  (`tests/backend/test_sizes.py`)
 - `backend/backends/base.py` — the `GenerationBackend` ABC
 - `backend/backends/pipeline_ownership.py` — unpublished and detached pipeline
   ownership helpers (`_PipelineCandidate`, `_CacheDisposal`, `_CallDisposal`)
@@ -494,7 +515,7 @@ entrypoints stay at `backend/` top level).
 - `backend/backends/netayume_loading.py` — pinned CPU conversion of NetaYume
   v4's split denoiser, with the official Lumina 2 parent's shared components
 - `backend/backends/newbie_loading.py` — pinned CPU conversion of NewBie Exp0.1;
-  `newbie_pipeline.py`, `newbie_transformer.py` and `newbie_text_encoder.py`
+  `backends/newbie_pipeline.py`, `backends/newbie_transformer.py` and `backends/newbie_text_encoder.py`
   provide its callback-capable pipeline, pooled-CLIP denoiser and native Jina tower
 - `backend/backends/z_anime_loading.py` — pinned CPU conversion of Z-Anime
   Distill-8-Step's split denoiser with SHA-256 verification and the pinned
@@ -506,7 +527,7 @@ entrypoints stay at `backend/` top level).
 - `backend/backends/moss_loading.py` — pinned CPU conversion of MossYume v0.2's
   split denoiser (`*.proj.qkv.weight` split into `q`/`k`/`v` with SHA-256 check)
   paired with OpenMOSS-Team/MOSS-Image-SFT's Qwen3.5-9B encoder, tokenizer,
-  FLUX.2 VAE and scheduler; `moss_transformer.py` and `moss_pipeline.py` provide
+  FLUX.2 VAE and scheduler; `backends/moss_transformer.py` and `backends/moss_pipeline.py` provide
   the app-owned Apache-2.0 MOSS-Image transformer, scheduler and callback-capable
   pipeline without `trust_remote_code`
 - `backend/backends/schedule.py` — how a requested mu becomes the whole
@@ -516,7 +537,7 @@ entrypoints stay at `backend/` top level).
   refine pass starts, read off a copy of the loaded scheduler, with
   `START_RECIPES` (each flow image-to-image and inpaint class's
   sequence-length and default-schedule statements) and `SHIFT_CALL`, held to the installed
-  diffusers source by `tests/test_refine_schedules.py`
+  diffusers source by `tests/backend/test_refine_schedules.py`
 - `backend/grid.py` — axis specs (`6-12x2`), prompt variables and prompt
   variants, and the cell expansion, shared; `cell_from_record` /
   `cells_from_records`, a gallery record as a cell
@@ -562,6 +583,11 @@ entrypoints stay at `backend/` top level).
   a load's RAM/paging-file failures; standard library only, so `prompt_check` and `tag_lookup` need
   not import the queue for it (`jobs` re-exports it for every other caller)
 - `backend/storage.py` — SQLite index + PNGs with embedded metadata
+- `backend/gallery_source_proof.py` — shared single-handle PNG proof helper
+  for live gallery source images (bare filename, symlink/junction refusal,
+  PNG-only open, bomb/dimension/provenance/recorded-proof checks) used by
+  instruction-edit, Tiled Refine, ControlNet, detailer, Anima Refine and
+  `job_passes._prove_detailer_source`
 - `backend/gallery_import.py` — bounded decoding of user-supplied photos
   and sketches, normalizes their pixels and sends them through the gallery
   writer as imported sources.
@@ -672,7 +698,7 @@ entrypoints stay at `backend/` top level).
   bin and deletion, and `api/jobs.py` job inspection, cancellation, pause and SSE
 - `backend/page_html.py` — expands `<!-- @include partials/... -->`
   directives in `web/index.html` into cached UTF-8 bytes served at `/`
-  (`tests/test_page_html.py`)
+  (`tests/frontend/test_page_html.py`)
 - `backend/app_context.py` — `AppServices`, late-bound getters over main's
   globals (settings, backend, jobs, critic, translator, `ensure_loaded`,
   the load lock, the merged defaults), so a test or the fake server that
@@ -707,7 +733,7 @@ entrypoints stay at `backend/` top level).
   use; `@app.middleware("http")` wrapped every response, the job streams
   included, in another task and delayed a stream's attach), module `busy`
   (nothing when none is installed) and `hold_while` for the CLI
-  (`tests/test_keep_awake.py`, the holders `tests/test_keep_awake_holders.py`)
+  (`tests/scripts/test_keep_awake.py`, the holders `tests/scripts/test_keep_awake_holders.py`)
 - `backend/response_headers.py` — the two headers every response carries,
   stdlib and Starlette only: `ResponseHeadersMiddleware` (a plain ASGI
   layer adding `Content-Security-Policy: frame-ancestors 'self'` and
@@ -717,7 +743,7 @@ entrypoints stay at `backend/` top level).
   whatever Windows' registry says, since nosniff refuses a script or a
   stylesheet served as anything else). It answers an unhandled error's
   500 itself and raises the error on. `main` adds it last, so it is the
-  outermost of the app's layers (`tests/test_response_headers.py`)
+  outermost of the app's layers (`tests/scripts/test_response_headers.py`)
 - `backend/passcode.py` — the opt-in passcode for a server reachable beyond
   this machine, stdlib and Starlette only (`DEV#32`; the design, what each
   stage settled and what is still Matt's to try on the machines are
@@ -738,8 +764,8 @@ entrypoints stay at `backend/` top level).
   everything else is a 401 coded `passcode_required`; `POST /api/passcode`
   and `/api/passcode/sign-out` are the layer's own. The passcode is never
   in a log line, an error, the status or a process argument
-  (`tests/test_passcode.py`, `tests/test_api_passcode.py`, and
-  `tests/test_api_passcode_routes.py`, which walks the app's route table
+  (`tests/scripts/test_passcode.py`, `tests/api/test_api_passcode.py`, and
+  `tests/api/test_api_passcode_routes.py`, which walks the app's route table
   so a new route is closed or the test fails). The page's part is under
   Frontend ("Passcode"); the fake turns a gate on with
   `POST /api/fake/passcode`, its own knobs left open (`open_prefixes`)
@@ -849,7 +875,7 @@ entrypoints stay at `backend/` top level).
   a Hugging Face
   token as `HF_TOKEN` (or `HUGGING_FACE_HUB_TOKEN`) or the token file's existence (`hf_sign_in`), never read or sent.
   Imports `config` first and torch inside the GPU check; never diffusers,
-  a model or the Hub (`tests/test_doctor.py`). `install.ps1` runs it
+  a model or the Hub (`tests/tools/test_doctor.py`). `install.ps1` runs it
 - `backend/server_probe.py` — the port checks `main.run` and the doctor
   share, stdlib only and without `config`: `port_busy` (the trial bind),
   `auradream_at` (the index title, `PROBE_SECONDS`, never through a proxy),
@@ -868,8 +894,8 @@ entrypoints stay at `backend/` top level).
   `PasscodeRefused` rather than answering None for a gate that refuses.
   `generate_remote._server_json` sends the header on every request when
   the variable is set; `generate._server_holds_gpu` asks through
-  `status_json` (`tests/test_server_probe.py`,
-  `tests/test_cli_via_server.py`, `tests/test_cli.py`)
+  `status_json` (`tests/tools/test_server_probe.py`,
+  `tests/backend/test_cli_via_server.py`, `tests/backend/test_cli.py`)
 - `backend/build_info.py` — `read_commit`, the checkout's short commit
   from `git rev-parse --short HEAD` in the project folder, stdlib only and
   without `config`: None when the folder itself has no `.git` (git is then
@@ -878,7 +904,7 @@ entrypoints stay at `backend/` top level).
   `GIT_SECONDS`, or answers anything but a commit; never an error.
   `same_commit` compares two short commits of different lengths. `main`
   reads it once at import (`COMMIT`), never per request
-  (`tests/test_build_info.py`)
+  (`tests/tools/test_build_info.py`)
 - `backend/log_file.py` — the server's rotating log file, stdlib only:
   `auradream.log` beside the database (`path_for`; always the new name),
   5 MB with three older files. `install` sends it the root logger's records
@@ -889,7 +915,7 @@ entrypoints stay at `backend/` top level).
   `startup_refusal` keeps an already printed refusal in the owned file even
   at CRITICAL, and `close` undoes
   all of it; `uvicorn_level` is uvicorn's name for the level. Only
-  `main.run` installs it (`tests/test_log_file.py`)
+  `main.run` installs it (`tests/scripts/test_log_file.py`)
 - `backend/refusal_codes.py` — the stable codes of the refusals the page
   acts on (`CODES`: `image_unknown`, `image_binned`, `more_seeds_cap`,
   `more_seeds_receipt`, `lora_missing`, `lora_mismatch`,
@@ -913,12 +939,13 @@ entrypoints stay at `backend/` top level).
   `{"detail", "code"}` and `"ids"` where it names images; `refusal(status,
   detail, source)` is coded where `source` (an error, or
   `submission.Unusable`) carries a code and a plain `HTTPException`
-  otherwise (`tests/test_refusal_codes.py`)
+  otherwise (`tests/backend/test_refusal_codes.py`)
 
 ### Install and update scripts
 
-- `install.cmd`, `install.ps1`, `update.cmd`, `update.ps1` (repository root)
-  — the Windows installer and updater, plain text, Windows PowerShell 5.1
+- `install.cmd`, `install.ps1`, `update.cmd`, `update.ps1`, `install-common.ps1` (repository root)
+  — the Windows installer, updater and their dot-sourced shared helpers, plain
+  text, Windows PowerShell 5.1
   and ASCII only (5.1 reads a BOM-less script in the ANSI code page), CRLF
   by `.gitattributes`. Each `.cmd` runs its `.ps1` with
   `-NoProfile -ExecutionPolicy Bypass -File`, passes its arguments through,
@@ -936,8 +963,8 @@ entrypoints stay at `backend/` top level).
   keyboard, takes every default (default download folder, no Hugging Face
   sign-in, both shortcuts, a first start on Animagine without a sign-in).
   Its initial folder preflight requires files (not directories) at
-  `pyproject.toml`, `uv.lock`, `backend/main.py`, `web/index.html` and
-  `bin/auradream.cmd`; an incomplete extraction lists the missing files
+  `pyproject.toml`, `uv.lock`, `backend/main.py`, `web/index.html`,
+  `bin/auradream.cmd` and `install-common.ps1`; an incomplete extraction lists the missing files
   before a real run reaches tool installation. Dry-run records the refusal
   and continues read-only as usual. Tests exercise missing lock/UI/launcher
   in both modes with inert tools and temporary homes.
@@ -973,7 +1000,7 @@ entrypoints stay at `backend/` top level).
   checkout and gallery locks from before the service check through restart.
   The test seam `AURADREAM_INSTALL_TEST_ROOT` names the project folder, ignores the
   user's saved variables and takes the desktop from `USERPROFILE`
-  (`tests/test_install_scripts.py`, Windows only)
+  (`tests/scripts/test_install_scripts.py`, Windows only)
   A configured HTTPS listener that accepted TCP but yielded no verified HTTP
   response holds install/update, including a TLS handshake timeout. A verified
   unrelated HTTPS response, including an HTTP error response, remains `other`;
@@ -982,7 +1009,9 @@ entrypoints stay at `backend/` top level).
   handshake before tool calls or writes, plus process-pinned unrelated HTTPS
   success/error controls; the OS trust store is untouched.
 - `linux/setup.sh`, `linux/install-service.sh`, `linux/update.sh`,
-  `linux/control.sh` and `linux/common.sh` (which the four source) - the
+  `linux/control.sh`, `linux/common.sh` (which the four source) and
+  `linux/critic_libs.sh` (the critic glibc/library check shared with
+  `wsl/setup.sh`) - the
   native Linux setup, systemd user service, updater and service control:
   bash, ASCII only, LF by
   `.gitattributes` (`*.sh eol=lf`), `set -euo pipefail` in each script,
@@ -1039,14 +1068,16 @@ entrypoints stay at `backend/` top level).
   the setting in a commented line. Test seams:
   `AURADREAM_INSTALL_TEST_ROOT`, `AURADREAM_INSTALL_TEST_PROC_VERSION`,
   `AURADREAM_INSTALL_TEST_WAIT` (control.sh's wait)
-  (`tests/linux_script_helpers.py`, `tests/test_linux_*.py`)
+  (`tests/helpers/linux_script_helpers.py`, `tests/scripts/test_linux_*.py`)
 
 ### The page (`web/`)
 
 - `web/` - served as-is from `/static`; `index.html` loads 96 classic
   scripts from `web/scripts/` (served at `/static/scripts/*.js`; `web/sw.js`
   stays at `web/sw.js`) in order (with the SVG sprite and dialog markup included from
-  `web/partials/*.html` by `backend/page_html.py`), sharing one global scope; only `app.js`, the last, runs
+  `web/partials/*.html` — `icons-sprite.html`, `dialogs-mobile-and-review.html`,
+  `dialog-lightbox.html`, `dialogs-editing.html`, `dialogs-batch-and-bundles.html`,
+  `dialogs-library-and-assistant.html` — by `backend/page_html.py`), sharing one global scope; only `app.js`, the last, runs
   the wiring and boot. `state.js` owns shared state; `page-helpers.js`, right
   after it, the page-wide pure helpers (`plural`, `excerpt`, `units`,
   `humanTime`, `keyboardEventHeld`, `keyboardEditingTarget`,
@@ -1226,7 +1257,7 @@ entrypoints stay at `backend/` top level).
   screen reader hears a pair every 5 s while the PC sleeps (`UI#54`). Try
   again held while it asks carries its reason as a title. A change to
   `offline.html` raises the cache's version in `sw.js`, and
-  `tests/test_service_worker.py` (`OFFLINE_RELEASES`) records the page's
+  `tests/frontend/test_service_worker.py` (`OFFLINE_RELEASES`) records the page's
   hash under it, so a change without one fails. Notify when done
   (`job-progress.js`) shows its notification through the worker's
   registration (`showNotification`) where one controls the page, the
@@ -1269,7 +1300,7 @@ entrypoints stay at `backend/` top level).
   what the dialogs do as sheets (`phone-sheets.js`) - all of which read
   `touch.css`'s tokens (all under
   "Phones and tablets");
-  preserve that cascade (`tests/test_docs_maps.py` holds this list to
+  preserve that cascade (`tests/tools/test_docs_maps.py` holds this list to
   `index.html`'s links, in order). `docs/maintainer/source-audit.md` records the
   split audits and why each long file it kept stays whole.
 
@@ -1289,24 +1320,24 @@ entrypoints stay at `backend/` top level).
   the documentation-only lint path; `ci_duplicates.py` skips a run another
   run of the workflow covers; `typecheck.py` runs the pinned,
   locally bundled Pyright checker over the configured scope;
-  `anima_refine_pack.py` prints the offline Turbo Refine protocol and a blank
+  `trials/anima_refine_pack.py` prints the offline Turbo Refine protocol and a blank
   receipt, and checks recorded receipt completeness without starting a session
-  or granting qualification (`tests/test_anima_refine_pack.py`; Anima Refine plan);
-  `anima_refine_card.py` runs that private, explicitly invoked Windows Turbo
+  or granting qualification (`tests/tools/test_anima_refine_pack.py`; Anima Refine plan);
+  `trials/anima_refine_card.py` runs that private, explicitly invoked Windows Turbo
   experiment in a waiting child, admitted and watched by `card_guard` before
   loading cached weights. It retains raw counters, bounded phase receipts and
   image hashes; missing counters or a safety/time limit stop the child tree.
   Image review and public Refine qualification remain separate
-  (`tests/test_anima_refine_card.py`; Anima Refine plan);
-  `prompt_assistant_pack.py` prints the local writing assistant's fixed future
+  (`tests/tools/test_anima_refine_card.py`; Anima Refine plan);
+  `trials/prompt_assistant_pack.py` prints the local writing assistant's fixed future
   GPU cases and blank receipt and checks recorded completeness, with no backend
   import, network, process, API or card action (`PA#18`;
-  `tests/test_prompt_assistant_pack.py`, Prompt assistant plan);
-  `perf_cases.py` holds the fixed speed comparison cases the card runs
+  `tests/tools/test_prompt_assistant_pack.py`, Prompt assistant plan);
+  `trials/perf_cases.py` holds the fixed speed comparison cases the card runs
   share and prints their `backend.generate` lines, running none
   (`docs/maintainer/plans/plan-step-caching.md`, Fixed comparison cases);
-  `blind_review.py` builds and verifies the standalone November 18 review from
-  the retained suites (`blind_review_receipts.py`), publishing original RGB
+  `trials/blind_review.py` builds and verifies the standalone November 18 review from
+  the retained suites (`trials/blind_review_receipts.py`), publishing original RGB
   under anonymous filenames with the offline viewer in `blind_review_assets/`.
   Its [review instructions](maintainer/blind-performance-review.md) cover
   resumable choices, backup and reveal;
@@ -1327,31 +1358,32 @@ entrypoints stay at `backend/` top level).
   achieved) and on a trip kills the watched
   process tree, never calling the app's API (`docs/maintainer/plans/plan-card-harness.md`,
   Card guard);
-  `kontext_browser_trial.py` runs the [isolated INP#13 browser
+  `trials/kontext_browser_trial.py` runs the [isolated INP#13 browser
   trial](maintainer/plans/plan-instruction-editing.md#second-kontext-recipe-and-trial-inp13).
   The trial builds a private copy of the backend and page, plants seven
   synthetic source geometries and asks its supervisor for a permit at each
   load and edit. Keep the fixture, controller, guard and build identities
-  with the run. Fake readings and pixels belong only to rehearsal receipts.
+  with the run. Fake readings and pixels belong only to rehearsal receipts;
+  its helpers live in `trials/kontext_trial_environment.py`, `trials/kontext_trial_fixtures.py`, `trials/kontext_trial_guard.py`, `trials/kontext_trial_runtime.py`, `trials/kontext_trial_server.py` and `trials/kontext_trial_steps.py`.
   `card/card10-*.json` the `CARD#10` step packs, one `browser.mjs` step
   file per fix commit plus `card10-ctrl-c-idle.json`, for the real server
   on 7860 driven by real presses: not smokes, so not in `AGENTS.md`'s port
   table, never run by `run_smoke.py` or CI's browser job, and their typed
   Ctrl-C left to a person; the two that press Empty bin stop first unless
   the page opened on a scratch gallery and, before the press, unless the
-  bin holds their own source alone; `tests/test_card_packs.py` holds them
+  bin holds their own source alone; `tests/tools/test_card_packs.py` holds them
   to their rules (`docs/maintainer/plans/plan-card-harness.md`, CARD#10 step packs);
   `smoke_timings.py` reads a run's `summary.json` and prints the slowest
   smokes, each row's total and the wall clock, writing nothing unless
   `--write-costs` merges the passed times into `run_smoke_costs.json`, the
   seconds per smoke `run_smoke.py` starts longest-first and splits
   `--shard K/N` by (`docs/maintainer/plans/plan-tooling.md`, Suite and smoke timings);
-  `trial_fixture.py` prepares the formative-trial kit's disposable fake
+  `trials/trial_fixture.py` prepares the formative-trial kit's disposable fake
   gallery and sidecars through the fake's own routes, and
-  `trial_walkthrough.py` writes the agent walkthrough's real-input steps
+  `trials/trial_walkthrough.py` writes the agent walkthrough's real-input steps
   for its version 2 manifest (`docs/design/trials/README.md`;
-  `tests/test_trial_kit.py` holds the steps to the page cold);
-  `detailer/trial.py` repeats the frozen public-image CPU detector trial in
+  `tests/tools/test_trial_kit.py` holds the steps to the page cold);
+  `trials/detailer_trial.py` repeats the frozen public-image CPU detector trial in
   `docs/measurements/detailer-cpu-2026-11-16.json`, checking source and detector
   hashes, labelled box matches, misses, latency and sampled process RSS.
   Only `--download` fetches its pinned public files; it never opens the
@@ -1359,14 +1391,14 @@ entrypoints stay at `backend/` top level).
   `check_classic_scripts.py` with `check_classic_scripts.mjs` checks the
   page's ordered classic scripts in Node without running their bodies:
   syntax, shared declarations and undefined names
-  (`tests/test_classic_scripts.py`); `fetch_tokenizers.py` caches the
+  (`tests/frontend/test_classic_scripts.py`); `fetch_tokenizers.py` caches the
   real-tokenizer tests' files before CI's pytest; `segoe-widths.json` the
   advance widths `smoke_fonts.py` gives its Segoe UI stand-in, measured
-  with `font-widths.json`; `check_run_continue.py` a by-hand Finish run
+  with `font-widths.json`; `trials/check_run_continue.py` a by-hand Finish run
   check in fresh pages and across a fake-server restart (port 7999);
   `capability_table.py` prints `model_info.capability_table()`, and with
   `--write` replaces it between docs/usage.md's two marker lines
-  (`tests/test_capabilities.py` holds the document to it);
+  (`tests/backend/test_capabilities.py` holds the document to it);
   `model_downloads.py` checks `backend/model-downloads.json` with no network
   (`--check`: every catalogue id's recipe, sized selections, whole shard
   maps, an `unknown` note on an unknown selection) and refreshes it from the
@@ -1375,19 +1407,19 @@ entrypoints stay at `backend/` top level).
   most 2 MB and never a weight, an unknown selection derived by diffusers'
   own download allowlist (FLUX 3's by `flux3_loading`'s patterns), a moved
   repository recorded as `moved_to` under the id the app asks for
-  (`tests/test_model_downloads_tool.py`, offline);
+  (`tests/tools/test_model_downloads_tool.py`, offline);
   `storage_interrupt.py` and `storage_scale.py` the storage interruption
-  and bundle/bin scale checks `tests/test_storage_interruptions.py` and
-  `tests/test_storage_scale.py` run in a disposable process;
+  and bundle/bin scale checks `tests/storage/test_storage_interruptions.py` and
+  `tests/storage/test_storage_scale.py` run in a disposable process;
   `install_bundle_mode.py` the explicit offline Windows/NTFS shared-download
-  installation (`bundles/mode.py`); `backups/credential.py` explicit
+  installation (`bundles/mode.py`); `backup_credential.py` explicit
   inactive/pending credential setup, local profile inspection and
-  independent-password archive recovery verification; see Tests
+  independent-password archive recovery verification; `trials/gallery_workflow_benchmark.py` (with `trials/gallery_workflow_fixture.py`, `trials/gallery_workflow_sql.py`) runs the 5,000-image synthetic gallery benchmark and SQL profiler; `trials/recovery_restart_probe.py` runs the CPU-only fake process-death/resume probe; see Tests
 - `tests/` — the pytest suite, no GPU and no weights, organized into
   `api/`, `backend/`, `frontend/`, `prompt/`, `scripts/`, `storage/` and
   `tools/`, with shared helpers in `helpers/` and JS/archive fixtures in
   `fixtures/` (`conftest.py`, `fakes.py`, `shard.py` and CI-hashed
-  `test_prompt_encoding.py` stay at `tests/` root): `api/helpers.py` (the fake
+  `test_prompt_encoding.py` stay at `tests/` root): `helpers/api_helpers.py` (the fake
   backend's fixtures),
   `test_api*.py` (the HTTP routes, one file per area), and a file per module
   or invariant beside them - `test_refine_schedules.py`, for one, holds a
@@ -1399,7 +1431,7 @@ entrypoints stay at `backend/` top level).
   beside a `.cmd` for cmd.exe, which always asks; keep each pair in step.
   `auradream`'s pair both find uv on PATH, then `~\.local\bin`, then
   WinGet's Links, and exit 1 with "uv was not found" without it
-  (`DEV#67`; `tests/test_startup_refusals.py` runs both).
+  (`DEV#67`; `tests/backend/test_startup_refusals.py` runs both).
   `auradream-server` (`.ps1`, with a `.cmd` that runs it) updates and
   controls a Linux server over `ssh`: `status`, `start`, `stop`/`restart`
   (`-Force`), `update` (`linux/update.sh --restart`; `-DryRun`:
@@ -1418,13 +1450,13 @@ entrypoints stay at `backend/` top level).
   `ConnectTimeout` and keepalives (`connect` without `BatchMode`) straight
   to the console, and the script exits with the remote code. Dot-sourced,
   it only defines its functions; `AURADREAM_INSTALL_TEST_NO_BROWSER` keeps
-  `open` from starting a browser (`tests/test_auradream_server.py`)
+  `open` from starting a browser (`tests/scripts/test_auradream_server.py`)
 - `wsl/` — `env.sh` (Linux-side paths and the Nunchaku defaults, to source),
   `setup.sh`, `serve.sh`: running the same checkout from WSL 2. Each
   default is exported with an `AURADREAM_WSL_DEFAULT_*` marker; sourced
   again, a value equal to its marker is worked out afresh, one that differs
   is the user's and loses its marker (`DEV#70`,
-  `tests/test_wsl_env.py`, bash only)
+  `tests/scripts/test_wsl_env.py`, bash only)
 - `docs/design-notes.md` (index) and `docs/design-notes/*.md` (topic files) —
   why each part is the way it is, one section per area, with the history
   behind every rule below; read the topic file for an area before changing it
@@ -1880,10 +1912,10 @@ measured on the card and when.
   diffusers model, per component for a transformers one), or each one keeps
   its whole bf16 shard mapped beside the quantized copy - about 46 GiB at
   FLUX.1's second transformer shard (`GEN#22`). A bf16 load keeps its
-  mapping. `tests/test_quantized_load_ram.py` loads a sharded two-library
+  mapping. `tests/backend/test_quantized_load_ram.py` loads a sharded two-library
   pipeline and reads `/proc/self/maps`; it also asserts that an unreleased
   load still keeps its files, so a library that stops holding them is
-  noticed. `tests/test_nested_models.py` checks that Z-Anime's direct
+  noticed. `tests/backend/test_nested_models.py` checks that Z-Anime's direct
   quantized encoder override owns file-backed plain CPU parameters and
   buffers before the next component loads, preserving values/ties; its
   BF16 path keeps the original views.
@@ -2016,7 +2048,7 @@ measured on the card and when.
   `PROBE_SECONDS`, never through a proxy, which would answer for loopback)
   prints that it is already running, opens it under `--open`, and exits 0;
   any other holder exits 1 naming the port and `AURADREAM_PORT`. Port 0 is
-  never checked (`tests/test_server_start.py`). The
+  never checked (`tests/scripts/test_server_start.py`). The
   preferences are one choice: an explicit model (flag or environment, not env.sh's
   marked default) other than the saved one sets all of them aside, with a
   warning. The saved choice fills `--menu`'s marked defaults; a menu pick of
@@ -2252,7 +2284,7 @@ measured on the card and when.
   on an official id, are not sized. Qwen-Image keeps `_FIT`'s "Over 16 GB";
   Kontext's qualified-size note follows the card's, as the 5080's. An
   unknown card (None) or one at least the need leaves every row as it was,
-  byte for byte (`tests/test_card_fit.py`).
+  byte for byte (`tests/tools/test_card_fit.py`).
 - Capability flags (GEN#56). `model_info.capabilities_for(model_id,
   quantization)` answers `CAPABILITIES`' seven flags for a catalogue
   selection as Yes, No or Not yet, None for a custom id. It decides nothing
@@ -2264,7 +2296,7 @@ measured on the card and when.
   quantization `nunchaku`; peft is not asked), the live preview whether
   `latent_preview.FACTORS` has a map for the entry's latents
   (`model_info._LATENTS`, by exact id: a new catalogue entry without one
-  fails `tests/test_capabilities.py`), and Expand
+  fails `tests/backend/test_capabilities.py`), and Expand
   `loading.prompt_expander_by_id`, the one rule the backend's cold
   `prompt_expansion_supported` and the fake's `expands` ask too. The
   edit-only entry answers No to all but the preview. `details_for` says
@@ -2481,7 +2513,7 @@ measured on the card and when.
   (`config`'s `AURADREAM_MODEL_ID`, `model_selection.validate`, the saved
   startup choice's comparison, `--via-server`'s model check, recipe reads), and every exact-id match (`launch._match`, `catalogue_entry`,
   `Checkpoint.lite_format`) knows both. Never add an alias as a recipe key or
-  write one (`tests/test_lite_aliases.py`, with the 307s answered by an httpx
+  write one (`tests/backend/test_lite_aliases.py`, with the 307s answered by an httpx
   `MockTransport`). FLUX 3 has no Nunchaku build (`CARD#21`).
 - `config.py` sets `DIFFUSERS_TRUST_REMOTE_KERNELS` and must be imported
   before diffusers everywhere, the CLI included. The offload hooks are handed
@@ -2703,7 +2735,7 @@ measured on the card and when.
 - Private regional/attention/FBC candidates retain their diffusers 0.40
   source matrix and accept exact 0.42.1 after separate registration,
   processor/owner/hook CPU audits;
-  `tests/test_attention_runtime.py` exercises real tiny FLUX processors through
+  `tests/backend/test_attention_runtime.py` exercises real tiny FLUX processors through
   a recording SDPA stand-in and checks forced-cuDNN scope and restoration.
   It runs no attention kernel or CUDA work. This does not qualify another
   patch release, compiler/kernel behavior or public nonempty admission.
@@ -2734,8 +2766,8 @@ measured on the card and when.
   double cannot send exactly; the CLI takes the schema's whole range.
 - `grid.expand()` is the one cell loop for the CLI and `/api/grid`;
   `jobs.submit()` keeps its inline copy of the seed loop deliberately, asserted
-  equal to `grid.expand`'s in `tests/test_jobs.py`, and the CLI's seeds in
-  `tests/test_cli.py`.
+  equal to `grid.expand`'s in `tests/backend/test_jobs.py`, and the CLI's seeds in
+  `tests/backend/test_cli.py`.
 - Grid prompt variables default to `prompt_mode="cross"`. In `random` mode,
   each variable is drawn from the image seed and variable name by the frozen
   `grid.random_assignment` hash recipe. Numeric axes share that draw; Batch N
@@ -2842,7 +2874,7 @@ measured on the card and when.
   once-per-process flag): an older file restored over the same path under a
   running server gains its columns at its next connection.
 - A new column needs a `_migrate` entry (`_ADDED_COLUMNS`, which a bundle
-  merge's ALTER on its staged copy takes its types from; `tests/test_storage_columns.py`
+  merge's ALTER on its staged copy takes its types from; `tests/storage/test_storage_columns.py`
   holds it to `_SCHEMA` and `_COLUMNS`), not a `"x" in row.keys()` read guard:
   `_row_to_record` reads every column unguarded. `save_image`,
   `storage.index_file` and `storage.import_file` (`reindex`'s writers) and a
@@ -2868,7 +2900,7 @@ measured on the card and when.
   as it was), `runs`, `keep_rates`, `_STARRED_SOURCE` (only a live star
   protects) and `_UNKEPT` (a binned star is unkept), and by
   `matching_preview(live_only=True)` / `delete_matching(to_bin=True)` for
-  Delete unstarred. `_tracked_files`, `existing_file_ids`,
+  Delete unstarred. `_tracked_files`,
   bundles, `clear`, `completed_cells`, `lineage_images`,
   `image_provenance`, `newest_image_id` and the cost/size samples read every
   row: filtered to live rows, the orphan sweep would delete binned PNGs and a
@@ -2964,7 +2996,7 @@ measured on the card and when.
   by name, only for the class diffusers itself exports, and only where its
   call takes `refine.REQUIRED` and every `refine.CARRIED` argument the
   text-to-image call takes; `CARRIED` is held to `generate()`'s own kwargs by
-  `tests/test_refine.py`), built once over the pipeline's own components by
+  `tests/backend/test_refine.py`), built once over the pipeline's own components by
   `refine.build` - never `from_pipe`, which ends by casting the modules it
   was handed - and let go on unload. `refine_supported` is profiled before a
   load, each guess held to the installed diffusers, and the class's answer
@@ -3017,7 +3049,7 @@ measured on the card and when.
   open - is the profile's `refine_measured` (`model_defaults.Measured`: the
   checkpoint and quantization of the largest pass verified.md's "Past 4 MP"
   section ran without spilling, and its size: fp8, or NVFP4 for Qwen-Image,
-  which fits the card only under Nunchaku; `tests/test_profiles.py` holds
+  which fits the card only under Nunchaku; `tests/backend/test_profiles.py` holds
   each to its row), reaching the page as `defaults.refine_tight_pixels` and,
   in words, `hints.refine_tight`; None, the generic 1600x1600 line, for
   every profile with no row - since 2026-10-05 every catalogued profile
@@ -3031,7 +3063,7 @@ measured on the card and when.
   page's lines with no run ("may run tight on a 16 GB card; ..."; with a
   run, "may run tight, past ..."), the pixels unscaled; the inpaint
   Strength note's "measured on the card" says "a 16 GB card". An unknown or
-  16 GB card leaves every hint as it was (`tests/test_card_measured.py`).
+  16 GB card leaves every hint as it was (`tests/tools/test_card_measured.py`).
   FLUX.1's `hints.refine_large` is shown
   under Strength past it (`applyHints` clears it where a status has none).
   The preview reports where a pass of one strength starts
@@ -3051,7 +3083,7 @@ measured on the card and when.
   them (`ZImageInpaintPipeline` and `FluxInpaintPipeline`, and
   `QwenImageInpaintPipeline` for a family still deferred, which nothing
   asks; klein's inpaint class uses `compute_empirical_mu` and has none);
-  `tests/test_refine_schedules.py` holds them, `SHIFT_CALL`, the default
+  `tests/backend/test_refine_schedules.py` holds them, `SHIFT_CALL`, the default
   schedule and the sibling's VAE scale to the installed source, and every
   flow refine profile and every flow inpaint profile must have a recipe. The reading is None before a load, for a scheduler that is not
   `FlowMatch*`, a class not in the table, an unprofiled start index, a
@@ -3149,7 +3181,7 @@ measured on the card and when.
   (`metadata.PNG_MASK_KEY`; best effort, the hash still says what ran).
   `grid.mask_key` is `CellKey`'s fifth optional element, after refine;
   `run_id` is unchanged for every run without one (pinned in
-  `tests/test_conditioning.py`), and `duplicate_count` keeps every element
+  `tests/backend/test_conditioning.py`), and `duplicate_count` keeps every element
   after the refine one. `gallery_reports.refine_cost_ms` splits on
   `mask IS NULL` (`inpaint=`), and the estimates price an inpaint cell
   from inpaints alone (`inpaint_costs`). `cell_from_record` carries the
@@ -3239,7 +3271,7 @@ measured on the card and when.
   the outpaint into the fifth key element as `outpaint:<key>`, so stamped
   and unstamped cells key and name one run, and no existing `run_id`
   changes. **Each fill in `outpaint.FILLS` and `outpaint.mask` are frozen**
-  (pinned by SHA-256 in `tests/test_outpaint.py`): a changed fill is a new
+  (pinned by SHA-256 in `tests/backend/test_outpaint.py`): a changed fill is a new
   name. The chunk carries `outpaint` and `outpaint_fill`, the A1111 block
   `, Outpaint: L/T/R/B, Outpaint band: B, Outpaint fill: NAME`; bundles and
   reindex carry them, build a lost mask again from the spec where it hashes
@@ -3259,7 +3291,7 @@ measured on the card and when.
   size are unchanged, and `denoise_size(working)` is the one reader of the
   size the class runs at (the backend's call, `start_sigma`, the preview).
   **The rule `bbox16` (`mask_crop.region`) is frozen**, its sweep pinned by
-  SHA-256 in `tests/test_mask_crop.py`: a changed rule is a new name. The
+  SHA-256 in `tests/storage/test_mask_crop.py`: a changed rule is a new name. The
   working size comes from the box's own aspect, never `sizes.nearest_preset`.
   `crop_inputs` binarises the painted mask (>0 to 255) before resizing,
   thresholds >0 after, then widens by `mask_crop.radius`
@@ -3316,9 +3348,9 @@ measured on the card and when.
   the other Nunchaku repos not run); the fallback is False. A
   deferred profile carries `inpaint_deferred`, so the page says "not
   enabled yet" rather than "no inpaint pipeline in the installed
-  diffusers". `tests/test_inpaint.py` holds every True to an installed,
+  diffusers". `tests/backend/test_inpaint.py` holds every True to an installed,
   non-deferred class and every catalogue class left off to the list;
-  `tests/test_inpaint_ui.py` holds `inpaint_deferred` to it. The Strength
+  `tests/frontend/test_inpaint_ui.py` holds `inpaint_deferred` to it. The Strength
   box starts at `defaults.inpaint_strength`, the loaded class's own
   signature default (`refine.library_strength`, read with `inspect`, None
   unless supported) and said as the library's number, since no catalogue
@@ -3339,7 +3371,7 @@ measured on the card and when.
   `hints.inpaint_strength` - every enabled profile's, words from
   `hints_for`, never the page's - says it was measured there, or on the
   checkpoints running the same inpaint class and not on this one;
-  `tests/test_profiles.py` holds the labels to that section. A request
+  `tests/backend/test_profiles.py` holds the labels to that section. A request
   with a mask and no strength (`--mask`, the API) starts at the same
   start before any load
   (`schemas_generate.default_inpaint_strength`, through each enabled
@@ -3512,7 +3544,7 @@ measured on the card and when.
   lighter checkpoint), while logging the raw exception and traceback. The
   skip/stop rule and retained failures are unchanged. Skipped cells and a grid's `stopped_by`
   "failures" or "budget" are recovered by the finish line's Finish run
-  (`finishRunButton`, `web/runs.js`), which reads the server's retained run
+  (`finishRunButton`, `web/scripts/runs.js`), which reads the server's retained run
   (`POST /api/runs/{id}/finish/preview`, `finish_plan`) - never the panel,
   never this tab's submitted payload. Its title is the server's count,
   "Finish N images in M missing cells of run X", with the permanently
@@ -3679,7 +3711,7 @@ measured on the card and when.
   the rename; the orphan sweep leaves `.part` files younger than an hour.
   A stale `<name>.png.part` whose row exists and whose `<name>.png` does not
   is the only copy of a committed image (the rename failed, or the process
-  died between the two): `storage._settle` renames it into place and
+  died between the two): `gallery_partials._settle` renames it into place and
   discards every other stale partial (`settle_partials`, and `clear_history`
   before its thumbnail sweep). Never discard one; a failed rename leaves it
   for the next sweep. A stale `thumbnails/<name>.webp.part` is discarded even
@@ -4036,7 +4068,7 @@ measured on the card and when.
   was not saved; --resume continues it" and the run as a cancel (130),
   never a failed cell (a Then refine pass's line says "refine that image to
   make it" instead: `--resume` skips a cell whose base image is saved); any other save error ends the run as before
-  (`tests/test_cli_disk_full.py`). `save_image` and `thumbnail_for` encode their
+  (`tests/backend/test_cli_disk_full.py`). `save_image` and `thumbnail_for` encode their
   `.part` files before taking the reservation and reserve only the row and
   the renames. Keep lock ordering consistent: gallery reservation before
   storage's write lock. Status and bundle downloads remain available.
@@ -4083,7 +4115,7 @@ measured on the card and when.
   `detail` says why; never a claimed hold. Tests never take a real hold
   through the server or the CLI: `tests/conftest.py` replaces
   `platform_inhibitor` with `NoInhibitor`. The real calls are
-  `tests/test_keep_awake_holders.py`'s two, on Windows (the power request, and
+  `tests/scripts/test_keep_awake_holders.py`'s two, on Windows (the power request, and
   the WSL script run by Windows' own `powershell.exe`), each released in
   the same test.
 - Idle model release is default off (`AURADREAM_IDLE_UNLOAD_MINUTES=0`).
@@ -4386,7 +4418,7 @@ measured on the card and when.
   unfetchable, the server not answering) is "cut unknown" in either place,
   never "no cut". The page measures the first 4000 code points
   (`PROMPT_MAX_CHARS`, tag-tokens.js, held equal to `PromptMeasureRequest`'s and
-  `GenerateRequest`'s `max_length` by `tests/test_api_analysis_tags.py`). Past
+  `GenerateRequest`'s `max_length` by `tests/api/test_api_analysis_tags.py`). Past
   them the line leads with "Over 4000 characters: Generate and Check refuse
   it", in amber, then the count of what was counted and its cut (the chip
   tray's label says "over 4000 characters", the count of the first 4000
@@ -4640,7 +4672,7 @@ measured on the card and when.
   libgomp.so.1/libssl.so.3/libcrypto.so.3 asked of the dynamic loader in a
   child interpreter - and refuses (503) naming the apt packages.
   `install_server` sweeps, under its lock, the work directories interrupted
-  installs left (`critic_runtime._is_work`): exactly `<target>-` plus tempfile's 8
+  installs left (`backend/critic/runtime.py`'s `_is_work`): exactly `<target>-` plus tempfile's 8
   characters (`[a-z0-9_]`), never another build's own directory, a real
   directory (no link or junction) holding only `tree` and `archive-<n>`
   (whole names) - never a user's copy named like one; best-effort, it never
@@ -4705,7 +4737,7 @@ measured on the card and when.
   recommended, not when it moves a word there; `guide.quality` by its
   finish, tier, year modifier or the recipes' tags); so are issues
   speaking to a length the rules measured in range (`measured_length`, not
-  XML or JSON; `critic_issues._says` reads a sentence at a time and skips lettering and a
+  XML or JSON; `backend/critic/issues.py`'s `_says` reads a sentence at a time and skips lettering and a
   count worded as some part's - "at least 5 words for the lighting", "only
   3 words of the prompt are about the lighting", "describe the umbrella in
   under 5 words", "the lighting has only 3 words", "keep the lighting
@@ -4759,7 +4791,7 @@ measured on the card and when.
   reordered version too long, changed (an XML candidate with the prompt's
   own words says instead that it moved words inside or between blocks,
   changed only punctuation or spacing, or changed the text outside the
-  blocks - `critic_reorder._not_a_reorder`), with `<general_tags>` ahead of a
+  blocks - `backend/critic/reorder.py`'s `_not_a_reorder`), with `<general_tags>` ahead of a
   character block ("puts", or "keeps" where the prompt already had it
   there), not Check's, regrouped, unread or flagged by the order rule - is
   said in `set_aside`. Typed Qwen3 control
@@ -4837,7 +4869,7 @@ measured on the card and when.
   page only shows carries no code. A new behaviour that depends on a
   refusal adds a code to `refusal_codes.py` and raises `Refused` (or a
   `CodedError` under the HTTP layer); it never tests `err.message`.
-  `tests/test_refusal_codes.py` holds each code beside its sentence, that
+  `tests/backend/test_refusal_codes.py` holds each code beside its sentence, that
   the page reads exactly the codes the server gives (a checkpoint
   delete's `MODEL_DELETE_CODES` included), and that no script in
   `web/` tests a refusal's message. Re-render's left-out picks say
@@ -4924,9 +4956,9 @@ measured on the card and when.
   1280 px, under "Model and loader"; the panel's two columns). A component's wide-tier rule goes in its own section, inside an
   `@media (min-width: 1800px)` block, and new CSS uses the tokens. Contrast
   and focus are not scale and apply at every width: `--line-strong`
-  (#666680), `--accent-strong` (#6a4cf0), `--danger-strong` (#b4233a, the
+  (#636375), `--accent-strong` (#5e4ae3), `--danger-strong` (#c82942, the
   delete dialog's Delete fill), placeholders in `--muted`, and the
-  page's own `:focus-visible` ring (2 px of `--accent-2`), which ships with
+  page's own `:focus-visible` ring (2 px of `--focus-ring`, `#a5b4fc`), which ships with
   `color-scheme: dark` because that turns the UA ring near black; a control
   with a focus style of its own outranks the ring. A disabled box is dimmed
   in the panel's field rows only (`.panel .sub > input:disabled`, `select`):
@@ -4974,10 +5006,13 @@ measured on the card and when.
   label's, and the greyed Padding box of Only the masked area says
   `MASK_CROP_PAD_OFF` while the tick is off. `tools/smokes/a11y_audit.js` fails a
   dialog smoke on a hold without one (Tests). The prompt check's dead Use, Apply and Run
-  comparison (stale, or fewer than two versions), the Refine dialog's check
-  buttons (Show, Apply) and its scale buttons past the guard are `disabled`
-  with the reason as their title - the documented exceptions (below): each
-  dies with a state its own panel says in words beside it.
+  comparison (stale, or fewer than two versions), the Refine/Inpaint/Outpaint/Detailer check
+  buttons (Show, Apply) and its scale buttons past the guard, Check and Check again while
+  waiting for the critic's preliminary check (`analysis-critic.js`), Load more while a page
+  fetch is in flight (`gallery.js`), lightbox Previous/Next at strip bounds or while paging
+  (`gallery.js`, `lightbox.js`), and the inline tag-editor accept button when empty or
+  containing a comma (`tags.js`) are `disabled` - the documented exceptions (below): each
+  dies with a state its own panel or control already reflects.
 - Secondary `.ghost` actions use the existing panel surface, readable text
   and strong edge; tiny caption tools stay tertiary. Enabled hover is scoped
   to enabled controls and has low specificity so selected component states
@@ -5002,7 +5037,7 @@ measured on the card and when.
   Returning to desktop restores each node to its proper row, including Assistant
   at the right edge of the topbar above its sidebar.
 - Design tokens and base layers (`style.css`, `styles/fields.css`,
-  `styles/analysis.css`): `:root` owns `--focus-ring` (`var(--accent-2)`),
+  `styles/analysis.css`): `:root` owns `--focus-ring` (`#a5b4fc`),
   scrim/hover tokens (`--backdrop`, `--scrim-pill`, `--scrim-dark`,
   `--line-subtle-accent`, `--hover-subtle`, `--hover-strong`) and diff tokens
   (`--diff-del-*`, `--diff-ins-*`). Zero-specificity `:where(dialog:not(.lightbox))`
@@ -5014,7 +5049,7 @@ measured on the card and when.
   `outline: none` to text/number/search/password/typeless inputs so range and
   file inputs keep `:focus-visible` rings; interactive controls with
   `outline: none` restore `2px solid var(--focus-ring)`. `.ghost[aria-disabled="true"]`
-  uses a dashed edge rather than double-dimming; `.primary.small` serves
+  uses a solid `--line` border (desktop `opacity: 0.48`, touch `opacity: 1` with muted text and transparent fill) rather than a dashed border; `.primary.small` serves
   compact primary CTAs; desktop `[aria-expanded="true"]` shows an active state.
   Docked Prompt Check caps `--runs-w` so search placeholders and `Delete
   unstarred` keep single-row fit. Structurally inapplicable controls (`binMode`
@@ -5205,7 +5240,7 @@ measured on the card and when.
   arrows, Home and End walk it, Escape hands focus back to the button, and
   focus leaving closes it. Where references are supported and none is
   attached, an example matching `EDIT_PROMPT` (prompt-examples.js, held equal to
-  `prompt_rules.EDIT_PROMPT` by `tests/test_prompt_rules_prose.py`) says it needs a
+  `prompt_rules.EDIT_PROMPT` by `tests/prompt/test_prompt_rules_prose.py`) says it needs a
   reference image. An example holding one of the authors' template slots
   (Z-Anime's; NewBie's anonymous character identifiers can stay as written)
   says which slots are left to fill. The slots are `ModelStatus.guide.slots`,
@@ -5374,7 +5409,7 @@ measured on the card and when.
   asked 250 ms after the press and again when Expand ends, and
   `refreshStatus` asks for the line again as the holder changes. Before sending, a
   prompt past `EXPAND_MAX_CHARS` (prompt-expand.js, held equal to
-  `PromptExpansionRequest`'s `max_length` by `tests/test_ernie.py`), or a W
+  `PromptExpansionRequest`'s `max_length` by `tests/backend/test_ernie.py`), or a W
   or H that is not whole pixels in range, is refused at its box in the
   panel's words. The result is written through `rewriteBox` (Ctrl+Z gives
   back what it replaced), `promptReplaced()` follows, its English is shown
@@ -5795,7 +5830,7 @@ measured on the card and when.
   (`safe` beside `sensitive`, `nsfw` or `explicit`; `prefixMissing`), and
   is held with the reason as its title where it would add nothing. Check's
   no-order note says "its guide states none" only where no author order
-  follows it. `tests/test_tag_order_agreement.py` holds the ? text, the
+  follows it. `tests/prompt/test_tag_order_agreement.py` holds the ? text, the
   menu and Check to one order: the served order and author orders equal
   Check's, every group placed in a step, distinct headings, every step
   named in the ? prose. An Escape the suggestion list or
@@ -6208,7 +6243,7 @@ measured on the card and when.
   and checked again during the pass. The frozen recipe name carries earlier
   saved intent, including its `private-provisional-` prefix.
 
-- A refine pass is the Refine dialog's (`web/refine.js`), never the
+- A refine pass is the Refine dialog's (`web/scripts/refine.js`), never the
   panel's: `collect()` sends `refine: null`, so Generate, Batch, Repeat, the
   grid and the comparison always render from the prompt, and the grid has no
   strength box. `openRefine(rec, pass)` - a card's ⤢, a viewer result's ⤢ and
@@ -6320,7 +6355,7 @@ measured on the card and when.
   are the same three values - half, the profile's strength, half again on
   the 0.05 grid, half rounding up on the quotient snapped to six places
   (Z-Anime's 0.15 is 0.1,0.15,0.25), less any that leaves no step - one
-  arithmetic in the same order in both, held by `tests/test_profiles.py`;
+  arithmetic in the same order in both, held by `tests/backend/test_profiles.py`;
   Compare 3 only fills the box, and where one value is left out it reads
   Compare 2, its title naming the values it writes and the one left out and
   why (`compareSweep`), the label written only when it changes. Where Steps
@@ -6346,8 +6381,8 @@ measured on the card and when.
   shape moves the other side on trusted input only. The dialog remembers the
   scale, the versions and, per checkpoint, a single strength the user ran
   (`auradream.refine.v1`); `resetPanel` forgets it.
-- An inpaint is the Inpaint dialog's (`web/inpaint.js`, its canvas
-  `web/inpaint-mask.js`, `styles/inpaint.css`), never the panel's and never
+- An inpaint is the Inpaint dialog's (`web/scripts/inpaint.js`, its canvas
+  `web/scripts/inpaint-mask.js`, `styles/inpaint.css`), never the panel's and never
   a mode of the Refine dialog: `collect()` sends no mask. `openInpaint(rec,
   from)` - a card's ✎ (last before Delete), a viewer result's ✎ and its
   column's ✎ Inpaint…, the lightbox's Inpaint… beside Refine (closing the
@@ -6424,7 +6459,7 @@ measured on the card and when.
   new stroke, a refusal or an untick. The facts list's "Masked area only"
   row follows Mask; Reuse restores the tick and padding, and its title
   (kept in `dataset.reuseMaskCrop` through `syncReuseButtons`) names them.
-- An outpaint is the Outpaint dialog's (`web/outpaint.js`,
+- An outpaint is the Outpaint dialog's (`web/scripts/outpaint.js`,
   `styles/outpaint.css`, wearing `.inpaint-dialog`'s box and panes), never
   the panel's and never a mode of the Inpaint dialog: `collect()` sends no
   outpaint. `openOutpaint(rec, from)` (async: it asks `GET
@@ -6532,7 +6567,7 @@ measured on the card and when.
 #### Edit by instruction and Load settings from PNG
 
 - Edit by instruction… (`instruction-edit.js`, `styles/instruction-edit.css`;
-  `smoke-instruction-edit.json`, `tests/test_instruction_edit_ui.py`):
+  `smoke-instruction-edit.json`, `tests/frontend/test_instruction_edit_ui.py`):
   - **Entry.** On a desktop card, result tile or lightbox right-click menu
     (`context-menu.js`), ordinary images offer `Edit by instruction…` after
     `Detail faces/hands…` when `FLUX.1 Kontext [dev]` is selected or their
@@ -6592,7 +6627,7 @@ measured on the card and when.
     prompt "Instruction". Models adds an "Edit" note (`model_info`'s
     `instruction_edit_note`) and no fact cell.
 - Load settings from PNG (`png-settings.js`, `api_png.py`,
-  `png_settings.py`; `smoke-png-settings.json`, `tests/test_api_png.py`).
+  `png_settings.py`; `smoke-png-settings.json`, `tests/api/test_api_png.py`).
   A file dragged over the page outlines the window (`body.png-drop::after`,
   "Drop a PNG to load its settings", `pointer-events: none`, dropEffect
   `copy`) and a drop anywhere reads it; over a modal dialog
@@ -6842,7 +6877,7 @@ measured on the card and when.
   `moveCard`'s `scrollIntoView` and a focused card scroll the column, not
   the window, and `isShown` (state.js: `checkVisibility` with
   `visibilityProperty`) keeps focus out of the hidden column.
-- The lightbox (`web/lightbox.js`). `lbView` is a scale relative to fit,
+- The lightbox (`web/scripts/lightbox.js`). `lbView` is a scale relative to fit,
   never below `min(1, oneToOneScale)` nor above 8x device pixels
   (`clampScale`), carried across records whose aspect agrees within 1%
   (`lbView.aspect`, a tolerance, never a rounded key) and clamped to the new
@@ -6906,7 +6941,7 @@ measured on the card and when.
 
 #### Comparisons across CFG and steps
 
-- The comparison across CFG (`web/lightbox-cfg.js`; across steps, the same
+- The comparison across CFG (`web/scripts/lightbox-cfg.js`; across steps, the same
   machinery, after this item). `lbCompare.kind` is `'source'` (a pass and
   its source, above), `'cfg'` or `'steps'`; `lbCompare.source` is the
   partner either way. An image's CFG ladder (`ladderOf(LADDER_AXES.cfg, …)`)
@@ -7073,7 +7108,7 @@ measured on the card and when.
   as a second seed is - the gallery asked again only where the
   box changed, the head brought into view and the box focused. Only keys
   `search.FILTERS` has; `SEARCH_KEYS` is held equal to it by
-  `tests/test_storage.py`. A pass whose source has gone reads "Refined from #N
+  `tests/storage/test_storage.py`. A pass whose source has gone reads "Refined from #N
   (deleted) @ s". Its References row numbers the references as the panel's
   chips do. Use these references asks for every id again as Reuse does,
   leaves out and names the ones the gallery no longer has, and is
@@ -7245,7 +7280,7 @@ measured on the card and when.
   value down. A varying `var:variant` axis takes the rows whenever anything
   else varies, however few of its images are loaded (placed from every
   varying axis, so the listlike rule drops neither it nor the axis across it;
-  `VARIANT_AXIS`, held to `grid.VARIANT` by `tests/test_grid.py`), so a
+  `VARIANT_AXIS`, held to `grid.VARIANT` by `tests/backend/test_grid.py`), so a
   comparison reads Original, Reordered, Rewrite, Your version, top to bottom:
   display names (`VERSION_NAMES`, under the axis label Version) on the sheet
   and in its export, with the stored labels, the `var:variant` key and
@@ -7345,8 +7380,8 @@ measured on the card and when.
   puts the original's top-level XML blocks in another order, with nothing
   in or between them changed (the loose text compared gap by gap), reads
   "same blocks, moved: `<general_tags>` first" (`blockMove`, over
-  `xmlBlocks`); its `XML_BLOCK` is `critic_reorder._XML_BLOCK` with Python's Unicode
-  `\w` written out, held equal by `tests/test_critic_reorder.py`. One block's move
+  `xmlBlocks`); its `XML_BLOCK` is `backend/critic/reorder.py`'s `_XML_BLOCK` with Python's Unicode
+  `\w` written out, held equal by `tests/prompt/test_critic_reorder.py`. One block's move
   reads "first", "last", or "before"/"after" another; anything else reads
   "in the order …", cut between two tags within 80 characters (`tagLine`,
   `EDIT_CHARS`). The edit fallback labels such a prompt by its move too,
@@ -7370,7 +7405,7 @@ measured on the card and when.
   button and F on a focused cell both star through `starCell` →
   `setFavorite` (F said in `#star-said`). A `.sheet-cell` is `isolation:
   isolate`, so its badges stay under the stuck heads. Finish run is one
-  retained-run action wherever a run ends (`web/runs.js`): the finish line,
+  retained-run action wherever a run ends (`web/scripts/runs.js`): the finish line,
   the lost-run card, the sheet's run bar and the last-run banner
   (`#last-run-resume`, `configureFinishRun`; `resumeLastRun` →
   `pressFinishRun`). Its availability, counts and holds are the server's
@@ -8126,7 +8161,7 @@ measured on the card and when.
   invalidates outstanding list ownership, including a scope round trip.
   A stale row cannot Finish, including after its last awaited check. Closing
   removes recovery controls so hidden dialogs do not keep refreshing plans.
-  `tests/test_review_runs.py` covers bounded reads and stale ownership;
+  `tests/frontend/test_review_runs.py` covers bounded reads and stale ownership;
   the owned restart probe's `--review-finish desktop|phone` exercises the
   rendered recovery entry through safe Finish without a live model. Its
   `--history-review desktop|phone` variant retains an old partial run and a
@@ -8178,22 +8213,10 @@ measured on the card and when.
   `onAccepted` the whole answer, and `sayRerenderGone` says them in
   `#gallery-error` ("Re-rendering the rest: #7 is in the recycle bin.")
   and drops them through `forgetImages` (binned or not by the detail).
-  Every pick gone is 404, naming each. A change of the picks keeps the
-  head's rows (`syncHeadForPicks`, `onSelectionChange`): at 1400 Re-render
-  and Delete unstarred side by side take two rows where either alone takes
-  one, so after any change of the picks the head's height is measured and,
-  where it changed, Delete unstarred gives Re-render its place, or comes
-  back where that keeps it (`unstarredGivesWay`, false at a first pick, read
-  by `syncDeleteUnstarred` only while something is picked, reset when
-  nothing is; where neither way keeps the height it stays as it was).
-  Emptying the picks is measured too: where Delete unstarred had given way
-  and bringing it back would change the head's height (a filter typed
-  meanwhile, whose own Re-render takes the row beside it) and the pointer
-  is on the gallery (`libraryPointer`, #library's pointerover and leave,
-  never `:hover`), it stays given way (`unstarredHeld`, the `viewFilter()`
-  it was held on) until the pointer leaves #library
-  (`libraryPointerLeft`) or the filter changes. A filter typed, a tick or
-  a job landing lays the head out as before. The Runs picker asks
+  Every pick gone is 404, naming each. `syncHeadForPicks` refreshes
+  `syncRerender` and `syncDeleteUnstarred` when picks change while keeping
+  Delete unstarred visible (`gallery.css` gives the header room for both at
+  desktop widths). The Runs picker asks
   `/api/runs?limit=200` and groups the result: "Grids and batches" (images > 1
   or jobs > 1, labelled with count, distinct, "N prompts" and what varied -
   `runAxes` over `RunSummary.axes` (each setting's count of distinct values
@@ -8234,7 +8257,7 @@ measured on the card and when.
   Exact floating terms accept scientific notation (`cfg:1e-7`, `mu:1e-7`):
   a whole float is read before the existing dash-range grammar. Integer,
   NULL, comparison and malformed-range operand behavior stay unchanged.
-  `tests/test_search_numeric_scalars.py` couples real Sampling facts to scratch
+  `tests/storage/test_search_numeric_scalars.py` couples real Sampling facts to scratch
   SQL/HTTP reads; [its review](maintainer/reviews/review-2026-10-28-numeric-search-scalars.md)
   owns the qualification, without a frontend or browser change.
   `mu:none` is `IS NULL`, `size:1024x768` (or `×`) is the width and the
@@ -9890,7 +9913,7 @@ measured on the card and when.
   `icon-512.png` (also the manifest's maskable entry) and `favicon-32.png`
   are it rendered at those sizes, opaque, and are rendered again after any
   change to it. `web/manifest.webmanifest` keeps `display: "browser"` for
-  the same reason as above (`tests/test_app_icon.py`).
+  the same reason as above (`tests/frontend/test_app_icon.py`).
 - Mobile, tablet and Assistant refinements (`touch.js`, `touch.css`,
   `phone*.js`, `phone*.css`, `assistant-phone.js`, `prompt-assistant.css`):
   `.prompt-toolbar` uses 3 equal columns for 3 visible buttons (2×2 for 4+);
@@ -9919,7 +9942,7 @@ measured on the card and when.
   answering — retrying" (`goOffline`) everywhere. The worker caches nothing
   but the offline page (`auradream-offline-v3`), `/sw.js` is not activity (`keep_awake`), and the
   smoke drives the offline case through the fake's `/api/fake/unreachable`
-  (`tests/test_service_worker.py`, `smoke-offline`). Both `offline.html` (13 px
+  (`tests/frontend/test_service_worker.py`, `smoke-offline`). Both `offline.html` (13 px
   `#clock`) and `passcode.html` use scrollable `min-height: 100dvh` +
   `margin: auto` with `@media (max-height: 460px)` compact rules so landscape
   phones never clip the card. `passcode.html` keeps `#747488` input border
@@ -9963,7 +9986,7 @@ measured on the card and when.
   terminal, and never on a stream without `reconfigure` (a StringIO,
   pythonw's None). On Windows a redirect, a pipe or `> NUL` otherwise uses
   the locale's code page, and a CJK or emoji prompt is a UnicodeEncodeError;
-  the console is UTF-8 already. A new CLI does the same; `tests/test_cli.py`
+  the console is UTF-8 already. A new CLI does the same; `tests/backend/test_cli.py`
   holds them to one setup.
 - `generate.py` duplicates `jobs._generate`'s loop deliberately. It applies
   `--model/--quant/--offload` to `os.environ` before importing
@@ -9982,8 +10005,8 @@ measured on the card and when.
 
 `uv run --group dev pytest`. They stub the pipeline (`tests/fakes.py`'s
 `FakeBackend`, wired by the `fake` and `client` fixtures in `tests/conftest.py`
-and driven through `tests/api_helpers.py`; the HTTP tests are `tests/test_api*.py`,
-one file per area) and the scheduler (`tests/test_schedule.py`'s `StubPipeline`), so
+and driven through `tests/helpers/api_helpers.py`; the HTTP tests are `tests/api/test_api*.py`,
+one file per area) and the scheduler (`tests/backend/test_schedule.py`'s `StubPipeline`), so
 nothing downloads weights or touches the GPU, and they run against a throwaway
 database and outputs directory (`tests/conftest.py`). They run on `config.py`'s
 defaults: `tests/conftest.py` drops every `AURADREAM_*` but the gallery
@@ -9991,8 +10014,8 @@ and adapter paths before anything imports `backend`, so a sourced
 `wsl/env.sh` changes nothing. They cover the invariants
 that are expensive to get wrong: the schedule the scheduler ends up with, seeds
 surviving a JSON round trip, the search fallback keeping its filters, and the
-HTTP guards. `tests/test_docs_maps.py` holds `CLAUDE.md` to the one
-`@AGENTS.md` import; every backend module, `web/*.js` and `web/styles/*.css`
+HTTP guards. `tests/tools/test_docs_maps.py` holds `CLAUDE.md` to the one
+`@AGENTS.md` import; every backend module, `tools/**/*.py`, `web/scripts/*.js`, `web/sw.js` and `web/styles/*.css`
 named in the Layout above (the stylesheets in `index.html`'s link order, and
 its count of classic scripts); `AGENTS.md`'s short Layout to a link to every
 `###` part of the Layout above (a new part gets its line there) and to its
@@ -10000,20 +10023,20 @@ bounded length in lines and bytes; and every `tools/smokes/smoke*.json` in `AGEN
 port table, on the row whose port its first `navigate` uses, and named
 below; and every `/api/fake/...` route and command-line flag
 `tools/fake_server.py` registers (read as text, never imported), named in
-both `AGENTS.md` and this file - so a new file, knob or flag is added to the
+both `AGENTS.md` and this file, and every explicit `backend/`, `web/`, `tests/` or `tools/` path in either document exists on disk - so a new file, knob or flag is added to the
 maps with it.
 
-The command-line tests are three files sharing `tests/cli_helpers.py` (the
+The command-line tests are three files sharing `tests/helpers/cli_helpers.py` (the
 local `cli` fixture, its autouse execution-environment isolation and the
-passes' sources and masks): `tests/test_cli.py` (seeds and the loop equality,
+passes' sources and masks): `tests/backend/test_cli.py` (seeds and the loop equality,
 resume, budgets, `--from-image`, conditioning, Then refine),
-`tests/test_cli_passes.py` (refine, inpaint, outpaint and the GAN upscaler,
-run locally), `tests/test_cli_disk_full.py` (a full disk under the save:
+`tests/backend/test_cli_passes.py` (refine, inpaint, outpaint and the GAN upscaler,
+run locally), `tests/backend/test_cli_disk_full.py` (a full disk under the save:
 the image held and saved once there is room, a batch and a Then refine
-pass too, Ctrl-C ending the wait as a cancel, other errors unchanged) and `tests/test_cli_via_server.py` (`--via-server` through the
+pass too, Ctrl-C ending the wait as a cancel, other errors unchanged) and `tests/backend/test_cli_via_server.py` (`--via-server` through the
 test client's routes, and `_server_json`'s transport).
 
-Helpers shared across test files live in `tests/*_helpers.py` and are
+Helpers shared across test files live in `tests/helpers/*_helpers.py` and are
 imported by name, fixtures too (with `# noqa: F401  (fixtures by name)`);
 names imported elsewhere carry no leading underscore. Besides the per-area
 ones (bundle, backup, critic, CLI, prompt encoding and rules, instruction
@@ -10028,26 +10051,26 @@ switch and catalogue tests' autouse `fresh_selection`, and
 `browser_helpers.py` the browser preflight tests' `run_harness_cold`
 (each keeps its own `.mjs` fixture). The anima, NetaYume and NewBie
 converter caches are held to one contract in
-`tests/test_converter_cache.py`, parametrized over the three loaders; each
+`tests/backend/test_converter_cache.py`, parametrized over the three loaders; each
 loader's own tests stay in its `test_<name>_loading.py`. The model
-catalogue's routes are `tests/test_api_model_catalogue.py`, switching
-`tests/test_api_model_switch.py`.
+catalogue's routes are `tests/api/test_api_model_catalogue.py`, switching
+`tests/api/test_api_model_switch.py`.
 
-`tests/test_startup_refusals.py` checks durable port/passcode refusals at
+`tests/backend/test_startup_refusals.py` checks durable port/passcode refusals at
 INFO and CRITICAL, secret exclusion, closed handles, an unwritable log and
 duplicate launches leaving existing files untouched. On Windows it runs the
 real batch launcher with an inert uv stand-in, including spaced paths,
 argument/exit preservation, ordinary errors and Ctrl-C exit statuses.
-`tests/test_hf_login_instructions.py` stubs the installed Hub CLI's menu and
+`tests/backend/test_hf_login_instructions.py` stubs the installed Hub CLI's menu and
 token-save boundary to pin browser/paste wording, `--force`, server-supplied
 expiry and refresh notes offline. It never signs in or reads credentials.
 
-`tests/test_memory_errors.py` constructs memory exceptions on the CPU and
+`tests/backend/test_memory_errors.py` constructs memory exceptions on the CPU and
 checks actual load status, load-ended jobs, retries, raw traceback retention,
 and skipped-cell/failure-stop streams. It covers wrapper chains, subclasses,
 cycle bounds and unrelated errors without inducing real memory pressure.
 
-`tests/test_keep_awake_holders.py` checks the `systemd-inhibit` child with a fake
+`tests/scripts/test_keep_awake_holders.py` checks the `systemd-inhibit` child with a fake
 popen and clock (its argv, a refusal within `START_WAIT` or `SHORT_LIFE`,
 the retry after `RETRY_AFTER`, release by closing the pipe), Windows'
 `PowerRequest` with its four calls faked (create with the reason, set once,
@@ -10061,15 +10084,15 @@ once), WSL's detection and its `powershell.exe` holder with a fake popen
 a refusal in Windows' words and its retry, silence, an early end, a child
 ignoring the end of its input, no interop holding nothing with its
 `detail`; the script run for real by Windows' `powershell.exe`, let go at
-once); `tests/test_keep_awake.py` the controller
+once); `tests/scripts/test_keep_awake.py` the controller
 through its asyncio task (providers, counted holds from threads, the idle
 minutes, `wake`), `counts_as_activity` against the page's polls, the
 activity middleware and `/api/status`'s `keep_awake`, the CLI's
 `hold_while`, the doctor's VRAM, LAN and Keep awake rows (Linux's and
 Windows' and WSL's), and the two settings. No real systemd is used. The
-fakes both share are `tests/keep_awake_helpers.py`'s.
+fakes both share are `tests/helpers/keep_awake_helpers.py`'s.
 
-`tests/test_response_headers.py` asks the real app for the page, `/sw.js`,
+`tests/scripts/test_response_headers.py` asks the real app for the page, `/sw.js`,
 API routes, `/docs`, files and misses under both mounts, a 404, a 405 and a
 422, and the Host check's 400 and the cross-site 403, each carrying exactly
 one `frame-ancestors 'self'` and one `nosniff`; that the layer is the
@@ -10079,9 +10102,9 @@ own policy is kept beside this one; and that an unhandled error's 500
 carries them and is still raised, with no second start once a response
 began.
 
-`tests/test_linux_scripts.py` (setup, install-service and update),
-`tests/test_linux_control.py` (`control.sh`) and `tests/test_linux_passcode.py`
-(the scripts' passcode), over the sandbox in `tests/linux_script_helpers.py`,
+`tests/scripts/test_linux_scripts.py` (setup, install-service and update),
+`tests/scripts/test_linux_control.py` (`control.sh`) and `tests/scripts/test_linux_passcode.py`
+(the scripts' passcode), over the sandbox in `tests/helpers/linux_script_helpers.py`,
 run `linux/*.sh` for real under bash against
 stub `nvidia-smi`, `uv`, `git`, `systemctl`, `journalctl`,
 `systemd-inhibit`, `loginctl`, `hostname` and `id` on PATH, a temporary
@@ -10098,7 +10121,7 @@ are Linux only (skipped on Windows and where bash is missing); the static
 checks (the script set, ASCII, LF, the shebang and `set -euo pipefail`) run
 everywhere.
 
-`tests/test_auradream_server.py` runs `bin/auradream-server.ps1` under
+`tests/scripts/test_auradream_server.py` runs `bin/auradream-server.ps1` under
 Windows PowerShell against a stub `ssh.cmd` that logs its argv through
 Python (as `ssh.exe` would receive it) and answers `ssh -G` with loopback
 and a test's port: a listener there is an awake server, a closed port a
@@ -10125,7 +10148,7 @@ seeds on the CPU fake, including an omitted source and a one-pixel change
 after preview. The [storage review](maintainer/reviews/review-2026-10-12.md#historical-gallery-recovery)
 records what each recovery path can retain.
 
-`tests/test_search_area.py` checks comparison-only actual MP filters through
+`tests/storage/test_search_area.py` checks comparison-only actual MP filters through
 actual SQLite: inclusive/exclusive and one-pixel boundaries, zero/tiny values,
 adjacent integer limits and products beyond SQLite's integer range. Fractional
 thresholds remain exact under low/high Decimal precision, with caller flags
@@ -10134,7 +10157,7 @@ dimensions are excluded by the new branch. Scratch API/saved-query/strict
 preview checks retain model/favorite/bin scopes, raw definitions and PNGs,
 with model/queue work poisoned. No live gallery or browser is exercised.
 
-`tests/test_search_orientation.py` checks portrait/landscape/square values on
+`tests/storage/test_search_orientation.py` checks portrait/landscape/square values on
 the existing size key through actual SQLite, including adjacent large integer
 dimensions, composition and legacy spelling/refusals. A Node VM checks the
 existing key/merge helpers without DOM or app boot. Scratch HTTP checks cover
@@ -10143,8 +10166,8 @@ saved raw queries and keeper rates with model/queue entry points poisoned.
 An owned-gallery DELETE checks expected counts, star/source retention and
 PNG-preserving binning. No live gallery, browser or GPU qualification follows.
 
-`tests/test_search_dates.py` covers local-day UTC bounds, clock changes and
-unrepresentable dates. `tests/test_search_date_ranges.py` adds explicit inclusive
+`tests/storage/test_search_dates.py` covers local-day UTC bounds, clock changes and
+unrepresentable dates. `tests/storage/test_search_date_ranges.py` adds explicit inclusive
 calendar ranges, same-day equivalence, year/leap rollover, short/long days,
 malformed-range refusal and strict-scope SQLite intersections. Scratch HTTP
 checks cover gallery/bin filtering, unstarred previews and saved-query text/tick
@@ -10152,64 +10175,64 @@ preservation with model/queue entry points poisoned. One owned-gallery DELETE
 checks count conflicts, star/source retention and PNG-preserving binning. No
 real gallery, browser or host-timezone qualification is involved.
 
-The recycle bin is covered where each read lives: `tests/test_storage.py`
+The recycle bin is covered where each read lives: `tests/storage/test_storage.py`
 (the migration, `list_images` live and `binned=True` with total, page and
 `others` agreeing through the LIKE fallback, `runs`/`keep_rates` leaving the
 bin out and `completed_cells`/`lineage_images` keeping it, a binned star
-unkept, `reference_paths` refusing, `refine_binned`), `tests/test_gallery.py`
+unkept, `reference_paths` refusing, `refine_binned`), `tests/storage/test_gallery.py`
 (a double bin answered once, restore, `empty_bin` with its files and its
 `SelectionChanged`, the orphan sweep sparing binned PNGs),
-`tests/test_api_gallery.py` (every bin route, the 404s without
+`tests/api/test_api_gallery.py` (every bin route, the 404s without
 `?binned=true`, the favourite's 404, the picked cards' stars answered per
 id - a binned one `binned`, its flag kept - Delete unstarred binning and stale
 selection checks, Empty recycle bin's count and its pin),
-`tests/test_api_jobs.py` (the replay and `deleted_count` through a bin and a
+`tests/api/test_api_jobs.py` (the replay and `deleted_count` through a bin and a
 restore), the refine, grid, Swap, Mass refine and More seeds files (a binned
 source refused, a binned cell not remade until Empty, a picked-then-binned
 id reported "in the recycle bin", seeds past a binned one),
-`tests/test_bundles_repeat.py` (the state through a round trip, a repeat
-import keeping the local state), `tests/test_bundles_merge.py` (an old
-bundle live), `tests/test_api_bundles.py` (`binned` in the preview),
-`tests/test_clear.py` (`--bin` and its pin, the whole clear
-and `--where` reaching the bin, `--where` refusing a changed count or selection) and `tests/test_reindex.py` (in place and
+`tests/storage/test_bundles_repeat.py` (the state through a round trip, a repeat
+import keeping the local state), `tests/storage/test_bundles_merge.py` (an old
+bundle live), `tests/api/test_api_bundles.py` (`binned` in the preview),
+`tests/backend/test_clear.py` (`--bin` and its pin, the whole clear
+and `--where` reaching the bin, `--where` refusing a changed count or selection) and `tests/storage/test_reindex.py` (in place and
 `--database` keeping the state, PNG-only bringing it back live).
 
-`tests/test_gallery_page_bounds.py` checks actual live/bin HTTP query
+`tests/storage/test_gallery_page_bounds.py` checks actual live/bin HTTP query
 validation before storage for SQLite-overflow and existing lower bounds,
 actual-SQL MAX acceptance and ordinary cursor/offset/scope behavior. Owned
 scratch rows/PNG bytes stay unchanged, with model/queue entry points poisoned.
 No browser, real-gallery or runtime activation is qualified.
 
-`tests/test_reindex_provenance.py` covers foreign PNG conditioning ids, lost
+`tests/storage/test_reindex_provenance.py` covers foreign PNG conditioning ids, lost
 databases, missing or mismatched source identities and safe in-place metadata
 remapping. API tests hold a fake before its first callback to check initial
 per-cell progress totals, and API/CLI tests cover axis replacements and the
 capability refusal both before and after loading. The job snapshot's
 `comparison` is asserted true for a prompt-variants grid (`test_api_grid_variants`)
 and false for plain and variable grids (`test_api_jobs`). Swap tags is
-`tests/test_tag_swap.py` (the rewrite as text: matching, weights and
+`tests/prompt/test_tag_swap.py` (the rewrite as text: matching, weights and
 underscores, strictness, rows at once, phrases and lettering, Han, XML,
-variables) and `tests/test_api_swap.py` (every per-image status, one job
+variables) and `tests/api/test_api_swap.py` (every per-image status, one job
 per size keeping seeds, sizes and settings, `expected`, `pruned`, the
 filter scope, the negative field, the revision header, the resolver, and
 Re-render over mixed sizes through `cells_from_records`); Re-render's
-picked cards are `tests/test_api_rerender.py` (exactly the picks whatever the
+picked cards are `tests/api/test_api_rerender.py` (exactly the picks whatever the
 filter, oldest first, a binned and a deleted pick named in `deleted`, all
 gone a 404 naming each, `ids` validated, and another checkpoint's picks
 refused with or without All models, named to unpick). Mass refine
-is `tests/test_refine_batch.py` (the per-record plan's order, the cell it
+is `tests/backend/test_refine_batch.py` (the per-record plan's order, the cell it
 builds, the profile a foreign record takes, `cell_from_record`'s named
-changes) and `tests/test_api_refine_batch.py` (every per-image status, one
+changes) and `tests/api/test_api_refine_batch.py` (every per-image status, one
 job per size keeping each image's prompt pair, seed, CFG, mu and variables,
 references dropped, the PNG chunk's `refine`, Steps, Skip refine passes,
 Include other checkpoints, the whole refusal without a pass, a live
 capability drop failing the job before any image, a source deleted mid-run
 failing its own cell only, `expected`, `pruned`, the filter scope, the
 start-sigma range and its cap, the per-size price, and the revision
-header). More seeds is `tests/test_more_seeds.py` (batches by run, job or
+header). More seeds is `tests/backend/test_more_seeds.py` (batches by run, job or
 image, the Batch as the largest recorded, the budget's cap, seeds stepping
 over and wrapping, calls of consecutive seeds) and
-`tests/test_api_more_seeds.py` (a picked image taking its whole batch, two
+`tests/api/test_api_more_seeds.py` (a picked image taking its whole batch, two
 of one batch as one, the batch's own Batch and run, a second press past
 the first, seeds the gallery or a live job holds stepped over, the panel's
 Batch for an unrecorded batch and the budget's cap, a grid's cells as
@@ -10226,9 +10249,9 @@ from that bases-only template still carrying it, a plain run and a pass
 batch unchanged, no pass on the checkpoint held with bases only, mates of
 two specs refused in words, a batch past the guard refused while the rest
 queue, and two specs in one press making two jobs);
-`tests/test_more_seeds_intents.py` also holds that a replayed intent keeps
+`tests/backend/test_more_seeds_intents.py` also holds that a replayed intent keeps
 the `then_refine` choice.
-Load settings from PNG is `tests/test_api_png.py` (a gallery PNG's whole
+Load settings from PNG is `tests/api/test_api_png.py` (a gallery PNG's whole
 record back, an explicit null Mu, the legacy key, a reference carried only
 where this gallery holds the same picture, one on a checkpoint that takes
 none, a refine pass at the panel's size, an adapter the installation
@@ -10238,21 +10261,21 @@ block's prompt, negative and size with its not-carried and not-read
 notes, the record winning over its own 'parameters' line, sizes a direct
 render does not take, every refusal's words, the 1 MiB and keyword caps,
 a stale revision, and `parse_parameters` against A1111's reading) and
-`tests/test_cli.py::test_from_image_refuses_a_record_that_is_not_one`
+`tests/backend/test_cli.py::test_from_image_refuses_a_record_that_is_not_one`
 (`--from-image` through the shared `png_settings`). What holds the
 card, and whose expansion it is, is
-`tests/test_jobs.py::test_the_card_names_its_holder_and_an_editor_actions_ticket`
+`tests/backend/test_jobs.py::test_the_card_names_its_holder_and_an_editor_actions_ticket`
 and, through the status,
-`tests/test_api.py::test_status_names_what_holds_the_card_and_whose_expansion`.
+`tests/api/test_api.py::test_status_names_what_holds_the_card_and_whose_expansion`.
 
-`tests/test_peak.py` covers the peak pair: the row and the chunk, an older
+`tests/backend/test_peak.py` covers the peak pair: the row and the chunk, an older
 database, a PNG-only reindex and a malformed chunk value, no change to a
 cell's key, run id or Resume, a batch sharing its call's peak and a raised
 call leaving none, a bundle carrying it (and dropping a bad one) into
 INTEGER columns, Load settings from PNG ignoring it, and the real
 backend's reset/read order over a stubbed `torch.cuda`, a failed read and
-no CUDA device; `tests/test_cli.py` the CLI saving it.
-`tests/test_run_smoke.py` holds every smoke to one parsed row with a full
+no CUDA device; `tests/backend/test_cli.py` the CLI saving it.
+`tests/tools/test_run_smoke.py` holds every smoke to one parsed row with a full
 checkpoint id. Under load from parallel rows a timing-sensitive smoke can
 run slower than alone; a failure seen only under `--jobs` is rerun alone
 before it is believed. `run_smoke.py --rerun-failed-alone` does that after
@@ -10270,7 +10293,7 @@ written before any rerun, so an interrupted rerun keeps it; `results` and
 the exit stays the first pass's: a smoke that passes alone is reported,
 not believed.
 
-`tests/test_more_seeds_headline.py` checks full server-owned seed headlines
+`tests/backend/test_more_seeds_headline.py` checks full server-owned seed headlines
 for wrapped/mixed batches, ordinary gaps/singletons and no eligible batches.
 Owned Python TestClient previews cover wrap allocation, foreign exclusion
 and unrecorded Batch fallback while preserving rows/PNG hashes and poisoning
@@ -10278,7 +10301,7 @@ model/generation/queue entry points. Counts, first/last/skipped and receipt
 issuance retain their existing behavior. No browser MAX_SEED entry or real
 model/pixel qualification follows.
 
-`tests/test_more_seeds_intents.py` and `tests/test_api_more_seeds_intents.py`
+`tests/backend/test_more_seeds_intents.py` and `tests/api/test_api_more_seeds_intents.py`
 cover receipt replay, conflicting choices, concurrent tokens and waiters,
 cancelled HTTP waiters, bounded retention/expiry, shutdown and partial
 multi-job admission. The extended `smoke-more-seeds.json` checks active
@@ -10289,7 +10312,7 @@ warnings, stale opening contexts and narrow/normal/wide result reachability.
 tabs, separate owned-job/viewer/composer state, simultaneous stale previews,
 distinct seed allocations, lost-response replay and queue transitions.
 
-`tests/test_size_crop.py` and `tests/test_crop_anchor_storage.py` cover paired
+`tests/backend/test_size_crop.py` and `tests/backend/test_crop_anchor_storage.py` cover paired
 size parsing, limits, shape identity and legacy hashes, crop pixels and the
 GAN path, actual-size Resume/Finish/estimates, persistence and source-loss
 cleanup. `smoke-size-crop.json` uses a fresh FLUX.1 Krea [dev] fake on 7917
@@ -10352,7 +10375,7 @@ page: an error for one that failed again alone, a warning for one that
 passed alone, a race to fix), and uploads each smoke's result, browser log,
 screenshots and failed fake's log as `smoke-artifacts-<index>` when it
 fails. A smoke `run_smoke_costs.json` lacks counts as twelve seconds, but
-`tests/test_run_smoke.py` requires the file to name exactly the table's
+`tests/tools/test_run_smoke.py` requires the file to name exactly the table's
 smokes: a new row adds its entry, a hand estimate or a local time scaled
 to the hosted ones until the next refresh (`DEV#62`). Refresh it
 with `smoke_timings.py <part's artifacts> --write-costs` per part after the
@@ -10360,7 +10383,7 @@ table changes much. uv's cache is the lint job's own (`cache-suffix: lint`,
 dev tools only) apart from the test jobs' (`app`, saved by the first part
 on each system and restored by the rest and the browser parts): sharing
 one key, a skipped lint once saved an empty cache every run then restored,
-and the Linux jobs downloaded the CUDA wheels each time. `tests/test_smoke_timings.py` holds the
+and the Linux jobs downloaded the CUDA wheels each time. `tests/tools/test_smoke_timings.py` holds the
 timing tool's order, `--top`, row totals (a row is the port table's, so two
 rows on one port stay apart), `--annotate`'s verdict lines and its exit-2
 refusals of a missing, malformed or ambiguous summary. Before it, `tools/smoke_fonts.py`
@@ -10391,7 +10414,7 @@ set, a failed download fails the step (`::error::`), so a revoked token or a
 Hub outage never shows as a green run with those tests skipped, and the
 tokenizer cache, saved only after a passing job, never keeps a partial set.
 Without it, as on forks' pull requests, those warn and skip
-(`tests/test_fetch_tokenizers.py`).
+(`tests/tools/test_fetch_tokenizers.py`).
 
 A test's wait has seconds of margin. A positive wait, one expected to
 succeed (an event set, a future answered, a thread ended, a deadline poll
@@ -10400,7 +10423,7 @@ already failing, and a Windows runner once took 13 s over a setup. A
 negative wait, one proving something has *not* happened yet, stays short and
 says so: directly under `assert not ...`, under a `pytest.raises(...)` that
 expects only a timeout (`TimeoutError`, `TimeoutExpired`, `queue.Empty`), or
-named with its reason in `NEGATIVE` in `tests/test_positive_waits.py`. A
+named with its reason in `NEGATIVE` in `tests/backend/test_positive_waits.py`. A
 wait under `if not`/`while not`, or one expected to end by raising another
 error, is positive. The scan reads every file under `tests/`, and each
 string in one that parses as a script with a wait (a child interpreter's),
@@ -10413,7 +10436,7 @@ act while a fake job is running holds it on an event, never on
 `step_seconds`: `FakeBackend.hold` (an unset `threading.Event`) holds each
 call `hold_when` accepts after its first step, polling the cancel and skip
 as a step would, and `holding` says one is waiting
-(`tests/test_api_jobs.py`'s `_hold`).
+(`tests/api/test_api_jobs.py`'s `_hold`).
 
 A commit runs once. Before installing anything, the lint job asks the
 GitHub API (`tools/ci_duplicates.py`, standard library, the read-only token
@@ -10436,7 +10459,7 @@ job (`browser (1/5)` to `(5/5)`), or `lint` alone when this push is
 documentation-only. Pull requests, manual runs, tags, direct pushes
 to main without such a run, and any failure of the check run; the step has
 `continue-on-error`, and a crash leaves its output unset, which runs.
-`tests/test_ci_duplicates.py` holds those answers against canned API replies.
+`tests/tools/test_ci_duplicates.py` holds those answers against canned API replies.
 
 Merging is gated. main's ruleset ("Protect main") requires a pull request,
 the status checks `gate` and `ci-definition` (both pinned to the GitHub
@@ -10488,7 +10511,7 @@ ruleset's history (Settings > Rules > Rulesets > Protect main > History).
 The guard added by a pull request runs only once it is on main, so a change
 to `ci-guard.yml` takes effect from the next pull request.
 
-`tests/test_ci_changes.py` exercises the path policy and real temporary
+`tests/tools/test_ci_changes.py` exercises the path policy and real temporary
 Git histories: full pushed ranges, PR merge bases, deletions/renames and
 the full-test fallback when classification cannot be established. The
 design notes' [CI range policy](design-notes/security-and-operations.md#ci-compares-the-whole-change-range)
@@ -10507,7 +10530,7 @@ paths. Missing tools, absent/empty includes, malformed output and zero
 analyzed files fail. Includes must be literal config-relative paths; absolute,
 drive/root-qualified and glob includes refuse before launch. The checker count
 must match deduplicated `.py`/`.pyi` sources, so ignored scope cannot pass on a
-decoy. Checker diagnostics/nonzero status remain; `tests/test_typecheck.py`
+decoy. Checker diagnostics/nonzero status remain; `tests/tools/test_typecheck.py`
 covers contracts and the real pinned-checker regression. The CPU
 CI job runs this same command after installation, before tokenizer fetches;
 documentation-only changes retain the lightweight lint-only path.
@@ -10516,7 +10539,7 @@ The card guard's limits live in one block, the frozen `Limits` dataclass
 (`LIMITS`) at the top of `tools/card_guard.py`: change a default there and
 nowhere else, each commented with the verified.md section it came from; a
 session overrides one with a flag or `--limits FILE.json`, and every flag
-defaults to None. `tests/test_card_guard.py` holds the decision to the
+defaults to None. `tests/tools/test_card_guard.py` holds the decision to the
 recorded readings (the 2026-10-25 RAM stops, the fixed loader's lowest free
 RAM, ERNIE's projection gates, the shared rises that never spilled, the
 card's strict 15,500 boundary), that block as the only source of the
@@ -10557,9 +10580,9 @@ a fresh system-temp directory. `run_smoke.py --artifacts PATH` creates a
 unique run directory below PATH (system temp when omitted), then a unique
 directory for each smoke and reports it. Screenshots survive successes and
 failures, independently of the fake's disposable gallery; parallel runs
-cannot overwrite one another's files. `tests/test_browser_output.py` checks
+cannot overwrite one another's files. `tests/frontend/test_browser_output.py` checks
 all repository screenshot fields and deliberately invalid destinations;
-`tests/test_run_smoke.py` checks isolated output and failure retention.
+`tests/tools/test_run_smoke.py` checks isolated output and failure retention.
 Each smoke retains `result.json` and combined `browser.log`, with exact
 exit status, phase and duration; failures copy `fake-server.log` after the
 owned fake stops. A completed run writes `summary.json` at the run root.
@@ -10567,7 +10590,7 @@ Browser output is printed after each smoke finishes. An interrupted smoke
 retains its full partial output and result, without a final run summary.
 The runner grants the Node harness cleanup time before its owned-process
 fallback; focused tests cover startup failures, interruption and cleanup.
-`tests/test_then_refine.py` covers Then refine: each image's pass after
+`tests/backend/test_then_refine.py` covers Then refine: each image's pass after
 its cell (a batch's bases then their passes, runs alternating), the pass
 equal to Mass refine's and reported `rendered`, the base rows a plain
 Generate's, every refusal in words, a failed pass kept off
@@ -10575,14 +10598,14 @@ Generate's, every refusal in words, a failed pass kept off
 keeping the base, a grid's passes and retained spec, a pass run's Finish
 naming its base, Finish carrying the spec, the preview's passes, and
 Finish run's missing passes as units under pause, the budget, cancel and
-the failure streak, planned from submit; `tests/test_api_finish_run.py`
+the failure streak, planned from submit; `tests/api/test_api_finish_run.py`
 the missing passes themselves (a cancel on a pass finished under the pass
 run with Mass refine's key, a binned base skipped, a pass Mass refine made
 or has queued counted, two specs refused in words, the pin moving when a
 pass lands, a base deleted before its turn a failed pass, a permanently
 deleted pass counted in `redrawn_passes` and a stop's not, a plain first
 job not hiding a later job's spec);
-`tests/test_cli.py` the CLI's passes equal to the server's and its flag
+`tests/backend/test_cli.py` the CLI's passes equal to the server's and its flag
 refusals. `smoke-then-refine.json` uses a fresh FLUX.1 Krea [dev] fake on
 7912 with `--step 0.3`: the opener ending the Notify row at its height,
 off, the dialog and its focus, the tick, the opener's and both buttons'
@@ -10636,7 +10659,7 @@ Without `--fresh`, the shared `<temp>/auradream-fake` default and explicit
 `--data` paths retain their existing behavior. Explicit/reused data remains
 caller chosen, including any saved backup settings; use genuinely new scratch
 data for credential-cold browser runs. The smoke runner already creates each
-row's new directory and passes only `--data`. `tests/test_fake_server.py`
+row's new directory and passes only `--data`. `tests/tools/test_fake_server.py`
 checks these argument/data contracts without starting the application; see
 [the fresh-data review](maintainer/reviews/review-2026-10-28-fake-fresh.md).
 
@@ -10650,7 +10673,7 @@ A due encrypted backup fails through its existing credential error path.
 Plaintext backups and manual bundles with a supplied password retain their
 behavior. Explicit/reused data remains caller chosen and can still perform
 other filesystem/backup operations; use genuinely new scratch data for
-isolated browser runs. `tests/test_fake_server.py` checks installation order
+isolated browser runs. `tests/tools/test_fake_server.py` checks installation order
 and real adapter read/setup refusal with synthetic references and poisoned
 provider boundaries; it does not qualify a Windows user credential session.
 
@@ -10658,7 +10681,7 @@ GPU generation, repeat-seed pixels, cancellation and any preview evidence
 are recorded per checkpoint in `docs/verified.md`, and the real critic's runs
 under its "Prompt analyser" section; CPU and browser checks alone do not
 establish runtime quality or performance. WAI's conditioning
-regression is `tests/test_wai_conditioning.py`: both positive and negative
+regression is `tests/backend/test_wai_conditioning.py`: both positive and negative
 SDXL conditioning must remain finite with its unused final CLIP-L NaNs
 under none, FP8 and int8 quantization.
 
@@ -10677,7 +10700,7 @@ Browser startup diagnostics do not treat an initial successful launcher exit
 as proof the browser is gone: Edge can hand off to its owned child before
 DevTools appears. Preserve the bounded readiness wait after exit 0; nonzero
 exits/signals still fail early, and an absent endpoint still times out.
-`tests/test_browser_startup_wait.py` covers delayed handoff, absent handoff
+`tests/frontend/test_browser_startup_wait.py` covers delayed handoff, absent handoff
 and signal failure with cold fixtures; profile/a11y tests use the real
 browser and verify cleanup. The dialog-audit smoke manifest includes the
 registered dialog smokes and download progress; each page is watched separately and
@@ -10690,26 +10713,26 @@ new neighbours; fixture array edits are not a durable scope. Keep real
 background-read coverage and fatal focused/hovered-control prerequisites
 while the specific ladder replies are held.
 
-`tests/test_browser_startup_wait.py` drives actual harness startup with inert
+`tests/frontend/test_browser_startup_wait.py` drives actual harness startup with inert
 filesystem/process ports and virtual sleeps: delayed readiness, bounded
 absence and diagnostic early exit, including actual cleanup. Profile tests
 enable the existing bounded startup diagnostics. Its Node side is the file
-`tests/browser_startup_fixture.mjs`, never `node -e` source: Defender flagged
+`tests/fixtures/browser_startup_fixture.mjs`, never `node -e` source: Defender flagged
 the inline script, which patches `child_process`, as
 `Trojan:Win32/SuspExec.SE` and blocked it (WinError 5). Every other cold
 harness test that patches `child_process` (`test_browser_capabilities`,
 `_diagnostics`, `_input_refusals`, `_keycombo_preflight`, `_port_preflight`,
 `_startup_viewport`, `_step_containers`, `_viewport_preflight`) likewise runs
-its own `tests/browser_*_fixture.mjs` as `node <file> <json>`; a new one does
+its own `tests/fixtures/browser_*_fixture.mjs` as `node <file> <json>`; a new one does
 the same. The publication repair and
 its original/positive evidence are owned by
 `docs/maintainer/reviews/review-2026-10-29-ci-browser-startup.md`.
 
-`tests/test_browser_diagnostics.py` uses a synthetic no-pid child stream to verify
+`tests/frontend/test_browser_diagnostics.py` uses a synthetic no-pid child stream to verify
 opt-in failure-only stderr diagnostics and a bounded tail. It opens no browser,
 socket or native cleanup process. Real browser/profile checks are separate.
 
-`tests/test_classic_scripts.py` invokes `tools/check_classic_scripts.py`
+`tests/frontend/test_classic_scripts.py` invokes `tools/check_classic_scripts.py`
 and its Node helper to parse every local classic script in HTML order,
 including `app.js`, and instantiate declarations without executing source
 bodies. It covers syntax, cross-file lexical collisions and permitted
@@ -10727,10 +10750,10 @@ locally and verified by CPU CI;
 this guard does not replace the independent browser smokes. Every other
 Node-driven test asks for `conftest.py`'s `node` fixture (or asserts Node
 itself), so a missing Node fails them too rather than skipping; only
-`tests/test_browser_profile.py` still skips, and only for a missing Edge or
+`tests/frontend/test_browser_profile.py` still skips, and only for a missing Edge or
 Chrome.
 
-`tests/test_browser_capabilities.py` captures the actual harness/helper module
+`tests/frontend/test_browser_capabilities.py` captures the actual harness/helper module
 bodies before instrumentation and loads them as data URLs, so Node's own module
 loader does not trip the application file-read guards. It runs the real harness
 with absent or noncallable `fetch`/`WebSocket` globals. Fixed exit-2 diagnostics occur
@@ -10745,7 +10768,7 @@ downstream boundary; these cold tests do not qualify actual driver stopping.
 
 The trial walkthrough uses fatal scratch-ownership and initial/reload readiness
 checks before continuing. Its fresh-profile task opens Sampling with a real
-summary press before filling True CFG; `tests/test_trial_kit.py` locks these
+summary press before filling True CFG; `tests/tools/test_trial_kit.py` locks these
 contracts. See [AD-2 baseline](design/trials/expert-baseline-2026-11-15.md).
 
 `browser.mjs` supports `{"expect": "...", "fatal": true}` for prerequisites.
@@ -10772,7 +10795,7 @@ allows a page error, so a smoke never throws in the page on purpose; one
 that tests the page's own error line dispatches the `error` or
 `unhandledrejection` event by hand. A smoke that goes red on a page error
 has found a fault in `web/` (or a promise its own `eval` dropped): fix that,
-never the listener. `tests/test_browser_page_errors.py` runs the real
+never the listener. `tests/frontend/test_browser_page_errors.py` runs the real
 harness over a scripted DevTools socket (no browser): a thrown error fails a
 run whose expects pass, a revoked one does not, each is counted beside
 failed expects, an id a new renderer uses again neither hides an earlier
@@ -10780,7 +10803,7 @@ error nor takes it back, and a step's own exception is not one. What Chrome send
 for a real throw is the browser's to say, checked by hand when this was
 built.
 
-`tests/test_browser_input_refusals.py` executes captured actual harness/helper
+`tests/frontend/test_browser_input_refusals.py` executes captured actual harness/helper
 bodies with one counted owned fixture read, counted JSON parsing and poisoned
 browser/output/profile/network ports. Simulated read errors and actual malformed
 JSON get fixed exit-2 diagnostics without paths/bodies; non-syntax parser faults
@@ -10788,7 +10811,7 @@ still propagate. Existing guard order and valid flow stay unchanged. Simulated
 EACCES uses an inert read port and never probes a denied path. This qualifies
 cold input refusal, not browser or hardware behavior.
 
-`tests/test_browser_startup_viewport.py` checks actual parsed startup dimensions
+`tests/frontend/test_browser_startup_viewport.py` checks actual parsed startup dimensions
 and DPR with captured real harness/helper bodies and poisoned browser/output/
 profile/network effects. Exactly two dimensions must be integers in 1..10000000;
 DPR must be finite and positive. Defaults, compatible numeric spellings and
@@ -10797,7 +10820,7 @@ observer before the original lookup reports actual VW/VH/DPR without replacing
 guards, and a separate unmodified-path control reaches the poisoned lookup.
 Maximum values are never applied to a browser. This is cold input qualification.
 
-`tests/test_browser_keycombo_preflight.py` executes the actual harness/helper
+`tests/frontend/test_browser_keycombo_preflight.py` executes the actual harness/helper
 bodies with a counted fixture read and poisoned lookup/output/profile/network
 ports. Combo, unawaited-helper and startup refusals occur before browser discovery
 or screenshot preparation, with their relative priority preserved. Accepted
@@ -10806,7 +10829,7 @@ Synthetic successful lookup exposes the original mkdir-before-refusal ordering;
 explicit probes verify effect guards. Preparation ordering leaves native dispatch
 unchanged. This covers cold ordering, not browser or hardware acceptance.
 
-`tests/test_browser_step_containers.py` executes captured actual harness/helper
+`tests/frontend/test_browser_step_containers.py` executes captured actual harness/helper
 bodies with one fixture read permitted and browser/output/profile/network effects
 poisoned. The document must be an array of non-null, non-array objects before
 browser discovery. Fixed exit-2 diagnostics name every bad step in input order
@@ -10815,7 +10838,7 @@ precedence remain accepted. Each repository fixture independently reaches the
 same cold lookup boundary; its steps remain unexecuted.
 Malformed JSON and file-read exception handling are unchanged.
 
-`tests/test_browser_port_preflight.py` executes captured real harness/helper
+`tests/frontend/test_browser_port_preflight.py` executes captured real harness/helper
 bodies with fixture reads counted and browser/output/profile/network effects
 poisoned. Invalid environment offsets receive fixed exit 2 before fixture I/O;
 every matched effective local port must be an integer in 1..65535 before later
@@ -10824,7 +10847,7 @@ original matched text, and the existing two-to-five-digit raw-text grammar is
 unchanged. Valid inputs reach a poisoned lookup with actual parsed substitutions
 observed. This qualifies only cold refusal and transformation, not a browser run.
 
-`tests/test_browser_viewport_preflight.py` executes the actual harness/helper
+`tests/frontend/test_browser_viewport_preflight.py` executes the actual harness/helper
 module bodies with one fixture read permitted and later effects poisoned.
 Every declared viewport must be a two/three-number array: integer dimensions
 in CDP's inclusive 0..10000000 range, optional finite nonnegative DPR. Zero
@@ -10909,7 +10932,7 @@ it shuts; `__a11yWatched()` returns what it kept,
 once each, with the dialog's id. `__a11yCheck()` is true when the page now
 and everything watched are clean, and otherwise throws the failed lists,
 which the driver prints under the failed `expect`. The 23 smokes that carry
-it (`WATCHED` in `tests/test_a11y_audit.py`: the dialogs', the phone's
+it (`WATCHED` in `tests/tools/test_a11y_audit.py`: the dialogs', the phone's
 sheets', Models' and the held-button smoke) follow every navigate with
 `{"inject": "a11y_audit.js"}` and `{"eval": "__a11yWatch()"}` and put
 `{"expect": "__a11yCheck()"}` before each later navigate and last; the test
@@ -11006,7 +11029,7 @@ second press that neither zooms nor closes, or a Batch that leaves the
 comparison's count alone. Such a step carries a `why` saying so (the driver
 reads only `wait`), and
 `test_converted_smokes_poll_their_expects_instead_of_sleeping`
-(`tests/test_run_smoke.py`) holds every smoke file to it, a new one too.
+(`tests/tools/test_run_smoke.py`) holds every smoke file to it, a new one too.
 A press that replaces the document (smoke-offline's Try again) is one `eval`
 whose promise settles only when the old document goes, with a `why`, then
 the next page's `__when`: a poll begun in the old document would be
@@ -11024,7 +11047,7 @@ low-priority children held files for over a minute, a failed first removal
 waits up to a minute for every process whose command line names this run's
 own profile - never another browser - raising each to High priority and
 stopping it, then retries for 10 s. One a killed run left behind is swept by
-a later run after six hours (`tests/test_browser_profile.py`, skipped
+a later run after six hours (`tests/frontend/test_browser_profile.py`, skipped
 without Node and a browser).
 A `hover`, `click` or `dblclick` step takes a
 CSS selector in place of a point, aiming at the middle of that element's box
@@ -11396,19 +11419,19 @@ Its narrow view checks horizontal bounds; byte counters are approximate
 local cache tallies, never a network-speed or card measurement.
 
 The checkpoint delete's planner (`GEN#72` stage 1) has CPU tests:
-`tests/test_model_cache_delete.py` runs every case of the plan's
+`tests/backend/test_model_cache_delete.py` runs every case of the plan's
 Tests section on a plain-copy cache and, where the platform lets the test
 make links (Linux, WSL; skipped on Windows without the privilege), a
-symlink one, and `tests/test_api_model_storage_delete.py` the GET, the
+symlink one, and `tests/api/test_api_model_storage_delete.py` the GET, the
 guards and the inert `_deleting_model`. The worker's converted-tree
-removal (stage 2) is `tests/test_model_cache_delete_converted.py`: the
+removal (stage 2) is `tests/backend/test_model_cache_delete_converted.py`: the
 rename into `_is_work`'s shape before any byte goes, another thread's
 `WeakFileLock` refusing, `os.rename`, its work directory and
 `shutil.rmtree` raising Windows' sharing violation (winerror 32) leaving
 nothing or only `_is_work` directories, the refusals before anything
 changes, the roots re-asserted, and each converting loader converting
 cleanly in the scratch cache afterwards. The Hub removal (stage 3) is
-`tests/test_model_cache_delete_hub.py`: an owned repository through the
+`tests/backend/test_model_cache_delete_hub.py`: an owned repository through the
 trash with everything else byte for byte, the group's repositories all
 moved before any is removed, a converted copy with its source (both
 renamed before either goes), a present sharer's files kept, a refused first
@@ -11418,7 +11441,7 @@ putting WAI's converted copy back, a rename that will not go back
 finished with what stays named, an open file in the trash named by the inventory
 and swept by the next delete, a linked trash refused, and ERNIE's
 rewriter. Files inside shared repositories (stage 4) are
-`tests/test_model_cache_delete_shared.py`, in both layouts: Anima
+`tests/backend/test_model_cache_delete_shared.py`, in both layouts: Anima
 Aesthetic beside Turbo (its revision, refs and `.no_exist` gone, Turbo's
 revision byte for byte), a blob another revision names kept, the Anima
 three and the SDXL three deleted in turn with the last taking the base and
@@ -11429,18 +11452,18 @@ change found before the first unlink (a ref, a download, a changed or new
 file) putting every rename back, an unlink refused at the ref, an entry or
 a blob leaving no ref to a missing snapshot (`scan_cache_dir` with no
 warnings) and the sibling intact, and a stop in one repository naming the
-next as staying. `tests/test_api_model_storage_delete.py` drives the POST: every
+next as staying. `tests/api/test_api_model_storage_delete.py` drives the POST: every
 guard by code, the inventory's `delete_held` (a held plan's words before
 any press, null once a sharer is present, a failed plan leaving its row
 unheld), one of two sharers through the POST, the exact body, a cross-site POST, the reservation refusing
 Generate, load, switch, unload, bundles and a second delete and showing in
 `/api/status`, a caller who leaves, the cache revision, no absolute path.
 All build on
-`tests/model_cache_fixtures.py`, which points `HF_HOME` and `HF_HUB_CACHE`
+`tests/helpers/model_cache_fixtures.py`, which points `HF_HOME` and `HF_HUB_CACHE`
 (the environment and `huggingface_hub.constants`) at a scratch home for
 the test, so the real loaders' converted targets resolve there, plants the
 real recipes' file names, and keeps a sentinel "real" home no plan may name
-or change. The route walk (`tests/test_api_passcode_routes.py`) stubs
+or change. The route walk (`tests/api/test_api_passcode_routes.py`) stubs
 `model_cache_delete.plan` and `delete` to fail.
 
 `smoke-model-storage.json` uses its own fresh FLUX fake on shared port 7959,
@@ -11589,7 +11612,7 @@ shared guide's caption advice and example-size line, its one Qwen3-VL budget
 download in the title, measured 41 GiB process-RAM wording while cold or
 cached but unloaded, omitted while warm, no translator, a page-side held status shown
 aria-disabled with its held text as the title (the server's own refusal
-sentence and its 422 are pytest's, `tests/test_api.py`), the running line's download/load/expanding steps, the
+sentence and its 422 are pytest's, `tests/api/test_api.py`), the running line's download/load/expanding steps, the
 caption written into the box with an Undo and Ctrl+Z, no translation), the
 LoRA and Refine refusals, and a saved cell recording the public id, the
 upsampled prompt, 16 steps, Mu and no negative prompt, on port 7911 with its own fresh
@@ -11764,7 +11787,7 @@ and restoration after a live preview.
 The opt-in `tools/trials/recovery_restart_probe.py` requires a new scratch path and
 unused loopback port, uses the trial worker ownership token to stop only its
 actual runtime, and verifies missing-cell Resume after a real stop/restart.
-Cold refusal tests live in `tests/test_recovery_restart_probe.py`; the
+Cold refusal tests live in `tests/tools/test_recovery_restart_probe.py`; the
 [dated evidence](maintainer/restart-resume-2026-11-15.md) bounds its synthetic
 CPU qualification. Optional `--browser-finish` reuses the existing Finish
 browser driver to check draft preservation and once-only submission before
@@ -12066,7 +12089,7 @@ authors' examples raising no warning, the chips' order slots against
 `reorder_tags` and the order finding's step labels, and `reads_order`
 wherever the slots are None), `test_critic*.py` (pins, install,
 server command and stop, the server's count and the fit checks, answer
-validation, grounding, and `web/sheet.js`'s copy of `_XML_BLOCK`) and
+validation, grounding, and `web/scripts/sheet.js`'s copy of `_XML_BLOCK`) and
 `test_api_analysis*.py` for the routes, the chips' order slots on
 `/api/tags/validate` (offline, past the 64, a prompt past Check's limit, no
 category lookup where no order is read, a fault in them leaving the
@@ -12078,7 +12101,7 @@ the page's `PROMPT_MAX_CHARS` held to every request's `max_length`
 `prepare()`), the status flags (status never loads a tokenizer) and
 shutdown (the lifespan's order, `main.Server.handle_exit`, which ends a job
 waiting on a load at once). Where the point
-is the real thing, `test_critic_process.py` and `test_critic_server.py`
+is the real thing, `tests/prompt/test_critic_process.py` and `tests/prompt/test_critic_server.py`
 start Python children and loopback servers: a wrapped stand-in llama-server's
 process tree, its listener and its counts, and the proxy bypass. The
 job-object cases run on Windows only. The wildcard-listener, half-exited
@@ -12101,7 +12124,7 @@ token), with real offsets, at each encoder's real budget.
 `test_the_fake_tokenizers_budgets_are_the_real_ones` holds them to the
 `REAL` table.
 
-`tests/test_prompt_parts.py` covers the reported mixed example, pure tags
+`tests/prompt/test_prompt_parts.py` covers the reported mixed example, pure tags
 and prose, a prose passage in a majority-tag prompt, known titles and
 concrete validation findings, explicit prefixes and grid variables,
 punctuation/UTF-16 spans, matching context and grid lookup tails, cap/offline
@@ -12119,7 +12142,7 @@ warnings. The browser checks use synthetic images and no real model.
 uv run python tools/run_smoke.py smoke-mixed-prompts
 ```
 
-`tests/test_check_dismissal.py` exercises actual Check/Close/Escape/render,
+`tests/frontend/test_check_dismissal.py` exercises actual Check/Close/Escape/render,
 stale-write, clear/supersession and critic-precheck handlers on inert DOM/API
 ports. Accepted results remain cached while dismissed, with existing button
 cleanup/error routing and deliberate reopening. `smoke-check-dismissal.json`
@@ -12154,7 +12177,7 @@ node tools/browser.mjs tools/smokes/smoke-tag-finder.json
 
 The same smoke installs a fake dated tag snapshot and verifies offline
 suggestions, an alias, a dated miss in chips and Check, and the switch
-back to live lookup. `tests/test_tag_snapshot.py` covers cold reopening
+back to live lookup. `tests/prompt/test_tag_snapshot.py` covers cold reopening
 and preserving the previous snapshot when refresh fails.
 
 `smoke-analysis.json` checks the prompt check on a FLUX.1 Krea [dev] fake on
@@ -12284,45 +12307,45 @@ node tools/browser.mjs tools/smokes/smoke-analysis-tags.json
 
 ### Image pass tests
 
-`tests/test_anima_refine_card.py` checks the private runner's admission,
+`tests/tools/test_anima_refine_card.py` checks the private runner's admission,
 counter coverage, fixed phase limits, partial receipts and worker cleanup with
 CPU stand-ins. These checks load no weights and establish no GPU fit, image
 quality or public Refine support.
 
-`tests/test_refine_qualification.py` checks the supplied-fact Turbo matrix and
-import-cold policy. `tests/test_refine_native.py` checks the current/frozen/active
-Native observations without a framework import. `tests/test_api_anima_refine.py`
+`tests/backend/test_refine_qualification.py` checks the supplied-fact Turbo matrix and
+import-cold policy. `tests/backend/test_refine_native.py` checks the current/frozen/active
+Native observations without a framework import. `tests/api/test_api_anima_refine.py`
 checks every expanded cell, hardware/loader holds, source changes, Mass/Then
-refine and rerun/recovery refusals. `tests/test_anima_refine_backend.py` exercises
+refine and rerun/recovery refusals. `tests/backend/test_anima_refine_backend.py` exercises
 the actual backend and installed blocks over CPU stand-ins, including living
 source images, exact callback counts, serial cleanup and Native drift.
-`tests/test_cli_anima_refine.py` checks cold known-loader refusals and retained
+`tests/backend/test_cli_anima_refine.py` checks cold known-loader refusals and retained
 source/strength through the command line. These are not integrated card evidence.
 
-The refine pass is covered the same way: `tests/test_refine.py` (each
+The refine pass is covered the same way: `tests/backend/test_refine.py` (each
 profile's `refine_supported` and each sibling's call held to the installed
 diffusers, Anima's and NewBie's answer final before a load
 (`_OWN_PIPELINES`), `CARRIED` held to `generate()`'s own kwargs, a stub
 sibling built over a stub pipeline's components and called once per image
 with that image's generator, the cancel paths, mu through the shared
 scheduler, the row, the PNG, the key, the migration, the reindex and the
-merge), `tests/test_refine_schedules.py` (each profile's start index
+merge), `tests/backend/test_refine_schedules.py` (each profile's start index
 against its sibling's real `get_timesteps`, the duplicate advisory, and the
 start sigma: each `START_RECIPES` entry, `SHIFT_CALL`, the default schedule
 and the VAE scale held to the installed source, verified.md's FLUX.1
 sigmas reproduced on a real `FlowMatchEulerDiscreteScheduler` with and
 without Mu, a static shift with and without a requested mu, the loaded
 scheduler left untouched, None where it would be a guess),
-`tests/test_api_refine.py` (the status flag, whether it is final
+`tests/api/test_api_refine.py` (the status flag, whether it is final
 (`refine_settled`) and whose the strength is (`refine_strength_profiled`),
 the submit refusals, the strength axis with resume, the pass's own size
 guard and its lack of a batch budget, `GET /api/images/{id}`, Re-render,
 and the preview's `start_sigma`, asked with the applied pass, not for a
 sweep or a direct render, end to end over a real FLUX.1 schedule) and the
-CLI's flags in `tests/test_cli_passes.py`. What a pass does to pixels, its time and its
+CLI's flags in `tests/backend/test_cli_passes.py`. What a pass does to pixels, its time and its
 memory are the card's to say, in `docs/verified.md`.
 
-The inpaint is covered by `tests/test_inpaint.py` (the inpaint class per
+The inpaint is covered by `tests/backend/test_inpaint.py` (the inpaint class per
 catalogue pipeline against the installed diffusers; every profile's
 `inpaint_supported` True an installed class outside `INPAINT_DEFERRED`,
 every class left off in it, every catalogue repo one of the cases; `build`
@@ -12335,18 +12358,18 @@ inpaint without one starts at; the `applied()` rules and the hash pattern
 refusing paths; one call per image, cancel, the size refusal, a deferred
 family refused with its class installed, the loaded answer, unload; the
 status fields and the fake; the live preview drawn off the inpaint class,
-and Z-Image's class blending before its callback), `tests/test_refine_schedules.py`
+and Z-Image's class blending before its callback), `tests/backend/test_refine_schedules.py`
 (`start_index` and `steps_run` with `inpaint=True` against each enabled
 class's `get_timesteps`, None for the deferred; every flow inpaint profile's
 class in `START_RECIPES`, Z-Image's inpaint class starting where its
 image-to-image one does, the backend asking the inpaint class and SDXL's
-answering none), `tests/test_inpaint_storage.py`
+answering none), `tests/backend/test_inpaint_storage.py`
 (the hash over size and levels, `mask_path`'s two refusals, `_migrate` and
 the `masks` table on a replaced file, the mask partial finished, one cut
 short or of other pixels discarded, an upload into a directory a clear
 removed meanwhile, the chunk
 keys and the embed, an image saved though its mask cannot be embedded,
-`index_file`, `completed_cells`, the cost split), `tests/test_api_inpaint.py`
+`index_file`, `completed_cells`, the cost split), `tests/api/test_api_inpaint.py`
 (the upload's refusals and its hash, `GET`, the submit refusals, a strength
 grid over one mask, the preview's `start_sigma` asked with the inpaint and
 not for a sweep, a mask gone between cells, cancel mid-inpaint, the
@@ -12355,25 +12378,25 @@ and naming a missing one by its image, Mass refine dropping it, Re-render
 naming a missing mask and an inpaint at another size, the snapshot naming
 a source only where every cell shares it, `/keep`, an RGBA or 16-bit
 upload, Load settings from an inpaint's PNG, search and stats),
-`tests/test_inpaint_bundles.py` (export, selection, password and merge by
+`tests/backend/test_inpaint_bundles.py` (export, selection, password and merge by
 hash; a renamed, altered, resized or path-named mask refused; a lost mask
 restored from its result's PNG, `masks_missing` where that has none too;
 stray files in `masks/` left out of a whole-gallery export; text chunks
 outside the identity; PNG-only reindex from
-files and from the embedded copy; `--database`), `tests/test_inpaint_sweep.py`
+files and from the embedded copy; `--database`), `tests/backend/test_inpaint_sweep.py`
 (the sweep's three sparing conditions, a re-upload restarting the window, the
 whole `clear`, Keep starred, the orphan sweep, `clear --where`, a delete
 and a CLI `clear --bin` sparing the mask of a cell held before it saves,
 holds dropped at a server's start, a mask swept between the check and the
-hold refused), `tests/test_inpaint_ui.py` (`inpaint_deferred`
+hold refused), `tests/frontend/test_inpaint_ui.py` (`inpaint_deferred`
 held to the list; the dialog's scripts and stylesheet in page order), the run
-id pins in `tests/test_conditioning.py`, the inpaint classes' prompt
+id pins in `tests/backend/test_conditioning.py`, the inpaint classes' prompt
 building held to their text-to-image classes' in
 `tests/test_prompt_encoding.py`, and the `--mask` (an RGBA, 16-bit or CMYK
 file; no strength) and `--from-image` (a source that is another picture
-here) cases in `tests/test_cli_passes.py`.
+here) cases in `tests/backend/test_cli_passes.py`.
 
-The outpaint is covered by `tests/test_outpaint.py` (both types' grid and
+The outpaint is covered by `tests/backend/test_outpaint.py` (both types' grid and
 bound checks, the fill name, the key round trip, the validator's refusals,
 `applied()` dropping it with its source; every preset's integer arithmetic,
 the odd 16, each aspect held at its own tiers, within 16 px, past the guard
@@ -12381,7 +12404,7 @@ and off the grid; the mask's levels, corners and hard edge, its pipeline
 mask; the kept rectangle and `band_too_wide`'s axis and sides; the fill
 keeping every source pixel and stretching the edge; an unknown fill; the
 fill's and the mask's pinned SHA-256; the composite over the padded
-canvas), `tests/test_api_outpaint.py` (a run over the padded source and its
+canvas), `tests/api/test_api_outpaint.py` (a run over the padded source and its
 record; the stamp before the job, a worded 503, a lost mask file healed and
 one gone mid-run; every submit refusal, the one-sided band among them; the
 refine budget, a binned source, a checkpoint without the class, an off-grid
@@ -12392,7 +12415,7 @@ size, checking each fill apart under one mask, refusing a row whose spec
 does not build its mask (with Swap tags' and More seeds' `outpaint` status)
 and answering a row no request could make with a worded 422; Swap tags and
 More seeds checking it apart from a refine; Mass refine dropping it; Load
-settings from its PNG; the status types), `tests/test_outpaint_storage.py`
+settings from its PNG; the status types), `tests/backend/test_outpaint_storage.py`
 (the `_migrate` column, the row, chunk and A1111 line; `index_file`'s
 invariant; reindex from PNGs, an unknown fill kept, a malformed spec left off
 and counted, a lost mask built again, a stripped spec recovered only where the
@@ -12400,48 +12423,48 @@ mask hashes; `wellformed()` and a merge leaving off a spec no request could
 make; a database merge carrying and dropping it; bundles carrying it, a
 broken row refused (a band past the bound among them), a lost mask built
 again or counted missing, the key stored in its one spelling, a leading-zero
-key keyed as its re-render), `tests/test_inpaint.py` (the real backend's
+key keyed as its re-render), `tests/backend/test_inpaint.py` (the real backend's
 outpaint branch: the padded canvas at the outpaint's size, the built mask's
 pipeline mask, the kept rectangle composited exactly; `outpaint_source`'s
 size refusal; an unstamped outpaint refused by `check_refine_supported` in
 the inpaint's words; an outpaint without a strength at the class's default),
-the outpaint key and run-id cases in `tests/test_conditioning.py`, the
-dialog's statuses in `tests/test_inpaint_ui.py`, and the `--outpaint`,
-`--band` and `--from-image` cases in `tests/test_cli_passes.py` (a `--band` of its
+the outpaint key and run-id cases in `tests/backend/test_conditioning.py`, the
+dialog's statuses in `tests/frontend/test_inpaint_ui.py`, and the `--outpaint`,
+`--band` and `--from-image` cases in `tests/backend/test_cli_passes.py` (a `--band` of its
 own beside a carried outpaint running, a rewritten mask hash refused).
 
-Only the masked area is covered by `tests/test_mask_crop.py` (the spec and
+Only the masked area is covered by `tests/storage/test_mask_crop.py` (the spec and
 its key round trip; golden boxes and working sizes, both aspect clamps,
 edges and pad 0; the rule's SHA-256 pin over a sweep with its invariants;
 `widened` against PIL's `MaxFilter` and the radius's values; the coverage
 proof that every painted pixel's paste-back reach lies inside the widened
 mask, from 0.34x to 65x; `paste_back` then `composite` keeping every
-unmasked pixel), `tests/test_conditioning.py` (no crop leaves the key
+unmasked pixel), `tests/backend/test_conditioning.py` (no crop leaves the key
 element and the pinned run ids unchanged; a cropped run id pinned; two
 paddings two pictures; the refusals and `applied()`; `denoise_size`; a
 saved cropped row's `completed_cells`, `settings_key` and
-`cell_from_record` agreeing), `tests/test_inpaint.py` (the class at the
+`cell_from_record` agreeing), `tests/backend/test_inpaint.py` (the class at the
 working size with `crop_inputs`' image and mask and no
 `padding_mask_crop`; the output at the source's size, every unmasked pixel
 and everything outside the box the source's; a cropped outpaint; the start
 sigma and the preview at the working size; Z-Image's preprocess at the
 working size; `last_mask_crop()`; the fake cropping by the real rule),
-`tests/test_mask_crop_storage.py` (the column, row, chunk and A1111 line;
+`tests/storage/test_mask_crop_storage.py` (the column, row, chunk and A1111 line;
 both codecs; `index_file`; both reindex paths: recomputed, proved,
 mismatched, malformed, recovered; version 1 bundle fixtures: crop carry,
 mismatch and malformed crop refusals, recomputation and recovery; the reruns'
 carries and drops; search, keep rates and tier pricing; the job recording the backend's
-region) and `tests/test_mask_crop_refusals.py` (the refusals' exact words
+region) and `tests/storage/test_mask_crop_refusals.py` (the refusals' exact words
 and status; the preview's region; a mismatched recorded region refused by
 Re-render, Swap tags and More seeds; the CLI's `--mask-crop`, its
 `--from-image` carry and mismatch, and `--via-server`).
 
 ### Image pass smokes
 
-`smoke-tiled-refine.json` uses a fresh Animagine XL 4.0 fake on 7961.
+`smoke-tiled-refine.json` uses its own fresh Animagine XL 4.0 fake on shared port 7960.
 It exercises the explicit tiled mode, its fixed sampling and geometry,
 held reasons, queue progress and saved intent, Reuse, More seeds and
-source bin and restore. `tests/test_api_tiled_refine.py` covers batch
+source bin and restore. `tests/api/test_api_tiled_refine.py` covers batch
 admission, recovery and the retained source proof through the HTTP paths.
 
 `smoke-anima-refine.json` uses its own fresh Turbo fake on shared port 7960.
@@ -12812,7 +12835,7 @@ late error suppression. Planted rows, empty jobs/bin, fixed draft/geometry
 and new wide/narrow screenshots bound the check. No generation, model load,
 real gallery mutation, old artifact read or hardware qualification occurs.
 
-`tests/test_grid_preview_close.py` loads the actual declaration-only
+`tests/frontend/test_grid_preview_close.py` loads the actual declaration-only
 `sizes.js` and `grid-preview.js` in a Node VM and captures the exact boot
 toggle registration without page boot. Deferred API responses exercise close,
 repeated close, reopen/current ownership, existing model/blank-prompt holds
@@ -13016,7 +13039,7 @@ under the gallery's head in Gallery, the panel's line left as it was.
 responses, held success and declared HTTP500 refusals check scope waiting,
 deliberate native retry, keyboard candidates, obsolete responses and bin
 holds. It creates no jobs or model/data mutations; new wide/narrow shots
-need inspection. `tests/test_runs_scope_recovery.py` checks actual Runs
+need inspection. `tests/frontend/test_runs_scope_recovery.py` checks actual Runs
 handlers with inert presentation/deferred-read ports. The dated review owns
 the exact evidence boundary and clearly labeled programmatic supplements.
 
@@ -13026,7 +13049,7 @@ picked stars, held successful replies and an explicitly nonforwarded
 disjoint failure check one actual Runs read after each confirmed action,
 the server's favorite totals, and retained select focus/pending run id.
 Only exact owned favorite POSTs are admitted; no jobs or model activation.
-`tests/test_runs_favorite_counts.py` observes the complete actual favorite
+`tests/frontend/test_runs_favorite_counts.py` observes the complete actual favorite
 module's caller counts, admission, propagation and cleanup using inert
 API/presentation ports. The dated count review owns actual results and limits.
 
@@ -13609,15 +13632,15 @@ node tools/browser.mjs tools/smokes/smoke-png-settings.json
 
 It also checks Gallery Import through the picker, dialog drop and paste,
 and the phone gallery menu. Imported sources can open Refine.
-`tests/test_gallery_import.py` covers the upload bounds, reference and
+`tests/storage/test_gallery_import.py` covers the upload bounds, reference and
 Refine replay, normalized RGB, reindex and selective archive restore.
 
-`tests/test_use_prompt.py` runs reuse.js's actual `usePrompt` on inert
+`tests/frontend/test_use_prompt.py` runs reuse.js's actual `usePrompt` on inert
 boxes under Node: the write order, a box left alone where it holds the
 text, what the Undo gives back, the lightbox closed first, an instruction
 edit refused with nothing written, and the item's place after Use seed.
 
-`tests/test_copy_feedback_ownership.py` loads the actual menu/lightbox
+`tests/frontend/test_copy_feedback_ownership.py` loads the actual menu/lightbox
 declarations and actual feedback functions on inert DOM and synthetic
 clipboard ports. Deferred completions cover navigation, same-record reopen,
 latest-copy ordering, local card errors, owned-text-node cleanup and unchanged
@@ -13682,7 +13705,7 @@ node tools/browser.mjs tools/smokes/smoke-context-menu.json
 
 ### Execution and performance tests
 
-`tests/test_execution.py` checks frozen/strict named recipes, internal-copy
+`tests/backend/test_execution.py` checks frozen/strict named recipes, internal-copy
 validation, canonical empty/key spelling, cold distribution facts and the
 first regional candidate matrix. A matching candidate remains unavailable.
 HTTP, queue and direct backend/fake checks refuse nonempty recipes before
@@ -13691,94 +13714,94 @@ queue admission. Empty execution retains legacy keys/PNG metadata and normalizes
 through `applied()`, without revalidating a stamped outpaint. These are CPU
 contract checks, not compiler or GPU qualification.
 
-`tests/test_execution_resolver.py` checks composer inheritance versus complete
+`tests/backend/test_execution_resolver.py` checks composer inheritance versus complete
 replay, explicit Off/channel conflicts, resolution before run/planned identities,
 legacy retained runs, source PNG/CLI intent and stamped-mask-safe narrowing.
 Direct submission subtypes must consume or refuse cache intent before device,
 source, queue or backend effects. These synthetic checks grant no availability.
 
-`tests/test_regional_diagnostics.py` checks immutable per-load observations,
+`tests/backend/test_regional_diagnostics.py` checks immutable per-load observations,
 single first-call tokens, terminal freezing, retirement, competing callers,
 stale updates, model collection and import-cold readers. Pending means no forward
 attempt; returned is not a warm-kernel, cache-hit or qualification result.
 
-`tests/test_api_execution_diagnostics.py` checks fixed diagnostic serialization,
+`tests/api/test_api_execution_diagnostics.py` checks fixed diagnostic serialization,
 default/unpublished/retired absence, a fresh read after awaited descriptions,
 catalogue selection changes and same-checkpoint reloads. Draft catalogue options
 never label a per-model detail with the active load's observation; routes start
 no model load.
 
-`tests/test_job_execution_diagnostics.py` checks active first-call observations,
+`tests/backend/test_job_execution_diagnostics.py` checks active first-call observations,
 terminal snapshot freezing, reader retirement/replacement and weight-free
 lifetimes. Diagnostic observations stay outside retained job definitions and
 reproduction identities; optional readers never change generation outcomes.
 
-`tests/test_execution_diagnostics_ui.py` exercises the page's fixed scalar
+`tests/frontend/test_execution_diagnostics_ui.py` exercises the page's fixed scalar
 captions and load/job lifecycle using Node VM with inert DOM/EventSource stubs.
 It checks progress counters, terminal observations and stale-detail clearing.
 These source contracts do not boot a page or qualify browser layout/accessibility;
 the actual browser denial and incomplete UI validation remain in the tooling plan.
 
-`tests/test_execution_candidates.py` checks the initial cuDNN/FBC candidate
+`tests/backend/test_execution_candidates.py` checks the initial cuDNN/FBC candidate
 matrices, combinations, copied-spec validation, external override refusals and
 FBC guidance/cache exclusions. An isolated subprocess forbids framework/config
 imports and metadata/environment reads by the validators, proves the environment
 unchanged and confirms matching recipes remain unavailable to execute.
 
-`tests/test_execution_storage.py`, `tests/test_execution_bundles.py` and
-`tests/test_execution_replay.py` cover the nullable recipe migration and
+`tests/backend/test_execution_storage.py`, `tests/backend/test_execution_bundles.py` and
+`tests/backend/test_execution_replay.py` cover the nullable recipe migration and
 canonical codecs, legacy hash fixtures including mixed-size/crop/comparison
 runs, distinct recipe keys, stored/PNG/bundle/reindex carry and unavailable
 rerun/PNG/CLI/retained recovery. Known recorded recipes confer no permission
 to execute; invalid or contradictory metadata is refused rather than dropped.
-`tests/test_regional_compile.py` checks discovery, exact arguments, failed
+`tests/backend/test_regional_compile.py` checks discovery, exact arguments, failed
 candidate disposal, precompiled root/region refusal and idempotent reference
 cleanup with stubs. Installed `ConfigModule.patch` over synthetic flags
 checks nested/thread restoration. Real Flux/Dynamo imports, compiler calls,
 fallback and device behavior remain unexecuted.
-`tests/test_regional_compile_runtime.py` also runs
+`tests/backend/test_regional_compile_runtime.py` also runs
 `tests/fixtures/regional_flux_registration_cpu.py`: tiny exact installed FLUX
 blocks pass through real regional and Module registration with only
 `torch.compile` replaced by a recording stand-in. It checks strict flags,
 partial-failure discard/cause, duplicate refusal and reference-only close;
 no forward, Inductor, toolchain or GPU kernel is exercised.
-`tests/test_pipeline_ownership.py` exercises the actual eager loader over strict
+`tests/backend/test_pipeline_ownership.py` exercises the actual eager loader over strict
 synthetic runtime modules, unpublished override/pipeline failure at context entry
 and exit, publication order, registration transfer and shared unload behavior.
 Weak-reference assertions outside exception handling prove application containers
 drop ownership before release; arbitrary library traceback references and actual
 GPU reclamation are separate. An isolated subprocess forbids framework imports
 while checking private loaded-recipe refusal before work.
-`tests/test_backend_cancel_cleanup.py` runs 26 strict CPU contracts in an
+`tests/backend/test_backend_cancel_cleanup.py` runs 26 strict CPU contracts in an
 isolated child against the actual production generation and disposal methods.
 It checks cancellation/error followed by another call, unchanged successful
 cleanup, original-error preservation, fail-closed detach/release/logging,
 replacement and uncertain-cache protection, diagnostic-retire failure and
 cache-close/disposal ordering. Real Torch/Diffusers/Accelerate imports are
 forbidden in that worker; these contracts establish no GPU memory result.
-`tests/test_regional_backend.py` exercises the actual private preparation and
+`tests/backend/test_regional_backend.py` exercises the actual private preparation and
 invocation paths with synthetic runtime modules, pipeline and regions. It checks
 cold preflight before weights/imports, registration/publication failure ownership,
 strict-policy restoration for success/error/cancellation, fixed handle/facts and
 unchanged eager direct/refine semantics. Public nonempty execution stays refused;
 no real compiler, model, device or toolchain qualification follows.
-`tests/test_compiler_cache.py` checks pure runtime/gallery namespacing, the owned
+`tests/backend/test_compiler_cache.py` checks pure runtime/gallery namespacing, the owned
 startup window, environment and path ownership, handle-owned scratch probes,
 partial/uncertain initialization and later binding drift. It imports no real
 compiler or model; directory usability is not toolchain or performance evidence.
-`tests/test_model_switch_execution.py` checks typed switch recipes, direct/copied
+`tests/backend/test_model_switch_execution.py` checks typed switch recipes, direct/copied
 internal bypasses and fixed refusal before Hub, save, unload, selection or preload
 effects. Empty/legacy Eager switches and stale revision guards remain covered.
-`tests/test_api_model_readiness.py` checks truthful ready/unloaded presentation,
+`tests/api/test_api_model_readiness.py` checks truthful ready/unloaded presentation,
 read-only GET, explicit and same-checkpoint reload without a preceding poll,
 concurrent load coalescing, held loading and preserved error/retry behavior with
 fake pipelines. This does not establish public FBC reachability or card behavior.
-`tests/test_execution_selection_admission.py` checks pure configuration limits,
+`tests/backend/test_execution_selection_admission.py` checks pure configuration limits,
 invalid/selected startup intent, omitted versus explicit Eager requests and closed
 queue/backend/HTTP admission before side effects. Portable normalization/codecs
 remain independent of current selection. CLI cases additionally refuse unavailable
 flags/environment before source or project reads and preserve explicit Eager intent.
-`tests/test_model_selection_performance.py` and `tests/test_loader_startup.py`
+`tests/backend/test_model_selection_performance.py` and `tests/backend/test_loader_startup.py`
 check unavailable configuration saves, structural refusals, omission/clear,
 execution-only revisions, exact invalid-file rollback, frozen descriptor snapshots,
 v1/v2 startup compatibility/precedence and fail-closed invalid intent. None grants
@@ -13794,32 +13817,32 @@ with the picker open neither opens it nor moves the table; a failed opening
 catalogue ends the opening, so its later retry cannot open it. Nonempty
 record Reuse stays refused. Only an ordinary Eager fixture may generate; no compiler,
 model download, non-Eager execution or performance/quality acceptance is established.
-`tests/test_attention_selection.py` checks coverage, transactional failures,
+`tests/backend/test_attention_selection.py` checks coverage, transactional failures,
 shared ownership, later replacements and idempotent restoration with stubs.
 It also executes source-extracted installed public context/setter bodies.
 Its focused run uses `--noconftest`, with no actual Diffusers import, tensor,
 forward or device probe; real runtime/card qualification remains separate.
-`tests/test_attention_runtime.py` checks tiny real installed FLUX processors
+`tests/backend/test_attention_runtime.py` checks tiny real installed FLUX processors
 through a recording SDPA stand-in, forced-cuDNN flags and Native restoration,
 with network, compiler and CUDA initialization forbidden. This is source
 compatibility for private 0.42.1 preparation, not kernel/card qualification.
-`tests/test_attention_environment.py` retains the cold warning/source checks:
+`tests/backend/test_attention_environment.py` retains the cold warning/source checks:
 exact startup snapshots, fixed redaction, CLI logging, unchanged selection and
 status reads that do not reread environment or import a framework.
-`tests/test_attention_policy.py` checks the experimental Native baseline using
+`tests/backend/test_attention_policy.py` checks the experimental Native baseline using
 synthetic modules: startup/current/frozen observations, exact registry function,
 redaction, drift refusal and policy-independent restoration/cleanup. It proves
 no Native/cuDNN kernel, device fit, pixels, speed or repeatability.
-`tests/test_attention_backend.py` checks actual private preparation/publication/
+`tests/backend/test_attention_backend.py` checks actual private preparation/publication/
 unload/invocation with synthetic runtime modules, exact ownership and closed
 public guards. It covers primary error/cancellation plus post-forward ownership
 failure, cleanup outside locks, terminal weak exclusions, GC/identity-reuse
 safety and fresh-root recovery. No real dispatcher or card behavior is established.
-`tests/test_fbc_backend.py` checks private preparation, one-forward ownership and
+`tests/backend/test_fbc_backend.py` checks private preparation, one-forward ownership and
 deferred disposal with synthetic dependencies: hook-free load, effective Native,
 partial cleanup/foreign hooks, primary errors/cancel, scope/lock order, pending
 not-ready state, stale callbacks and public refusals. No real model/GPU runs.
-`tests/test_fbc_request.py` checks request-driven On/Off/On over one synthetic
+`tests/backend/test_fbc_request.py` checks request-driven On/Off/On over one synthetic
 Eager load, fresh ownership, explicit Off versus legacy private omission, loader
 equality, unsupported request/call refusals and deferred unsafe disposal. It
 preserves generator/callback/sigma scope behavior and every public admission guard;
@@ -13837,13 +13860,13 @@ direct panel/pass/inpaint/outpaint refusal before source reads and unchanged
 composer/scroll. Legacy empty recipes retain Reuse and Undo. It runs no
 non-default recipe and establishes no compiler or GPU behavior.
 
-`tests/test_fbc_runtime.py` exercises installed FBC hooks and arithmetic on tiny
+`tests/backend/test_fbc_runtime.py` exercises installed FBC hooks and arithmetic on tiny
 CPU blocks in an isolated worker. Only the unrelated optional bitsandbytes backend
 is modeled as absent; a discoverable poison package verifies that boundary.
 Compiler, device and network counters stay zero across imports and all arithmetic,
 context, freshness, cancellation and cleanup cases. This is no real-model or card
 qualification.
-`tests/test_fbc_flux_runtime.py` adds the production FBC owner and registry
+`tests/backend/test_fbc_flux_runtime.py` adds the production FBC owner and registry
 bootstrap over tiny real installed joint/single FLUX blocks. A recording SDPA
 stand-in checks reuse, context separation, fresh calls and cancellation cleanup,
 with CUDA, compiler and network forbidden. It runs no full transformer,
@@ -13851,14 +13874,14 @@ checkpoint pipeline or attention kernel and grants no card qualification.
 
 ### Instruction edit tests and smoke
 
-`tests/test_instruction_edit.py` checks the standalone frozen Kontext recipe,
+`tests/backend/test_instruction_edit.py` checks the standalone frozen Kontext recipe,
 strict request/stored source types, full original-RGB provenance, unresolved
 source refusal and exact-aspect preprocessing. Installed-pipeline assumptions
 are read from source without importing Diffusers. These are pure CPU/source
 checks; they do not qualify persistence, HTTP admission, bundles, a browser,
 model loading, rendering or the card.
 
-`tests/test_instruction_edit_identity.py`, `test_instruction_edit_storage.py`,
+`tests/backend/test_instruction_edit_identity.py`, `test_instruction_edit_storage.py`,
 `test_instruction_edit_bundles.py`, `test_instruction_edit_reindex.py`,
 `test_instruction_edit_admission.py` and `test_instruction_edit_lifetime.py`
 check strict copied-request admission, bound source keys/legacy run ids,
@@ -13923,7 +13946,7 @@ Three files cover stage 2:
 
 None of these enables the real server's editor or qualifies a model or the card.
 
-`tests/test_instruction_edit_envelope.py` checks stage 4's measured envelope
+`tests/backend/test_instruction_edit_envelope.py` checks stage 4's measured envelope
 as pure data: the loader refusal matrix (each unmeasured quantization, offload,
 device, platform, loader recipe, diffusers version and inexact id named in
 words), only 1:1 geometry unrefused, the unchanged frozen geometry table, the
@@ -13932,7 +13955,7 @@ jobs consult it (`test_instruction_edit_queue.py`,
 `test_unavailable_reason_gives_its_five_answers` in
 `test_instruction_edit_gate.py`); it qualifies nothing.
 
-`tests/test_instruction_edit_preflight.py` checks the supplied-config refusal
+`tests/backend/test_instruction_edit_preflight.py` checks the supplied-config refusal
 boundary with synthetic JSON and the installed complete PIL-to-normalized-CPU-
 tensor preprocessing path using source-extracted methods in the fresh
 `tests/fixtures/instruction_edit_processor_cpu.py` child. The child forbids
@@ -13942,7 +13965,7 @@ pinned gated configs were fetched at the revision and qualified on 2026-10-27,
 outside the repository and not committed; their hashes are
 `QUALIFIED_CONFIG_HASHES`. A passing preflight never permits execution.
 
-`tests/test_instruction_edit_loader.py` checks strict custom/local class
+`tests/backend/test_instruction_edit_loader.py` checks strict custom/local class
 inspection, unreadable/malformed/editor aliases, case-insensitive named-editor
 refusal and unchanged catalogue/Nunchaku paths. Synthetic backend loads prove
 that refused aliases never reach weight overrides, `from_pretrained` or
@@ -13969,7 +13992,7 @@ id, a case variant and Qwen still refused; and an offline Hub reaching
 `test_a_qualified_backend_loads_only_the_pinned_kontext` loads the explicit
 class inside the envelope and keeps the real backend refusing.
 
-`tests/test_instruction_edit_catalogue.py` checks the entry (slice 6: last,
+`tests/backend/test_instruction_edit_catalogue.py` checks the entry (slice 6: last,
 its menu summary "edit only", no Lite re-upload) and slice 5's by-id catalogue
 data: the exact profile (not `_FALLBACK`,
 every generation flag False, hints without "unavailable"), the status words
@@ -14055,7 +14078,7 @@ node tools/browser.mjs tools/smokes/smoke-instruction-edit.json
 
 ### Backups, bundles and credentials
 
-`tests/test_backup_credentials.py` and `tests/test_backup_credential_integration.py`
+`tests/storage/test_backup_credentials.py` and `tests/storage/test_backup_credential_integration.py`
 check WinCred ABI declarations through API stubs, exact opaque references, bounds,
 redaction/free/cleanup, inactive pending provisioning, no uncertain retry, hidden
 input, independent-password recovery and worker-only lookup after due/nonempty
@@ -14071,32 +14094,32 @@ generation/dirty-draft guards, plaintext transition, disabling and layout. It
 enters no password and reads/writes no real Windows vault entry. OS-API evidence
 comes from stub tests, not this browser fixture.
 
-`tests/test_backup_policy.py` checks pure default-off backup decisions with
+`tests/storage/test_backup_policy.py` checks pure default-off backup decisions with
 explicit age, retention and protection. It covers UTC age boundaries and
 repeated-hour ordering, unavailable or untrusted copies, exact scope,
 conflicting identities, new-success retention and download leases. These
 checks perform no archive I/O and confer no deletion or activation authority.
-`tests/test_backup_preferences.py` checks the sidecar's name: one per
+`tests/storage/test_backup_preferences.py` checks the sidecar's name: one per
 database name in a directory, and a pre-rename file used in place. The shared
 10,000-copy validation ceiling is an engineering limit, not a selected
 retention policy; the policy module is not connected to startup.
-`tests/test_backup_activation_settings.py` and `tests/test_api_automatic_backup.py`
+`tests/storage/test_backup_activation_settings.py` and `tests/api/test_api_automatic_backup.py`
 cover explicit v2 activation, inactive legacy
 policies, stable gallery/destination namespaces and scratch startup/configuration
 integration. Status stays available during maintenance, configuration reserves
 before writing, and preload waits for the admitted attempt. No OS credentials or
 retention deletion are exercised.
-`tests/test_backup_receipts.py` and `tests/test_bundles_managed.py` check
+`tests/storage/test_backup_receipts.py` and `tests/storage/test_bundles_managed.py` check
 strict bounded ownership journals, portable names, exact outer-byte proofs,
 plain/encrypted scratch restore and single verifying reads. They inject
 publication/journal failures and partial replacements before verification
 and after claim, preserving unowned files and prior successful copies.
 No real gallery, credential store, startup or pruning is exercised.
-`tests/test_bundle_leases.py` checks canonical path sharing, reader/exclusive
+`tests/storage/test_bundle_leases.py` checks canonical path sharing, reader/exclusive
 exclusion and complete FileResponse lifetime, including range/HEAD/error/
 cancel/background behavior and disabled pathsend without scope mutation.
 
-`tests/test_bundle_mode.py` and `tests/test_api_bundle_mode.py` cover explicit
+`tests/storage/test_bundle_mode.py` and `tests/api/test_api_bundle_mode.py` cover explicit
 destination-mode installation and discovery, default non-writing downloads,
 installed-mode failures and ASGI response admission across local cutover. Native
 checks use owned Windows scratch processes, never unknown server inventory.
@@ -14104,20 +14127,20 @@ checks use owned Windows scratch processes, never unknown server inventory.
 other-server quiescence is operator-attested, not machine-verified. Neither the
 marker nor the tool enables retention or turns a v2 saved N into deletion consent.
 
-`tests/test_bundle_consumers_leases.py` covers public encrypted-reader/header
+`tests/storage/test_bundle_consumers_leases.py` covers public encrypted-reader/header
 lifetime, saved-import reservation order and complete merge lifetime, listings,
 receipt hashes, wrong scopes and separate private upload/export partials. Owned
 Windows child processes exercise native exclusion across databases; injected
 uncertain file closes preserve primary failures and the original reader claim
 even after pathname retargeting. These are scratch tests, not retention acceptance.
 
-`tests/test_bundle_delete.py` exercises the Windows same-handle
+`tests/storage/test_bundle_delete.py` exercises the Windows same-handle
 deletion mechanism on owned scratch files, required installed-mode exclusion,
 receipt scope/identity/raw-byte refusals and single-use mutation. Injected
 mark/close failures check original-key quarantine and honest post-mark outcomes.
 No test operates on a real gallery destination.
 
-`tests/test_backup_retention.py` and `tests/test_backup_retention_journal.py`
+`tests/storage/test_backup_retention.py` and `tests/storage/test_backup_retention_journal.py`
 exercise v3 consent, unchanged v2 behavior, pending/retired transitions, current-N
 protection, leased excess, retired-operation retry and caps. Owned Windows scratch
 lifecycle cases actually export, mark/close and retire copies with unchanged gallery
@@ -14139,26 +14162,26 @@ pending while off and disabling without destination access. Desktop/narrow
 screenshots check containment and stationary Save. No policy, shared-mode install,
 restart, export or deletion is executed; native lifecycle evidence is CPU scratch.
 
-The bundle tests share helpers from `tests/bundle_helpers.py`.
-`tests/test_bundles.py` covers export and cleanup: archive/merge round trips,
+The bundle tests share helpers from `tests/helpers/bundle_helpers.py`.
+`tests/storage/test_bundles.py` covers export and cleanup: archive/merge round trips,
 preserved favourites and timings, remapped image links, WAL snapshots,
 monotonic ids, changed source files (a same-size, same-mtime edit included,
 so only the pre-cleanup hash catches it), partial cleanup (a database
 replacement refused after files went still reports `deleted_ids`) and a
 locked database stopping the clear before any file goes.
-`tests/test_bundles_merge.py` covers corrupt or unsafe archives, conflicts,
+`tests/storage/test_bundles_merge.py` covers corrupt or unsafe archives, conflicts,
 rollback (including a database replacement refused after every file is
 installed), the cross-volume copy and oversized or padded members.
-`tests/test_bundles_repeat.py` covers restoring a lost file of a known row,
+`tests/storage/test_bundles_repeat.py` covers restoring a lost file of a known row,
 palette/mode identity and regenerated thumbnails.
-`tests/test_tiled_refine_bundles.py` covers version 3, both RGB proofs during
+`tests/backend/test_tiled_refine_bundles.py` covers version 3, both RGB proofs during
 remapping, unresolved carry and repeat-import conflicts on matching pixels.
-`tests/test_bundles_staging.py` covers staging and free space per volume and
-the leftover sweep, and `tests/test_gallery_lock.py` process/thread
-reservations. `tests/test_bundles_directory.py` covers independent archive
+`tests/storage/test_bundles_staging.py` covers staging and free space per volume and
+the leftover sweep, and `tests/storage/test_gallery_lock.py` process/thread
+reservations. `tests/storage/test_bundles_directory.py` covers independent archive
 storage, default fallback, containment and link refusals, and the fake
 server overriding an inherited production archive path.
-`tests/test_api_bundles.py` covers browser
+`tests/api/test_api_bundles.py` covers browser
 export/download/upload/import, admission during jobs, the card's editor
 work, a model switch or load lock and maintenance, another process's
 reservation failing the operation readably, origins,
@@ -14166,7 +14189,7 @@ image-stream lifetime, cancellation of the supervising task, progress, and
 password export/check/upload/import, a password with no UTF-8 form refused
 with one 422 on every route, and an upload disconnected mid-body (driven as
 raw ASGI, since TestClient sends whole bodies) failing readably with no staging
-left. `tests/test_bundle_crypto.py` covers the
+left. `tests/storage/test_bundle_crypto.py` covers the
 cipher: round trips and seeks, Unicode normalisation, wrong passwords,
 flipped, truncated, extended and reordered chunks, a short header or no body,
 unbounded parameters, the shipped scrypt parameters (17/8/1, 1 MiB chunks;
@@ -14174,16 +14197,16 @@ unbounded parameters, the shipped scrypt parameters (17/8/1, 1 MiB chunks;
 bounds, and an unfinished writer. Password bundles, altered ciphertext (in a
 later chunk too, after members were staged), a failed encrypted
 read-back that clears nothing and one scrypt run per password export are in
-`tests/test_bundles_password.py`. Re-encoded existing images on repeat
-import are in `tests/test_bundles_repeat.py`, with the speed paths'
+`tests/storage/test_bundles_password.py`. Re-encoded existing images on repeat
+import are in `tests/storage/test_bundles_repeat.py`, with the speed paths'
 guarantees: `bundle_images._raw_digest` equal to `tobytes()` and a repeat
 import that decodes and unpacks nothing present but still validates its
-rows; `tests/test_bundles_merge.py` holds a declined member that vanished
+rows; `tests/storage/test_bundles_merge.py` holds a declined member that vanished
 and a failed parallel metadata rewrite.
 `test_bundle_crypto.py` also covers writes of any size and the writer's key
 opening only its own header; `test_api_bundles.py` an upload in many batches.
 
-`tests/test_bundles_backup.py` covers the backup and the chosen bundle: a
+`tests/storage/test_bundles_backup.py` covers the backup and the chosen bundle: a
 backup leaving every file and row byte for byte and importing like any
 bundle, no count gate but the read-back kept (a failed one publishes
 nothing), only the chosen rows, PNGs and thumbnails archived with no other
@@ -14191,7 +14214,7 @@ prompt in the database bytes, `left_out` and `links_outside`, the import's
 `unresolved_references`, a binned chosen row carried, a selection never a
 clear, a missing file refusing only when chosen, and too little free space
 (a chosen bundle's database counted with its log and twice)
-refused before anything is written. `tests/test_api_bundles.py` covers the
+refused before anything is written. `tests/api/test_api_bundles.py` covers the
 routes: a backup keeping the gallery and its jobs' images, picked (a binned
 and an unknown id left out) and starred (the bin's star not counted; none
 starred a 404), the preview's `starred`, every out-of-shape request
@@ -14258,7 +14281,7 @@ node tools/browser.mjs tools/smokes/smoke-bundles.json
 
 ### Snippets, setups and saved searches
 
-`tests/test_preset_portability.py` and `test_strict_json.py` check strict native
+`tests/frontend/test_preset_portability.py` and `test_strict_json.py` check strict native
 setup documents, raw Generate/Grid preservation, checkpoint-scoped conflict
 candidates, explicit file-index choices, ordered identities/revisions, stale
 replacement refusal and exact final UTF-8 file bounds. The fresh-process codec
@@ -14268,7 +14291,7 @@ does not allocate or persist. UTF-16/32 scratch sidecar read/edit and malformed
 file preservation remain compatible because existing readers are unchanged.
 This foundation activates no browser action or model capability;
 `docs/maintainer/plans/plan-setup-portability.md` owns the remaining stage.
-`tests/test_api_preset_portability.py` adds the stage-2 transfer routes:
+`tests/api/test_api_preset_portability.py` adds the stage-2 transfer routes:
 attachment/no-store export of every checkpoint from one snapshot, route order
 before `/{item_id}`, cold missing-file preview, scratch atomic import through
 the existing writer, stale whole-list/target/file digests, complete choices,
@@ -14278,7 +14301,7 @@ count/byte rechecks, raw-body and payload bounds that ignore Content-Length,
 fixed non-echoing refusals, foreign checkpoints stored raw, and
 model/switch/Hub/queue/capture-validation/gallery-maintenance sentinels.
 
-`tests/test_presets.py`, `test_preset_validation.py` and `test_api_presets.py`
+`tests/frontend/test_presets.py`, `test_preset_validation.py` and `test_api_presets.py`
 cover strict saved drafts, bounded atomic failure/corruption preservation,
 thread/process concurrency, optimistic revisions, request/profile and live
 `applied()` parity, grid grammar/budgets, null seeds and disposable random
@@ -14304,12 +14327,12 @@ validation selection cancellation and close/reopen late replies while keeping
 the composer unchanged. The dated setup-list-recovery review distinguishes
 the initial diagnostic baseline from actual final acceptance.
 
-`tests/test_snippet_portability.py` checks the cold portable codec, exact
+`tests/frontend/test_snippet_portability.py` checks the cold portable codec, exact
 Unicode/multiline/order round trips, strict format/identity fields, duplicate
 JSON keys, byte/depth bounds, collection/input digests, normalized-name
 conflicts and explicit file-index choices. Pure plans preserve local positions,
 require explicit replacement ids/revisions and bound final count/encoded bytes;
-`tests/test_api_snippet_portability.py` adds scratch snapshot/atomic import,
+`tests/api/test_api_snippet_portability.py` adds scratch snapshot/atomic import,
 whole-collection and target revision refusals, concurrent writers, complete
 choices, independent databases, raw-body bounds and malformed local-file
 preservation. Write/fsync/replace failures keep the previous sidecar, and
@@ -14377,7 +14400,7 @@ and revisions, failed reads, Apply/Use current with retained picks, reopening,
 known validation and duplicate-name replacement. The dated saved-search
 recovery review records actual reproduction and final acceptance separately.
 
-`tests/test_snippets.py` covers CRUD, exact text, bounds, malformed-file
+`tests/frontend/test_snippets.py` covers CRUD, exact text, bounds, malformed-file
 preservation, independent locking, stale/concurrent edits and admission
 during bundle maintenance. `smoke-snippets.json` uses a fresh FLUX.1 Krea
 [dev] fake on 7915 for CRUD, server persistence, Append/Prepend with Undo,
@@ -14393,7 +14416,7 @@ files hold the target through CRUD, export, per-target collisions and
 import. `smoke-phone-dialogs` inserts one on the phone: More options opens
 for the box in the turn the dialog closes, on one history entry.
 
-`tests/test_saved_searches.py` and `tests/test_api_saved_searches.py` cover
+`tests/frontend/test_saved_searches.py` and `tests/api/test_api_saved_searches.py` cover
 strict fields and file envelopes, Unicode/name/query limits and existing search
 grammar, database isolation, bounded/cold reads, atomic failure preservation,
 concurrent edits and optimistic revisions, plus model/maintenance-independent
@@ -14926,7 +14949,7 @@ prevent stale geometry from passing; raw drafts, node identity, holds, page
 scroll, sticky restoration and Cancel's null answer are checked too.
 Before intentionally focusing a library form, the fixture waits for its read,
 phone-row redraw, queued viewport reveal and rendered geometry to settle.
-`tests/test_phone_keyboard_audit.py` drives the real injected helper with
+`tests/frontend/test_phone_keyboard_audit.py` drives the real injected helper with
 controlled animation frames to hold each unfinished owner in turn. Async
 fixture steps return true explicitly and stop later steps if setup fails;
 field failures retain focus, bounds, scroll, pending-frame and hit diagnostics.

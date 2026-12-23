@@ -1,6 +1,6 @@
 [
   {"navigate": "http://127.0.0.1:7872/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints, 20000)"},
   {"expect": "els.steps.value === '28' && els.cfg.value === '4' && els.mu.value === ''"},
   {"expect": "!els.negative.disabled && !els.mu.disabled && !els.gridMu.disabled && els.trueCfg.disabled"},
@@ -34,7 +34,7 @@
   {"eval": "choose('1:1', 1);"},
   {"expect": "els.tiers.children[0].getAttribute('aria-label') === \"1 MP, about the size of the author's example\" && els.tiers.children[1].getAttribute('aria-label') === '1.5 MP'"},
   {"log": "'No user LoRA on NewBie, as the real backend refuses it by the id: the select greyed with the reason, and the grid\\'s LoRA weight axis giving the same reason; Mu applies, its blank the fixed shift 6, mu 1.79'"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => lorasLoaded && els.lora.disabled && els.loraTip.textContent === 'User LoRAs are not supported by this NewBie integration')"},
   {"expect": "els.gridLoraScale.disabled && els.gridLoraScale.placeholder === 'unavailable' && els.gridLoraField.title === 'User LoRAs are not supported by this NewBie integration' && els.gridLoraTip.textContent === els.gridLoraField.title"},
   {"expect": "els.mu.placeholder === '1.79' && !els.gridMu.disabled && els.gridMuField.title === '' && els.gridMuTip.textContent.includes('none,1.15 compares')"},
@@ -45,9 +45,8 @@
   {"expect": "viewerRecords[0].prompt === els.prompt.value && viewerRecords[0].negative_prompt === 'blurry' && viewerRecords[0].true_cfg === 4 && viewerRecords[0].mu === 1.8"},
   {"expect": "__until(() => (remembered(PANEL_KEY) || '').includes('<n>$character_2$</n>'))"},
   {"navigate": "http://127.0.0.1:7872/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => els.prompt.value.startsWith('<character_1>') && els.prompt.value.endsWith('</general_tags>') && els.prompt.value.includes('<n>$character_2$</n>'))"},
-
   {"log": "'newbie-7: three XML jobs that differ in one attribute, two of them queued, are named by their words, not by the markup every one opens with - the Now line, Cancel\\'s title, each queued row (whose × says which job it cancels) and the Runs picker tell them apart; the Now line\\'s title keeps the prompt as written'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then((r) => r.json());"},
   {"eval": "(async () => { await __post('/api/fake/step', {seconds: 0.3}); window.__xml = els.prompt.value.replace('$character_1$', 'hatsune_miku').replace('$character_2$', 'kagamine_rin'); els.steps.value = '40'; own('steps'); els.seed.value = ''; els.negative.value = ''; els.prompt.value = __xml; void startJob('/api/generate', collect()); await __until(() => busy && currentJob && !submitting); els.steps.value = '2'; own('steps'); for (const hair of ['green_hair', 'white_hair']) { els.prompt.value = __xml.replace('blue_hair', hair); await startJob('/api/generate', collect()); } })()"},
@@ -56,14 +55,12 @@
   {"expect": "__until(() => !busy && !queuedIds.length, 60000)"},
   {"eval": "(async () => { await __post('/api/fake/step', {seconds: 0}); await loadRuns(); })()"},
   {"expect": "(() => { const labels = [...els.runList.querySelectorAll('optgroup option')].map((o) => o.textContent).filter((t) => t.includes('hatsune_miku')); return labels.length === 3 && new Set(labels.map((t) => t.split(' · ').pop())).size === 3 && labels.every((t) => !t.includes('<') && !t.includes('\\n')); })()"},
-
   {"log": "'A critic reorder that puts <general_tags> ahead of a character block - here the fake critic\\'s, its last comma item first - is set aside against the documented order, and no Use reordered or Reordered row is offered'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; els.prompt.value = '<character_1><n>miku</n><gender>1girl</gender></character_1>, <general_tags><style>anime</style></general_tags>'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click();"},
   {"expect": "__until(() => analysisResult?.source === els.prompt.value && !els.promptAnalysis.hidden)"},
   {"eval": "els.criticAsk.click();"},
   {"expect": "__until(() => !!critiqueResult && !critiquing)"},
   {"expect": "critiqueResult.body.reordered === null && els.criticResult.textContent.includes(\"The critic's reordered version was left out: it puts <general_tags> ahead of a character block, against the documented order.\") && ![...els.criticResult.querySelectorAll('button')].some((b) => b.textContent === 'Use reordered') && !compareVariants().some((v) => v.label === 'reordered')"},
-
   {"log": "'An XML prompt keeps its lines wherever an image is shown with its facts - the result column from 1800 px and the lightbox - at most twelve lines that scroll on their own, reachable by Tab, so the facts under it stay in view; under 901 px the lightbox shows four'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__lh = (el) => parseFloat(getComputedStyle(el).lineHeight); window.__broken = (p) => { const t = p.firstChild; const at = (a, b) => { const r = document.createRange(); r.setStart(t, a); r.setEnd(t, b); return r.getBoundingClientRect(); }; return t.textContent.startsWith('<character_1>\\n<n>') && at(14, 17).top > at(0, 13).top + 1; };"},
   {"viewport": [2560, 1305]},
@@ -98,7 +95,6 @@
   {"eval": "window.__four = ['<character_1>a</character_1>', '<character_2>b</character_2>', '<character_3>c</character_3>', '<general_tags>d</general_tags>'];"},
   {"expect": "(() => { const line = versionEdit(__four.join(' '), [__four[2], __four[3], __four[0], __four[1]].join(' ')); return line === 'same blocks, in the order <character_3> <general_tags> <character_1> …' && line.length <= 80; })()"},
   {"eval": "setSheet(false); els.search.value = ''; resetGallery(); resetPanel();"},
-
   {"log": "'XML makes no chips, but the encoders still stop: a line under the prompt counts after a pause in typing - kept out of the way under three quarters of the budget, the count and the encoder from there, amber past it and naming where Gemma stops reading, as Check does; that change said once in the summary line, the line itself no live region'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__measures = 0; window.__fetch = window.fetch; window.fetch = (url, init) => { if (String(url).includes('/api/prompt/measure')) window.__measures += 1; return window.__fetch(url, init); }; window.__warn = () => { const probe = document.createElement('span'); probe.style.color = 'var(--warn)'; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; }; window.__counted = () => tagMeasured?.model === loadedModel && tagMeasured.text === els.prompt.value.trim(); window.__more = (n) => { const p = els.prompt.value; const i = p.indexOf('<character_2>'); const j = p.indexOf('</character_2>') + '</character_2>'.length; const block = p.slice(i, j).replaceAll('character_2', `character_${n}`); els.prompt.focus(); els.prompt.setSelectionRange(j, j); document.execCommand('insertText', false, `\\n${block}`); };"},
   {"log": "'From the authors\\' XML example with its anonymous labels at 1400x900, whatever ran before: the counts below are that text\\'s'"},

@@ -14,7 +14,7 @@ the same on every inpaint family.
 **The rule `bbox16` is frozen.** `region` is a pure function of the painted
 mask (content-addressed by its hash) and the spec, with integer arithmetic
 only, so the same mask and spec give the same box and working size on every
-machine; `tests/test_mask_crop.py` pins the SHA-256 of a sweep of them. A
+machine; `tests/storage/test_mask_crop.py` pins the SHA-256 of a sweep of them. A
 changed rule is a new rule name, as a changed outpaint fill is a new fill.
 
 The box and working size are results, recorded for display and pricing and
@@ -25,12 +25,14 @@ and `refine` (itself a leaf), none of the package's settings; only
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, NamedTuple, Protocol
+from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 import numpy as np
 
-from . import refine
+from . import refine_rules
 from .sizes import largest_tier_pixels
+
+MASK_CROP_NEEDS_A_MASK = "Only the masked area needs an inpaint or outpaint: a source and a mask."
 
 if TYPE_CHECKING:
     from PIL.Image import Image
@@ -189,29 +191,6 @@ def region(painted: "Image", spec: Spec) -> Crop:
     return Crop((x1, y1, x2, y2), working_size(x2 - x1, y2 - y1, spec.tier))
 
 
-def request_region(request: Any) -> Crop | None:
-    """The region a request's crop decides, or None without one: its stored
-    mask read at the request's size (`refine.mask_image`, the mask file
-    only), or an outpaint's before its stamp built from its spec
-    (`outpaint.mask`, the same picture the stamp stores). The backend's call
-    and its start sigma both read the working size from here, through
-    `GenerateRequest.denoise_size`."""
-    spec = getattr(request, "mask_crop", None)
-    if spec is None:
-        return None
-    if request.mask is not None:
-        painted = refine.mask_image(request.mask, request.width, request.height)
-    elif request.outpaint is not None:
-        from . import outpaint
-
-        painted = outpaint.mask(request.width, request.height, request.outpaint)
-    else:
-        from .schemas.mask_crop import MASK_CROP_NEEDS_A_MASK
-
-        raise ValueError(MASK_CROP_NEEDS_A_MASK)
-    return region(painted, spec)
-
-
 def no_gain(crop: Crop, width: int, height: int) -> bool:
     """Whether cropping gains nothing: the box is the whole picture, which is
     no larger than the working size - the class would run on the same
@@ -219,12 +198,12 @@ def no_gain(crop: Crop, width: int, height: int) -> bool:
     return crop.box == (0, 0, width, height) and width * height <= crop.working[0] * crop.working[1]
 
 
-def radius(crop: Crop, block: int = refine.LATENT_BLOCK) -> int:
+def radius(crop: Crop, block: int = refine_rules.LATENT_BLOCK) -> int:
     """How far, in working pixels, the thresholded mask is widened so the
     class repaints every working pixel the paste back's Lanczos reads for a
     painted pixel: 3 of the box's pixels where the working size is larger
     (the resize back shrinks), 3 working pixels where it is smaller, and at
-    least one latent cell. `tests/test_mask_crop.py` proves the coverage."""
+    least one latent cell. `tests/storage/test_mask_crop.py` proves the coverage."""
     rw, rh = crop.box_size
     width, height = crop.working
     reach = max(1.0, width / rw, height / rh)
@@ -262,7 +241,7 @@ def widened(mask: "Image", radius: int) -> "Image":
     return PILImage.fromarray(np.ascontiguousarray(levels), "L")
 
 
-def crop_inputs(source: "Image", painted: "Image", crop: Crop, block: int = refine.LATENT_BLOCK) -> CropInputs:
+def crop_inputs(source: "Image", painted: "Image", crop: Crop, block: int = refine_rules.LATENT_BLOCK) -> CropInputs:
     """The class's inputs for `crop`: the source's box resized to the working
     size by Lanczos; the painted mask thresholded (> 0 is 255) before its
     box resize, thresholded again after it, and widened by `radius`; and
@@ -279,7 +258,7 @@ def crop_inputs(source: "Image", painted: "Image", crop: Crop, block: int = refi
         levels.point(_POSITIVE).crop(crop.box).resize(crop.working, PILImage.Resampling.BOX).point(_POSITIVE)
     )
     mask = widened(thresholded, radius(crop, block))
-    return CropInputs(image, mask, refine.pipeline_mask(mask, block))
+    return CropInputs(image, mask, refine_rules.pipeline_mask(mask, block))
 
 
 def paste_back(source: "Image", out: "Image", box: tuple[int, int, int, int]) -> "Image":

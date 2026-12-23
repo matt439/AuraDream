@@ -324,7 +324,13 @@ def create_router(services: AppServices) -> APIRouter:
                     "mask": mask, "seed": seed,
                     "detailer": detailer.StoredDetailer(plan=plan, pass_index=index),
                 })
-                await submission.refuse_unusable_inputs(services, value)
+                if index == 0:
+                    await submission.refuse_unusable_inputs(services, value)
+                else:
+                    await asyncio.to_thread(storage.mask_path, mask)
+                    reason = await asyncio.to_thread(submission.mask_unusable, value)
+                    if reason is not None:
+                        raise ValueError(reason)
                 cells.append(Cell(value, seed, label=f"{region.kind} {index + 1}/{len(regions)}"))
             job = await services.jobs().submit_detailer(cells, detailer=plan)
         except (ValueError, OSError) as exc:

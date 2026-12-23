@@ -27,7 +27,7 @@ def scratch_startup_log(tmp_path, monkeypatch):
 
 def _page(title: bytes):
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 - http.server's name
+        def do_GET(self):  # http.server's name
             body = b"<!doctype html><html><head><title>" + title + b"</title></head></html>"
             self.send_response(200)
             self.send_header("Content-Type", "text/html")

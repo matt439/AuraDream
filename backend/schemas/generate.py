@@ -7,15 +7,15 @@ validators), the submission and its Then refine pass (`GenerateSubmission`,
 helpers that read recorded or raised values (`effective_true_cfg`,
 `error_detail`), the answer every submission returns (`JobAccepted`) and
 Load settings from PNG's models (`Png*`). An outpaint's spec and the mask
-and preset answers are `schemas_outpaint.py`'s, imported here for the
-request. The leaf the other `schemas_*` modules build on; `schemas.py`
+and preset answers are `backend/schemas/outpaint.py`'s, imported here for the
+request. The leaf the other `backend/schemas/*.py` modules build on; `backend/schemas/__init__.py`
 re-exports its public request and response models. `default_strength` and the profile
 defaults read this module's `settings` at call time, so a test that changes
 the running checkpoint through `settings` patches it here.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -30,6 +30,7 @@ from ..execution import EXECUTION_OMITTED, ExecutionSpec, canonical_execution, r
 from ..model_defaults import defaults_for, inpaint_family, inpaint_start
 from .. import refine
 from ..refine import DEFAULT_STRENGTH, Upscaler, leaves_a_step, upscaler_supported
+from .common import validate_multiple_of_16, validate_strength_fraction
 from .encoder import GridPromptBudgets
 from .mask_crop import MASK_CROP_NEEDS_A_MASK, MASK_CROP_WITH_EDIT, MaskCropArea, MaskCropSpec
 from .outpaint import Outpaint
@@ -472,31 +473,13 @@ class GenerateRequest(BaseModel):
     def _a_fraction(cls, v: float | None) -> float | None:
         # The Refine dialog shows a refusal in the server's words, under the
         # field's name ("strength: ..."), so the words say what a strength is.
-        # A custom error, not a ValueError: pydantic prefixes those with
-        # "Value error, ". NaN fails the comparison too.
-        if v is not None and not 0.0 < v <= 1.0:
-            raise PydanticCustomError(
-                "strength_fraction",
-                "{value} is not a fraction between 0 and 1: a strength is more than 0, "
-                "and at 1 keeps nothing of the source",
-                {"value": f"{v:g}"},
-            )
-        return v
+        return validate_strength_fraction(v)
 
     @field_validator("width", "height")
     @classmethod
     def _multiple_of_16(cls, v: int) -> int:
         # The VAE downsamples by 16; off-grid sizes get silently rounded anyway.
-        # Said with the value and its two neighbours, as the panel's size line
-        # says it (sizes.js) - a custom error, so pydantic adds no "Value error, ".
-        if v % 16:
-            below = v - v % 16
-            raise PydanticCustomError(
-                "multiple_of_16",
-                "{value} is not a multiple of 16: {below} or {above}",
-                {"value": v, "below": below, "above": below + 16},
-            )
-        return v
+        return validate_multiple_of_16(v)
 
     def check_budget(self, *, grid: bool | None = None, cli: bool = False) -> None:
         """Refuse a size or a batch past the pixel budgets.
@@ -697,6 +680,24 @@ class _ValidationErrors(Protocol):
     def __call__(self) -> Iterable[_ErrorDetail]: ...
 
 
+def format_error_items(items: Iterable[Mapping[str, Any]], *, drop_first_loc: bool = False) -> str:
+    """Format Pydantic-style error dicts as one semicolon-delimited line."""
+    formatted: list[str] = []
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
+        raw_loc = item.get("loc", ())
+        parts = list(raw_loc) if isinstance(raw_loc, Iterable) and not isinstance(raw_loc, (str, bytes)) else [raw_loc]
+        if drop_first_loc:
+            parts = parts[1:]
+        loc = ".".join(str(part) for part in parts)
+        if not loc and not drop_first_loc:
+            loc = "request"
+        msg = item.get("msg", "invalid request")
+        formatted.append(f"{loc}: {msg}")
+    return "; ".join(formatted)
+
+
 def error_detail(exc: ValueError) -> str:
     """One line out of an axis parser or out of pydantic, for a 422 body or a terminal.
 
@@ -709,10 +710,7 @@ def error_detail(exc: ValueError) -> str:
     errors: _ValidationErrors | None = getattr(exc, "errors", None)
     if not callable(errors):
         return str(exc)
-    return "; ".join(
-        f"{'.'.join(str(part) for part in error['loc']) or 'request'}: {error['msg']}"
-        for error in errors()
-    )
+    return format_error_items(errors())
 
 
 class ThenRefine(BaseModel):
@@ -729,7 +727,7 @@ class ThenRefine(BaseModel):
     @field_validator("strength")
     @classmethod
     def _a_fraction(cls, value: float | None) -> float | None:
-        return GenerateRequest._a_fraction.__func__(cls, value)
+        return validate_strength_fraction(value)
 
 
 class GenerateSubmission(GenerateRequest):
@@ -1031,7 +1029,7 @@ class JobAccepted(BaseModel):
         })
 
 
-# Load settings from PNG's body (`api_png.py`): what the page read out of a
+# Load settings from PNG's body (`backend/api/png.py`): what the page read out of a
 # PNG's tEXt, zTXt and iTXt chunks - the image itself never leaves the
 # browser. A PNG keyword is at most 79 bytes; the route caps the whole body.
 MAX_PNG_CHUNKS = 64

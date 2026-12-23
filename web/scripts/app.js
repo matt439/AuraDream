@@ -455,10 +455,6 @@ els.deleteUnstarred.onclick = deleteUnstarred;
 const galleryHead = els.library.querySelector('.gallery-head');
 galleryHead.addEventListener('pointerover', (e) => pointHead(!e.target.closest('.gallery-footer')));
 galleryHead.addEventListener('pointerleave', () => pointHead(false));
-// Delete unstarred, held given way after the picks were emptied, waits for
-// the pointer to leave the gallery as a whole (syncHeadForPicks).
-els.library.addEventListener('pointerover', () => { libraryPointer = true; });
-els.library.addEventListener('pointerleave', libraryPointerLeft);
 initBundles();
 setupGalleryImport();
 initThenRefine();
@@ -650,6 +646,7 @@ els.refineCancel.onclick = els.refineClose.onclick = closeRefine;
 els.refineDialog.addEventListener('cancel', refineCancelEvent);
 els.refineDialog.addEventListener('close', refineClosed);
 els.refineDialog.addEventListener('keydown', refineKeydown);
+bindDialogBackdropClose(els.refineDialog, closeRefine);
 els.refineWidth.addEventListener('input', refineSideTyped);
 els.refineHeight.addEventListener('input', refineSideTyped);
 // Typing a size leaves a scale comparison for that one size, before the
@@ -662,19 +659,8 @@ els.refineCompareScales.onclick = toggleRefineScaleCompare;
 els.refineWhole.onclick = () => chooseRefineMethod(false);
 els.refineTiled.onclick = () => chooseRefineMethod(true);
 els.refineStartOver.onclick = startRefineOver;
-els.refineMore.addEventListener('toggle', sizeRefinePrompt);
+bindRefinePrompt();
 REFINE_WIDE.addEventListener('change', showRefineSource);
-// The pass's own prompt check reads the text and whether the negative runs.
-els.refinePrompt.addEventListener('input', () => { sizeRefinePrompt(); scheduleRefineTags(); });
-// Its tag suggestions, on a tag checkpoint: typing, a click and the caret
-// keys ask; leaving the box closes the list; the box's keys walk it, and an
-// Escape it takes is not the dialog's.
-els.refinePrompt.addEventListener('input', suggestRefineTags);
-els.refinePrompt.addEventListener('click', suggestRefineTags);
-els.refinePrompt.addEventListener('keyup', refinePromptCaret);
-els.refinePrompt.addEventListener('keydown', refinePromptKeydown);
-els.refinePrompt.addEventListener('blur', hideRefineSuggestions);
-els.refineFromPanel.onclick = copyRefineFromPanel;
 for (const el of [els.refinePrompt, els.refineNegative, els.refineCfg, els.refineTrueCfg]) {
   el.addEventListener('input', refineCheckChanged);
 }
@@ -808,6 +794,7 @@ els.galleryContinueEdit.onclick = () => continueEditHandoff(els.galleryContinueE
 els.editDialog.addEventListener('cancel', editCancelEvent);
 els.editDialog.addEventListener('close', editClosed);
 els.editDialog.addEventListener('keydown', editKeydown);
+bindDialogBackdropClose(els.editDialog, closeEdit);
 els.editDice.onclick = () => { els.editSeed.value = ''; editChanged(); };
 for (const el of [els.editInstruction, els.editSeed, els.editSteps, els.editGuidance]) {
   el.addEventListener('input', editChanged);
@@ -818,7 +805,7 @@ for (const el of [els.editInstruction, els.editSeed, els.editSteps, els.editGuid
 els.confirmOk.onclick = () => els.confirmDialog.close('ok');
 els.confirmCancel.onclick = () => els.confirmDialog.close('');
 els.confirmDialog.addEventListener('close', askClosed);
-els.confirmDialog.addEventListener('click', askBackdrop);
+bindDialogBackdropClose(els.confirmDialog, () => els.confirmDialog.close(''));
 els.confirmCount.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !keyboardEventHeld(e) && !keyboardCommandModifier(e) && !e.shiftKey) {
     e.preventDefault();
@@ -829,7 +816,7 @@ els.confirmCount.addEventListener('keydown', (e) => {
 els.shortcuts.onclick = openShortcuts;
 els.shortcutsClose.onclick = closeShortcuts;
 els.shortcutsDialog.addEventListener('close', shortcutsClosed);
-els.shortcutsDialog.addEventListener('click', shortcutsBackdrop);
+bindDialogBackdropClose(els.shortcutsDialog, closeShortcuts);
 
 document.addEventListener('keydown', handleDocumentKeydownCapture, true);
 document.addEventListener('keydown', handleDocumentKeydown);

@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 
-from . import browse_archive as bundle_browse_archive
+import backend.bundles.browse_archive as bundle_browse_archive
 
 IDLE_SECONDS = 600
 MAX_VIEWS = 2

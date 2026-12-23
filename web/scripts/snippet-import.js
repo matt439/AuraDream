@@ -6,7 +6,6 @@
 
 const SNIPPET_FILE_LIMIT = 8 * 1024 * 1024;
 let snippetImportEls = null;
-let snippetImportFile = null;
 let snippetImportRaw = null;
 let snippetImportChoices = [];
 let snippetImportRows = [];
@@ -19,6 +18,7 @@ let snippetImportTicket = 0;
 let snippetImportNeedsReload = false;
 let snippetImportCopyConfirm = new Set();
 let snippetExportPending = false;
+let snippetPortabilitySession = 0;
 
 // How the merge rows show a snippet, and the words that name one.
 const SNIPPET_IMPORT_KIND = {
@@ -136,7 +136,7 @@ async function previewSnippetImport() {
 async function openSnippetImport(file) {
   if (snippetImportBusy === 'commit' || !file || !els.snippetsDialog.open) return;
   const ticket = ++snippetImportTicket;
-  snippetImportFile = file; snippetImportRaw = null; snippetImportChoices = []; snippetImportRows = []; snippetImportIncoming = new Map();
+  snippetImportRaw = null; snippetImportChoices = []; snippetImportRows = []; snippetImportIncoming = new Map();
   snippetImportCopyConfirm.clear();
   snippetImportShown = null; snippetImportNeedsReload = false; snippetImportBusy = 'file';
   snippetImportEls.filename.textContent = file.name;
@@ -171,6 +171,8 @@ async function commitSnippetImport() {
   if (reason) { snippetImportSay(reason, true); return; }
   const shown = snippetImportShown;
   const ticket = ++snippetImportTicket;
+  // Retire any late list reply; the commit answers the whole list.
+  ++snippetsReadTicket;
   snippetImportBusy = 'commit'; snippetsPending = 'write';
   snippetImportSay('Importing the previewed merge.'); syncSnippets(); syncSnippetPortability();
   try {
@@ -178,8 +180,9 @@ async function commitSnippetImport() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: snippetImportEnvelope({ payload_digest: shown.payload_digest, collection_revision: shown.collection_revision }),
     });
+    const items = requireImportItems(result);
     if (ticket !== snippetImportTicket) return;
-    snippetsItems = result.items; snippetsReady = true; snippetsPending = null;
+    snippetsItems = items; snippetsReady = true; snippetsPending = null;
     renderSnippets(); snippetImportBusy = null; snippetImportShown = null;
     snippetSay(`Imported ${shown.add_count} added, ${shown.replace_count} replaced; ${shown.skip_count} skipped. Your editor is unchanged.`);
     closeSnippetImport();
@@ -205,25 +208,19 @@ async function commitSnippetImport() {
 async function exportSnippets() {
   const reason = snippetPortabilityReason();
   if (reason) { snippetSay(reason, true); return; }
+  const session = snippetPortabilitySession;
   const ticket = snippetsDialogEpoch;
-  snippetExportPending = true; syncSnippetPortability();
-  try {
-    const response = await fetch('/api/snippets/export', { cache: 'no-store' });
-    if (!response.ok) {
-      let detail = response.statusText;
-      try { detail = (await response.json()).detail || detail; } catch { /* fixed HTTP fallback */ }
-      throw new Error(readableDetail(detail));
-    }
-    const blob = await response.blob();
-    if (ticket !== snippetsDialogEpoch || !els.snippetsDialog.open) return;
-    if (blob.size > SNIPPET_FILE_LIMIT) throw new Error('The exported file exceeds 8 MiB.');
-    const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'auradream-snippets.json';
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-    snippetSay('Saved snippets downloaded. The file contains personal prompt text; your editor is unchanged.');
-  } catch (err) {
-    if (ticket === snippetsDialogEpoch && els.snippetsDialog.open) snippetSay(`Snippets could not be exported: ${err.message}`, true);
-  } finally { snippetExportPending = false; syncSnippetPortability(); }
+  await exportPortableFile({
+    url: '/api/snippets/export', limit: SNIPPET_FILE_LIMIT, filename: 'auradream-snippets.json',
+    isLive: () => session === snippetPortabilitySession && ticket === snippetsDialogEpoch && els.snippetsDialog.open,
+    onStart: () => { snippetExportPending = true; syncSnippetPortability(); },
+    onDone: () => snippetSay('Saved snippets downloaded. The file contains personal prompt text; your editor is unchanged.'),
+    onError: (err) => snippetSay(`Snippets could not be exported: ${err.message}`, true),
+    onFinally: () => {
+      if (session === snippetPortabilitySession) snippetExportPending = false;
+      syncSnippetPortability();
+    },
+  });
 }
 
 function initSnippetImport() {
@@ -234,23 +231,26 @@ function initSnippetImport() {
     summary: at('snippet-import-summary'), status: at('snippet-import-status'),
     preview: at('snippet-import-preview'), run: at('snippet-import-run'), close: at('snippet-import-close'),
   };
-  snippetImportEls.export.onclick = () => { void exportSnippets(); };
-  snippetImportEls.open.onclick = chooseSnippetImport;
-  snippetImportEls.file.onchange = () => { const file = snippetImportEls.file.files?.[0]; if (file) void openSnippetImport(file); };
-  snippetImportEls.preview.onclick = () => { void previewSnippetImport(); };
-  snippetImportEls.run.onclick = () => { void commitSnippetImport(); };
-  snippetImportEls.close.onclick = closeSnippetImport;
-  snippetImportEls.dialog.addEventListener('cancel', (event) => {
-    if (snippetImportBusy === 'commit') { event.preventDefault(); snippetImportSay('Wait for the import to finish.'); }
-  });
-  snippetImportEls.dialog.addEventListener('close', () => {
-    if (snippetImportEls.dialog.open) return;
-    // A repeated Escape may close the dialog despite the held cancel (Chrome's
-    // close-watcher rule). A pending commit keeps its ticket: its reply still
-    // updates the list, clears the parent's write hold or records uncertainty.
-    if (snippetImportBusy !== 'commit') { ++snippetImportTicket; snippetImportBusy = null; }
-    if (els.snippetsDialog.open) snippetImportEls.open.focus({ preventScroll: true });
-    syncSnippetPortability();
+  bindImportDialog({
+    els: snippetImportEls, parentDialog: els.snippetsDialog,
+    onExport: exportSnippets, onOpen: chooseSnippetImport, onFile: openSnippetImport,
+    onPreview: previewSnippetImport, onRun: commitSnippetImport, onClose: closeSnippetImport,
+    isCommitting: () => snippetImportBusy === 'commit',
+    onCommitCancel: () => snippetImportSay('Wait for the import to finish.'),
+    onDialogClose: () => {
+      // A repeated Escape may close the dialog despite the held cancel (Chrome's
+      // close-watcher rule). A pending commit keeps its ticket: its reply still
+      // updates the list, clears the parent's write hold or records uncertainty.
+      if (snippetImportBusy !== 'commit') { ++snippetImportTicket; snippetImportBusy = null; }
+      if (els.snippetsDialog.open) snippetImportEls.open.focus({ preventScroll: true });
+      syncSnippetPortability();
+    },
+    onParentClose: () => {
+      // A late export reply from this session never downloads after Close.
+      ++snippetPortabilitySession; snippetExportPending = false;
+      if (snippetImportEls.dialog.open) closeSnippetImport();
+      syncSnippetPortability();
+    },
   });
   syncSnippetPortability();
 }

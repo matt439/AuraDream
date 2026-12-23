@@ -12,7 +12,7 @@ import pytest
 from backend import download_progress, main, model_info
 from backend.error_text import download_failure, generation_error
 from tests.helpers.api_helpers import wait_for_status
-from tests.backend.test_model_downloads import cache_factory, OTHER_COMMIT
+from tests.helpers.model_cache_fixtures import cache_factory, OTHER_COMMIT
 
 
 @pytest.fixture(autouse=True)
@@ -136,3 +136,17 @@ def test_status_samples_off_loop_and_retries_when_selection_changes(client, fake
     assert response.json()["model_download"]["downloaded_bytes"] == 2
     assert response.json()["model_revision"] == 1
     assert len(calls) == 2 and all(off_loop for _, off_loop, _ in calls)
+
+
+def test_sample_shares_model_info_minute_bucket(tmp_path, monkeypatch):
+    seen_buckets = []
+    real_cached = model_info._cached_state
+
+    def spy(model_id, cache_dir, converted_home, bucket, revision):
+        seen_buckets.append(bucket)
+        return real_cached(model_id, cache_dir, converted_home, bucket, revision)
+
+    monkeypatch.setattr(model_info, "_cached_state", spy)
+    download_progress._sample("black-forest-labs/FLUX.1-Krea-dev", str(tmp_path), str(tmp_path), 91, 0)
+    download_progress._sample("black-forest-labs/FLUX.1-Krea-dev", str(tmp_path), str(tmp_path), 119, 0)
+    assert seen_buckets == [3, 3]

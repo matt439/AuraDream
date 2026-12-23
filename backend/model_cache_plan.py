@@ -42,7 +42,7 @@ HUB_DELETE = True
 LOCK_TIMEOUT = 2.0
 # ERNIE's prompt rewriter (Expand) inside its own repository's snapshot:
 # `backends.loading.PROMPT_EXPANDER_WEIGHTS`, which imports torch, so held
-# equal by tests/test_model_cache_delete_hub.py. A plan taking it says so.
+# equal by tests/backend/test_model_cache_delete_hub.py. A plan taking it says so.
 PROMPT_EXPANDER_WEIGHTS = "pe/model.safetensors"
 # What a work directory's suffix is drawn from: `_is_work` accepts these.
 _WORK_ALPHABET = string.ascii_lowercase + string.digits
@@ -309,12 +309,8 @@ def plan(model_id: str, context: PlanContext | None = None, cache_dir: Path | No
     if entry is None or entry.repo != model_id:
         # Exact entry ids only: a lite id is its entry's sub-line, not a unit.
         raise NotOnDisk(model_id)
-    if not model_cache_storage._scan_lock.acquire(blocking=False):
-        raise model_cache_storage.ScanBusy
-    try:
+    with model_cache_storage.hold_scan():
         return _plan(entry.repo, context or PlanContext(), cache_dir)
-    finally:
-        model_cache_storage._scan_lock.release()
 
 
 def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,

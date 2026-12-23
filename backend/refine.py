@@ -35,65 +35,50 @@ profile's (`inpaint_supported`) as well as the library's: see
 The source is a gallery *id*, for the reason a reference image is: a path
 from the request joined onto a directory is an arbitrary-file read.
 
-A leaf module like `seeds`: `schemas_generate`, `grid` and `storage` all import it, so
-it imports none of them at the top.
+Pure constants, schedule rounding, geometry and mask helpers live in
+`backend/refine_rules.py` (re-exported here); this module holds runtime I/O,
+pipeline sibling resolution, masked-area `request_region`, and upscaler
+execution.
 """
 from __future__ import annotations
 
 import inspect
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
+
+from .refine_rules import (
+    ANIME6B as ANIME6B,
+    ANIME6B_BYTES as ANIME6B_BYTES,
+    ANIME6B_LABEL as ANIME6B_LABEL,
+    ANIME6B_MAX_SOURCE_PIXELS as ANIME6B_MAX_SOURCE_PIXELS,
+    ANIME6B_MAX_SOURCE_SIDE as ANIME6B_MAX_SOURCE_SIDE,
+    ANIME6B_SHA256 as ANIME6B_SHA256,
+    ANIME6B_URL as ANIME6B_URL,
+    CARRIED as CARRIED,
+    CROP_ANCHORS as CROP_ANCHORS,
+    DEFAULT_SCALE as DEFAULT_SCALE,
+    DEFAULT_STRENGTH as DEFAULT_STRENGTH,
+    INPAINT_REQUIRED as INPAINT_REQUIRED,
+    KINDS as KINDS,
+    LATENT_BLOCK as LATENT_BLOCK,
+    REQUIRED as REQUIRED,
+    Upscaler as Upscaler,
+    canonical_mask as canonical_mask,
+    check_upscaler_size as check_upscaler_size,
+    fitted as fitted,
+    leaves_a_step as leaves_a_step,
+    mask_image_from_path as mask_image_from_path,
+    pipeline_mask as pipeline_mask,
+    scaled as scaled,
+    start_index_for_profile as start_index_for_profile,
+    steps_run_for_profile as steps_run_for_profile,
+    upscaler_reason as upscaler_reason,
+    upscaler_supported as upscaler_supported,
+)
 
 if TYPE_CHECKING:
     from PIL.Image import Image
 
-# The strength a pass runs at where the checkpoint's profile names none. Where
-# a strength starts is the profile's (`refine_strength` in `model_defaults`,
-# through `schemas_generate.default_strength`), because a strength is an index into the
-# checkpoint's own schedule: 0.4 is inside the 0.35-0.5 WAI's author documents
-# for SDXL's hires pass, and on FLUX.1 at 1.5x it repaints the face. This is
-# what is left for a checkpoint the table does not know.
-DEFAULT_STRENGTH = 0.4
-
-# What the Refine button multiplies the source's sides by, and the CLI's
-# `--scale` default: WAI's documented hires factor.
-DEFAULT_SCALE = 1.5
-
-# The sole optional GAN preprocess. The WAI and RouWei guides cite this
-# kind of hires pass; other checkpoints and masked passes stay Lanczos-only.
-Upscaler = Literal["realesrgan-x4plus-anime6b"]
-ANIME6B: Upscaler = "realesrgan-x4plus-anime6b"
-ANIME6B_LABEL = "R-ESRGAN 4x+ Anime6B"
-ANIME6B_URL = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/RealESRGAN_x4plus_anime_6B.pth"
-ANIME6B_BYTES = 17_938_799
-# Computed from the bounded official release asset 43714889 on 2026-10-18.
-ANIME6B_SHA256 = "f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da"
-# Bound the stitched 4x RGB canvas to 64 Mi pixels (about 192 MB of RGB
-# bytes). A tiny requested target must not bypass this preprocessing bound.
-ANIME6B_MAX_SOURCE_PIXELS = 4_194_304
-ANIME6B_MAX_SOURCE_SIDE = 4096
-
-
-def upscaler_supported(model_id: str) -> bool:
-    return model_id.lower() in {"lyliaengine/waiillustrioussdxl_v170", "minthy/rouwei-0.8"}
-
-
-def upscaler_reason(request: Any, model_id: str) -> str | None:
-    """Refuse an explicit choice before any applied() normalisation."""
-    choice = getattr(request, "upscaler", None)
-    if choice is None:
-        return None
-    if choice != ANIME6B:
-        return "the requested Refine upscaler is not supported by this build"
-    if request.refine is None or request.mask is not None or request.outpaint is not None:
-        return f"{ANIME6B_LABEL} needs an ordinary Refine pass; it cannot be paired with a mask or outpaint"
-    if not upscaler_supported(model_id):
-        return f"{ANIME6B_LABEL} is offered only for WAI v17 and RouWei ordinary Refine passes"
-    return None
-
-
-def check_upscaler_size(width: int, height: int) -> None:
-    if min(width, height) < 1 or max(width, height) > ANIME6B_MAX_SOURCE_SIDE or width * height > ANIME6B_MAX_SOURCE_PIXELS:
-        raise ValueError(f"{ANIME6B_LABEL} supports source images up to 4.19 MP and 4096 pixels per side; use a smaller source")
+    from .mask_crop import Crop
 
 
 def check_upscaler_source(image_id: int) -> None:
@@ -304,40 +289,6 @@ def anime6b_upscale(image: "Image", should_cancel=None, *, device: str = "cpu") 
         del model
     return result
 
-# What the sibling's `__call__` has to take to be a refine pass at all: the
-# source and how far to re-denoise it, and the two things `load()` insists on
-# of any pipeline - the per-image seed and the cancellation point.
-REQUIRED = frozenset({"image", "strength", "generator", "callback_on_step_end"})
-
-# And an inpaint's: the same, and the mask. Every inpaint class diffusers 0.42
-# exports for the catalogue's pipelines takes all of it.
-INPAINT_REQUIRED = REQUIRED | {"mask_image"}
-
-# The sibling kinds, by the infix diffusers names each class with.
-KINDS = ("Img2Img", "Inpaint")
-
-# The arguments `DiffusersBackend.generate` hands a pipeline besides the size,
-# which the source image carries (SDXL's image-to-image call has no width or
-# height at all). A sibling must take every one of these its text-to-image
-# class takes: one that dropped `negative_prompt` or `sigmas` would render a
-# refine the row then describes wrongly, and the drop would be silent.
-CARRIED = frozenset(
-    {
-        "prompt",
-        "num_inference_steps",
-        "guidance_scale",
-        "num_images_per_prompt",
-        "generator",
-        "callback_on_step_end",
-        "negative_prompt",
-        "true_cfg_scale",
-        "sigmas",
-        "use_pe",
-        "system_prompt",
-    }
-)
-
-
 def sibling(pipeline: type, kind: str = "Img2Img") -> type | None:
     """The image-to-image (or inpaint) class diffusers ships beside this one.
 
@@ -436,102 +387,20 @@ def build(pipe: Any, cls: type, **extra_components: Any) -> Any:
 
 
 def start_index(steps: int, strength: float, model_id: str, inpaint: bool = False) -> int | None:
-    """The supported checkpoint's integer start in its denoising schedule.
-
-    SDXL floors the steps that run; the flow siblings floor those skipped.
-    The inpaint classes round as their image-to-image ones do (each one's
-    `get_timesteps` is the same arithmetic), so `inpaint` only changes which
-    capability the profile has to have. Keep the operations in diffusers'
-    order: rearranging the multiplication changes boundary cases through
-    floating-point rounding. Unknown profiles return None rather than
-    promising two strengths produce the same image.
-    """
-    # Imported here to keep this a leaf during model_defaults' initialization.
+    """The supported checkpoint's integer start in its denoising schedule."""
     from .model_defaults import defaults_for
 
-    profile = defaults_for(model_id)
-    if not profile["inpaint_supported" if inpaint else "refine_supported"]:
-        return None
-    # Fixed-shift Anima uses the same flow slicing without accepting Mu.
-    # The explicit policy is independent of that capability; legacy profiles
-    # retain their established rule. An ordinary Refine policy never changes
-    # an inpaint's arithmetic implicitly.
-    policy = profile.get("inpaint_rounding" if inpaint else "refine_rounding")
-    if policy is None:
-        policy = "flow" if profile["mu_supported"] else "sdxl"
-    if policy == "flow":
-        return int(max(steps - min(steps * strength, steps), 0))
-    if policy == "sdxl":
-        return max(steps - min(int(steps * strength), steps), 0)
-    return None
+    return start_index_for_profile(steps, strength, defaults_for(model_id), inpaint)
 
 
 def steps_run(
     steps: int, strength: float, model_id: str | None = None, inpaint: bool = False
 ) -> int:
-    """The profiled sibling's count, or the floor until its family is known.
+    """The profiled sibling's count, or the floor until its family is known."""
+    from .model_defaults import defaults_for
 
-    The progress callback still reads the actual pipeline's num_timesteps;
-    this count is for the bar before that first callback and timing history.
-    """
-    start = start_index(steps, strength, model_id, inpaint) if model_id is not None else None
-    return max(1, int(steps * strength) if start is None else steps - start)
-
-
-def leaves_a_step(steps: int, strength: float) -> bool:
-    """Whether every pipeline here runs at least one step at this strength.
-
-    SDXL's rule, the stricter of the two: `int(steps * strength)` steps, and
-    the call raises below one. Checked after the capability refusal, on each
-    resolved grid cell, so a 4-step checkpoint at strength 0.2 is refused at
-    submit rather than at generation.
-    """
-    return int(steps * strength) >= 1
-
-
-def scaled(width: int, height: int, factor: float) -> tuple[int, int]:
-    """A source's size times `factor`, each side on the VAE's 16-pixel grid.
-
-    Half rounds up, written out: `round()` rounds half to even and the page's
-    `Math.round` does not, and the Refine button and `--scale` must land on
-    the same size for the same image.
-    """
-    return (
-        max(16, int(width * factor / 16 + 0.5) * 16),
-        max(16, int(height * factor / 16 + 0.5) * 16),
-    )
-
-
-CROP_ANCHORS = (
-    "center", "top", "bottom", "left", "right",
-    "top-left", "top-right", "bottom-left", "bottom-right",
-)
-
-
-def fitted(image: "Image", width: int, height: int, crop_anchor: str = "center") -> "Image":
-    """`image` at exactly `width` x `height`: scaled to cover, then cropped.
-
-    Never stretched. A size that is the source's own times a factor loses a
-    few pixels at most to the 16-pixel grid; a size of another shape is a
-    reframing, and what falls outside it is cropped rather than squeezed in.
-    Lanczos: the refine pass redraws the detail, so the resize only has to
-    hand it clean edges to start from.
-    """
-    from PIL import Image as PILImage
-
-    if crop_anchor not in CROP_ANCHORS:
-        raise ValueError(f"unknown crop anchor {crop_anchor!r}")
-    if image.size == (width, height):
-        return image
-    cover = max(width / image.width, height / image.height)
-    resized = image.resize(
-        (max(width, round(image.width * cover)), max(height, round(image.height * cover))),
-        PILImage.Resampling.LANCZOS,
-    )
-    horizontal, vertical = resized.width - width, resized.height - height
-    left = 0 if "left" in crop_anchor else horizontal if "right" in crop_anchor else horizontal // 2
-    top = 0 if "top" in crop_anchor else vertical if "bottom" in crop_anchor else vertical // 2
-    return resized.crop((left, top, left + width, top + height))
+    profile = defaults_for(model_id) if model_id is not None else None
+    return steps_run_for_profile(steps, strength, profile, inpaint)
 
 
 def source_image(image_id: int, width: int, height: int, *, upscaler: str | None = None,
@@ -605,95 +474,29 @@ def outpaint_source(image_id: int, spec: Any, width: int, height: int) -> "Image
     return outpaint.padded(image, spec)
 
 
-def canonical_mask(image: "Image") -> "Image":
-    """Any picture given as a mask, as the one `L` channel a mask is kept in.
-
-    Pillow's own `convert("L")` is right for `L`, `1`, `RGB` and an opaque
-    palette, and wrong for two kinds an editor commonly exports: it clips a
-    16-bit level instead of scaling it (32768 of 65535 becomes 255, and a
-    near-black "keep" of 100 a grey the composite blends by), and it drops
-    alpha, so white strokes on a transparent white layer read as all white.
-    16-bit levels are scaled to 8 bits; a picture with transparency is laid
-    on opaque black first, so what is transparent is kept. Any other mode
-    (`F`, `CMYK`, ...) is refused by name, as a `ValueError`.
-    """
-    from PIL import Image as PILImage
-
-    mode = image.mode
-    if mode == "L":
-        return image.copy()
-    if mode in ("I;16", "I;16L", "I;16B", "I;16N", "I"):
-        import numpy as np
-
-        levels = np.asarray(image, dtype=np.int64)
-        return PILImage.fromarray((np.clip(levels, 0, 65535) >> 8).astype(np.uint8), "L")
-    transparent = "A" in image.getbands() or (mode == "P" and "transparency" in image.info)
-    if transparent:
-        rgba = image.convert("RGBA")
-        return PILImage.alpha_composite(PILImage.new("RGBA", rgba.size, (0, 0, 0, 255)), rgba).convert("L")
-    if mode in ("1", "RGB", "P"):
-        return image.convert("L")
-    raise ValueError(f"a mask is a greyscale, RGB or palette picture, not one in mode {mode}")
-
-
 def mask_image(mask: str, width: int, height: int) -> "Image":
-    """The stored mask a request names by hash, as one luminance channel.
-
-    Resolved by `storage.mask_path`, the one place a hash becomes a file -
-    never a path from the request. White is repainted and black kept, as
-    every inpaint class reads it; grey levels are the feather, which the
-    classes binarise and `composite` blends with.
-    """
-    from PIL import Image as PILImage
-
+    """The stored mask a request names by hash, as one luminance channel."""
     from . import storage
 
-    path = storage.mask_path(mask)
-    with PILImage.open(path) as handle:
-        image = handle.convert("L")
-    if image.size != (width, height):
-        raise ValueError(
-            f"mask {mask[:16]} is {image.width}x{image.height}, not the {width}x{height} it covers"
-        )
-    return image
+    return mask_image_from_path(storage.mask_path(mask), mask, width, height)
 
 
-# The side of the square of pixels one latent cell covers in every enabled
-# inpaint family (the VAEs of FLUX.1, SDXL and Z-Image all downsample by 8),
-# where the runner names none of its own (`vae_scale_factor`).
-LATENT_BLOCK = 8
+def request_region(request: Any) -> "Crop | None":
+    """The masked-area crop a request asks for, from its stored or outpaint mask."""
+    from . import mask_crop
 
+    spec = getattr(request, "mask_crop", None)
+    if spec is None:
+        return None
+    if request.mask is not None:
+        painted = mask_image(request.mask, request.width, request.height)
+    elif request.outpaint is not None:
+        from . import outpaint
 
-def pipeline_mask(mask: "Image", block: int = LATENT_BLOCK) -> "Image":
-    """The mask the inpaint class is handed for a painted `mask`: every
-    latent cell that holds any painted pixel, all white; the rest black.
-
-    The enabled classes binarise their mask at 0.5 and then shrink it to the
-    latent grid by nearest sampling - the top-left pixel of each `block`
-    square - so the painted mask as it is repaints only the cells whose
-    corner pixel is past 128. A stroke narrower than a cell could repaint
-    nothing, the top and left edge of a mask were never repainted, and a
-    feather was repainted only on its brighter half. `composite` blends with
-    the painted grey levels, so what the class repaints has to cover every
-    pixel the composite gives any weight to: thresholded at > 0 and widened
-    to whole cells (a max-pool onto the latent grid and back), it does, and
-    each cell's corner pixel then says what the whole cell is.
-    """
-    from PIL import Image as PILImage
-
-    block = max(1, int(block))
-    width, height = mask.size
-    positive_levels = [0] + [255] * 255
-    painted = mask.convert("L").point(positive_levels)
-    if block == 1:
-        return painted
-    # Padded out to whole cells, the pad unpainted.
-    cells_w, cells_h = -(-width // block), -(-height // block)
-    padded = PILImage.new("L", (cells_w * block, cells_h * block), 0)
-    padded.paste(painted, (0, 0))
-    # `reduce` averages each cell: any painted pixel leaves it above zero.
-    cells = padded.reduce(block).point(positive_levels)
-    return cells.resize(padded.size, PILImage.Resampling.NEAREST).crop((0, 0, width, height))
+        painted = outpaint.mask(request.width, request.height, request.outpaint)
+    else:
+        raise ValueError(mask_crop.MASK_CROP_NEEDS_A_MASK)
+    return mask_crop.region(painted, spec)
 
 
 def composite(mask: "Image", source: "Image", image: "Image", processor: Any = None) -> "Image":

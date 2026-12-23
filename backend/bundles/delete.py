@@ -20,7 +20,9 @@ import threading
 from typing import Literal
 
 from ..backups import receipts
-from . import file_lock as bundle_file_lock, leases as bundle_leases, mode as bundle_mode
+import backend.bundles.file_lock as bundle_file_lock
+import backend.bundles.leases as bundle_leases
+import backend.bundles.mode as bundle_mode
 from .failure_state import retained_failure
 
 _CHUNK = 1024 * 1024
@@ -67,7 +69,7 @@ def _error(operation: str, path: Path) -> OSError:
 
 
 def _regular(value: os.stat_result) -> receipts.FileStamp:
-    if (bundle_mode._linked(value) or not stat.S_ISREG(value.st_mode) or value.st_nlink != 1):
+    if (bundle_file_lock.is_linked(value) or not stat.S_ISREG(value.st_mode) or value.st_nlink != 1):
         raise DeleteSafetyError("The managed archive must be a single-link regular non-reparse file.")
     return receipts.FileStamp.of(value)
 
@@ -153,7 +155,7 @@ class BoundArchive(AbstractContextManager["BoundArchive"]):
         self._claim.require()
         directory = self.installed.directory
         opened = os.fstat(self._fds["directory"])
-        if (bundle_mode._linked(opened) or not stat.S_ISDIR(opened.st_mode)
+        if (bundle_file_lock.is_linked(opened) or not stat.S_ISDIR(opened.st_mode)
                 or (opened.st_dev, opened.st_ino) != self.installed.directory_identity
                 or bundle_mode._directory_identity(directory) != self.installed.directory_identity):
             raise DeleteSafetyError("The pinned managed archive destination changed identity.")

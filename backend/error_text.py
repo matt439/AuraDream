@@ -114,3 +114,11 @@ def short_error(exc: BaseException, limit: int = 320) -> str:
         tail = limit - head - 3
         message = message[:head].rstrip() + " … " + message[-tail:].lstrip()
     return f"{type(exc).__name__}: {message}"
+
+
+def sentence(text: str) -> str:
+    """Capitalize a lowercase clause and terminate it as a sentence."""
+    text = text.strip()
+    if not text:
+        return ""
+    return text[:1].upper() + text[1:] + ("" if text.endswith((".", "!", "?")) else ".")

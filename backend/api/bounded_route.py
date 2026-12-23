@@ -1,6 +1,6 @@
 """The route class a router with a bounded JSON import uses.
 
-Saved setups (`api_presets.py`) and personal snippets (`api_snippets.py`)
+Saved setups (`backend/api/presets.py`) and personal snippets (`backend/api/snippets.py`)
 each read their import bodies as bounded raw bytes and parse them with
 their own strict parser before FastAPI's does, so a duplicate object key is
 refused rather than silently dropped. `bounded_json_route` builds that
@@ -13,7 +13,40 @@ from collections.abc import Callable, Collection
 from typing import Any
 
 from fastapi import HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
+
+
+def fixed_validation_route(
+    validation_detail: str,
+    *,
+    translate: Callable[[Exception], Response | None] | None = None,
+    json_validation: bool = False,
+) -> type[APIRoute]:
+    """An ``APIRoute`` replacing Pydantic validation bodies with fixed wording."""
+
+    class FixedValidationRoute(APIRoute):
+        def get_route_handler(self):
+            handler = super().get_route_handler()
+
+            async def validated(request):
+                try:
+                    return await handler(request)
+                except RequestValidationError:
+                    if json_validation:
+                        return JSONResponse({"detail": validation_detail}, status_code=422)
+                    raise HTTPException(status_code=422, detail=validation_detail) from None
+                except Exception as exc:
+                    if translate is not None:
+                        response = translate(exc)
+                        if response is not None:
+                            return response
+                    raise
+
+            return validated
+
+    return FixedValidationRoute
 
 
 def bounded_json_route(

@@ -55,8 +55,6 @@ NEGATIVE: dict[tuple[str, str, str], str] = {
         "proves the delete gives up on a lock another thread holds",
     ("prompt/test_critic_install.py", "test_the_sweep_waits_for_an_install_holding_the_lock", "worker.join(0.5)"):
         "proves the install is still waiting on the held lock",
-    ("backend/test_single_file.py", "test_the_sweep_waits_for_a_conversion_holding_the_lock", "worker.join(0.5)"):
-        "proves the resolve is still waiting on the held lock",
     ("prompt/test_critic_process.py", "_listening",
      "socket.create_connection(('127.0.0.1', port), timeout=0.5)"):
         "a probe that may be refused: Windows retries a refused loopback connect for 2 s",

@@ -230,12 +230,12 @@ function tagLine(lead, tags) {
   return line;
 }
 
-// A prompt's top-level XML blocks, as the critic finds them: critic.py's
+// A prompt's top-level XML blocks, as the critic finds them: backend/critic/reorder.py's
 // _XML_BLOCK, Python's Unicode \w written out (JavaScript's \w is ASCII
-// alone), held equal by tests/test_critic.py. Each block's tag and its text,
+// alone), held equal by tests/prompt/test_critic_reorder.py. Each block's tag and its text,
 // its spaces collapsed, and `gaps`, the text before, between and after them,
 // each in its place: loose text that moves past a block is an edit too.
-const XML_BLOCK = /<([A-Za-z_][\p{L}\p{N}_.-]*)>[\s\S]*?<\/\1>/gu;
+const XML_BLOCK = /<([A-Za-z_][\p{L}\p{N}_.-]*)>[\s\S]*?<\/\1\s*>/gu;
 function xmlBlocks(text) {
   const blocks = [];
   const gaps = [];
@@ -463,7 +463,7 @@ let sheetNotice = null;
 let sheetReturn = null;
 
 // The axis a prompt-variant grid records its labels under - `grid.VARIANT`,
-// held to it by tests/test_grid.py.
+// held to it by tests/backend/test_grid.py.
 const VARIANT_AXIS = 'var:variant';
 
 // Columns and rows default to the two axes that actually vary, widest first.

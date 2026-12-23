@@ -1,6 +1,6 @@
 """Plant a legacy (version 1) backup policy sidecar for the tests that check
 it stays inactive. The app no longer writes this format; this is the writer
-`backend/backup_preferences.py` used to have, minus its atomic replace."""
+`backend/backups/preferences.py` used to have, minus its atomic replace."""
 from __future__ import annotations
 
 import json

@@ -596,10 +596,10 @@ class FakePdh:
         self.fills = 0
         self._keep: list[object] = []
 
-    def PdhCollectQueryData(self, query: object) -> int:  # noqa: N802
+    def PdhCollectQueryData(self, query: object) -> int:
         return 0
 
-    def PdhGetFormattedCounterArrayW(self, handle: int, fmt: int, size_ref, count_ref, buf) -> int:  # noqa: N802,ANN001
+    def PdhGetFormattedCounterArrayW(self, handle: int, fmt: int, size_ref, count_ref, buf) -> int:
         import ctypes
         item_type = card_guard.pdh_item_type()
         rows = self.instances[handle]

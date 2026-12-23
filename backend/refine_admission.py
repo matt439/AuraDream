@@ -12,28 +12,31 @@ if TYPE_CHECKING:
 
 def _source(request: GenerateRequest, model_id: str) -> Image:
     """Prove the gallery's RGB provenance and decode through one open handle."""
-    from PIL import Image as PILImage
-    from . import storage
+    from .gallery_source_proof import prove_gallery_source
 
     assert request.refine is not None
-    (path,) = storage.reference_paths([request.refine], noun="source image")
-    record = storage.get_image(request.refine)
-    if record is None:
-        raise ValueError("the Refine source is no longer in the live gallery")
-    try:
-        with PILImage.open(path) as handle:
-            reason = refine_qualification.source_refusal(model_id, handle.size)
-            if reason is not None:
-                raise ValueError(reason)
-            if handle.size != (record.width, record.height):
-                raise ValueError("the Refine source dimensions no longer match its gallery record")
-            source = handle.convert("RGB")
-    except OSError as exc:
-        raise ValueError("the Refine source image could not be read; restore its PNG before refining it") from exc
-    if not record.content_hash or storage.content_hash(source) != record.content_hash:
-        source.close()
-        raise ValueError("the Refine source pixels no longer match its gallery provenance; restore the original PNG")
-    return source
+
+    def _check_size(_record, handle) -> None:
+        reason = refine_qualification.source_refusal(model_id, handle.size)
+        if reason is not None:
+            raise ValueError(reason)
+
+    proven = prove_gallery_source(
+        request.refine,
+        noun="source image",
+        missing_live_message="the Refine source is no longer in the live gallery",
+        linked_message="the Refine source image cannot be a linked file",
+        decode_message="the Refine source image could not be read; restore its PNG before refining it",
+        validate_handle=_check_size,
+        dimensions_error=ValueError("the Refine source dimensions no longer match its gallery record"),
+        check_provenance="rgb",
+        provenance_message=(
+            "the Refine source pixels no longer match its gallery provenance; restore the original PNG"
+        ),
+        keep_rgb=True,
+    )
+    assert proven.rgb is not None
+    return proven.rgb
 
 
 def check_source(request: GenerateRequest, model_id: str) -> None:

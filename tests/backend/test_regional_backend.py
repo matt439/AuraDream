@@ -17,11 +17,9 @@ from backend.backends import Cancelled
 from backend.backends import diffusers_backend as module
 from backend.backends import regional_compile as regional
 from backend.execution import CompilerMetadata, ExecutionSpec
-from tests.backend.test_fbc_backend import native_world
-from tests.backend.test_pipeline_ownership import synthetic_loader
-from tests.backend.test_regional_compile import (
-    ARGS, FluxSingleTransformerBlock, FluxTransformer2DModel, FluxTransformerBlock,
-)
+from tests.helpers.fbc_helpers import native_world
+from tests.helpers.pipeline_helpers import synthetic_loader
+from tests.helpers.regional_helpers import ARGS, FluxSingleTransformerBlock, FluxTransformer2DModel, FluxTransformerBlock
 
 
 SPEC = ExecutionSpec(compilation="regional-v1")

@@ -49,11 +49,43 @@ def test_claude_imports_agents():
 
 def test_every_backend_module_and_page_script_is_in_the_layout():
     layout = _layout()
-    files = [
-        *(p for p in (ROOT / "backend").rglob("*.py") if p.name != "__init__.py"),
-        *(ROOT / "web").rglob("*.js"),
-    ]
-    missing = [p.relative_to(ROOT).as_posix() for p in files if p.name not in layout]
+    page_section = layout[layout.index("### The page"):layout.index("### Tools, tests")]
+    assert "`web/scripts/`" in page_section
+    missing: list[str] = []
+    for p in sorted((ROOT / "backend").rglob("*.py")):
+        if p.name == "__init__.py":
+            continue
+        rel = p.relative_to(ROOT / "backend").as_posix()
+        if not re.search(rf"(?<![\w/.-])(?:backend/)?{re.escape(rel)}(?![\w/.-])", layout):
+            missing.append(p.relative_to(ROOT).as_posix())
+    for p in sorted((ROOT / "web").rglob("*.js")):
+        if p.parent == ROOT / "web" / "scripts":
+            if f"`{p.name}`" not in page_section and f"web/scripts/{p.name}" not in page_section:
+                missing.append(p.relative_to(ROOT).as_posix())
+        elif p.relative_to(ROOT).as_posix() not in layout:
+            missing.append(p.relative_to(ROOT).as_posix())
+    for p in sorted((ROOT / "tools").rglob("*.py")):
+        if p.name == "__init__.py":
+            continue
+        rel = p.relative_to(ROOT / "tools").as_posix()
+        if not re.search(rf"(?<![\w/.-])(?:tools/)?{re.escape(rel)}(?![\w/.-])", layout):
+            missing.append(p.relative_to(ROOT).as_posix())
+    assert missing == []
+
+
+def test_explicit_repo_paths_in_agents_and_rules_exist():
+    pattern = re.compile(
+        r"(?<![\w/.-])((?:backend|web|tests|tools)/[A-Za-z0-9_./-]+"
+        r"\.(?:py|js|mjs|css|html|json|patch|sh|ps1|cmd))(?![\w/.-])"
+    )
+    missing: list[str] = []
+    for doc in ("AGENTS.md", "docs/rules.md"):
+        text = (ROOT / doc).read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for match in pattern.finditer(line):
+                ref = match.group(1)
+                if not (ROOT / ref).is_file():
+                    missing.append(f"{doc}:{lineno}: {ref}")
     assert missing == []
 
 
@@ -69,6 +101,18 @@ def test_every_stylesheet_is_in_the_layout_in_link_order():
     listing = layout[layout.index("explicit link order"):]
     assert [name for name in on_disk if f"`{name}`" not in listing] == []
     assert sorted(links, key=lambda name: listing.index(f"`{name}`")) == links
+
+
+def test_every_web_partial_is_included_and_in_the_layout():
+    layout = _layout()
+    page_section = layout[layout.index("### The page"):layout.index("### Tools, tests")]
+    includes = re.findall(
+        r'<!--\s*@include\s+partials/([^ ]+)\s*-->',
+        (ROOT / "web" / "index.html").read_text(encoding="utf-8"),
+    )
+    on_disk = sorted(p.name for p in (ROOT / "web" / "partials").glob("*.html"))
+    assert sorted(includes) == on_disk
+    assert [name for name in on_disk if f"`{name}`" not in page_section and f"web/partials/{name}" not in page_section] == []
 
 
 def test_the_layout_counts_the_page_scripts():

@@ -470,6 +470,20 @@ def test_improve_warns_on_lost_tags_and_exact_lettering_even_with_all_model_note
     PromptAssistantResponse.model_validate(result.model_dump())
 
 
+def test_improve_reports_dropped_prose_words_alongside_dropped_tags():
+    req = PromptAssistantRequest(
+        ticket="test", mode="improve", instruction="keep the mood and tags",
+        prompt="1girl, twintails, blue eyes, smiling, a dramatic and melancholic mood",
+    )
+    result = validated(answer(drafts=[{
+        "title": "Bright", "prompt": "1girl, blue eyes, smiling", "notes": [],
+    }]), req)
+    notes = result.drafts[0].notes
+    assert any(note.startswith("Original tags absent or changed:") and "twintails" in note for note in notes)
+    assert any(note.startswith("Original words absent or changed:") for note in notes)
+    PromptAssistantResponse.model_validate(result.model_dump())
+
+
 def test_model_tag_candidates_are_deduplicated_but_not_validated_during_parsing(monkeypatch):
     def forbidden(*args):
         pytest.fail("tag lookup ran while parsing a model answer")

@@ -21,7 +21,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from tools.trials.gallery_workflow_fixture import MODEL, ROOT, copy_database, plant
+if str(Path(__file__).resolve().parents[2]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tools.trials.gallery_workflow_fixture import MODEL, ROOT, copy_database, plant  # noqa: E402
 
 
 def request(url: str, body: dict | None = None) -> Any:

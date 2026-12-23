@@ -70,7 +70,7 @@ def _cleanup(owner: Any, controlnet: Any, hook: Any, original: BaseException | N
     for action in actions:
         try:
             action()
-        except Exception as exc:  # noqa: BLE001 - independent hooks still need cleanup
+        except Exception as exc:  # independent hooks still need cleanup
             errors.append(exc)
     if errors:
         if original is None:

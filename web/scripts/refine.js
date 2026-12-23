@@ -55,14 +55,9 @@ let refineRan = false;
 // The pass's POST is out (runRefine): the dialog is held until it answers.
 let refineSending = false;
 let unsentRefine = null;
-// The dialog's own prompt check (`checkRefinePrompt`), its tag lookup and its
-// list of passes, each with an epoch of its own: `refineEpoch` moves with
-// every preview, which would drop their replies.
-let refineCheckTimer;
-let refineCheckEpoch = 0;
+// The dialog's list of passes has an epoch of its own: `refineEpoch` moves
+// with every preview, which would drop its reply.
 let refineChecked = null;  // { prompt, negative, negativeOff, body: PromptAnalysis }
-let refineTagTimer;
-let refineTagEpoch = 0;
 let refinePassesEpoch = 0;
 
 // Opens the dialog on `rec`, the image to refine: a card's ⤢ or the
@@ -77,8 +72,7 @@ let refinePassesEpoch = 0;
 function wireRefineExtras() {
   if (refineExtrasWired) return;
   refineExtrasWired = true;
-  els.refineDialog.addEventListener?.('click', (event) => dialogBackdropClose(els.refineDialog, event, closeRefine));
-  const fixButton = document.getElementById?.('refine-fix-recipe');
+  const fixButton = els.refineFixRecipe;
   if (fixButton) fixButton.onclick = applyRefineMeasuredRecipe;
 }
 
@@ -449,7 +443,7 @@ function syncRefine() {
     ? `Comparing ${compared.sizes.map(([cw, ch], i) => `${compared.factors[i]}× ${cw}×${ch}`).join(', ')}`
     : [sized ? `${(w * h / 1e6).toFixed(1)} MP` : '', shape, ...notes, capped].filter(Boolean).join(' — ');
   els.refineSizeHint.classList.toggle('warn', notes.length > 0);
-  const cropField = document.getElementById?.('refine-crop-field');
+  const cropField = els.refineCropField;
   if (cropField) cropField.hidden = refineTiled || !cropped;
   els.refineKept.hidden = refineTiled || !cropped;
   if (cropped) {
@@ -493,8 +487,8 @@ function syncRefine() {
     : sweepReason || 'Several values, comma-separated, run side by side and open as a sheet'
       + (need ? `; at ${refineStepsNow()} steps a sweep around ${start} needs Steps of ${need} or more.` : '.');
   els.refineSweepHint.hidden = refineTiled;
-  const fixWrap = document.getElementById?.('refine-recipe-fix');
-  const fixBtn = document.getElementById?.('refine-fix-recipe');
+  const fixWrap = els.refineRecipeFix;
+  const fixBtn = els.refineFixRecipe;
   if (fixWrap && fixBtn) {
     const bounded = !refineTiled && refineSupported && refineStrengthSuggestions
       && (!boundedTight || src.width * src.height === boundedTight);
@@ -1018,12 +1012,9 @@ function refineClosed() {
   refineTiledCheck = null;
   refineLora = null;
   refineEpoch++;
-  refineCheckEpoch++;
-  refineTagEpoch++;
   refinePassesEpoch++;
   clearTimeout(refineTimer);
-  clearTimeout(refineCheckTimer);
-  clearTimeout(refineTagTimer);
+  invalidateRefinePrompt();
   hideRefineSuggestions();
   sayRefineFromPanel('');
   const back = refineReturn;

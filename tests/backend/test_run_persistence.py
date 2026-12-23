@@ -22,22 +22,7 @@ from backend.schemas import GenerateRequest, Outpaint
 from tests.helpers.api_helpers import stream_job
 from tests.helpers.bundle_helpers import use_destination, save_source
 from tests.fakes import FakeBackend
-
-
-def definition(cells, *, job_id="saved-job", run_id="saved-run", created_at=1.0):
-    request = cells[0].request
-    return {
-        "job_id": job_id, "run_id": run_id, "created_at": created_at,
-        "origin": "comparison", "model_id": "test/model", "quantization": "fp8",
-        "width": request.width, "height": request.height, "batch": request.num_images,
-        "comparison": True,
-        "metadata": {"grid": True, "prompt_template": "a {subject}", "budget_minutes": 17,
-                     "swap": None, "refine_batch": None, "more_seeds": None},
-    }
-
-
-def cells(prompt="a lighthouse", *, seed=10):
-    return [grid.Cell(GenerateRequest(prompt=prompt, width=256, height=256), seed)]
+from tests.helpers.run_helpers import cells, definition
 
 
 def retained_outcome(job_id, timeout=30):

@@ -618,3 +618,24 @@ def test_a_cli_cell_whose_outpaint_mask_went_fails_in_words(cli, store, monkeypa
     assert generate.main(["a wider view", "--refine", str(source.id), "--outpaint", "32,0,16,0", "--steps", "20",
                           "--seed", "3", "--grid-strength", "0.4,0.6", "-q"]) == 1
     assert "the outpaint's mask has gone from this gallery" in capsys.readouterr().err
+
+
+def test_then_refine_passes_enforce_total_failure_cap(cli, store, monkeypatch):
+    from PIL import Image
+    from backend.schemas import GenerateRequest, ThenRefine
+
+    records = [
+        store.save_image(Image.new("RGB", (256, 256)), GenerateRequest(prompt=f"p{i}", width=256, height=256),
+                         seed=i, duration_ms=1, model_id=store.settings.model_id)
+        for i in range(4)
+    ]
+
+    def fail_generate(*_args, **_kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(cli, "generate", fail_generate)
+    with pytest.raises(RuntimeError, match="boom"):
+        generate._then_refine_passes(
+            generate._project(), cli, records, ThenRefine(scale=1.0, strength=0.4), "run", "job",
+            lambda *_a: None, lambda: False, 0, quiet=True, live=False, total_failed=3, total_units=4,
+        )

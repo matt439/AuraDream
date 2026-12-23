@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from backend import assistant_models, critic
+from backend import assistant_models, critic, prompt_assistant
 from backend.critic import runtime as critic_runtime, server as critic_server
 from backend.backends.base import Cancelled
 from backend.schemas.assistant import PromptAssistantRequest
@@ -31,7 +31,7 @@ def request(**changes) -> PromptAssistantRequest:
 
 def test_assistant_uses_authenticated_local_runtime_and_releases_before_return(prepared, monkeypatch):
     server = Server(monkeypatch, ANSWER)
-    answer = prepared.assist(FLUX, request(), lambda: False)
+    answer = prompt_assistant.assist(prepared, FLUX, request(), lambda: False)
     assert answer.drafts[0].prompt == ANSWER["drafts"][0]["prompt"]
     assert answer.model == critic.MODEL_LABEL
     completion = [call for call in server.calls if call[1] == "/v1/chat/completions"]
@@ -93,7 +93,7 @@ def test_selected_completion_uses_its_captured_file_and_profile_then_releases_it
         return exchange(method, url, api_key, body, timeout)
 
     monkeypatch.setattr(critic_server, "_request", selected_template)
-    answer = prepared.assist(FLUX, request(assistant_model=key), lambda: False, captured)
+    answer = prompt_assistant.assist(prepared, FLUX, request(assistant_model=key), lambda: False, captured)
     command = server.commands[0]
     assert command[command.index("-m") + 1] == str(selected_model.resolve())
     assert command[command.index("-c") + 1] == str(profile.context)
@@ -124,14 +124,14 @@ def test_actual_count_reserves_the_selected_models_thinking_budget(prepared, mon
 
     monkeypatch.setattr(critic_server, "_request", selected_template)
     if allowed:
-        answer = prepared.assist(FLUX, request(assistant_model=key), lambda: False, captured)
+        answer = prompt_assistant.assist(prepared, FLUX, request(assistant_model=key), lambda: False, captured)
         completion = next(call[3] for call in server.calls if call[1] == "/v1/chat/completions")
         # The non-thinking model keeps 1,000 answer tokens and can use this
         # long input; the remaining budget comes from the server's real count.
         assert answer.drafts and completion["max_tokens"] == 1192
     else:
         with pytest.raises(critic.CriticError, match="conversation is too long"):
-            prepared.assist(FLUX, request(assistant_model=key), lambda: False, captured)
+            prompt_assistant.assist(prepared, FLUX, request(assistant_model=key), lambda: False, captured)
         assert not any(call[1] == "/v1/chat/completions" for call in server.calls)
     assert any(call[1] == "/tokenize" for call in server.calls)
     assert server.process.terminated and prepared._process is None
@@ -159,7 +159,7 @@ def test_assistant_catalogue_reads_only_local_file_state(prepared, monkeypatch, 
 def test_assistant_cancellation_before_spawn_starts_nothing(prepared, monkeypatch):
     server = Server(monkeypatch, ANSWER)
     with pytest.raises(Cancelled, match="stopped"):
-        prepared.assist(FLUX, request(), lambda: True)
+        prompt_assistant.assist(prepared, FLUX, request(), lambda: True)
     assert server.commands == [] and server.calls == []
 
 
@@ -175,7 +175,7 @@ def test_assistant_cancelled_at_spawn_stops_its_process_without_sending_prompt(p
 
     monkeypatch.setattr(critic_server, "_spawn", cancel_at_spawn)
     with pytest.raises(Cancelled, match="stopped"):
-        prepared.assist(FLUX, request(), cancelled.is_set)
+        prompt_assistant.assist(prepared, FLUX, request(), cancelled.is_set)
     assert not any(call[2] for call in server.calls), "neither prompt nor key sent after Stop"
     assert server.process.terminated and prepared._process is None
 
@@ -193,7 +193,7 @@ def test_assistant_cancelled_during_count_never_submits_a_completion(prepared, m
 
     monkeypatch.setattr(critic_server, "_request", cancel_on_count)
     with pytest.raises(Cancelled, match="stopped"):
-        prepared.assist(FLUX, request(), cancelled.is_set)
+        prompt_assistant.assist(prepared, FLUX, request(), cancelled.is_set)
     assert not any(call[1] == "/v1/chat/completions" for call in server.calls)
     assert server.process.terminated and prepared._process is None
 
@@ -215,7 +215,7 @@ def test_stop_interrupts_the_blocked_completion_and_monitor_cannot_stop_the_next
 
     monkeypatch.setattr(critic_server, "_request", held_answer)
     with ThreadPoolExecutor(1) as pool:
-        pending = pool.submit(prepared.assist, FLUX, request(), cancelled.is_set)
+        pending = pool.submit(prompt_assistant.assist, prepared, FLUX, request(), cancelled.is_set)
         assert answering.wait(30)
         cancelled.set()
         with pytest.raises(Cancelled, match="stopped"):
@@ -224,7 +224,7 @@ def test_stop_interrupts_the_blocked_completion_and_monitor_cannot_stop_the_next
     monkeypatch.setattr(critic_server, "_request", exchange)
     # The old predicate remains True: its watcher must have joined, and it
     # cannot stop a subsequent invocation sharing this same PromptCritic.
-    assert prepared.assist(FLUX, request(), lambda: False).drafts
+    assert prompt_assistant.assist(prepared, FLUX, request(), lambda: False).drafts
     assert len(server.commands) == 2
 
 
@@ -232,7 +232,7 @@ def test_assistant_refuses_the_actual_window_before_completion(prepared, monkeyp
     server = Server(monkeypatch, ANSWER)
     server.count = lambda text: 7000
     with pytest.raises(critic.CriticError, match="conversation is too long"):
-        prepared.assist(FLUX, request(), lambda: False)
+        prompt_assistant.assist(prepared, FLUX, request(), lambda: False)
     assert not any(call[1] == "/v1/chat/completions" for call in server.calls)
     assert server.process.terminated and prepared._process is None
 
@@ -249,7 +249,7 @@ def test_even_parseable_json_is_withheld_when_the_runtime_reports_truncation(pre
 
     monkeypatch.setattr(critic_server, "_request", ran_out)
     with pytest.raises(critic.CriticError, match="ran out of room"):
-        prepared.assist(FLUX, request(), lambda: False)
+        prompt_assistant.assist(prepared, FLUX, request(), lambda: False)
     assert server.process.terminated and prepared._process is None
 
 
@@ -257,7 +257,7 @@ def test_runtime_reports_starting_then_writing_without_changing_completion_or_cl
     server = Server(monkeypatch, ANSWER)
     phases = []
     with critic_runtime.progress(lambda phase, done, total: phases.append((phase, done, total))):
-        assert prepared.assist(FLUX, request(), lambda: False).drafts
+        assert prompt_assistant.assist(prepared, FLUX, request(), lambda: False).drafts
     assert phases == [("starting", None, None), ("writing", None, None)]
     assert server.process.terminated and prepared._process is None
     critic_runtime.report_progress("starting")
@@ -295,5 +295,5 @@ def test_broken_progress_observer_cannot_fail_assistant_or_process_cleanup(prepa
         raise RuntimeError("presentation failed")
 
     with critic_runtime.progress(broken):
-        assert prepared.assist(FLUX, request(), lambda: False).drafts
+        assert prompt_assistant.assist(prepared, FLUX, request(), lambda: False).drafts
     assert server.process.terminated and prepared._process is None

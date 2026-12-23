@@ -9,10 +9,122 @@ own checks without importing FastAPI or `AppServices`.
 """
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
+from types import SimpleNamespace
+from typing import Any
 
 from . import grid, mask_crop, outpaint, refine, storage
-from .schemas import GenerateRequest, ImageRecord
+from .model_defaults import INPAINT_FAMILY_NAMES, REFERENCE_FAMILY_NAMES, REFINE_FAMILY_NAMES
+from .schemas import GenerateRequest, ImageRecord, MaskCropSpec
+
+OUTPAINT_MASK_MISMATCH = (
+    "--from-image: this build builds an outpaint's mask differently from the one that made this image"
+)
+
+
+def inpaint_unavailable_detail(model_id: str, outpainting: bool = False) -> str:
+    """Refusal text when a checkpoint has no inpaint class in this app."""
+    through = ", which an outpaint runs through" if outpainting else ""
+    return (
+        f"{model_id} has no inpaint in this app - its pipeline has no inpaint class "
+        f"in the installed diffusers{through}, or its family's is not enabled yet. The {INPAINT_FAMILY_NAMES} "
+        "checkpoints have one."
+    )
+
+
+def refine_unavailable_detail(model_id: str) -> str:
+    """Refusal text when a checkpoint has no compatible image-to-image pass."""
+    return (
+        f"{model_id} has no refine pass in this app - its integration "
+        f"has no compatible image-to-image counterpart. The {REFINE_FAMILY_NAMES} "
+        "checkpoints have one."
+    )
+
+
+def reference_unavailable_detail(model_id: str) -> str:
+    """Refusal text when a checkpoint does not accept reference images."""
+    return (
+        f"{model_id} takes no reference images - its pipeline has no "
+        f"`image` parameter. {REFERENCE_FAMILY_NAMES} is the checkpoint here that conditions "
+        "on them."
+    )
+
+
+def require_cell_mask(request: GenerateRequest, *, store: Any = storage) -> None:
+    """Verify an inpaint or outpaint mask file still exists before rendering."""
+    if request.refine is not None and request.mask is not None:
+        try:
+            store.mask_path(request.mask)
+        except ValueError as exc:
+            if request.outpaint is None:
+                raise
+            raise ValueError(
+                "the outpaint's mask has gone from this gallery; submit it again"
+            ) from exc
+
+
+def verify_carried_outpaint_mask(
+    width: int, height: int, spec: Any, expected_hash: str | None, *, store: Any = storage,
+) -> None:
+    """Refuse a carried outpaint whose rebuilt mask hash differs from the PNG."""
+    if expected_hash is not None and store.outpaint_mask_hash(width, height, spec) != expected_hash:
+        raise ValueError(OUTPAINT_MASK_MISMATCH)
+
+
+def carried_mask_crop_spec(carried_spec: Mapping[str, Any] | None, pad: int) -> MaskCropSpec:
+    """Build a MaskCropSpec defaulting to `mask_crop.RULE` and `mask_crop.TIER`."""
+    carried = carried_spec or {}
+    return MaskCropSpec(
+        rule=carried.get("rule", mask_crop.RULE),
+        pad=pad,
+        tier=carried.get("tier", mask_crop.TIER),
+    )
+
+
+def verify_carried_mask_crop_region(
+    spec: MaskCropSpec,
+    *,
+    region: Any,
+    held_region: tuple[tuple[int, ...], tuple[int, ...]] | None,
+    mask_crop_given: bool,
+    outpainting: bool,
+    carried_outpaint_mask: str | None,
+    require_region: bool,
+) -> None:
+    """Verify a carried masked-area region still matches what this build computes."""
+    if (
+        held_region is None
+        or mask_crop_given
+        or (outpainting and carried_outpaint_mask is None)
+    ):
+        return
+    if region is None:
+        if require_region:
+            raise ValueError(mask_crop_mismatch(spec.rule, outpainting))
+        return
+    if (tuple(region.box), tuple(region.working)) != held_region:
+        raise ValueError(mask_crop_mismatch(spec.rule, outpainting))
+
+
+def check_cli_upscaler(
+    upscaler: str | None,
+    *,
+    refine_id: int | None,
+    mask: str | None,
+    outpaint_value: Any,
+    model_id: str,
+    source_size: tuple[int, int] | None = None,
+) -> None:
+    """Validate an optional CLI upscaler selection and, if known, its source size."""
+    if upscaler in (None, "lanczos"):
+        return
+    reason = refine.upscaler_reason(SimpleNamespace(
+        upscaler=upscaler, refine=refine_id, mask=mask, outpaint=outpaint_value,
+    ), model_id)
+    if reason:
+        raise ValueError(reason)
+    if source_size is not None:
+        refine.check_upscaler_size(*source_size)
 
 
 def missing_masks(records) -> list[int]:
@@ -97,7 +209,7 @@ def mask_crop_unusable(request: GenerateRequest, painted=None) -> str | None:
     spec = request.mask_crop
     assert spec is not None, "a masked-area check names its crop"
     try:
-        crop = mask_crop.region(painted, spec) if painted is not None else mask_crop.request_region(request)
+        crop = mask_crop.region(painted, spec) if painted is not None else refine.request_region(request)
     except (OSError, ValueError) as exc:
         return f"Only the masked area: {exc}"
     assert crop is not None

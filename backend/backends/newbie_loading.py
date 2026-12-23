@@ -1,14 +1,12 @@
 """Pinned, strictly converted NewBie Exp0.1 components; no remote model code."""
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from .. import config as _config  # noqa: F401 - before Diffusers
-from .single_file import CONVERSION_MARKER, HubRepo, cache_root, sweep_work
+from .single_file import HubRepo, cache_root, conversion_target, is_converted, resolve_converted
 
 log = logging.getLogger(__name__)
 MODEL_ID = "NewBie-AI/NewBie-image-Exp0.1"
@@ -87,55 +85,26 @@ def _convert(destination: Path) -> None:
 
 
 def _target() -> tuple[Path, Path, str]:
-    recipe = json.dumps(RECIPE, sort_keys=True, indent=2) + "\n"
-    digest = hashlib.sha256(recipe.encode()).hexdigest()[:16]
-    target = cache_root() / f"newbie-exp0.1-{digest}"
-    return target, target / CONVERSION_MARKER, recipe
-
-
-def _converted(target: Path, marker: Path, recipe: str) -> bool:
-    return (
-        marker.is_file() and (target / "model_index.json").is_file()
-        and marker.read_text(encoding="utf-8") == recipe
-    )
+    return conversion_target("newbie-exp0.1", RECIPE, root=cache_root())
 
 
 def converted_tree(model_id: str) -> str | None:
     if model_id.lower() != MODEL_ID.lower():
         return None
     target, marker, recipe = _target()
-    return str(target) if _converted(target, marker, recipe) else None
+    return str(target) if is_converted(target, marker, recipe) else None
 
 
 def resolve_model(model_id: str, quantization: str) -> str:
     if model_id.lower() != MODEL_ID.lower():
         return model_id
-    if quantization == "nunchaku":
-        raise RuntimeError(
-            "NewBie Image Exp0.1 is not a Nunchaku Lite checkpoint. "
-            "Use AURADREAM_QUANT=fp8, int8 or none."
-        )
-    from huggingface_hub.utils._fixes import WeakFileLock
-
-    target, marker, recipe = _target()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with WeakFileLock(target.parent / f"{target.name}.lock"):
-        # Converted or not: leftovers from before a finished conversion count too.
-        sweep_work(target)
-        if _converted(target, marker, recipe):
-            return str(target)
-        if target.exists():
-            raise RuntimeError(f"Incomplete converted model cache; remove {target} and retry.")
-        log.info("converting pinned NewBie components on CPU once: %s", target)
-        # A cleanup that meets an open file leaves the rest to the next load's
-        # sweep rather than raising over the conversion's own error.
-        with TemporaryDirectory(
-            prefix=f"{target.name}-", dir=target.parent, ignore_cleanup_errors=True,
-        ) as work:
-            tree = Path(work) / "tree"
-            _convert(tree)
-            if not (tree / "model_index.json").is_file():
-                raise RuntimeError("NewBie conversion did not produce model_index.json")
-            (tree / marker.name).write_text(recipe, encoding="utf-8")
-            tree.rename(target)
-    return str(target)
+    return resolve_converted(
+        _target,
+        quantization,
+        checkpoint_name="NewBie Image Exp0.1",
+        error_label="NewBie",
+        convert=lambda tree: _convert(tree),
+        log_action="converting pinned NewBie components on CPU once",
+        logger=log,
+        log_cached=False,
+    )

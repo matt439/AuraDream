@@ -59,7 +59,7 @@ SIGN_OUT_PATH = "/api/passcode/sign-out"
 # What answers without a session while the gate is on, by exact path: a
 # browser fetches a manifest without cookies, so a closed one would cost a
 # phone its home-screen name and icon. Held equal to what the manifest and
-# index.html's head name by tests/test_api_passcode.py.
+# index.html's head name by tests/api/test_api_passcode.py.
 OPEN_PATHS = frozenset({
     "/static/manifest.webmanifest",
     "/static/icons/icon.svg",
@@ -286,6 +286,13 @@ def _header(scope: Any, name: bytes) -> bytes | None:
     return None
 
 
+def _cookies(scope: Any) -> dict[str, str]:
+    parts = [value for key, value in scope.get("headers") or () if key.lower() == b"cookie" and value]
+    if not parts:
+        return {}
+    return cookie_parser(_text(b"; ".join(parts)))
+
+
 def _text(raw: bytes) -> str:
     # A client that sends the passcode's UTF-8 bytes, or (urllib's own
     # encoding of a header) Latin-1.
@@ -380,7 +387,7 @@ class PasscodeMiddleware:
             await self._sign_out(gate, scope, receive, send)
             return
 
-        cookies = cookie_parser(_text(_header(scope, b"cookie") or b""))
+        cookies = _cookies(scope)
         token = cookies.get(gate.cookie_name)
         signed_in = gate.valid(token)
         renew = signed_in and gate.renewable(token)
@@ -515,7 +522,7 @@ class PasscodeMiddleware:
         signed out. One sent with a valid cookie stops the renewal of every
         request still running (`Gate.sign_outs`), which would otherwise set
         the cleared cookie again; a signed-out caller cannot do that."""
-        cookies = cookie_parser(_text(_header(scope, b"cookie") or b""))
+        cookies = _cookies(scope)
         if gate.valid(cookies.get(gate.cookie_name)):
             gate.sign_outs += 1
         cleared = Response(status_code=204, headers={

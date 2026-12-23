@@ -10,7 +10,7 @@ import pytest
 
 from backend import tiled_refine_contract as tiled
 from backend.backends import diffusers_backend as module
-from tests.backend.test_pipeline_ownership import synthetic_loader
+from tests.helpers.pipeline_helpers import synthetic_loader
 
 
 @pytest.mark.parametrize("returned_revision", [tiled.REVISION, "other-revision"])

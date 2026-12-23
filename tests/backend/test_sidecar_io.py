@@ -15,7 +15,7 @@ from backend import gallery_lock, model_list, sidecar_io
 ROOT = Path(__file__).resolve().parents[2]
 SIDECARS = (
     "model_list", "snippets", "presets", "saved_searches",
-    "startup_preferences", "backups/settings", "backups/receipts",
+    "startup_preferences", "tag_snapshot", "backups/settings", "backups/receipts",
 )
 
 
@@ -120,9 +120,111 @@ def test_nothing_is_retried_off_windows(tmp_path, monkeypatch, no_sleep):
 @pytest.mark.parametrize("module", SIDECARS)
 def test_every_sidecar_reads_and_publishes_through_the_helper(module):
     source = (ROOT / "backend" / f"{module}.py").read_text(encoding="utf-8")
-    assert "sidecar_io.open_read(" in source and "sidecar_io.replace(" in source
+    assert "sidecar_io.open_read(" in source or "sidecar_io.read_json(" in source
+    assert (
+        "sidecar_io.replace(" in source
+        or "sidecar_io.write_json(" in source
+        or "sidecar_io.write_bytes(" in source
+    )
+    assert "sidecar_io.reserved_read(" in source
     assert not re.search(r"\bos\.replace\(", source), module
     assert not re.search(r"\.open\(\s*\"rb\"", source), module
+    if module == "startup_preferences":
+        assert "sidecar_io.unlink_missing(" in source
+
+
+def test_read_json_enforces_bounds_and_rejects_duplicate_keys(tmp_path):
+    path = tmp_path / "side.json"
+    path.write_bytes(b'{"a": 1, "b": 2}')
+    assert sidecar_io.read_json(path, max_bytes=64) == {"a": 1, "b": 2}
+    with pytest.raises(ValueError, match="too large"):
+        sidecar_io.read_json(path, max_bytes=4)
+    path.write_bytes(b'{"a": 1, "a": 2}')
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        sidecar_io.read_json(path, max_bytes=64)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_write_json_rejects_nonfinite_numbers(tmp_path, bad):
+    path = tmp_path / "side.json"
+    with pytest.raises(ValueError):
+        sidecar_io.write_json(
+            path, {"v": bad}, max_bytes=1024, prefix=".test.",
+            too_large=lambda: ValueError("too large"),
+        )
+    assert not path.exists()
+
+
+def test_unlink_missing_retries_sharing_violations_and_ignores_missing(tmp_path, monkeypatch, no_sleep):
+    target = tmp_path / "gone.json"
+    sidecar_io.unlink_missing(target)
+    target.write_bytes(b"{}")
+    calls = 0
+    real_unlink = Path.unlink
+
+    def flaky(self, missing_ok=False):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise sharing_violation(winerror=32)
+        return real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", flaky)
+    sidecar_io.unlink_missing(target)
+    assert calls == 2 and not target.exists() and len(no_sleep) == 1
+
+
+def test_write_bytes_and_canonical_nonzero_uuid(tmp_path):
+    target = tmp_path / "nested" / "side.bin"
+    sidecar_io.write_bytes(target, b"abc", prefix=".test.")
+    assert target.read_bytes() == b"abc"
+    assert not list(target.parent.glob(".test.*"))
+
+    good = "12345678-1234-5678-abcd-567812345678"
+    assert sidecar_io.canonical_nonzero_uuid(good) == good
+    for bad in (
+        "00000000-0000-0000-0000-000000000000",
+        good.upper(),
+        good.replace("-", ""),
+        "not-a-uuid",
+        None,
+    ):
+        assert sidecar_io.canonical_nonzero_uuid(bad) is None
+
+
+def test_write_json_retries_replace_and_cleans_temp_on_failure(tmp_path, monkeypatch, no_sleep):
+    path = tmp_path / "side.json"
+    sidecar_io.write_json(
+        path, {"a": 1}, max_bytes=1024, prefix=".test.",
+        too_large=lambda: ValueError("too large"),
+    )
+    original = os.replace
+    failures = [sharing_violation()]
+
+    def flaky(src, dst):
+        if failures:
+            raise failures.pop()
+        original(src, dst)
+
+    monkeypatch.setattr(sidecar_io.os, "replace", flaky)
+    sidecar_io.write_json(
+        path, {"a": 2}, max_bytes=1024, prefix=".test.",
+        too_large=lambda: ValueError("too large"),
+    )
+    assert sidecar_io.read_json(path, max_bytes=1024) == {"a": 2}
+    assert len(no_sleep) == 1
+
+    def refuse(*_args):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(sidecar_io.os, "replace", refuse)
+    with pytest.raises(PermissionError):
+        sidecar_io.write_json(
+            path, {"a": 3}, max_bytes=1024, prefix=".test.",
+            too_large=lambda: ValueError("too large"),
+        )
+    assert sidecar_io.read_json(path, max_bytes=1024) == {"a": 2}
+    assert list(tmp_path.glob(".test.*.tmp")) == []
 
 
 def test_a_read_waits_for_this_process_save_and_creates_no_file(tmp_path):
@@ -144,6 +246,48 @@ def test_a_read_waits_for_this_process_save_and_creates_no_file(tmp_path):
     assert done.wait(30)
     reader.join(30)
     assert answers == [([], 0, False)]
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("kind", ["startup_preferences", "tag_snapshot", "backup_settings", "backup_receipts"])
+def test_sidecar_readers_wait_for_in_process_local_lock_without_creating_files(tmp_path, kind):
+    from backend import startup_preferences, tag_snapshot
+    from backend.backups import preferences as backup_preferences, receipts as backup_receipts, settings as backup_settings
+
+    database = tmp_path / "gallery.db"
+    if kind == "startup_preferences":
+        sidecar = startup_preferences.path_for(database)
+        reader_call = lambda: startup_preferences.load_result(database).preferences
+        expected = None
+    elif kind == "tag_snapshot":
+        sidecar = tag_snapshot.path_for(database)
+        reader_call = lambda: tag_snapshot.status(database).snapshot_date
+        expected = None
+    elif kind == "backup_settings":
+        sidecar = backup_preferences.path_for(database)
+        reader_call = lambda: backup_settings.load(database).revision
+        expected = "missing"
+    else:
+        sidecar = backup_receipts.path_for(database)
+        reader_call = lambda: backup_receipts.counted_archives(database, tmp_path)
+        expected = frozenset()
+
+    saving, done = threading.Event(), threading.Event()
+    answers: list[object] = []
+
+    def read():
+        saving.wait(30)
+        answers.append(reader_call())
+        done.set()
+
+    reader = threading.Thread(target=read)
+    reader.start()
+    with gallery_lock.local(sidecar, wait=30):
+        saving.set()
+        assert not done.wait(0.2)
+    assert done.wait(30)
+    reader.join(30)
+    assert answers == [expected]
     assert list(tmp_path.iterdir()) == []
 
 
@@ -185,13 +329,13 @@ def test_a_list_write_and_a_read_overlapping_on_windows_both_succeed(tmp_path, m
         def toggle():
             try:
                 written.append(model_list.change(database, "a/two", listed))
-            except BaseException as exc:  # noqa: BLE001 - the test reports them
+            except BaseException as exc:  # the test reports them
                 errors.append(exc)
 
         def read():
             try:
                 observed.append(model_list.read(database))
-            except BaseException as exc:  # noqa: BLE001
+            except BaseException as exc:
                 errors.append(exc)
             finally:
                 read_done.set()

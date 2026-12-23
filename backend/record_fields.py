@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import hashlib
 import io
 import re
 from collections.abc import Mapping
@@ -23,9 +22,10 @@ from typing import Any
 
 from PIL import Image
 
-from . import mask_crop, refine
+from . import mask_crop, refine_rules
 from .mask_crop import Crop
 from .metadata import embedded_mask
+from .refine_rules import mask_hash as mask_hash
 from .schemas import OutpaintSpec
 from .schemas.mask_crop import MaskCropSpec
 
@@ -50,9 +50,9 @@ def _upscaler(
     choice or one without its source cannot become an executable setting.
     """
     return (
-        refine.ANIME6B
-        if value == refine.ANIME6B and type(source) is int and source > 0 and mask is None and outpaint is None
-        and isinstance(model_id, str) and refine.upscaler_supported(model_id)
+        refine_rules.ANIME6B
+        if value == refine_rules.ANIME6B and type(source) is int and source > 0 and mask is None and outpaint is None
+        and isinstance(model_id, str) and refine_rules.upscaler_supported(model_id)
         else None
     )
 
@@ -77,24 +77,6 @@ def peak_chunk(row: Mapping[str, Any]) -> dict:
         for key in ("vram_peak_allocated", "vram_peak_reserved")
         if _peak(row.get(key)) is not None
     }
-
-
-def mask_hash(mask: Image.Image) -> str:
-    """The name a mask is stored and asked for by: all 64 hex digits of the
-    SHA-256 of its size and its decoded `L` levels.
-
-    Of the pixels, not the file, as `content_hash` is - the encoder's settings
-    and the chunks would otherwise split one painting into two names - and the
-    whole digest, since a mask is an input looked up by this name, which the
-    16-digit `content_hash` is too short to be. The size is hashed with the
-    levels because the levels alone do not say it: an all-white 832x1216 and
-    an all-white 1216x832 are the same bytes and different masks.
-    """
-    if mask.mode != "L":
-        raise ValueError(f"a mask is one luminance channel, not {mask.mode}")
-    digest = hashlib.sha256(f"L {mask.width}x{mask.height}\n".encode("ascii"))
-    digest.update(mask.tobytes())
-    return digest.hexdigest()
 
 
 def open_mask(source, digest: str) -> Image.Image | None:

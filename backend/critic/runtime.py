@@ -23,6 +23,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
 
+from .. import sidecar_io, work_dirs
+
 log = logging.getLogger(__name__)
 
 # Observational request-owned progress: preparation and inference run on daemon
@@ -355,8 +357,10 @@ def _fetch(url: str, destination: Path, size: int) -> None:
     done = reported = 0
     with urllib.request.urlopen(request, timeout=60) as response, destination.open("wb") as out:
         while chunk := response.read(1 << 20):
-            out.write(chunk)
             done += len(chunk)
+            if done > size:
+                raise CriticError(f"{destination.name.removesuffix('.part')} exceeded the pinned {size} bytes")
+            out.write(chunk)
             report_progress("downloading", done, size)
             if done - reported >= step:
                 reported = done
@@ -472,16 +476,12 @@ def _is_work(path: Path, target: Path) -> bool:
     (`b11206-win-cuda-13.4-x64-backup01` is a name `tempfile` could make, and
     a copy of an install holds the server itself).
     """
-    if not re.fullmatch(re.escape(target.name) + r"-[a-z0-9_]{8}", path.name):
-        return False
-    if path.name in {_target(key).name for key in BUILDS}:
-        return False
-    if path.is_symlink() or path.is_junction() or not path.is_dir():
-        return False
-    try:
-        return all(_WORK_ENTRY.fullmatch(entry.name) for entry in path.iterdir())
-    except OSError:
-        return False
+    return work_dirs.is_work_dir(
+        path,
+        target,
+        entry_ok=lambda name: _WORK_ENTRY.fullmatch(name) is not None,
+        excluded={_target(key).name for key in BUILDS},
+    )
 
 
 def _sweep_work(target: Path) -> None:
@@ -494,16 +494,7 @@ def _sweep_work(target: Path) -> None:
     extracts, so under it every one is stale. Best-effort: nothing here fails
     an install, and what cannot go yet is tried again on the next.
     """
-    try:
-        found = [path for path in target.parent.iterdir() if _is_work(path, target)]
-    except OSError:
-        return
-    for stale in found:
-        shutil.rmtree(stale, ignore_errors=True)
-        if stale.exists():
-            log.warning("could not remove an interrupted llama.cpp install yet: %s", stale)
-        else:
-            log.warning("removed an interrupted llama.cpp install: %s", stale)
+    work_dirs.sweep_work_dirs(target, is_work=_is_work, label="llama.cpp install", logger=log)
 
 
 def install_server(key: str) -> Path:
@@ -529,7 +520,7 @@ def install_server(key: str) -> Path:
         downloads = root / "downloads"
         downloads.mkdir(exist_ok=True)
         archives = [_download(archive, downloads) for archive in build.archives]
-        with tempfile.TemporaryDirectory(prefix=f"{target.name}-", dir=root) as work:
+        with tempfile.TemporaryDirectory(prefix=f"{target.name}-", dir=root, ignore_cleanup_errors=True) as work:
             tree = Path(work) / "tree"
             tree.mkdir()
             for index, archive in enumerate(archives):
@@ -561,6 +552,11 @@ def _model_cached(source: ModelSource | None = None) -> Path | None:
     return Path(cached) if isinstance(cached, str) and Path(cached).is_file() else None
 
 
+def model_cached(source: ModelSource | None = None) -> Path | None:
+    """The pinned GGUF (or `source`) if the Hub cache already holds it; no network."""
+    return _model_cached() if source is None else _model_cached(source)
+
+
 def verify_model(path: Path, *, size: int | None = None, sha256: str | None = None) -> None:
     """Hold the GGUF to the pinned size and sha256, hashing it only once.
 
@@ -576,8 +572,9 @@ def verify_model(path: Path, *, size: int | None = None, sha256: str | None = No
     stamp_file = install_root() / "verified" / f"{expected_sha256}.json"
     stamp = {"path": str(path.resolve()), "size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
     try:
-        if json.loads(stamp_file.read_text(encoding="utf-8")) == stamp:
-            return
+        with sidecar_io.open_read(stamp_file) as stream:
+            if json.loads(stream.read(4096).decode("utf-8")) == stamp:
+                return
     except (OSError, ValueError):
         pass
     digest = _sha256(path)
@@ -585,8 +582,13 @@ def verify_model(path: Path, *, size: int | None = None, sha256: str | None = No
         # Named by the file that holds the bytes: in a Hub cache with symlinks
         # `path` is a snapshot's link to a blob.
         raise CriticError(f"{path.resolve()} has sha256 {digest}, not the pinned {expected_sha256}")
-    stamp_file.parent.mkdir(parents=True, exist_ok=True)
-    stamp_file.write_text(json.dumps(stamp), encoding="utf-8")
+    sidecar_io.write_json(
+        stamp_file,
+        stamp,
+        max_bytes=4096,
+        prefix=f".{stamp_file.name}-",
+        too_large=lambda: CriticError("model verification stamp exceeded its byte bound"),
+    )
 
 
 def download_model(
@@ -597,13 +599,14 @@ def download_model(
     selected = MODEL if source is None else source
     expected_size = MODEL_SIZE if size is None else size
     expected_sha256 = MODEL_SHA256 if sha256 is None else sha256
-    if _model_cached(selected) is None:
+    missing = _model_cached(selected) is None
+    if missing:
         log.info(
             "downloading the local prompt model %s/%s (%.1f GB)",
             selected["repo_id"], selected["filename"], expected_size / 1e9,
         )
     transfer = _hub_progress()
-    if _model_cached(selected) is None:
+    if missing:
         report_progress("downloading", 0, expected_size)
     path = Path(huggingface_hub.hf_hub_download(**selected, **transfer))
     report_progress("preparing")

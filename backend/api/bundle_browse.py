@@ -9,19 +9,19 @@ from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from ..bundles import leases as bundle_leases
-from .. import gallery_lock, refusal_codes, storage
-from .bundles import _password
+from .. import gallery_lock, refusal_codes
+from ..app_context import AppServices
 from ..bundles.common import BrowseUnavailable, BundleError, sentence
 from ..bundles.manager import BROWSE_PREFIX, RESTORE_PATH, BundleManager
 from ..bundles.views import BundleViews, ViewClosed, ViewsFull
 from ..refusals import Refused
 from ..schemas.bundles import ImportRequest
+from .bounded_route import fixed_validation_route
+from .helpers import bundle_password as _password
 
 VIEW_HEADER = "X-Bundle-View"
 
@@ -45,34 +45,29 @@ class RestoreRequest(RestorePreview):
     include_ids: list[ArchiveImageId] = Field(default_factory=list)
 
 
-class _BrowseRoute(APIRoute):
-    def get_route_handler(self):
-        handler = super().get_route_handler()
+def _translate_browse(exc: Exception) -> None:
+    if isinstance(exc, ViewClosed):
+        raise Refused(410, "This bundle view has closed. Browse the saved bundle again.",
+                      refusal_codes.BUNDLE_VIEW_CLOSED) from None
+    if isinstance(exc, ViewsFull):
+        raise HTTPException(409, str(exc)) from None
+    if isinstance(exc, bundle_leases.LeaseBusy):
+        raise Refused(409, "This saved bundle is in use. Try again when it is available.",
+                      refusal_codes.BUNDLE_IN_USE) from None
+    if isinstance(exc, FileNotFoundError):
+        raise HTTPException(404, "Bundle file not found.") from None
+    if isinstance(exc, BrowseUnavailable):
+        raise HTTPException(422, sentence(str(exc))) from None
+    if isinstance(exc, (OSError, ValueError)):
+        # A malformed member's name or value in a verifier error
+        # may contain private text. Only fixed refusals are public.
+        raise HTTPException(422, "This saved bundle could not be opened and verified.") from None
 
-        async def private(request):
-            try:
-                return await handler(request)
-            except RequestValidationError:
-                # The default validation response includes rejected input.
-                raise HTTPException(422, "The bundle browsing request is invalid.") from None
-            except ViewClosed:
-                raise Refused(410, "This bundle view has closed. Browse the saved bundle again.",
-                              refusal_codes.BUNDLE_VIEW_CLOSED) from None
-            except ViewsFull as exc:
-                raise HTTPException(409, str(exc)) from None
-            except bundle_leases.LeaseBusy:
-                raise Refused(409, "This saved bundle is in use. Try again when it is available.",
-                              refusal_codes.BUNDLE_IN_USE) from None
-            except FileNotFoundError:
-                raise HTTPException(404, "Bundle file not found.") from None
-            except BrowseUnavailable as exc:
-                raise HTTPException(422, sentence(str(exc))) from None
-            except (OSError, ValueError):
-                # A malformed member's name or value in a verifier error
-                # may contain private text. Only fixed refusals are public.
-                raise HTTPException(422, "This saved bundle could not be opened and verified.") from None
 
-        return private
+_BrowseRoute = fixed_validation_route(
+    "The bundle browsing request is invalid.",
+    translate=_translate_browse,
+)
 
 
 router = APIRouter(route_class=_BrowseRoute)
@@ -151,14 +146,14 @@ def close_bundle(request: Request):
     return Response(status_code=204)
 
 
-def create_restore_router(get_manager: Callable[[], BundleManager]) -> APIRouter:
+def create_restore_router(get_manager: Callable[[], BundleManager], services: AppServices) -> APIRouter:
     restore_router = APIRouter(route_class=_BrowseRoute)
 
     @restore_router.post(RESTORE_PATH + "/preview")
     def restore_preview(request: Request, selection: RestorePreview):
         views: BundleViews = request.app.state.bundle_views
         try:
-            with (gallery_lock.hold(storage.settings.db_path, create=False),
+            with (gallery_lock.hold(services.settings().db_path, create=False),
                   views.read(request.headers.get(VIEW_HEADER, "")) as archive):
                 return archive.restoration.preview(selection.image_id)
         except KeyError:
@@ -177,7 +172,7 @@ def create_restore_router(get_manager: Callable[[], BundleManager]) -> APIRouter
 
         def run() -> dict:
             try:
-                with gallery_lock.hold(storage.settings.db_path), views.read_pinned(view) as archive:
+                with gallery_lock.hold(services.settings().db_path), views.read_pinned(view) as archive:
                     return archive.restoration.restore(selection.image_id, selection.include_ids, manager.report)
             except KeyError:
                 raise BrowseUnavailable("this image is not in the saved bundle") from None

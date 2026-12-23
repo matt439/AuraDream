@@ -646,6 +646,71 @@ async function refreshStatus() {
   } finally { statusPending = false; }
 }
 
+function syncStatusExpander(s) {
+  if (typeof s.prompt_expansion_supported === 'boolean'
+      && (s.prompt_expansion_supported !== promptExpansionSupported
+          || JSON.stringify(s.prompt_expander ?? null) !== JSON.stringify(expanderStatus))) {
+    promptExpansionSupported = s.prompt_expansion_supported;
+    expanderStatus = s.prompt_expander ?? null;
+    syncPromptExpansion();
+    syncExpandRunning();
+  }
+}
+
+function syncStatusCritic(s) {
+  if (typeof s.prompt_critique_supported === 'boolean'
+      && (s.prompt_critique_supported !== promptCritiqueSupported
+          || !!s.prompt_critique_ready !== promptCritiqueReady
+          || JSON.stringify(s.prompt_critic ?? null) !== JSON.stringify(criticStatus))) {
+    promptCritiqueSupported = s.prompt_critique_supported;
+    promptCritiqueReady = !!s.prompt_critique_ready;
+    criticStatus = s.prompt_critic ?? null;
+    syncCritic();
+  }
+}
+
+function syncStatusCapabilities(defaults, previousRefineReason, refineSuggestionsChanged) {
+  if (!defaults) return;
+  if (typeof defaults.cfg_threshold === 'number' && defaults.cfg_threshold !== cfgThreshold) {
+    cfgThreshold = defaults.cfg_threshold;
+    syncCfg();
+  }
+  if (typeof defaults.negative_prompt_supported === 'boolean'
+      && defaults.negative_prompt_supported !== negativeSupported) {
+    negativeSupported = defaults.negative_prompt_supported;
+    syncCfg();
+  }
+  if (typeof defaults.true_cfg_supported === 'boolean'
+      && defaults.true_cfg_supported !== trueCfgSupported) {
+    trueCfgSupported = defaults.true_cfg_supported;
+    syncCfg();
+  }
+  if (typeof defaults.mu_supported === 'boolean' && defaults.mu_supported !== muSupported) {
+    muSupported = defaults.mu_supported;
+    syncMu();
+  }
+  if (typeof defaults.reference_supported === 'boolean'
+      && defaults.reference_supported !== referenceSupported) {
+    referenceSupported = defaults.reference_supported;
+    syncConditioning();
+    syncAnalysisStale();
+    syncReuseButtons();
+  }
+  if (typeof defaults.lora_supported === 'boolean' && defaults.lora_supported !== loraSupported) {
+    loraSupported = defaults.lora_supported;
+    syncConditioning();
+    syncReuseButtons();
+  }
+  if (typeof defaults.refine_supported === 'boolean'
+      && (defaults.refine_supported !== refineSupported
+        || previousRefineReason !== refineUnavailableReason() || refineSuggestionsChanged)) {
+    refineSupported = defaults.refine_supported;
+    syncCardTools();
+    if (refineSource) scheduleRefinePreview();
+    if (els.lightbox.open) renderLightbox();
+  }
+}
+
 function receiveStatus(s, asked = Date.now()) {
     // An answer after none: what was held lets go, and what said the server
     // was not answering goes. A restart is the start time changing - with or
@@ -693,15 +758,7 @@ function receiveStatus(s, asked = Date.now()) {
     if (loadedModel) restoreSampling(loadedModel);
     applyHints(s.hints);
     applyGuide(s.guide);
-    if (typeof s.prompt_expansion_supported === 'boolean'
-        && (s.prompt_expansion_supported !== promptExpansionSupported
-            || JSON.stringify(s.prompt_expander ?? null) !== JSON.stringify(expanderStatus))) {
-      promptExpansionSupported = s.prompt_expansion_supported;
-      expanderStatus = s.prompt_expander ?? null;
-      syncPromptExpansion();
-      // A download finished, the rewriter loaded: an Expand running says so.
-      syncExpandRunning();
-    }
+    syncStatusExpander(s);
     // What holds the card: an Expand waiting behind another tab's critic or
     // Expand says so, and stops saying it once its own press has the card.
     const holder = typeof s.card_holder === 'string' ? s.card_holder : null;
@@ -721,61 +778,8 @@ function receiveStatus(s, asked = Date.now()) {
         showPromptTranslation(source, text);
       }
     }
-    // Ready flips once, when a first critique has downloaded the critic; the
-    // line under its button then stops promising the download.
-    if (typeof s.prompt_critique_supported === 'boolean'
-        && (s.prompt_critique_supported !== promptCritiqueSupported
-            || !!s.prompt_critique_ready !== promptCritiqueReady
-            || JSON.stringify(s.prompt_critic ?? null) !== JSON.stringify(criticStatus))) {
-      promptCritiqueSupported = s.prompt_critique_supported;
-      promptCritiqueReady = !!s.prompt_critique_ready;
-      criticStatus = s.prompt_critic ?? null;
-      syncCritic();
-    }
-    if (s.defaults && typeof s.defaults.cfg_threshold === 'number'
-        && s.defaults.cfg_threshold !== cfgThreshold) {
-      cfgThreshold = s.defaults.cfg_threshold;
-      syncCfg();
-    }
-    if (s.defaults && typeof s.defaults.negative_prompt_supported === 'boolean'
-        && s.defaults.negative_prompt_supported !== negativeSupported) {
-      negativeSupported = s.defaults.negative_prompt_supported;
-      syncCfg();
-    }
-    if (s.defaults && typeof s.defaults.true_cfg_supported === 'boolean'
-        && s.defaults.true_cfg_supported !== trueCfgSupported) {
-      trueCfgSupported = s.defaults.true_cfg_supported;
-      syncCfg();
-    }
-    if (s.defaults && typeof s.defaults.mu_supported === 'boolean'
-        && s.defaults.mu_supported !== muSupported) {
-      muSupported = s.defaults.mu_supported;
-      syncMu();
-    }
-    if (s.defaults && typeof s.defaults.reference_supported === 'boolean'
-        && s.defaults.reference_supported !== referenceSupported) {
-      referenceSupported = s.defaults.reference_supported;
-      syncConditioning();
-      // collect() sends the references, or none, from here: the check counted them.
-      syncAnalysisStale();
-      // A ⚠ Reuse says whether another checkpoint's references carry over.
-      syncReuseButtons();
-    }
-    if (s.defaults && typeof s.defaults.lora_supported === 'boolean'
-        && s.defaults.lora_supported !== loraSupported) {
-      loraSupported = s.defaults.lora_supported;
-      syncConditioning();
-      syncReuseButtons();
-    }
-    if (s.defaults && typeof s.defaults.refine_supported === 'boolean'
-        && (s.defaults.refine_supported !== refineSupported
-          || previousRefineReason !== refineUnavailableReason() || refineSuggestionsChanged)) {
-      refineSupported = s.defaults.refine_supported;
-      syncCardTools();
-      // An open dialog wakes, or says why it cannot run, and asks again.
-      if (refineSource) scheduleRefinePreview();
-      if (els.lightbox.open) renderLightbox();
-    }
+    syncStatusCritic(s);
+    syncStatusCapabilities(s.defaults, previousRefineReason, refineSuggestionsChanged);
     // Then refine's tick is held where there is no pass, and its strength
     // is this checkpoint's (then-refine.js).
     syncThenRefine();

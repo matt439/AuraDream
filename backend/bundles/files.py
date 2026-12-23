@@ -10,7 +10,8 @@ import logging
 from pathlib import Path
 
 from ..backups import receipts as backup_receipts
-from . import crypto as bundle_crypto, leases as bundle_leases
+import backend.bundles.crypto as bundle_crypto
+import backend.bundles.leases as bundle_leases
 from .. import refusal_codes
 from .common import BundleError, sentence
 

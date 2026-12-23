@@ -92,7 +92,7 @@ const els = {
   comparePreview: $('compare-preview'), compareRun: $('compare-run'),
   promptTranslationField: $('prompt-translation-field'), promptTranslation: $('prompt-translation'),
   width: $('width'), height: $('height'), steps: $('steps'), cfg: $('cfg'),
-  customSize: $('custom-size'), customSizeSummary: $('custom-size-summary'), customSizeValue: $('custom-size-value'),
+  customSize: $('custom-size'), customSizeValue: $('custom-size-value'),
   conditioningSection: $('conditioning-section'), conditioningSummary: $('conditioning-summary'),
   samplingSection: $('sampling-section'), samplingCaption: $('sampling-caption'),
   samplingValue: $('sampling-value'),
@@ -108,6 +108,7 @@ const els = {
   gridLoraField: $('grid-lora-field'), gridLoraTip: $('grid-lora-tip'),
   generate: $('btn-generate'), dice: $('btn-dice'), unload: $('btn-unload'), load: $('btn-load'),
   models: $('btn-models'), modelPicker: $('model-picker'),
+  modelCapabilitiesText: $('model-capabilities-text'), modelContinue: $('btn-model-continue'),
   shortcuts: $('btn-shortcuts'), shortcutsDialog: $('shortcuts-dialog'),
   shortcutsClose: $('shortcuts-close'), shortcutsBody: $('shortcuts-body'),
   snippetsDialog: $('snippets-dialog'), snippetsClose: $('snippets-close'), snippetsReload: $('snippets-reload'),
@@ -187,6 +188,7 @@ const els = {
   swapTagSuggestions: $('swap-tag-suggestions'), swapTags: $('swap-tags'),
   swapAdd: $('swap-add'), swapNegative: $('swap-negative-label'), swapCount: $('swap-count'),
   swapResults: $('swap-results'), swapError: $('swap-error'), swapCancel: $('swap-cancel'), swapQueue: $('swap-queue'),
+  swapHintToggle: $('swap-hint-toggle'), swapHint: $('swap-hint'),
   refineBatch: $('btn-refine-batch'), refineBatchDialog: $('refine-batch-dialog'),
   refineBatchTitle: $('refine-batch-title'), refineBatchScope: $('refine-batch-scope'),
   refineBatchStrength: $('refine-batch-strength'),
@@ -256,6 +258,7 @@ const els = {
   refineScales: $('refine-scales'), refineCompareScales: $('refine-compare-scales'), refineWidth: $('refine-width'), refineHeight: $('refine-height'), refineCropAnchor: $('refine-crop-anchor'),
   refineLock: $('refine-lock'),
   refineSizeHint: $('refine-size-hint'), refineStrength: $('refine-strength'),
+  refineCropField: $('refine-crop-field'), refineRecipeFix: $('refine-recipe-fix'), refineFixRecipe: $('refine-fix-recipe'),
   refineUpscalerField: $('refine-upscaler-field'), refineUpscaler: $('refine-upscaler'),
   refineUpscalerNote: $('refine-upscaler-note'),
   refineStrengthTip: $('refine-strength-tip'), refineCompare: $('refine-compare'),
@@ -288,11 +291,14 @@ const els = {
   inpaintReused: $('inpaint-reused'), inpaintDraft: $('inpaint-draft'), inpaintDraftText: $('inpaint-draft-text'),
   inpaintStartOver: $('inpaint-start-over'), inpaintUnavailable: $('inpaint-unavailable'),
   inpaintStrength: $('inpaint-strength'), inpaintStrengthNote: $('inpaint-strength-note'),
+  inpaintStrengthTipNote: $('inpaint-strength-tip-note'), inpaintCompare: $('inpaint-compare'),
   inpaintVersions: $('inpaint-versions'), inpaintSeed: $('inpaint-seed'), inpaintDice: $('inpaint-dice'),
   inpaintCropField: $('inpaint-crop-field'), inpaintCrop: $('inpaint-crop'), inpaintCropPad: $('inpaint-crop-pad'),
   inpaintCropBox: $('inpaint-crop-box'),
   inpaintSeedHint: $('inpaint-seed-hint'), inpaintMore: $('inpaint-more'), inpaintMoreNote: $('inpaint-more-note'),
   inpaintPrompt: $('inpaint-prompt'), inpaintNegative: $('inpaint-negative'),
+  inpaintFromPanel: $('inpaint-from-panel'), inpaintFromNote: $('inpaint-from-note'),
+  inpaintTagSuggestions: $('inpaint-tag-suggestions'), inpaintTags: $('inpaint-tags'),
   inpaintNegField: $('inpaint-negative-field'), inpaintNegNote: $('inpaint-neg-note'),
   inpaintSteps: $('inpaint-steps'), inpaintCfg: $('inpaint-cfg'),
   inpaintMu: $('inpaint-mu'), inpaintMuField: $('inpaint-mu-field'),
@@ -309,16 +315,19 @@ const els = {
   outpaintStatus: $('outpaint-status'), outpaintGrow: $('outpaint-grow'), outpaintWide: $('outpaint-wide'),
   outpaintTall: $('outpaint-tall'), outpaintShape: $('outpaint-shape'),
   outpaintShapeApply: $('outpaint-shape-apply'),
-  outpaintBand: $('outpaint-band'), outpaintBandNote: $('outpaint-band-note'),
+  outpaintBand: $('outpaint-band'), outpaintBandNote: $('outpaint-band-note'), outpaintBandTip: $('outpaint-band-tip'),
   outpaintCropField: $('outpaint-crop-field'), outpaintCrop: $('outpaint-crop'), outpaintCropPad: $('outpaint-crop-pad'),
   outpaintCropBox: $('outpaint-crop-box'),
   outpaintSourceLine: $('outpaint-source-line'), outpaintReused: $('outpaint-reused'),
   outpaintDraft: $('outpaint-draft'), outpaintDraftText: $('outpaint-draft-text'),
   outpaintStartOver: $('outpaint-start-over'), outpaintUnavailable: $('outpaint-unavailable'),
   outpaintStrength: $('outpaint-strength'), outpaintStrengthNote: $('outpaint-strength-note'),
+  outpaintStrengthTipNote: $('outpaint-strength-tip-note'), outpaintCompare: $('outpaint-compare'),
   outpaintVersions: $('outpaint-versions'), outpaintSeed: $('outpaint-seed'), outpaintDice: $('outpaint-dice'),
   outpaintSeedHint: $('outpaint-seed-hint'), outpaintMore: $('outpaint-more'), outpaintMoreNote: $('outpaint-more-note'),
   outpaintPrompt: $('outpaint-prompt'), outpaintNegative: $('outpaint-negative'),
+  outpaintFromPanel: $('outpaint-from-panel'), outpaintFromNote: $('outpaint-from-note'),
+  outpaintTagSuggestions: $('outpaint-tag-suggestions'), outpaintTags: $('outpaint-tags'),
   outpaintNegField: $('outpaint-negative-field'), outpaintNegNote: $('outpaint-neg-note'),
   outpaintSteps: $('outpaint-steps'), outpaintCfg: $('outpaint-cfg'),
   outpaintMu: $('outpaint-mu'), outpaintMuField: $('outpaint-mu-field'),
@@ -347,9 +356,15 @@ const els = {
   detailerRefresh: $('detailer-refresh'), detailerDetect: $('detailer-detect'), detailerBusy: $('detailer-busy'),
   detailerRegions: $('detailer-regions'), detailerRecipe: $('detailer-recipe'),
   detailerOrderNote: $('detailer-order-note'),
+  detailerUnavailable: $('detailer-unavailable'), detailerRecipeNote: $('detailer-recipe-note'),
   detailerPrompt: $('detailer-prompt'), detailerNegative: $('detailer-negative'), detailerCarried: $('detailer-carried'),
+  detailerFromPanel: $('detailer-from-panel'), detailerFromNote: $('detailer-from-note'),
+  detailerTagSuggestions: $('detailer-tag-suggestions'), detailerTags: $('detailer-tags'),
+  detailerNegField: $('detailer-negative-field'), detailerNegNote: $('detailer-neg-note'),
   detailerSteps: $('detailer-steps'), detailerGuidance: $('detailer-guidance'), detailerStrength: $('detailer-strength'),
-  detailerSeed: $('detailer-seed'), detailerSummary: $('detailer-summary'), detailerError: $('detailer-error'),
+  detailerSeed: $('detailer-seed'), detailerDice: $('detailer-dice'),
+  detailerCheck: $('detailer-check'), detailerCheckSaid: $('detailer-check-said'),
+  detailerSummary: $('detailer-summary'), detailerError: $('detailer-error'),
   detailerCancel: $('detailer-cancel'), detailerRun: $('detailer-run'),
 };
 
@@ -555,7 +570,7 @@ let translatedSource = null;
 // first use downloads - what Expand's title and its running line say.
 let expanderStatus = null;
 // What holds the card now (`ModelStatus.card_holder`: "job", "critic",
-// "expand", or null) and the ticket an editor action holding it was sent
+// "expand", "detailer", or null) and the ticket an editor action holding it was sent
 // with (`card_ticket`): an Expand of this page's whose ticket it is not
 // waits for the card, and its running line says so (expandRunningText).
 let cardHolder = null;
@@ -777,7 +792,11 @@ function polledIf(polled, options) { return polled ? polledRead(options) : optio
 // Every /api/ request carries the checkpoint revision the page last saw; the
 // server alone decides which routes refuse a stale one, so a model-dependent
 // route added there needs nothing here.
-async function api(path, options, responseType = 'json') {
+async function api(path, options, responseType = options?.responseType ?? 'json') {
+  if (options && 'responseType' in options) {
+    options = { ...options };
+    delete options.responseType;
+  }
   const revision = modelRevision;
   if (path.startsWith('/api/') && revision !== null) {
     const headers = new Headers(options?.headers);
@@ -865,7 +884,7 @@ function modelDeleteNotNow(err) {
 }
 
 // A gallery bundle import, export, clear or backup holds every counted route
-// while it runs (backend/bundle_manager.py's GalleryAdmission). A panel whose
+// while it runs (backend/bundles/manager.py's GalleryAdmission). A panel whose
 // read was refused so says these words in place of its contents, and may
 // leave a read with `afterGalleryMaintenance` for when the operation ends.
 const GALLERY_MAINTENANCE_WORDS = 'A gallery bundle import, export, backup or clear is running';

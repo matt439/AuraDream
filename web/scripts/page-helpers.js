@@ -6,6 +6,9 @@
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+// Shared stale-check tooltip for analysis and pass-dialog check buttons.
+const STALE_REASON = 'The prompt or the references changed since this check; Check again first';
+
 // A few words from the start of `text`, cut at a word boundary: enough to say
 // where an encoder stops without printing the rest of the prompt again.
 // Counted in code points, as `units()` counts: CJK has no space to cut at, and
@@ -42,6 +45,11 @@ function keyboardEditingTarget(target) {
 
 function keyboardCommandModifier(event) {
   return event.ctrlKey || event.metaKey || event.altKey;
+}
+
+// Capture a pointer for drags/strokes; synthetic or ended pointers throw NotFoundError.
+function capturePointer(el, pointerId) {
+  try { el.setPointerCapture(pointerId); } catch { /* not an active pointer */ }
 }
 
 // A row of a result list - Swap tags', Mass refine's and More seeds' (the
@@ -83,4 +91,25 @@ function resultNotes(body, image, prefix) {
   body.append(Object.assign(document.createElement('p'), {
     className: `${prefix}-notes batch-notes`, textContent: image.notes.join(' · '),
   }));
+}
+
+// Dismiss a modal dialog when a pointer press both starts and ends on its
+// ::backdrop (outside its box): the dialog's own padding has `event.target
+// === dialog` too, and dragging a text selection out of a field ends on the
+// dialog as well.
+function bindDialogBackdropClose(dialog, closeFn) {
+  if (!dialog?.addEventListener) return;
+  let pressOutside = false;
+  const isOutside = (event) => {
+    if (event.target !== dialog) return false;
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right
+      || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  dialog.addEventListener('pointerdown', (event) => { pressOutside = isOutside(event); });
+  dialog.addEventListener('click', (event) => {
+    const outside = pressOutside && isOutside(event);
+    pressOutside = false;
+    if (outside) closeFn();
+  });
 }

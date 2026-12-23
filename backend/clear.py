@@ -146,7 +146,7 @@ def _clear_where(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    except Exception as exc:  # noqa: BLE001 - report, with the post-deletion code
+    except Exception as exc:  # report, with the post-deletion code
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 3
     print(f"\nDeleted {result['records']} record(s), {result['files']} file(s)" + _masks(result) + ".")
@@ -212,7 +212,7 @@ def _clear_bin(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    except Exception as exc:  # noqa: BLE001 - report, with the post-deletion code
+    except Exception as exc:  # report, with the post-deletion code
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return 3
     print(f"\nDeleted {result['records']} record(s), {result['files']} file(s)" + _masks(result) + ".")
@@ -331,7 +331,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         result = gallery_delete.clear_history(keep_favorites=args.keep_favorites)
-    except Exception as exc:  # noqa: BLE001 - report, and say it is not the abort code
+    except Exception as exc:  # report, and say it is not the abort code
         # Its own code: 1 is "aborted, nothing deleted", and this is the
         # opposite - the destructive step ran and then something went wrong.
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
@@ -351,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     try:
         gallery_delete.vacuum()
-    except Exception as exc:  # noqa: BLE001 - best effort
+    except Exception as exc:  # best effort
         print(f"note: could not compact the database ({exc}); it will shrink later.", file=sys.stderr)
     after = gallery_delete.summarise()
     print(f"Remaining: {after['records']} record(s), {after['files_on_disk']} file(s), "

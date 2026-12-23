@@ -25,12 +25,15 @@ knows either.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
 from .config import settings
 from .refusal_codes import LORA_MISSING, CodedError
+
+log = logging.getLogger(__name__)
 
 # What `load_lora_weights` reads. `.bin`/`.pt` LoRAs exist and are pickles:
 # loading one executes whatever it contains, which is not a thing to do to a
@@ -146,8 +149,8 @@ def targets(path: Path, pipeline: Any) -> dict[str, dict[str, tuple[int | None, 
         if not any("lora_A" in name or "lora_B" in name for name in tensors):
             try:
                 tensors = convert_unet_state_dict_to_peft(tensors)
-            except Exception:  # noqa: BLE001 - not a layout it knows; the names decide
-                pass
+            except Exception as exc:  # not a layout it knows; the names decide
+                log.debug("UNet LoRA layout conversion skipped for %s: %s", component, exc)
         modules: dict[str, list[int | None]] = {}
         for name, tensor in tensors.items():
             if name.endswith(".lora_A.weight"):
@@ -173,7 +176,7 @@ def mismatch(name: str, denoiser: Denoiser) -> str | None:
     reader = denoiser.pipeline.__name__
     try:
         found = targets(path_for(name), denoiser.pipeline)
-    except Exception as exc:  # noqa: BLE001 - whatever the reader raised is the reason
+    except Exception as exc:  # whatever the reader raised is the reason
         return f"{name} could not be read as a LoRA {reader} loads: {exc}"
     if not found:
         return f"{name} carries no LoRA weights {reader} can read"

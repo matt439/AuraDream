@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..instruction_edit import InstructionEditSource
+from ..refine_rules import mask_hash
 
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Kind = Literal["face", "hand"]
@@ -290,26 +291,8 @@ def region_mask(width: int, height: int, region: ReviewRegion, padding: int, fea
     return picture
 
 
-def rebuilt_masks(plan: DetailerPlan) -> dict[str, Image.Image]:
-    """Rebuild and verify the full chain's masks, or refuse corrupt intent."""
-    result: dict[str, Image.Image] = {}
-    try:
-        for digest, picture in iter_rebuilt_masks(plan):
-            if digest in result:
-                picture.close()
-            else:
-                result[digest] = picture
-        return result
-    except BaseException:
-        for picture in result.values():
-            picture.close()
-        raise
-
-
 def iter_rebuilt_masks(plan: DetailerPlan) -> Iterator[tuple[str, Image.Image]]:
     """Yield one verified full-size mask at a time; caller owns each picture."""
-    from ..record_fields import mask_hash
-
     for region, digest in zip(plan.accepted_regions, plan.masks, strict=True):
         picture = region_mask(plan.source.width, plan.source.height, region, plan.padding, plan.feather)
         if mask_hash(picture) != digest:
@@ -335,8 +318,6 @@ def verify_masks(plan: DetailerPlan) -> None:
 
 @lru_cache(maxsize=64)
 def _verified_geometry(encoded: str) -> None:
-    from ..record_fields import mask_hash
-
     geometry = json.loads(encoded)
     if geometry["rule"] != "box-feather-v1":
         raise ValueError("the detailer mask rule is unavailable")

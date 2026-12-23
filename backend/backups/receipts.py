@@ -14,19 +14,17 @@ import json
 import os
 import re
 import stat
-import tempfile
 from collections.abc import Buffer
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Literal, Never
-from uuid import UUID
 
 from .. import gallery_lock, legacy_names, sidecar_io
 from .policy import Protection
 
 if TYPE_CHECKING:
-    from ..bundles import mode as bundle_mode
+    import backend.bundles.mode as bundle_mode
 
 MARKER = "managed_backup"
 MAX_RECEIPTS = 20_000
@@ -40,15 +38,10 @@ class ReceiptError(ValueError):
 
 
 def _uuid(value: object) -> str:
-    if not isinstance(value, str) or len(value) != 36:
+    checked = sidecar_io.canonical_nonzero_uuid(value)
+    if checked is None:
         raise ReceiptError("managed identities must be canonical nonzero UUIDs")
-    try:
-        parsed = UUID(value)
-    except ValueError:
-        raise ReceiptError("managed identities must be canonical nonzero UUIDs") from None
-    if str(parsed) != value or not parsed.int:
-        raise ReceiptError("managed identities must be canonical nonzero UUIDs")
-    return value
+    return checked
 
 
 def _integer(value: object, *, minimum: int = 0) -> int:
@@ -244,7 +237,7 @@ class Journal:
 
 def shared_mode_wire(mode: bundle_mode.SharedMode) -> dict[str, object]:
     """Pure full-mode binding; no qualification, resolution or native I/O."""
-    from ..bundles import mode as bundle_mode
+    import backend.bundles.mode as bundle_mode
 
     if not isinstance(mode, bundle_mode.SharedMode):
         raise ReceiptError(_ERROR)
@@ -254,7 +247,7 @@ def shared_mode_wire(mode: bundle_mode.SharedMode) -> dict[str, object]:
 
 
 def read_shared_mode(value: object) -> bundle_mode.SharedMode:
-    from ..bundles import mode as bundle_mode
+    import backend.bundles.mode as bundle_mode
 
     fields = _object(value, {"installation_id", "directory", "directory_identity", "marker_identity", "digest"})
     identifier = _uuid(fields["installation_id"])
@@ -283,12 +276,10 @@ def path_for(db_path: Path) -> Path:
 
 
 def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ReceiptError(_ERROR)
-        result[key] = value
-    return result
+    try:
+        return sidecar_io.unique_json_object(pairs)
+    except ValueError:
+        raise ReceiptError(_ERROR) from None
 
 
 def _constant(_value: str) -> Never:
@@ -418,23 +409,38 @@ def _read_journal(value: object, gallery_id: str) -> Journal:
     return journal
 
 
-def load_state(db_path: Path, gallery_id: str) -> Journal:
-    """Read strict v1/v2 state; missing creates nothing and confers no authority."""
-    _uuid(gallery_id)
-    path = path_for(db_path)
-    try:
-        if path.is_symlink() or path.is_junction():
+_MISSING = object()
+
+
+def _read_journal_payload(path: Path) -> object:
+    """Read and strictly decode a journal file once; `_MISSING` only if absent."""
+    def _read(target: Path) -> object:
+        if target.is_symlink() or target.is_junction():
             raise ReceiptError(_ERROR)
-        if not stat.S_ISREG(path.lstat().st_mode):
+        if not stat.S_ISREG(target.lstat().st_mode):
             raise ReceiptError(_ERROR)
-        with sidecar_io.open_read(path) as stream:
+        with sidecar_io.open_read(target) as stream:
             data = stream.read(_MAX_BYTES + 1)
         if len(data) > _MAX_BYTES:
             raise ReceiptError(_ERROR)
-        payload: object = json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_constant)
-        return _read_journal(payload, gallery_id)
+        return json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_constant)
+
+    try:
+        return sidecar_io.reserved_read(path, _read)
     except FileNotFoundError:
+        return _MISSING
+    except (gallery_lock.GalleryBusy, OSError, ValueError, TypeError, OverflowError, RecursionError):
+        raise ReceiptError(_ERROR) from None
+
+
+def load_state(db_path: Path, gallery_id: str) -> Journal:
+    """Read strict v1/v2 state; missing creates nothing and confers no authority."""
+    _uuid(gallery_id)
+    payload = _read_journal_payload(path_for(db_path))
+    if payload is _MISSING:
         return Journal()
+    try:
+        return _read_journal(payload, gallery_id)
     except (OSError, ValueError, TypeError, OverflowError, RecursionError):
         raise ReceiptError(_ERROR) from None
 
@@ -449,18 +455,19 @@ def counted_archives(db_path: Path, directory: Path) -> frozenset[str]:
     journal counts nothing; an unreadable one raises `ReceiptError`, never
     a guess, since a copy deleted by hand would still be counted as a backup.
     """
-    path = path_for(db_path)
-    try:
-        if not path.exists() and not path.is_symlink():
-            return frozenset()
-        with sidecar_io.open_read(path) as stream:
-            data = stream.read(_MAX_BYTES + 1)
-        gallery_id = json.loads(data.decode("utf-8")).get("gallery_id")
-    except (OSError, ValueError, AttributeError, RecursionError):
-        raise ReceiptError(_ERROR) from None
+    payload = _read_journal_payload(path_for(db_path))
+    if payload is _MISSING:
+        return frozenset()
+    if not isinstance(payload, dict):
+        raise ReceiptError(_ERROR)
+    gallery_id = payload.get("gallery_id")
     if not isinstance(gallery_id, str):
         raise ReceiptError(_ERROR)
-    journal = load_state(db_path, gallery_id)
+    try:
+        _uuid(gallery_id)
+        journal = _read_journal(payload, gallery_id)
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
+        raise ReceiptError(_ERROR) from None
     where = os.path.normcase(str(directory))
     live = journal.receipts + ((journal.pending.receipt,) if journal.pending is not None else ())
     return frozenset(item.name.casefold() for item in live if os.path.normcase(item.directory) == where)
@@ -484,27 +491,8 @@ def _store(db_path: Path, gallery_id: str, journal: Journal) -> None:
     if len(data) > _MAX_BYTES:
         raise ReceiptError(_ERROR)
     path = path_for(db_path)
-    temporary: Path | None = None
-    temporary_identity: tuple[int, int] | None = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent,
-                                         prefix=".auradream.backup-receipts.", suffix=".tmp", delete=False) as stream:
-            temporary = Path(stream.name)
-            opened = os.fstat(stream.fileno())
-            temporary_identity = (opened.st_dev, opened.st_ino)
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        sidecar_io.replace(temporary, path)
-        temporary = None  # Ownership moved; never clean a recreated old name.
-    finally:
-        if temporary is not None:
-            try:
-                value = temporary.lstat()
-                if temporary_identity is not None and temporary_identity[1] and (value.st_dev, value.st_ino) == temporary_identity:
-                    temporary.unlink()
-            except OSError:
-                pass
+    with gallery_lock.local(path, wait=gallery_lock.SESSION_WAIT):
+        sidecar_io.write_bytes(path, data, prefix=".auradream.backup-receipts.", mkdir=False)
 
 
 def append(db_path: Path, receipt: Receipt) -> None:

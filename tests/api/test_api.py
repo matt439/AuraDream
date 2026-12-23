@@ -2,7 +2,7 @@
 the profile defaults a bare request takes, what /api/status says, and the
 guards. The stream, cancellation, the grid and the conditioning inputs
 have their own test_api_* files on the same fixtures (tests/conftest.py,
-tests/fakes.py, tests/api_helpers.py)."""
+tests/fakes.py, tests/helpers/api_helpers.py)."""
 from __future__ import annotations
 
 import dataclasses
@@ -271,7 +271,7 @@ def _offline_miss(tmp_path, monkeypatch):
     monkeypatch.setattr(constants, "HF_HUB_OFFLINE", True)
     try:
         hf_hub_download("auradream-test/none", "model_index.json", cache_dir=str(tmp_path))
-    except Exception as exc:  # noqa: BLE001 - the exception is the point
+    except Exception as exc:  # the exception is the point
         return exc
     raise AssertionError("an offline download of an uncached file succeeded")
 

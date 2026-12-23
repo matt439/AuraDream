@@ -126,7 +126,7 @@ def test_the_request_takes_a_tier_or_a_size_and_a_tier_only_over_picks(client, s
 
 
 def test_an_inpaint_is_refused_at_a_tier_that_is_not_its_own_size(client, fake, store):
-    from tests.api.test_api_inpaint import _inpainted
+    from tests.helpers.api_helpers import _inpainted
 
     _, made, _ = _inpainted(client, fake)
     response = client.post("/api/rerender", json={"ids": [made["id"]], "tier": 1})

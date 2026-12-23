@@ -25,7 +25,7 @@ from ..metadata import conditioning_from_info
 from ..spatial_conditioning import SpatialConditioning, conditioning_chunk, conditioning_from_json, conditioning_from_sources, conditioning_key
 from ..instruction_edit import edit_key
 from ..detailer import iter_rebuilt_masks, stored_json as detailer_json
-from ..metadata import PNG_METADATA_KEYS, PNG_SIGNATURE, edit_chunk, edit_from_info, edit_from_json, execution_from_info, metadata_chunk, require_header_metadata, text_keyword, validate_edit_record, detailer_chunk, detailer_from_info, detailer_from_json, validate_detailer_record, tiled_refine_chunk, tiled_refine_from_info, tiled_refine_from_sources, tiled_refine_from_json, validate_import_sources_from_info
+from ..metadata import PNG_SIGNATURE, edit_chunk, edit_from_info, edit_from_json, execution_from_info, require_header_metadata, rewrite_png_metadata, validate_edit_record, detailer_chunk, detailer_from_info, detailer_from_json, validate_detailer_record, tiled_refine_chunk, tiled_refine_from_info, tiled_refine_from_sources, tiled_refine_from_json, validate_import_sources_from_info
 
 
 class _Pixels(NamedTuple):
@@ -447,43 +447,24 @@ def _metadata(row: dict, by_id: dict[int, dict]) -> dict:
 
 def _rewrite_metadata(path: Path, metadata: dict) -> None:
     """Replace one PNG text chunk while streaming the untouched image data."""
-    chunk = metadata_chunk(metadata)
     temp = path.with_suffix(".metadata.part")
-    inserted = False
-    with path.open("rb") as source, temp.open("xb") as target:
-        signature = source.read(8)
-        if signature != PNG_SIGNATURE:
-            raise BundleError(f"not a PNG image: {path.name}")
-        target.write(signature)
-        while header := source.read(8):
-            if len(header) != 8:
-                raise BundleError(f"truncated PNG: {path.name}")
-            length, kind = int.from_bytes(header[:4], "big"), header[4:]
-            start = source.tell()
-            keyword = text_keyword(kind, source.read(min(length, 80)))
-            source.seek(start)
-            if keyword in {key.encode("ascii") for key in PNG_METADATA_KEYS}:
-                source.seek(length + 4, 1)
-                continue
-            if kind in {b"IDAT", b"IEND"} and not inserted:
-                target.write(chunk)
-                inserted = True
-            target.write(header)
-            remaining = length + 4
-            while remaining:
-                block = source.read(min(_CHUNK, remaining))
-                if not block:
-                    raise BundleError(f"truncated PNG: {path.name}")
-                target.write(block)
-                remaining -= len(block)
-            if kind == b"IEND":
-                break
-        if not inserted:
-            raise BundleError(f"PNG has no image data: {path.name}")
-        # Installation moves this file into place rather than copying it.
-        target.flush()
-        os.fsync(target.fileno())
-    temp.replace(path)
+    created = False
+    replaced = False
+    try:
+        with path.open("rb") as source, temp.open("xb") as target:
+            created = True
+            try:
+                rewrite_png_metadata(source, target, metadata, chunk_size=_CHUNK)
+            except ValueError as exc:
+                raise BundleError(f"{exc}: {path.name}") from exc
+            # Installation moves this file into place rather than copying it.
+            target.flush()
+            os.fsync(target.fileno())
+        temp.replace(path)
+        replaced = True
+    finally:
+        if created and not replaced:
+            temp.unlink(missing_ok=True)
 
 
 def _rewrite_all(directory: Path, rewrites: list[tuple[str, dict]]) -> None:

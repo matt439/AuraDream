@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 import stat
-import tempfile
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
@@ -19,7 +18,7 @@ from uuid import uuid4
 
 from . import credentials as backup_credentials, preferences as backup_preferences, receipts as backup_receipts
 from ..bundles import mode as bundle_mode
-from .. import sidecar_io
+from .. import gallery_lock, sidecar_io
 from .policy import MAX_KEEP_LAST, BackupPolicy
 
 MAX_AGE_HOURS = 876_000
@@ -96,19 +95,6 @@ class LoadedSettings:
     version: int = 2
 
 
-def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("duplicate field")
-        result[key] = value
-    return result
-
-
-def _constant(_value: str) -> None:
-    raise ValueError("nonfinite field")
-
-
 def _decode(value: object) -> BackupSettings:
     if (not isinstance(value, dict) or type(value.get("version")) is not int
             or value.get("version") not in (2, 3, 4)
@@ -169,13 +155,13 @@ def load(db_path: Path) -> LoadedSettings:
     """Bounded, strict, read-only load; no implicit legacy activation/migration."""
     path = backup_preferences.path_for(db_path)
     revision: str | None = None
-    try:
-        if path.is_symlink() or path.is_junction():
+    def _read(target: Path) -> bytes:
+        if target.is_symlink() or target.is_junction():
             raise ValueError("linked settings")
-        before = path.stat()
+        before = target.stat()
         if not stat.S_ISREG(before.st_mode) or before.st_size > _MAX_BYTES:
             raise ValueError("invalid settings file")
-        with sidecar_io.open_read(path) as stream:
+        with sidecar_io.open_read(target) as stream:
             opened = os.fstat(stream.fileno())
             data = stream.read(_MAX_BYTES + 1)
             after = os.fstat(stream.fileno())
@@ -183,8 +169,16 @@ def load(db_path: Path) -> LoadedSettings:
             opened.st_dev, opened.st_ino, opened.st_size, opened.st_mtime_ns,
         ) or (opened.st_size, opened.st_mtime_ns) != (after.st_size, after.st_mtime_ns) or len(data) > _MAX_BYTES:
             raise ValueError("settings changed while reading")
+        return data
+
+    try:
+        data = sidecar_io.reserved_read(path, _read)
         revision = hashlib.sha256(data).hexdigest()
-        payload = json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_constant)
+        payload = json.loads(
+            data.decode("utf-8"),
+            object_pairs_hook=sidecar_io.unique_json_object,
+            parse_constant=sidecar_io.reject_json_constant,
+        )
         if isinstance(payload, dict) and type(payload.get("version")) is int and payload["version"] == 1:
             # Version 1 was deliberately inactive, even when hand-edited enabled.
             return LoadedSettings(BackupSettings(), revision, _LEGACY, True, True)
@@ -200,7 +194,7 @@ def load(db_path: Path) -> LoadedSettings:
         return LoadedSettings(settings, revision, version=payload["version"])
     except FileNotFoundError:
         return LoadedSettings(BackupSettings(), "missing")
-    except (OSError, UnicodeError, ValueError, TypeError, OverflowError, RecursionError):
+    except (gallery_lock.GalleryBusy, OSError, UnicodeError, ValueError, TypeError, OverflowError, RecursionError):
         return LoadedSettings(BackupSettings(), revision, _UNREADABLE, True)
 
 
@@ -251,7 +245,7 @@ def configure(
         destination_id = previous.destination_id if same_destination else str(uuid4())
         # Existing journals are never adopted into a newly invented gallery ID.
         try:
-            backup_receipts.load(db_path, gallery_id)
+            journal = backup_receipts.load_state(db_path, gallery_id)
         except backup_receipts.ReceiptError:
             raise SettingsError("The managed backup journal needs repair before automatic backups can be enabled. Existing archives were kept.") from None
         chosen = BackupSettings(True, minimum_age_hours, keep_last, selected, not encrypted,
@@ -271,7 +265,7 @@ def configure(
                 raise SettingsError("Cleanup requires the explicit Windows fixed-local-NTFS shared mode. Read the saved settings after installing it separately.") from None
             if not expected_mode_revision or expected_mode_revision != actual_revision:
                 raise SettingsConflict("The installed shared mode changed. Reload its identity and confirm deletion again before saving.")
-            if backup_receipts.load_state(db_path, gallery_id).pending is not None:
+            if journal.pending is not None:
                 raise SettingsError("An earlier cleanup has an unresolved pending intent. Repair that journal before enabling cleanup; existing files were kept or their removal is uncertain.")
             chosen = replace(chosen, retention=RetentionPermission(gallery_id, str(destination_id), canonical,
                                                                   keep_last, selected, installed))
@@ -292,26 +286,14 @@ def _persist(db_path: Path, chosen: BackupSettings, version: int) -> LoadedSetti
     if len(data) > _MAX_BYTES:
         raise SettingsError("The backup settings exceed the supported file size; choose a shorter destination path.")
     path = backup_preferences.path_for(db_path)
-    temporary: Path | None = None
-    owned: tuple[int, int] | None = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent, prefix=".auradream.backup-policy.", suffix=".tmp", delete=False) as stream:
-            temporary = Path(stream.name)
-            value = os.fstat(stream.fileno())
-            owned = value.st_dev, value.st_ino
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        sidecar_io.replace(temporary, path)
-        temporary = None
-    finally:
-        if temporary is not None:
-            try:
-                value = temporary.lstat()
-                if (value.st_dev, value.st_ino) == owned:
-                    temporary.unlink()
-            except FileNotFoundError:
-                pass
+    with gallery_lock.local(path, wait=gallery_lock.SESSION_WAIT):
+        sidecar_io.write_bytes(
+            path,
+            data,
+            prefix=".auradream.backup-policy.",
+            mkdir=False,
+            cleanup_note="temporary settings cleanup failed",
+        )
     return LoadedSettings(chosen, hashlib.sha256(data).hexdigest(), version=version)
 
 

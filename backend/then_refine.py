@@ -167,6 +167,15 @@ def words(spec: ThenRefine) -> str:
     return f"{spec.scale:g}× at {spec.strength:g}{steps}"
 
 
+def queued_cell(outcome) -> Cell:
+    """Return a planned pass cell, raising its refusal words if it cannot run."""
+    from .refine_batch import QUEUED
+
+    if outcome.status != QUEUED:
+        raise ValueError(outcome.detail or outcome.status)
+    return outcome.cell
+
+
 def pass_run_id(base_run_id: str, spec: ThenRefine) -> str:
     """The run the passes are saved under, separate from their bases and
     the same for every job that continues the base run, so a

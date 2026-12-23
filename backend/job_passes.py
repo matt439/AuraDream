@@ -69,17 +69,20 @@ class _JobPassesMixin:
     @staticmethod
     def _prove_detailer_source(image_id: int, proof) -> None:
         """A live source must still be the full RGB pixels the plan names."""
-        from PIL import Image
+        from .gallery_source_proof import prove_gallery_source
 
-        from .instruction_edit import descriptor_from_image
-
-        (path,) = _jobs().storage.reference_paths([image_id], noun="detailer source image")
-        with Image.open(path) as image:
-            if image.size != (proof.width, proof.height) or path.name != proof.filename:
-                raise ValueError(f"detailer source image #{image_id} changed; start a new detailer review")
-            actual = descriptor_from_image(path.name, image)
-        if actual != proof:
-            raise ValueError(f"detailer source image #{image_id} changed; start a new detailer review")
+        changed = ValueError(f"detailer source image #{image_id} changed; start a new detailer review")
+        prove_gallery_source(
+            image_id,
+            noun="detailer source image",
+            store=_jobs().storage,
+            linked_message=f"detailer source image #{image_id} cannot be a linked file; start a new detailer review",
+            decode_message=f"detailer source image #{image_id} cannot be decoded; start a new detailer review",
+            dimensions_error=changed,
+            recorded=proof,
+            recorded_error=changed,
+            keep_rgb=False,
+        )
 
     @staticmethod
     def _prove_detailer_mask(request: GenerateRequest) -> None:
@@ -176,19 +179,17 @@ class _JobPassesMixin:
         which a base made between them does not reset) or the share - but is
         no failed cell: the base cell did complete, and Finish reads
         `failed_indices` as cells. (cancelled, streak)."""
-        from .refine_batch import QUEUED
+        from .then_refine import queued_cell
 
         planned = _jobs().plan_passes(records, job.then_refine)
-        job.pending_passes = [p.cell for p in planned if p.status == QUEUED]
+        job.pending_passes = [p.cell for p in planned if p.status == "queued"]
         try:
             for outcome in planned:
                 label = f"pass of #{outcome.record.id}"
                 if job.cancel_requested:
                     return True, streak
                 try:
-                    if outcome.status != QUEUED:
-                        raise ValueError(outcome.detail or outcome.status)
-                    cell = outcome.cell
+                    cell = queued_cell(outcome)
                     job.stage, job.step, job.label = "pass", 0, label
                     job.total_steps = progress_steps(cell.request)
                     self._emit(loop, job, {"type": "status", **job.snapshot(images=False)})
@@ -206,7 +207,7 @@ class _JobPassesMixin:
                 except Cancelled:
                     _jobs().log.info("job %s cancelled during %s", job.id, label)
                     return True, streak
-                except Exception as exc:  # noqa: BLE001 - a pass's failure, not the night's
+                except Exception as exc:  # a pass's failure, not the night's
                     streak = self._pass_failed(job, label, outcome.record.seed, exc, streak)
                     continue
                 finally:
@@ -241,7 +242,7 @@ class _JobPassesMixin:
         job.paused = True
         try:
             self.backend.free_cache()
-        except Exception:  # noqa: BLE001 - a pause must not fail the night
+        except Exception:  # a pause must not fail the night
             _jobs().log.debug("free_cache failed", exc_info=True)
         if reason is None:
             _jobs().log.info("job %s paused before unit %d/%d", job.id, index + 1, job.total_runs)

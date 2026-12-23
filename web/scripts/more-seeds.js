@@ -631,14 +631,6 @@ function moreSeedsKeydown(event) {
   }
 }
 
-function moreSeedsBackdrop(event) {
-  if (event.target !== els.moreSeedsDialog) return;
-  const box = els.moreSeedsDialog.getBoundingClientRect();
-  const inside = event.clientX >= box.left && event.clientX <= box.right
-    && event.clientY >= box.top && event.clientY <= box.bottom;
-  if (!inside) closeMoreSeeds();
-}
-
 function setupMoreSeeds() {
   els.lbMoreSeeds.setAttribute('aria-keyshortcuts', 'M');
   els.moreSeeds.onclick = () => { void openMoreSeeds(null, { opener: els.moreSeeds }); };
@@ -653,7 +645,7 @@ function setupMoreSeeds() {
   };
   els.moreSeedsCancel.onclick = closeMoreSeeds;
   els.moreSeedsRun.onclick = () => { void runMoreSeeds(); };
-  els.moreSeedsDialog.addEventListener('click', moreSeedsBackdrop);
+  bindDialogBackdropClose(els.moreSeedsDialog, closeMoreSeeds);
   els.moreSeedsDialog.addEventListener('keydown', moreSeedsKeydown);
   els.moreSeedsDialog.addEventListener('cancel', (e) => { if (msSending) e.preventDefault(); });
   els.moreSeedsCount.addEventListener('input', () => moreSeedsEdited());

@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from typing import Any
 
+import backend.critic.context as critic_context
 from ..prompt_order import order_items
 from ..prompt_text import QUOTED, _norm, rendered_targets
 
@@ -15,7 +16,7 @@ from ..prompt_text import QUOTED, _norm, rendered_targets
 
 _QUOTE_TRIM = " \t\r\n\"'“”‘’„«»「」『』`.,;:!?"
 
-# Text to render is what `prompt_rules.QUOTED` reads as quoted - straight and
+# Text to render is what `prompt_text.QUOTED` reads as quoted - straight and
 # curly quotes, „…“, «…», CJK corner brackets, single quotes that do not touch
 # a word - the one definition the rules use too. A reorder carries each quoted
 # stretch character for character; a „…“ or «…» split across two pieces once
@@ -38,7 +39,7 @@ _ABBREVIATION = re.compile(
 )
 _PIECE_TRIM = " \t\r\n.,;:!?。，、；：！？"
 # NewBie's top-level blocks, <character_1>...</character_1> and <general_tags>.
-_XML_BLOCK = re.compile(r"<([A-Za-z_][\w.-]*)>.*?</\1>", re.DOTALL)
+_XML_BLOCK = re.compile(r"<([A-Za-z_][\w.-]*)>.*?</\1\s*>", re.DOTALL)
 # How a prompt pasted from a word processor or a phone writes an apostrophe,
 # a quotation mark or a dash, against one typed on a keyboard - and the
 # critic writes either. Folded one character for one, so an offset into the
@@ -106,11 +107,7 @@ def _piece_spans(text: str, style: str) -> list[tuple[int, int, str]]:
     return pieces
 
 
-def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    keys = [key for key, _ in pairs]
-    if len(set(keys)) != len(keys):
-        raise ValueError("a key repeats")
-    return dict(pairs)
+_unique = critic_context.unique_json_keys
 
 
 class _Written:

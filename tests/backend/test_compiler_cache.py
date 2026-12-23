@@ -101,7 +101,7 @@ def test_owned_binding_survives_repeated_verification_and_has_no_probe_files(wor
 
 
 def test_failed_eager_setup_and_unload_preserve_process_binding_and_cache(world, monkeypatch):
-    from tests.backend.test_pipeline_ownership import synthetic_loader
+    from tests.helpers.pipeline_helpers import synthetic_loader
     plan, runtime = world
     binding = start(plan)
     backend, control, _events = synthetic_loader.__wrapped__(monkeypatch)
