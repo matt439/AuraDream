@@ -699,7 +699,7 @@ selection mixing records with variables and records without them lays out
 like the same mixed filter over the originals - usually Starred over a
 `{var}` grid plus some one-off prompts: the variable axis replaces the Prompt
 axis, the plain records sit under `none`, and where two land in one cell the
-sheet shows the newest (`axesFor` and `renderSheet` in `web/sheet.js`).
+sheet shows the newest (`axesFor` and `renderSheet` in `web/scripts/sheet.js`).
 Keeping the Prompt axis for such a mix is a sheet change, not a re-render
 one.
 
@@ -1839,7 +1839,7 @@ server restarted under another checkpoint while the page stayed open would
 otherwise keep showing the old one's images. The revision also catches
 A-to-B-to-A changes between polls. The
 `tools/fake_server.py` gallery plants two images under a checkpoint it is
-not claiming, one starred, so `tools/smoke.json` can watch the tick reveal
+not claiming, one starred, so `tools/smokes/smoke.json` can watch the tick reveal
 them, the badge count them, the Runs picker follow and the dialog name the
 scope; `.gallery-head`'s search box has a 140px flex basis for the same
 change, because a row break is decided from each item's basis before

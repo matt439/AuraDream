@@ -677,7 +677,7 @@ reasoning on - 8.8-9.0 s for 1,320-1,348 tokens at temperature 0, 2.8 s with
 reasoning off - at about 5,160 MiB of VRAM over the desktop's (7,260 against
 2,099 by `nvidia-smi`) at an 8k context, and the server loads in 1.7-1.9 s.
 That was the research's greedy decoding; with the shipped sampling
-`verified.md` records 8.1-16.0 s per critique (median 10.5), 19.3 s
+`docs/verified.md` records 8.1-16.0 s per critique (median 10.5), 19.3 s
 for a tag prompt, and 5,581-5,611 MiB (about 5.5 GiB) over the
 baseline. In-process transformers decodes the same model in bf16 at 33
 tokens/s, so a reasoning-length answer takes about 40 s;
@@ -743,7 +743,7 @@ endpoints, such as one of the user's own, is sized by the estimate, with a
 warning in the log. A refusal on the count costs a server start, 3 s on the
 card and 28 s under WSL with the GGUF on /mnt/c; under WSL with it in the
 Hugging Face cache on ext4, the default, a start and stop took about 3 s
-while the file was in the page cache and 8-9 s after a drop (`verified.md`,
+while the file was in the page cache and 8-9 s after a drop (`docs/verified.md`,
 2026-09-29). Over 183 cases counted with
 the real tokenizer (the 2026-09-28 review's 160, ten kinds of text from
 Turkish to Cantonese and romanised names at 500-4,000 characters on klein and
@@ -759,7 +759,7 @@ answered 502, and its `max_tokens` cut the thought short while the window had
 room (F37). A second, per-script and unscaled, was still short on the
 languages above and, long on the rest, refused prompts that fit.
 
-**The page's "about 15 seconds" is the pinned pair's.** `verified.md` ("Prompt
+**The page's "about 15 seconds" is the pinned pair's.** `docs/verified.md` ("Prompt
 analyser") has the times with the pinned GGUF and b11206: the 8.1-16.0 s above
 over 19 FLUX.1 Krea [dev] critiques (median 10.5 s), each back at the baseline
 VRAM a second later with no server left, and the Animagine tag prompt's
@@ -771,14 +771,14 @@ thought included, which is what `MIN_TOKENS` (4,096) has to cover. An earlier
 smoke by builder C, 12.7-18.6 s, once cited here as the basis, is history: it
 ran the research's own `llama-quantize` conversion of klein's text encoder
 (4,280,404,896 bytes against the pinned 4,280,404,704) with an earlier system
-message, and is not in `verified.md` (review 2026-09-28, F79). Only the pinned
+message, and is not in `docs/verified.md` (review 2026-09-28, F79). Only the pinned
 pair is promised it: `PromptCritic.describe()` (`ModelStatus.prompt_critic`)
 gives the page the model's label - the name the answer's footer uses - and
 what a first use would fetch, from the settings and file checks, and a server
 or GGUF of the user's own gets neutral wording and no time. The review found
 the fixed line naming Qwen3-4B and its time beside a footer naming another
 GGUF, and promising a llama.cpp download that a configured server never makes
-(F45). Card measurements belong in `verified.md` under "Prompt analyser".
+(F45). Card measurements belong in `docs/verified.md` under "Prompt analyser".
 
 **One pinned server per critique, keyed, and stopped before the gate opens.**
 `critic.BUILDS` pins release b11206's Windows CUDA 13.4 archives and the
@@ -962,7 +962,7 @@ listener check refuses its port.
 layout - one top-level directory each, flattened on install so the CUDA
 runtime sits beside the binary - was read from b11206's `release.yml` when
 this was built and verified on the card on 2026-09-27 (`ldd` resolves every
-library inside the tree; `verified.md`). What the tree does not carry was read
+library inside the tree; `docs/verified.md`). What the tree does not carry was read
 off its ELF headers under WSL 2 on 2026-09-28: symbols up to GLIBC_2.38 and
 GLIBCXX_3.4.32, libgomp.so.1 for the CPU backends, and OpenSSL 3's libssl.so.3
 and libcrypto.so.3 (`Build.glibc`, `Build.libraries`). The 2026-09-27 `ldd`
@@ -1335,7 +1335,7 @@ first is kept.
 On the real server the model's `reordered` added "great score, absurdres"
 and once copied a character tag from the example prompts; on FLUX prose it
 survived in 1 of 10 runs, and in 0 of 20 after the final fixes, being the
-rewrite again 17 times (`verified.md`). So on tag checkpoints the rules'
+rewrite again 17 times (`docs/verified.md`). So on tag checkpoints the rules'
 `reorder_tags` is the dependable reordered version, and the page prefers
 it; on prose the user writes one (Compare). The comparison takes the rules'
 reordering, else the critic's as the server kept it, and adds no rule of
@@ -1375,7 +1375,7 @@ A rewrite that is the prompt as it stands (whitespace, a closing stop and
 how its marks are typed aside) is dropped and said so, since the schema
 requires a rewrite and an echo is the critic proposing none. One wrapped
 whole in quotation marks, as four of the 19 FLUX rewrites on the card were
-(`verified.md`), is unwrapped, sentence punctuation after the closing mark
+(`docs/verified.md`), is unwrapped, sentence punctuation after the closing mark
 included: a stop, spaced or not, stays on the text, closed up, and a comma,
 semicolon or colon - the critic's own sentence going on - goes. The
 2026-09-28 review found '"…sofa".' dropped as invented lettering, and the
@@ -1453,7 +1453,7 @@ under the tick the sheet opened empty. The tick is removed rather than
 bypassed because the gallery's filters are the sheet's, and Re-render sends
 the tick with the search - a sheet of unstarred images under it would
 re-render none of them. At Batch 1, for a 1 MP 28-step Krea [dev] image in fp8,
-`verified.md` records 41.6-42.6 s (2026-09-27), so three versions on four
+`docs/verified.md` records 41.6-42.6 s (2026-09-27), so three versions on four
 seeds take about 8.5 minutes. The 15.4 s once set beside it was an 8-step
 image, and the parent commit 7a9c651 rendered at the same ~42 s through the
 CLI, so neither points to a slowdown. The preview's estimate, from the
@@ -1973,12 +1973,12 @@ fix; refer to those completed changes by name and date, not as open rows.
 
 - Found on the card 2026-10-25 (TODO `PA#10`), reported since the same
   day: the critic's rewrite lost tags the user wrote and nothing said so -
-  8 of 19 SDXL rewrites lost or changed one (`verified.md`, Prompt
+  8 of 19 SDXL rewrites lost or changed one (`docs/verified.md`, Prompt
   analyser, the defect row). `heuristic.rewrite_drops` (info) now names
   them beside the rewrite (`critic_validation._dropped`): any tag the
   rewrite has in no form, a changed one included, and on prose three or
   more lost content words, as the lighthouse rewrite's "a dramatic and
-  melancholic mood" was. Tested in `tests/test_critic_lettering.py` on the
+  melancholic mood" was. Tested in `tests/prompt/test_critic_lettering.py` on the
   card's recorded prompt and rewrite pairs (`green hair` lost, `zzkx oc` ->
   `zzkx (series)`, `twintails` lost beside `[series], [rating]`, the
   lighthouse's mood; `zzkx (oc)`, a reorder and `zzkx oc (qqvr series)`

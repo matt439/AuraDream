@@ -7,7 +7,7 @@
 `mu` is part of the reproduction set, so `ImageRecord` carries it and the UI's
 Reuse restores it. `/api/status` defaults are applied **per control**: each
 of steps/CFG/mu follows the profile until the user touches *that* box
-(`owned` in `web/state.js`) — `describe()` reads CUDA memory and can answer
+(`owned` in `web/scripts/state.js`) — `describe()` reads CUDA memory and can answer
 minutes late from behind a load, and one flag for all three, wired to Seed
 as well, used to freeze the panel at the fallback's 28 / 3.5 on a Turbo
 server because the user pasted a seed in the first two seconds. Reuse owns
@@ -240,7 +240,7 @@ checks are recorded in the plan; model quality and GPU measurements remain
 the card's to establish.
 
 The contact sheet's axes gained **Prompt**, whose labels are only the words
-that vary across the run (`promptLabels` in `web/sheet.js`): a column header
+that vary across the run (`promptLabels` in `web/scripts/sheet.js`): a column header
 repeating the forty words every cell shares is unreadable. Equal word counts
 let the differing positions be picked out exactly; a `none` makes one prompt
 shorter than its neighbours, and then the shared head and tail come off
@@ -286,7 +286,7 @@ prompt was the whole XML clamped to its opening tags. `blockMove` finds each
 prompt's top-level blocks as the critic does (`xmlBlocks`); its `XML_BLOCK` is
 `critic_reorder._XML_BLOCK` with Python's Unicode `\w` written out as `[\p{L}\p{N}_]`
 under the `u` flag, since JavaScript's `\w` is ASCII alone, and
-`tests/test_critic_reorder.py` reads sheet.js and holds the two equal. Where a version
+`tests/prompt/test_critic_reorder.py` reads sheet.js and holds the two equal. Where a version
 is the original's blocks in another order, nothing in them changed and the text
 between them the same gap by gap, it names the move by tag - concatenating
 that text had let loose text moved past a block pass as a block move. One
@@ -336,7 +336,7 @@ handoff. The dated copy-feedback review separates synthetic ports/fake UI
 qualification from real clipboard permissions and integration.
 
 **The lightbox zooms, and the view carries across cells.** `lbView` in
-`web/lightbox.js` is a scale relative to fit plus a pan, never below fit or
+`web/scripts/lightbox.js` is a scale relative to fit plus a pan, never below fit or
 1:1, whichever is smaller, kept across records whose shape agrees, so the
 arrows compare the identical crop at the identical magnification down a
 steps or mu axis - and, since 2026-10-04, between a pass and the source it
@@ -369,7 +369,7 @@ then on every event of that pointer - `pointerup`, the `click` and the
 `dblclick` made from it - targets the stage whether the mouse is over the
 image or not. Testing `e.target` on the way up closed the lightbox on a
 single click of the image, and a `dblclick` listener on the image never
-heard one; `tools/smoke.json` clicks and double-clicks the image for both.
+heard one; `tools/smokes/smoke.json` clicks and double-clicks the image for both.
 
 **A pass is compared with its source in place.** The only question a pass
 asks is whether it improved its source, on detail, at a strength of 0.1,
@@ -435,7 +435,7 @@ sweep asks the other question the swipe is good at - what did CFG change,
 at one crop - and its cells were walked one image at a time, the zoom kept
 but the eye left to remember the last picture. Now `lbCompare.kind` is
 `'source'` or `'cfg'`, and an image is compared with another that differs
-from it in CFG alone (`web/lightbox-cfg.js`): the sheet's own test of "same
+from it in CFG alone (`web/scripts/lightbox-cfg.js`): the sheet's own test of "same
 settings" with CFG and True CFG skipped (`sameExcept`, so the two cannot
 drift), split by True CFG where it is a number of its own, one image a CFG
 value, sorted. That ladder is presentation over records the server already
@@ -674,7 +674,7 @@ for the 40 px circle, 60 for the wide tier's 52 - to 160 px, so a strip's
 circle never reaches onto the picture) over the middle 60% of the height, its
 circle where it always was. The circle is `--lb-nav`, 40 px, and 52 from
 1800 px (the review plan's step 14, built 2026-10-05). The corners stay backdrop,
-which `tools/smoke.json`'s close at [30, 30] relies on. Anywhere else the
+which `tools/smokes/smoke.json`'s close at [30, 30] relies on. Anywhere else the
 arrows are their circles again: zoomed in, a strip would take the pan
 surface's drags, and below fit the double-click that gives fit back - a
 strip there stepped on its first click instead. So is a disabled arrow (the
@@ -755,9 +755,9 @@ handlers (`lbImageFailed`, `lbWheel`, `lbPointerDown`...; `lbSplitKey` is
 lightbox-compare.js's since 2026-10-11),
 and nothing in it runs at load. Below 900px wide the column
 drops under the stage as a wrapping row, without the keys line. The
-`tools/smoke.json` grid is 1152x896 for the same reason the layout changed:
+`tools/smokes/smoke.json` grid is 1152x896 for the same reason the layout changed:
 at the driver's 1400x900 a 1024x768 image fits at 104%, and its 1:1 is
-below fit; `tools/smoke-lightbox.json` has the rest.
+below fit; `tools/smokes/smoke-lightbox.json` has the rest.
 
 ### Comparing two picked images, 2026-10-18
 
@@ -925,7 +925,7 @@ and deletion changes keep the current cell or its nearest fallback without
 moving the page; explicit navigation reveals only inside the sheet's own
 scroll box. Enter, Space and F retain their image actions.
 
-The contact sheet (`web/sheet.js`, `renderSheet`) lays one run out as the grid
+The contact sheet (`web/scripts/sheet.js`, `renderSheet`) lays one run out as the grid
 that made it: the two widest-varying axes become columns and rows, any third
 becomes a pinned selector rather than a third dimension nobody can read. The
 exception is a comparison's `var:variant` axis, which takes the rows whenever
@@ -1875,7 +1875,7 @@ More seeds keep using their own saved settings. Real typing in the isolated
 browser smoke checks the native state, keyboard paths and axis overrides.
 
 The settings panel is `position: sticky`, and its top is kept by
-`web/panel.js` (`panelPos`) and written inline over the stylesheet's
+`web/scripts/panel.js` (`panelPos`) and written inline over the stylesheet's
 `--sticky-top`. While the whole panel fits the window it rests under the
 topbar at `--sticky-top` (68 px), as it always has. While it does not - the
 grid fold open, the last-run banner, a short window, QHD at 125% scaling
@@ -2006,7 +2006,7 @@ asked for). It listens for the click rather than the toggle event, which
 scrolls nothing. `#btn-grid`'s `scroll-margin-bottom` is the gutter, the
 panel's bottom padding and its border, so the page's scroll leaves Run grid
 where a panel held by its bottom keeps it, with room for the preview's reply
-to add a line. `tools/smoke-wide.json` checks all of it at 2560 x 1305,
+to add a line. `tools/smokes/smoke-wide.json` checks all of it at 2560 x 1305,
 2048 x 1040 at 125% and 1400 x 900, and the page's scale at each (the wide
 tier's, below). The wide tier makes the panel taller and lets the prompt box
 grow with its text, by as much as seven lines: that is a change of the
@@ -2375,7 +2375,7 @@ scrolling strip follows ("The running batch on wide screens").
 
 ## The page scripts share one classic scope
 
-`web/app.js` reached 3,200 lines - every section of the page in one
+`web/scripts/app.js` reached 3,200 lines - every section of the page in one
 file - and was split on 2026-09-10 along its own section comments into
 ten scripts `index.html` loads in order: `state` (the element table, every
 `let` the page shares, the fetch helper), `sizes`, `status`, `generation`,
@@ -2409,8 +2409,8 @@ Expand into `prompt-expand.js`, both declarations only, loaded after
 `tag-chips.js`; their handlers stay wired in `app.js`, which is again only
 the wiring and the boot, the last of 41 scripts.)
 
-The same pass moved `tests/test_api.py` (1,300 lines) into `tests/fakes.py`,
-the fixtures in `conftest.py`, `tests/api_helpers.py` and one `test_api*.py`
+The same pass moved `tests/api/test_api.py` (1,300 lines) into `tests/fakes.py`,
+the fixtures in `conftest.py`, `tests/helpers/api_helpers.py` and one `test_api*.py`
 per area, and pulled `backend/search.py`, `backend/guides.py`,
 `backend/backends/loading.py` and `backend/backends/schedule.py` out of the
 three largest backend modules. `loading` takes `settings` as a parameter
@@ -2547,7 +2547,7 @@ Unknown Models' cache column already says (`model_info._hub_source_state`,
 repositories, the classification a guarded delete would have been designed
 on. An old revision beside a recorded one stays unreferenced.
 
-Models > On disk (`GEN#68`, 2026-11-12, `web/model-storage.js`) shows that
+Models > On disk (`GEN#68`, 2026-11-12, `web/scripts/model-storage.js`) shows that
 inventory read-only: a fold collapsed by default, last in the picker's body
 so opening it moves nothing above it, read on its first opening in a page
 and on Refresh only, never on a timer or as the picker opens (a scan reads

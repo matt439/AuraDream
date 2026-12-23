@@ -22,7 +22,7 @@ rename existing runs. The execution slot precedes shape, keeping shape at
 `[-2]` and seed last. Thus a grid using none of
 them is still named by the six-element key its images have carried since
 before any of them existed, and a refine run keeps the id it had before the
-mask existed (pinned in `tests/test_conditioning.py`). `duplicate_count`
+mask existed (pinned in `tests/backend/test_conditioning.py`). `duplicate_count`
 rewrites the refine element to its start index and keeps every element
 after it; it once assumed the seed followed refine directly, which would
 have counted two masks over one source as duplicates, and counts two
@@ -189,7 +189,7 @@ from the signal's thread): one waiting on a first load otherwise held its
 stream until the load ended - a Ctrl-C a minute into a load waited out the 30
 s, and the stream was cut with no `done`, which the page later called a lost
 job rather than the server's stop. `Server` sits at module level so
-`tests/test_api_analysis.py` can call `handle_exit`; that file also pins the
+`tests/api/test_api_analysis.py` can call `handle_exit`; that file also pins the
 lifespan's order: the critic's server, then `jobs.shutdown()`, then the
 weights. Lifespan calls `backend.try_unload()` (non-blocking lock acquire)
 off the loop rather than `unload()`, which blocks behind a load in progress
@@ -1239,7 +1239,7 @@ its own seed, and the pin that took their place showed one image of the
 comparison. Alone, the variants stay a strip in the columns, because rows
 with nothing across are one column of full-width images. A variable a user
 names `variant` by hand gets the rows too - the one name the sheet
-recognises, held equal to `grid.VARIANT` by `tests/test_grid.py`. Known gap:
+recognises, held equal to `grid.VARIANT` by `tests/backend/test_grid.py`. Known gap:
 ordering by oldest id still moves a value down for the run when its first
 cell failed (a job skips a failed cell), when a resume rendered it later, or
 when Delete unstarred removed the rows that carried it first, since the
@@ -1334,7 +1334,7 @@ scheduled `clear --yes` must still run; the first version called `isatty()`
 before that check, which made it an AttributeError. `reindex`'s per-file
 lines go to `out`, bound to the same stream when the module is imported, and
 reconfigure changes that stream in place, so they are covered too.
-`tests/test_cli.py` holds the four copies to one setup. Windows PowerShell's
+`tests/backend/test_cli.py` holds the four copies to one setup. Windows PowerShell's
 own `>` is beyond it: that re-decodes a program's bytes with
 `[Console]::OutputEncoding` before writing the file, and the README says how
 to set that to UTF-8.
@@ -1458,7 +1458,7 @@ terminal cannot drift apart. **`jobs.submit()` - the plain `/api/generate`
 path - is the one remaining copy of that seed loop**, kept inline
 deliberately: routing it through `expand()` would apply the grid's
 placeholder check to an ordinary prompt with braces in it. Its arithmetic is
-asserted equal to the CLI's in `tests/test_cli.py`. The CLI still owns the
+asserted equal to the CLI's in `tests/backend/test_cli.py`. The CLI still owns the
 per-image `seed + offset` and the `save_image` call, and shares
 `gallery_reports.estimate_seconds` with the preview. Nor does it duplicate settings:
 `--model/--quant/--offload` are written into `os.environ` *before* the first
