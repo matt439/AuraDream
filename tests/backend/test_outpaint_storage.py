@@ -18,45 +18,14 @@ from backend import bundles, grid, reindex, storage
 from backend.metadata import PNG_MASK_KEY, PNG_METADATA_KEY
 from backend.schemas import GenerateRequest, Outpaint
 from tests.helpers.bundle_helpers import use_destination, png_metadata, save_source
+from tests.helpers.mask_storage_helpers import SPEC, _outpainted, _rewrite_png, _strip_mask
 
-SPEC = {"left": 32, "right": 16, "band": 16}
 KEY = "edge-box3-r16:32,0,16,0@16"
-
-
-def _outpainted(source, spec=SPEC, *, seed=2):
-    shape = Outpaint(**spec)
-    width, height = source.width + shape.left + shape.right, source.height + shape.top + shape.bottom
-    request = GenerateRequest(
-        prompt="a wider view", width=width, height=height, steps=28, refine=source.id, strength=0.9,
-        outpaint=spec,
-    )
-    (cell,) = storage.stamp_outpaints([grid.Cell(request=request, seed=seed)])
-    return storage.save_image(
-        Image.new("RGB", (width, height), (10, 200, 10)), cell.request, seed=seed, duration_ms=10,
-        model_id="test/model", job_id="job-one", run_id="run-one",
-    )
 
 
 def _gallery(spec=SPEC):
     source = save_source("source", 1)
     return source, _outpainted(source, spec)
-
-
-def _rewrite_png(store, record, *, drop=(), meta=None, parameters=None) -> None:
-    """`record`'s PNG with some text chunks dropped or replaced, its pixels as they were."""
-    path = store.settings.outputs_dir / record.filename
-    with Image.open(path) as image:
-        image.load()
-        info = PngImagePlugin.PngInfo()
-        for key, value in image.info.items():
-            if not isinstance(value, str) or key in drop:
-                continue
-            if key == PNG_METADATA_KEY and meta is not None:
-                value = json.dumps(meta)
-            if key == "parameters" and parameters is not None:
-                value = parameters
-            info.add_itxt(key, value)
-        image.save(path, format="PNG", pnginfo=info)
 
 
 def _as_an_older_build_left_it(store, record) -> None:
@@ -73,11 +42,6 @@ def _as_an_older_build_left_it(store, record) -> None:
 def _lose_the_database(store):
     for suffix in ("", "-wal", "-shm"):
         Path(str(store.settings.db_path) + suffix).unlink(missing_ok=True)
-
-
-def _strip_mask(store, record) -> None:
-    store.mask_path(record.mask).unlink()
-    _rewrite_png(store, record, drop=(PNG_MASK_KEY,))
 
 
 # --------------------------------------------------------------------- the row

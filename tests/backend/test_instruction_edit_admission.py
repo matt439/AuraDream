@@ -11,6 +11,7 @@ from backend import generate, grid, instruction_edit_admission, main, model_sele
 from backend.instruction_edit import KONTEXT_V1, StoredInstructionEdit, descriptor_from_image
 from backend.metadata import PNG_METADATA_KEY
 from backend.schemas import GenerateRequest
+from tests.helpers.instruction_edit_helpers import select_editor
 
 
 def source(store, *, width=1024, height=1024):
@@ -38,12 +39,6 @@ def child(store, bound, *, run_id="instruction-edit-run"):
         run_id=run_id, batch=1,
     )
     return rec
-
-
-def select_editor(monkeypatch):
-    # An explicit synthetic selection exercises a hand-entered startup id;
-    # this does not make a catalogue option, download or load the editor.
-    monkeypatch.setattr(model_selection, "_selection", (KONTEXT_V1.model_id, 1))
 
 
 def test_binding_rechecks_copied_mapping_and_freezes_actual_source(store):

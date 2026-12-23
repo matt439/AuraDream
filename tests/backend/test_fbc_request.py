@@ -17,11 +17,10 @@ from backend.backends import diffusers_backend as module
 from backend.backends import fbc_cache as fbc
 from backend.execution import ExecutionSpec, canonical_execution, resolve_execution
 from backend.schemas import GenerateRequest
-from tests.backend.test_fbc_backend import cache_loader as cache_loader
-from tests.backend.test_fbc_cache import (
-    HEAD, FluxTransformer2DModel, Hook, Registry, world as world,
-)
-from tests.backend.test_pipeline_ownership import synthetic_loader as synthetic_loader
+from tests.helpers.fbc_helpers import cache_loader
+from tests.helpers.fbc_helpers import HEAD, FluxTransformer2DModel, Hook, Registry, world
+from tests.helpers.pipeline_helpers import synthetic_loader
+from tests.helpers.fbc_helpers import _call, request_runtime
 
 
 ON = ExecutionSpec(step_cache="fbc-005-v1")
@@ -32,62 +31,6 @@ def _clean_root(root):
     for _, child in root.named_modules():
         assert not hasattr(child, "_diffusers_hook")
         assert "forward" not in vars(child)
-
-
-@pytest.fixture
-def request_runtime(cache_loader, monkeypatch):
-    backend, control, events, state = cache_loader
-    backend.load()  # Ordinary Eager load, not the private load-owned cache path.
-    runtime = SimpleNamespace(backend=backend, control=control, events=events, state=state,
-                              pipe=backend._pipe, root=control.root, owners=[], calls=[],
-                              failure=None, fail_reset=False, during_forward=None)
-    initialize = fbc.FirstBlockCacheOwner.__init__
-
-    def owner_init(owner, *args, **kwargs):
-        initialize(owner, *args, **kwargs)
-        runtime.owners.append(owner)
-
-    def forward(pipe, generator=None, callback_on_step_end=None, **kwargs):
-        # Keep the loader's required callable contract visible on recovery.
-        kwargs.update(generator=generator, callback_on_step_end=callback_on_step_end)
-        assert pipe is runtime.pipe and pipe.transformer is runtime.root
-        assert backend._loaded_execution is None
-        cached = runtime.root._cache_config is not None
-        owner = backend._cache_owner
-        if cached:
-            assert owner is runtime.owners[-1] and owner.active
-            assert runtime.root._cache_config.threshold == 0.05
-            manager = state.managers[-1]
-            assert manager._state_cache == {} and manager._context is None
-            with runtime.root.cache_context("cond"):
-                manager.get_state()["residual"] = object()
-            with runtime.root.cache_context("uncond"):
-                assert manager.get_state() == {}
-                manager.get_state()["residual"] = object()
-            manager.fail_reset = runtime.fail_reset
-        else:
-            assert owner is None and backend._cache_disposal is None
-        runtime.calls.append((cached, dict(kwargs)))
-        if runtime.during_forward is not None:
-            runtime.during_forward(kwargs)
-        if runtime.failure is not None:
-            raise runtime.failure
-        return SimpleNamespace(images=["synthetic image"])
-
-    monkeypatch.setattr(fbc.FirstBlockCacheOwner, "__init__", owner_init)
-    monkeypatch.setattr(type(runtime.pipe), "__call__", forward)
-    yield runtime
-    if backend.is_ready():
-        backend.unload()
-
-
-def _call(runtime, execution, **kwargs):
-    arguments = {"num_images_per_prompt": 1, "generator": [object()],
-                 "callback_on_step_end": object()}
-    arguments.update(kwargs)
-    with module._CallDisposal(runtime.backend, request_execution=execution) as call:
-        result = runtime.backend._invoke_pipeline(runtime.pipe, arguments, disposal=call)
-    return result, call
 
 
 def _resolved_request(execution, **overrides):

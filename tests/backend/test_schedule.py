@@ -16,58 +16,7 @@ from backend.backends.diffusers_backend import DiffusersBackend
 from backend.backends import diffusers_backend as backend_module
 from backend.backends import schedule
 from backend.schemas import GenerateRequest
-
-STEPS = 8
-
-
-class StubPipeline:
-    """The timestep half of Krea2Pipeline/FluxPipeline, and nothing else.
-
-    Both build the default ramp, derive a mu of their own and hand both to
-    `retrieve_timesteps`, which is where the shift is actually applied.
-    """
-
-    def __init__(self, scheduler, own_mu: float = 1.15):
-        self.scheduler = scheduler
-        self.own_mu = own_mu
-        self.sigmas_arg = None
-        self.generators = None
-        self.steps_run = 0
-        self.grad_modes: list[tuple[bool, bool]] = []
-
-    def __call__(
-        self,
-        prompt,
-        width,
-        height,
-        num_inference_steps,
-        guidance_scale,
-        num_images_per_prompt,
-        generator,
-        callback_on_step_end,
-        sigmas=None,
-        negative_prompt=None,
-    ):
-        from diffusers.pipelines.krea2.pipeline_krea2 import retrieve_timesteps
-
-        self.sigmas_arg = sigmas
-        self.generators = generator
-        self.grad_modes.append((torch.is_grad_enabled(), torch.is_inference_mode_enabled()))
-        ramp = (
-            np.linspace(1.0, 1 / num_inference_steps, num_inference_steps)
-            if sigmas is None
-            else sigmas
-        )
-        retrieve_timesteps(self.scheduler, num_inference_steps, None, sigmas=ramp, mu=self.own_mu)
-        # The denoising loop's one hand-back, as the real pipelines do it - so
-        # the backend's progress, cancel and per-image generator code is run by
-        # a test rather than only read.
-        for step in range(num_inference_steps):
-            self.steps_run += 1
-            callback_on_step_end(self, step, None, {})
-        image = Image.new("RGB", (width, height))
-        return type("Result", (), {"images": [image] * num_images_per_prompt})()
-
+from tests.helpers.refine_test_helpers import STEPS, StubPipeline
 
 def _backend(scheduler, own_mu=1.15):
     backend = DiffusersBackend()

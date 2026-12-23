@@ -14,18 +14,7 @@ from backend.config import settings
 from backend.model_selection import current_settings
 from backend.schemas import GenerateRequest
 from tests.helpers.api_helpers import run_grid, run_one, stream_job
-
-
-def preview(client, **body):
-    response = client.post("/api/more-seeds/preview", json=body)
-    assert response.status_code == 200, response.text
-    return response.json()
-
-
-def queue(client, **body):
-    response = client.post("/api/more-seeds", json=body)
-    assert response.status_code == 200, response.text
-    return response.json()
+from tests.helpers.run_helpers import more_seeds_preview as preview, plant, queue
 
 
 def batch_of(client, *, seed, num_images=2, runs=2, **payload):
@@ -34,17 +23,6 @@ def batch_of(client, *, seed, num_images=2, runs=2, **payload):
     final = events[-1]
     assert final["status"] == "done", final
     return final["images"]
-
-
-def plant(store, prompt, *, seed, width=256, height=256, model_id=None, run_id=None, batch=None,
-          quantization=None, **settings_):
-    fields = {"steps": 2, "guidance_scale": 1.5, **settings_}
-    return store.save_image(
-        Image.new("RGB", (width, height)),
-        GenerateRequest(prompt=prompt, width=width, height=height, **fields),
-        seed=seed, duration_ms=1, model_id=model_id or settings.model_id, run_id=run_id, batch=batch,
-        quantization=quantization,
-    )
 
 
 def test_one_picked_image_extends_its_whole_batch_at_its_own_batch(client, fake):
@@ -323,7 +301,7 @@ def test_a_run_past_max_grid_images_is_queued_in_few_batches(client, fake, monke
 def test_an_edit_batch_replays_its_intent_receipt_without_fresh_seeds(client, fake, store, monkeypatch):
     # More seeds of an instruction edit (stage 4): the same receipt answers a
     # retried request, so a lost reply never edits the source twice over.
-    from tests.backend.test_instruction_edit_queue import edited, open_gate, source
+    from tests.helpers.instruction_edit_helpers import edited, open_gate, source
 
     open_gate(fake, monkeypatch)
     _, bound = source(store)
@@ -452,7 +430,7 @@ def test_no_refine_pass_on_the_checkpoint_holds_the_tick_and_makes_bases(client,
 
 
 def test_mates_of_two_specs_are_refused_in_words_and_off_still_queues(client, fake, store):
-    from tests.api.test_api_finish_run import cell, retain
+    from tests.helpers.run_helpers import cell, retain
 
     quantization = current_settings(settings).quantization
     for seed, (scale, strength) in ((1, (1.5, 0.4)), (2, (2.0, 0.35))):

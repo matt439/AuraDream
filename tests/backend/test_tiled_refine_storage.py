@@ -13,7 +13,7 @@ from backend import tiled_refine_contract as tiled
 from backend.schemas import GenerateRequest
 from tests.helpers.api_helpers import stream_job
 from tests.helpers.cli_helpers import cli, isolated_execution_environment  # noqa: F401 - fixtures by name
-from tests.api.test_api_finish_run import finish, preview, retain
+from tests.helpers.run_helpers import finish, finish_preview as preview, retain
 
 
 def _request():

@@ -12,48 +12,7 @@ import pytest
 
 from backend import instruction_edit as edit
 from backend import instruction_edit_preflight as preflight
-
-
-def _configs():
-    # These are synthetic boundary fixtures, never copied/qualified Hub configs.
-    return {
-        "model_index.json": {
-            "_class_name": "FluxKontextPipeline", "_diffusers_version": "synthetic",
-            "scheduler": ["diffusers", "FlowMatchEulerDiscreteScheduler"],
-            "transformer": ["diffusers", "FluxTransformer2DModel"],
-            "vae": ["diffusers", "AutoencoderKL"],
-            "text_encoder": ["transformers", "CLIPTextModel"],
-            "text_encoder_2": ["transformers", "T5EncoderModel"],
-            "tokenizer": ["transformers", "CLIPTokenizer"],
-            "tokenizer_2": ["transformers", "T5TokenizerFast"],
-            "image_encoder": [None, None], "feature_extractor": [None, None],
-        },
-        "scheduler/scheduler_config.json": {"_class_name": "FlowMatchEulerDiscreteScheduler"},
-        "transformer/config.json": {
-            "_class_name": "FluxTransformer2DModel", "in_channels": 64,
-            "joint_attention_dim": 4096, "pooled_projection_dim": 768, "guidance_embeds": True,
-        },
-        "vae/config.json": {
-            "_class_name": "AutoencoderKL", "block_out_channels": [128, 256, 512, 512],
-            "latent_channels": 16, "in_channels": 3, "out_channels": 3,
-            "scaling_factor": 0.3611, "shift_factor": 0.1159,
-        },
-        "text_encoder/config.json": {
-            "architectures": ["CLIPTextModel"], "model_type": "clip_text_model",
-            "hidden_size": 768, "max_position_embeddings": 77,
-        },
-        "text_encoder_2/config.json": {
-            "architectures": ["T5EncoderModel"], "model_type": "t5", "d_model": 4096,
-        },
-    }
-
-
-def _check(configs=None, **changes):
-    return preflight.validate_configs(
-        changes.get("model_id", edit.KONTEXT_V1.model_id),
-        changes.get("revision", edit.KONTEXT_V1.revision),
-        _configs() if configs is None else configs,
-    )
+from tests.helpers.instruction_edit_helpers import _check, _configs
 
 
 def test_synthetic_preflight_records_pinned_config_identity_but_grants_no_execution():

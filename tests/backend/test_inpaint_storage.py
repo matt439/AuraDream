@@ -19,7 +19,7 @@ from backend import gallery_reports, grid, storage
 from backend.metadata import PNG_MASK_KEY, PNG_METADATA_KEY
 from backend.schemas import GenerateRequest
 
-from tests.storage.test_storage import OLD_SCHEMA, keep
+from tests.helpers.gallery_helpers import OLD_SCHEMA, keep
 
 ANIMAGINE = "cagliostrolab/animagine-xl-4.0"
 

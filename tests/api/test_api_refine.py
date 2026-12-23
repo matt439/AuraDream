@@ -199,7 +199,7 @@ def test_the_previews_start_sigma_is_the_loaded_schedules(client, fake, store, m
 
     from backend.backends.diffusers_backend import DiffusersBackend
 
-    from tests.backend.test_refine_schedules import FLUX1
+    from tests.helpers.backend_helpers import FLUX1
 
     first = _first(client)
     real = DiffusersBackend()

@@ -11,21 +11,9 @@ from backend import bundles, storage
 from backend.api.bundle_browse import VIEW_HEADER
 from backend.bundles.manager import BROWSE_PREFIX, RESTORE_PATH
 from tests.helpers.bundle_helpers import bundle_snapshot, png_metadata, save_source, use_destination
-from tests.api.test_api_bundles import _finish
-from tests.backend.test_inpaint_bundles import _inpaint_gallery
-
-
-def _open(client, path, password=None):
-    response = client.post(BROWSE_PREFIX, json={"name": path.name, "password": password})
-    assert response.status_code == 200, response.text
-    return {VIEW_HEADER: response.json()["token"]}
-
-
-def _selected(client, headers, image_id, include=()):
-    response = client.post(RESTORE_PATH, headers=headers, json={"image_id": image_id, "include_ids": list(include)})
-    assert response.status_code == 202, response.text
-    assert response.json()["operation"] == "restore"
-    return response.json()["id"]
+from tests.helpers.bundle_helpers import _finish
+from tests.helpers.bundle_helpers import _inpaint_gallery
+from tests.helpers.bundle_helpers import _open, _selected
 
 
 @pytest.mark.parametrize("password", [None, "private password"])

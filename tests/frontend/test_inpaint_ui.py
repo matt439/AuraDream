@@ -17,7 +17,7 @@ from backend import refine
 from backend.model_defaults import INPAINT_DEFERRED, defaults_for
 
 # `tests/` has no __init__.py; pytest puts this directory on sys.path.
-from tests.backend.test_profiles import CASES
+from tests.helpers.backend_helpers import CASES
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 

@@ -19,11 +19,8 @@ from backend.backends import Cancelled
 from backend.backends import attention_selection as selection
 from backend.backends import diffusers_backend as module
 from backend.execution import CompilerMetadata, ExecutionSpec
-from tests.backend.test_attention_selection import (
-    Attention, Joint, Processor, Registry, Single, Transformer, _before, _processors,
-    _unchanged, backend_context, bindings,
-)
-from tests.backend.test_pipeline_ownership import synthetic_loader
+from tests.helpers.pipeline_helpers import Attention, Joint, Processor, Registry, Single, Transformer, _before, _processors, _unchanged, backend_context, bindings
+from tests.helpers.pipeline_helpers import synthetic_loader
 
 
 SPEC = ExecutionSpec(attention_backend="cudnn-v1")

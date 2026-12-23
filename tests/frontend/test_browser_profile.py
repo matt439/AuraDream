@@ -20,33 +20,15 @@ import time
 from pathlib import Path
 
 import pytest
+from tests.helpers.browser_helpers import _CANDIDATES, _browser, _env
 
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = "auradream-browser-"
 # browser.mjs's own list, after AURADREAM_BROWSER.
-_CANDIDATES = [
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/microsoft-edge",
-]
-
-
-def _browser() -> str | None:
-    named = os.environ.get("AURADREAM_BROWSER")
-    return next((p for p in [named, *_CANDIDATES] if p and Path(p).exists()), None)
-
-
 pytestmark = [
     pytest.mark.usefixtures("node"),
     pytest.mark.skipif(_browser() is None, reason="needs Edge or Chrome"),
 ]
-
-
-def _env(temp: Path) -> dict[str, str]:
-    # os.tmpdir() reads TMPDIR on Linux and macOS, TEMP then TMP on Windows.
-    return {**os.environ, "TMPDIR": str(temp), "TEMP": str(temp), "TMP": str(temp),
-            "AURADREAM_BROWSER_DIAGNOSTICS": "1"}
 
 
 @pytest.fixture

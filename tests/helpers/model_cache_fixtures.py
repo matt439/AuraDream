@@ -202,3 +202,65 @@ def scratch_caches(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layout: str)
 
     monkeypatch.setattr(prompt_encoding, "_running", set())
     return caches
+
+
+COMMIT = "a" * 40
+OTHER_COMMIT = "b" * 40
+
+
+def _json(value):
+    import json
+
+    return json.dumps(value, sort_keys=True).encode()
+
+
+@pytest.fixture
+def cache_factory(tmp_path, monkeypatch):
+    from huggingface_hub import constants
+
+    data = {"observed_at": "2026-10-18", "models": {}, "sources": {}}
+    monkeypatch.setattr(model_info, "download_references", lambda: data)
+    monkeypatch.setattr(constants, "HF_HOME", str(tmp_path))
+    monkeypatch.setattr(constants, "HF_HUB_CACHE", str(tmp_path / "hub"))
+    model_info.invalidate_cache_facts()
+
+    def source(repo="example/model", revision="main", files=None, indexes=None):
+        if files is None:
+            index = {"_class_name": "FluxPipeline", "transformer": ["diffusers", "FluxTransformer2DModel"],
+                     "text_encoder": ["transformers", "T5EncoderModel"],
+                     "tokenizer": ["transformers", "T5TokenizerFast"]}
+            shards = {"weight_map": {"a": "model-00001-of-00002.safetensors", "b": "model-00002-of-00002.safetensors"}}
+            files = {"model_index.json": _json(index), "transformer/config.json": b"{}",
+                     "transformer/diffusion_pytorch_model.safetensors": b"transformer",
+                     "text_encoder/config.json": b"{}", "text_encoder/model.safetensors.index.json": _json(shards),
+                     "text_encoder/model-00001-of-00002.safetensors": b"shard-one",
+                     "text_encoder/model-00002-of-00002.safetensors": b"shard-two",
+                     "tokenizer/tokenizer_config.json": b"{}", "tokenizer/tokenizer.json": b"vocabulary",
+                     "tokenizer/spiece.model": b"sentencepiece"}
+            indexes = {"model_index.json": index, "text_encoder/model.safetensors.index.json": shards}
+        key = f"{repo}@{revision}"
+        data["sources"][key] = {"repo_id": repo, "revision": revision, "commit": COMMIT,
+                                "files": {name: len(body) for name, body in files.items()}, "indexes": indexes or {}}
+        snapshot = tmp_path / "hub" / ("models--" + repo.replace("/", "--")) / "snapshots" / COMMIT
+
+        def write(names=None, *, commit=COMMIT):
+            target = snapshot.parent / commit
+            for name in files if names is None else names:
+                path = target / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(files[name])
+            if revision == "main":
+                ref = snapshot.parent.parent / "refs" / "main"
+                ref.parent.mkdir(parents=True, exist_ok=True)
+                ref.write_text(commit, encoding="utf-8")
+            return target
+
+        return {"source": key, "files": list(files)}, write, snapshot
+
+    def pipeline(model_id="example/model", repo=None, revision="main"):
+        selected, write, snapshot = source(repo or model_id, revision)
+        data["models"][model_id] = {"kind": "pipeline", "sources": [selected]}
+        return write, snapshot
+
+    yield data, source, pipeline
+    model_info.invalidate_cache_facts()

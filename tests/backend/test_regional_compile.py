@@ -14,9 +14,7 @@ import pytest
 
 from backend.backends import Cancelled
 from backend.backends import regional_compile as regional
-
-
-ARGS = {"backend": "inductor", "fullgraph": True, "dynamic": False, "mode": "default"}
+from tests.helpers.regional_helpers import ARGS, FluxSingleTransformerBlock, FluxTransformer2DModel, FluxTransformerBlock
 
 
 @pytest.fixture(autouse=True)
@@ -32,45 +30,6 @@ def no_compiler_or_device_calls(monkeypatch):
         monkeypatch.setattr(torch, name, forbidden)
     for name in ("is_available", "device_count", "get_device_capability", "current_device", "synchronize", "init"):
         monkeypatch.setattr(torch.cuda, name, forbidden)
-
-
-class FluxTransformerBlock:
-    def __init__(self, failure=None):
-        self._compiled_call_impl = None
-        self.calls = []
-        self.failure = failure
-
-    def compile(self, **kwargs):
-        self.calls.append(kwargs)
-        self._compiled_call_impl = object()
-        if self.failure is not None:
-            raise self.failure
-
-
-class FluxSingleTransformerBlock(FluxTransformerBlock):
-    pass
-
-
-class FluxTransformer2DModel:
-    _repeated_blocks = ["FluxTransformerBlock", "FluxSingleTransformerBlock"]
-
-    def __init__(self, blocks=None):
-        self.blocks = blocks if blocks is not None else [
-            FluxTransformerBlock(), FluxTransformerBlock(), FluxSingleTransformerBlock(),
-        ]
-        self.calls = []
-
-    def modules(self):
-        yield self
-        yield object()  # Surrounding Python/other module kinds stay eager.
-        yield from self.blocks
-
-    def compile_repeated_blocks(self, **kwargs):
-        self.calls.append(kwargs)
-        # Match the installed library's sequential, in-place registration.
-        for block in self.modules():
-            if type(block).__name__ in self._repeated_blocks:
-                block.compile(**kwargs)
 
 
 @pytest.fixture

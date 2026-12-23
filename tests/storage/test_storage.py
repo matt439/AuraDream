@@ -12,56 +12,11 @@ from PIL import Image
 
 from backend import storage
 from backend.schemas import GenerateRequest
+from tests.helpers.gallery_helpers import OLD_SCHEMA, keep
 
 # The table as it was written before runs were grouped. Deliberately a literal
 # rather than _SCHEMA with a line removed: it has to keep meaning "an old
 # database" however the current schema moves on.
-OLD_SCHEMA = """
-CREATE TABLE images (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    filename        TEXT    NOT NULL UNIQUE,
-    prompt          TEXT    NOT NULL,
-    negative_prompt TEXT,
-    width           INTEGER NOT NULL,
-    height          INTEGER NOT NULL,
-    steps           INTEGER NOT NULL,
-    guidance_scale  REAL    NOT NULL,
-    mu              REAL,
-    seed            INTEGER NOT NULL,
-    model_id        TEXT    NOT NULL,
-    duration_ms     INTEGER NOT NULL,
-    favorite        INTEGER NOT NULL DEFAULT 0,
-    created_at      TEXT    NOT NULL
-);
-CREATE VIRTUAL TABLE images_fts USING fts5(prompt, content='images', content_rowid='id');
-CREATE TRIGGER images_ai AFTER INSERT ON images BEGIN
-    INSERT INTO images_fts(rowid, prompt) VALUES (new.id, new.prompt);
-END;
-"""
-
-
-def keep(store, prompt="a fox in the snow", **overrides):
-    """Write one image, returning its record."""
-    fields = {"prompt": prompt, "width": 256, "height": 256, "steps": 8, "guidance_scale": 0.0}
-    job_id = overrides.pop("job_id", None)
-    run_id = overrides.pop("run_id", None)
-    quantization = overrides.pop("quantization", None)
-    seed = overrides.pop("seed", 1)
-    fields.update(overrides)
-    # The row records the *image's* size, not the request's, so the two have to
-    # agree for anything that matches on dimensions - resume included.
-    return store.save_image(
-        Image.new("RGB", (fields["width"], fields["height"])),
-        GenerateRequest(**fields),
-        seed=seed,
-        duration_ms=1000,
-        model_id=fields.pop("model_id", "krea/Krea-2-Turbo"),
-        job_id=job_id,
-        run_id=run_id,
-        quantization=quantization,
-    )
-
-
 # ------------------------------------------------------------------ migration
 
 

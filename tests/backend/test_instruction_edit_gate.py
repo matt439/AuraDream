@@ -23,7 +23,7 @@ from backend import instruction_edit as edit
 from backend import instruction_edit_preflight as preflight
 from backend import main
 from backend.backends.base import GenerationBackend
-from tests.backend.test_instruction_edit_preflight import _check, _configs
+from tests.helpers.instruction_edit_helpers import _check, _configs
 
 
 BACKEND = Path(__file__).resolve().parents[2] / "backend"

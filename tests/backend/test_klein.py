@@ -18,6 +18,7 @@ from backend.backends.diffusers_backend import DiffusersBackend
 from backend.model_defaults import defaults_for, hints_for
 from backend.schemas import GenerateRequest
 from tests.helpers.backend_helpers import loaded_backend
+from tests.helpers.refine_test_helpers import KleinLikePipeline
 
 KLEIN = "black-forest-labs/FLUX.2-klein-4B"
 KLEIN_BASE = "black-forest-labs/FLUX.2-klein-base-4B"
@@ -48,35 +49,6 @@ def test_flux_one_is_unchanged():
     # FLUX.1's pipeline has no `image` parameter: the ids contain "flux", and
     # the two klein entries sit ahead of it precisely so this stays False.
     assert profile["reference_supported"] is False
-
-
-class KleinLikePipeline:
-    """A `__call__` with no `negative_prompt`, and a VAE that owns the tiling switches."""
-
-    def __init__(self):
-        self.calls: list[dict] = []
-        self.vae = type("Vae", (), {"tiled": False, "sliced": False})()
-        self.vae.enable_tiling = lambda: setattr(self.vae, "tiled", True)
-        self.vae.enable_slicing = lambda: setattr(self.vae, "sliced", True)
-
-    def to(self, device):
-        return self
-
-    def __call__(
-        self,
-        prompt,
-        width,
-        height,
-        num_inference_steps,
-        guidance_scale,
-        num_images_per_prompt,
-        generator,
-        callback_on_step_end,
-        sigmas=None,
-    ):
-        self.calls.append(dict(prompt=prompt, guidance_scale=guidance_scale))
-        image = Image.new("RGB", (width, height))
-        return type("Result", (), {"images": [image] * num_images_per_prompt})()
 
 
 def test_a_negative_prompt_is_never_sent_to_a_pipeline_without_one():

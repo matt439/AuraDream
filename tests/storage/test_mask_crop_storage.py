@@ -25,63 +25,16 @@ from backend.schemas import GenerateRequest, ThenRefine
 from backend.schemas.mask_crop import MaskCropSpec
 from tests.helpers.api_helpers import run_one, stream_job
 from tests.helpers.bundle_helpers import png_metadata, save_source, use_destination
+from tests.helpers.mask_storage_helpers import BOX, PAINTED, WORKING, _as_an_older_build_left_it, _cropped, _mask, _rewrite_png
 
 KEY = "bbox16:32@1"
 # The painted rectangle, and the region rule bbox16 draws round it at pad 32.
-PAINTED = (48, 64, 112, 96)
-BOX, WORKING = (16, 32, 144, 128), (1200, 896)
 BOX_TEXT = "16,32,144,128>1200x896"
-
-
-def _mask(box=PAINTED) -> Image.Image:
-    image = Image.new("L", (256, 256), 0)
-    image.paste(255, box)
-    return image
-
-
-def _cropped(source, *, pad=32, seed=2, box=PAINTED, region=None, crop=True, duration_ms=10,
-             model_id="test/model", steps=28, strength=0.6):
-    digest, _ = storage.store_mask(_mask(box))
-    request = GenerateRequest(
-        prompt="a red scarf", width=256, height=256, steps=steps, refine=source.id, strength=strength,
-        mask=digest, mask_crop={"pad": pad} if crop else None,
-    )
-    return storage.save_image(
-        Image.new("RGB", (256, 256), (200, 10, 10)), request, seed=seed, duration_ms=duration_ms,
-        model_id=model_id, job_id="job-one", run_id="run-one", mask_region=region,
-    )
 
 
 def _gallery(**kwargs):
     source = save_source("source", 1)
     return source, _cropped(source, **kwargs)
-
-
-def _rewrite_png(store, record, *, drop=(), meta=None, parameters=None) -> None:
-    """`record`'s PNG with some text chunks dropped or replaced, its pixels as they were."""
-    path = store.settings.outputs_dir / record.filename
-    with Image.open(path) as image:
-        image.load()
-        info = PngImagePlugin.PngInfo()
-        for key, value in image.info.items():
-            if not isinstance(value, str) or key in drop:
-                continue
-            if key == PNG_METADATA_KEY and meta is not None:
-                value = json.dumps(meta)
-            if key == "parameters" and parameters is not None:
-                value = parameters
-            info.add_itxt(key, value)
-        image.save(path, format="PNG", pnginfo=info)
-
-
-def _as_an_older_build_left_it(store, record) -> None:
-    """What an older build's import leaves: no columns, no chunk key - and
-    the A1111 line, which its rewrite never touches."""
-    with store._session() as conn:
-        conn.execute("UPDATE images SET mask_crop = NULL, mask_crop_box = NULL WHERE id = ?", (record.id,))
-    meta = png_metadata(store.settings.outputs_dir / record.filename)
-    meta.pop("mask_crop")
-    _rewrite_png(store, record, meta=meta)
 
 
 def _with_chunk(store, record, chunk) -> None:

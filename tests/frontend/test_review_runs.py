@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from tests.frontend.test_runs_scope_recovery import HARNESS, ROOT
+from tests.helpers.browser_helpers import RUNS_SCOPE_HARNESS as HARNESS, ROOT
 
 pytestmark = pytest.mark.usefixtures("node")
 RECOVERY_HARNESS = HARNESS.replace(

@@ -12,20 +12,9 @@ from PIL import Image
 from backend import clear, gallery_delete, gallery_reports, saved_searches, search
 from backend.schemas import GenerateRequest
 from backend.schemas.saved_searches import SavedSearchFields
+from tests.helpers.search_helpers import ids, keep
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def keep(store, prompt="a fox in the snow", *, seed=1, model_id="krea/Krea-2-Turbo", run_id=None, **fields):
-    request = {"prompt": prompt, "width": 256, "height": 256, "steps": 8, "guidance_scale": 0.0, **fields}
-    return store.save_image(
-        Image.new("RGB", (request["width"], request["height"])), GenerateRequest(**request),
-        seed=seed, duration_ms=1, model_id=model_id, job_id=run_id, run_id=run_id,
-    )
-
-
-def ids(store, query, **options):
-    return sorted(r.id for r in store.list_images(search=query, limit=500, **options)[0])
 
 
 @pytest.fixture

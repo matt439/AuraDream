@@ -7,7 +7,7 @@ from PIL import Image
 from backend import main, more_seeds
 from backend.schemas import GenerateRequest
 from backend.seeds import MAX_SEED
-from tests.backend.test_more_seeds import record
+from tests.helpers.run_helpers import record
 from tests.helpers.gallery_helpers import gallery_state
 
 

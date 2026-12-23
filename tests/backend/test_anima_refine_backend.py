@@ -27,7 +27,7 @@ from backend.backends.anima_refine import (
 )
 from backend.schemas import GenerateRequest
 from tests.helpers.backend_helpers import loaded_backend
-from tests.backend.test_anima_refine import _text_pipe as text_pipe
+from tests.helpers.anima_helpers import _text_pipe as text_pipe
 
 
 STRENGTHS = (.125, .25, .4)

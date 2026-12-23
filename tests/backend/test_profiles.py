@@ -34,31 +34,9 @@ from backend.model_defaults import (
     hints_for,
 )
 from tests.helpers.backend_helpers import catalogue_repos
+from tests.helpers.backend_helpers import CASES
 
 ROOT = Path(__file__).resolve().parents[2]
-
-CASES = [
-    ("black-forest-labs/FLUX.1-Krea-dev", "FluxPipeline"),
-    ("krea/Krea-2-Turbo", "Krea2Pipeline"),
-    ("ricecake/Krea-2-Anime-tuned-Turbo", "Krea2Pipeline"),
-    ("krea/Krea-2-Raw", "Krea2Pipeline"),
-    ("black-forest-labs/FLUX.2-klein-4B", "Flux2KleinPipeline"),
-    ("black-forest-labs/FLUX.2-klein-base-4B", "Flux2KleinPipeline"),
-    ("black-forest-labs/FLUX.1-dev", "FluxPipeline"),
-    ("black-forest-labs/FLUX.1-schnell", "FluxPipeline"),
-    ("Tongyi-MAI/Z-Image-Turbo", "ZImagePipeline"),
-    ("SeeSee21/Z-Anime", "ZImagePipeline"),
-    ("SeeSee21/Z-Anime@distill-8step", "ZImagePipeline"),
-    ("Qwen/Qwen-Image", "QwenImagePipeline"),
-    ("baidu/ERNIE-Image-Turbo", "ErnieImagePipeline"),
-    ("cagliostrolab/animagine-xl-4.0", "StableDiffusionXLPipeline"),
-    ("KBlueLeaf/Kohaku-XL-Zeta", "StableDiffusionXLPipeline"),
-    ("OnomaAIResearch/Illustrious-XL-v2.0", "StableDiffusionXLPipeline"),
-    ("LyliaEngine/waiIllustriousSDXL_v170", "StableDiffusionXLPipeline"),
-    ("Minthy/RouWei-0.8", "StableDiffusionXLPipeline"),
-    ("Laxhar/noobai-XL-Vpred-1.0", "StableDiffusionXLPipeline"),
-    ("duongve/NetaYume-Lumina-Image-2.0", "Lumina2Pipeline"),
-]
 
 SCHNELL_LITE = "lite-infer/flux.1-schnell-nunchaku-lite-nvfp4_r32-bnb4-text-encoder"
 Z_IMAGE_LITE = "lite-infer/z-image-turbo-nunchaku-lite-nvfp4_r32-bnb4-text-encoder"

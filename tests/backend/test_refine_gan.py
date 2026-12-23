@@ -110,7 +110,7 @@ def test_gan_adds_a_column_to_an_older_gallery(tmp_path, monkeypatch):
     import sqlite3
 
     from backend import storage
-    from tests.storage.test_storage import OLD_SCHEMA
+    from tests.helpers.gallery_helpers import OLD_SCHEMA
 
     database = tmp_path / "old.db"
     with sqlite3.connect(database) as conn:

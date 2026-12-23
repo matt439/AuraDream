@@ -29,47 +29,16 @@ from backend.seeds import wrap_seed
 
 # `tests/` has no __init__.py; pytest puts this directory on sys.path.
 from tests.helpers.instruction_edit_helpers import stored_edit
-from tests.backend.test_instruction_edit_admission import select_editor
-from tests.backend.test_pipeline_ownership import synthetic_loader  # noqa: F401 - fixture
-from tests.backend.test_refine import RefinableMain
+from tests.helpers.instruction_edit_helpers import select_editor
+from tests.helpers.pipeline_helpers import synthetic_loader
+from tests.helpers.refine_test_helpers import RefinableMain
+from tests.helpers.instruction_edit_loader_helpers import FluxKontextPipeline, INSTALLED, KontextStub, _source
 
-INSTALLED = inspect.signature(diffusers.FluxKontextPipeline.__call__)
 STEPS = 4
 
 
 def _signature_without(*names: str) -> inspect.Signature:
     return INSTALLED.replace(parameters=[p for p in INSTALLED.parameters.values() if p.name not in names])
-
-
-class FluxKontextPipeline(RefinableMain):
-    """The installed Kontext call's parameter names over a recording body."""
-
-    def __init__(self, *, result=None, after=None):
-        super().__init__()
-        self.kwargs: list[dict] = []
-        self.modes: list[tuple[bool, bool]] = []
-        self.seen: list[Image.Image] = []
-        self.pixels: list[tuple[str, tuple[int, int], bytes]] = []
-        self.result = result
-        self.after = after
-
-    def __call__(self, **kwargs):
-        self.kwargs.append(dict(kwargs))
-        self.modes.append((torch.is_grad_enabled(), torch.is_inference_mode_enabled()))
-        image = kwargs["image"]
-        self.seen.append(image)
-        self.pixels.append((image.mode, image.size, image.tobytes()))
-        for step in range(kwargs["num_inference_steps"]):
-            kwargs["callback_on_step_end"](self, step, None, {"latents": torch.zeros(1, 4, 8)})
-        if self.after is not None:
-            self.after()
-        images = (self.result(kwargs) if self.result is not None
-                  else [Image.new("RGB", (kwargs["width"], kwargs["height"]), (200, 10, 10))])
-        return type("Result", (), {"images": images})()
-
-
-FluxKontextPipeline.__call__.__signature__ = INSTALLED  # type: ignore[attr-defined]
-KontextStub = FluxKontextPipeline
 
 
 class NoMaxArea(FluxKontextPipeline):
@@ -108,16 +77,6 @@ def _loaded(pipe, cls=Qualified) -> DiffusersBackend:
     # Stay off the card: the peak measurement is not what is tested here.
     backend._peak_device = lambda: None  # type: ignore[method-assign]
     return backend
-
-
-def _source(store, size=(768, 512)):
-    width, height = size
-    image = Image.new("RGB", size)
-    image.putdata([((x * 7) % 256, (y * 5) % 256, (x + y) % 256) for y in range(height) for x in range(width)])
-    return store.save_image(
-        image, GenerateRequest(prompt="original", width=width, height=height, mu=None),
-        seed=3, duration_ms=1, model_id="source/checkpoint", quantization="fp8",
-    )
 
 
 def source_path(source):

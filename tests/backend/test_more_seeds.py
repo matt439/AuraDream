@@ -11,15 +11,7 @@ from backend.schemas import ImageRecord
 from backend.seeds import MAX_SEED
 from tests.helpers.bundle_helpers import save_source
 from tests.helpers.detailer_helpers import save_detail
-
-
-def record(id_, seed, *, run_id="r", job_id="j", prompt="a fox", batch=None, **fields):
-    fields = {"width": 256, "height": 256, "steps": 8, "guidance_scale": 1.5, **fields}
-    return ImageRecord(
-        id=id_, filename=f"{id_}.png", url=f"/outputs/{id_}.png", prompt=prompt, negative_prompt=None,
-        seed=seed, model_id="m", run_id=run_id, job_id=job_id, batch=batch, duration_ms=1,
-        created_at="2026-10-10T00:00:00", **fields,
-    )
+from tests.helpers.run_helpers import record
 
 
 def test_a_batch_is_one_run_that_agrees_on_everything_but_the_seed():

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from backend import search
-from tests.storage.test_search_exclusion import ids, keep
+from tests.helpers.search_helpers import ids, keep
 
 
 @pytest.fixture

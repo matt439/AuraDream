@@ -23,7 +23,7 @@ from tests.helpers.cli_helpers import (  # noqa: F401  (fixtures by name)
     rewrite_record,
     to_refine,
 )
-from tests.backend.test_cli_via_server import via_server  # noqa: F401  (a fixture by name)
+from tests.helpers.cli_helpers import via_server
 
 NO_GAIN = (
     "Only the masked area: the mask and its 32 px padding cover the whole 256×256 picture, which is "

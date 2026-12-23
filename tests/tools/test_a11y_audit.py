@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.frontend.test_browser_profile import _browser, _env
+from tests.helpers.browser_helpers import _browser, _env
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIT = ROOT / "tools" / "smokes" / "a11y_audit.js"

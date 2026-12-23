@@ -28,8 +28,8 @@ from backend.schemas import GenerateRequest, default_strength
 
 # `tests/` has no __init__.py; pytest puts this directory on sys.path.
 from tests.fakes import fake_fill
-from tests.backend.test_profiles import CASES
-from tests.backend.test_refine import RefinableMain
+from tests.helpers.backend_helpers import CASES
+from tests.helpers.refine_test_helpers import RefinableMain
 from tests.helpers.backend_helpers import loaded_backend
 
 # The five families diffusers 0.40 ships an inpaint class for, of the

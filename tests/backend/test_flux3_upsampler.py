@@ -17,7 +17,7 @@ from backend.backends import Cancelled, flux3_loading, flux3_upsampler, loading
 from backend.backends import diffusers_backend as module
 from backend.backends.flux3_pipeline import Flux3KleinBasePipeline, Flux3KleinPipeline
 from tests.helpers.backend_helpers import loaded_backend
-from tests.backend.test_flux3 import _pipe, _render
+from tests.helpers.refine_test_helpers import _pipe, _render
 
 PROMPT_IDS = [11, 12, 13]
 

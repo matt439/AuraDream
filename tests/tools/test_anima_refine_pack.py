@@ -136,7 +136,7 @@ def test_pack_tail_and_sigmas_match_private_cpu_wrapper():
     from backend import refine
     from backend.backends.anima_pipeline import AnimaTurboPipeline
     from backend.backends.anima_refine import AnimaTurboImg2ImgPipeline, steps_run
-    from tests.backend.test_anima_refine import _text_pipe
+    from tests.helpers.anima_helpers import _text_pipe
 
     runner = refine.build(_text_pipe(AnimaTurboPipeline), AnimaTurboImg2ImgPipeline)
     for strength, expected_steps, sigma in ((.125, 1, .3), (.25, 2, .5), (.4, 4, .75)):

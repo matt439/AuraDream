@@ -12,7 +12,7 @@ import pytest
 from backend import download_progress, main, model_info
 from backend.error_text import download_failure, generation_error
 from tests.helpers.api_helpers import wait_for_status
-from tests.backend.test_model_downloads import cache_factory, OTHER_COMMIT
+from tests.helpers.model_cache_fixtures import cache_factory, OTHER_COMMIT
 
 
 @pytest.fixture(autouse=True)
