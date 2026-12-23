@@ -130,13 +130,8 @@ def _install_credential_refusal() -> None:
 from tools.fake_server_fixtures import _plant_delete_fixtures, _scratch_hf_home, install_fake_environment  # noqa: E402
 
 
-def main() -> int:
-    args = _parse_args()
-    data = _data_directory(args)
-    if args.fresh:
-        print(f"fresh fake gallery retained: {data}", flush=True)
-    data.mkdir(parents=True, exist_ok=True)
-    # Before backend.config is imported: its settings freeze at import.
+def _configure_fake_environment(args: argparse.Namespace, data: Path) -> tuple[Path, Path]:
+    """Set AURADREAM_* env vars, scratch HF cache and dummy LoRAs before backend imports."""
     os.environ["AURADREAM_DB_PATH"] = str(data / "auradream.db")
     os.environ["AURADREAM_OUTPUTS_DIR"] = str(data / "outputs")
     os.environ["AURADREAM_BUNDLES_DIR"] = str(data / "bundles")
@@ -147,21 +142,25 @@ def main() -> int:
     # A fake does no work worth keeping a PC awake for, and a smoke run on a
     # Linux desktop must not take a real systemd-inhibit hold.
     os.environ["AURADREAM_KEEP_AWAKE"] = "false"
-    # An adapter directory of its own, with one file in it, so the LoRA select
-    # has something to offer and the panel can be driven end to end. The fake
-    # never opens it - it draws gradients - but every path up to the load is
-    # the real one: the listing, the select, the axis, the recorded column.
     loras = data / "loras"
     loras.mkdir(exist_ok=True)
     demo = loras / "demo-style.safetensors"
     if not demo.exists():
         demo.write_bytes(b"not a real adapter; the fake backend never loads it")
-    # And one for another checkpoint, which the listing carries with the
-    # reason and the select must not offer.
     stranger = loras / "other-family.safetensors"
     if not stranger.exists():
         stranger.write_bytes(b"not a real adapter; addressed to another denoiser")
     os.environ["AURADREAM_LORAS_DIR"] = str(loras)
+    return loras, stranger
+
+
+def main() -> int:
+    args = _parse_args()
+    data = _data_directory(args)
+    if args.fresh:
+        print(f"fresh fake gallery retained: {data}", flush=True)
+    data.mkdir(parents=True, exist_ok=True)
+    loras, stranger = _configure_fake_environment(args, data)
 
 
     # Match the tests' factory boundary before app startup can create workers.

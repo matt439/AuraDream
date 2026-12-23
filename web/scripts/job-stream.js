@@ -64,6 +64,24 @@ const WAITING = {
 // `reattached` counts the times a stream that gave up found its job still
 // running and opened again (gaveUp), so a stream that keeps failing on a live
 // job stops trying and says so.
+function buildStandInTile(placeholder) {
+  const { figure, tile } = viewerTile('pending', placeholder.width, placeholder.height);
+  const img = document.createElement('img');
+  img.src = placeholder.src;
+  img.alt = '';
+  const caption = document.createElement('p');
+  caption.className = 'foot';
+  tile.append(img, caption);
+  return { figure, caption };
+}
+
+function updatePreviewFrame(previewEl, data) {
+  const frame = previewEl.querySelector('img');
+  frame.src = data.image;
+  frame.title = `live preview · step ${data.step}/${data.total_steps}`;
+  previewEl.querySelector('.foot').textContent = `Live preview · step ${data.step}/${data.total_steps}`;
+}
+
 function streamJob(jobId, { reattached = 0 } = {}) {
   // The finish line on show is a job's before this one from here on, until
   // this one's own end replaces it - or for good, if its stream gives up.
@@ -188,16 +206,8 @@ function streamJob(jobId, { reattached = 0 } = {}) {
     });
     const standIn = () => {
       landed();
-      const { figure, tile } = viewerTile('pending', placeholder.width, placeholder.height);
-      const img = document.createElement('img');
-      img.src = placeholder.src;
-      img.alt = '';
-      // Where the result's tools will be.
-      caption = document.createElement('p');
-      caption.className = 'foot';
-      tile.append(img, caption);
-      previewEl = figure;
-      stripAppend(figure);
+      ({ figure: previewEl, caption } = buildStandInTile(placeholder));
+      stripAppend(previewEl);
     };
 
     source.onmessage = (event) => {
@@ -247,10 +257,7 @@ function streamJob(jobId, { reattached = 0 } = {}) {
           stripAppend(previewEl);
           focusReplacement(previewEl);
         }
-        const frame = previewEl.querySelector('img');
-        frame.src = data.image;
-        frame.title = `live preview · step ${data.step}/${data.total_steps}`;
-        previewEl.querySelector('.foot').textContent = `Live preview · step ${data.step}/${data.total_steps}`;
+        updatePreviewFrame(previewEl, data);
       } else if (data.type === 'pause') {
         // A request alone leaves the current step, bars and timer in place.
         // The worker publishes a status when it reaches the actual hold.

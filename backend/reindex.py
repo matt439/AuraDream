@@ -132,31 +132,57 @@ from backend.reindex_helpers import (  # noqa: E402
 )
 
 
+def _verify_merge_retained(
+    target: Path, image: Image.Image, known: dict, row: dict, *,
+    in_place: bool, execution, stored_edit, stored_detailer, stored_tiled, stored_spatial,
+) -> None:
+    """Confirm a retained file and row agree with the incoming database row."""
+    with target.open("rb") as stream:
+        require_header_metadata(stream)
+        with Image.open(stream) as kept:
+            if kept.format != "PNG":
+                raise ValueError("the retained image is not a PNG")
+            info = {key: kept.info.get(key) for key in PNG_METADATA_KEYS}
+            retained = _execution_from_info({"execution": known.get("execution")}, info)
+            retained_edit = edit_from_info(known, info)
+            retained_detailer = detailer_from_info(known, info)
+            retained_tiled = tiled_refine_from_info(known, info)
+            retained_spatial = conditioning_from_info(known, info)
+            validate_import_sources_from_info(known, info)
+            _verify_retained_pixels(image, kept, known, in_place=in_place)
+    if known.get("imported_name") != row.get("imported_name"):
+        raise ValueError("different imported image metadata already uses that filename")
+    if retained != execution:
+        raise ValueError("different execution already uses that filename")
+    if not _same_edit(retained_edit, stored_edit) or (
+        stored_edit is not None and known["prompt"] != row["prompt"]
+    ):
+        raise ValueError("different instruction edit already uses that filename")
+    if not _same_detailer(retained_detailer, stored_detailer):
+        raise ValueError("different detailer manifest already uses that filename")
+    if not _same_tiled(retained_tiled, stored_tiled, known, row):
+        raise ValueError("different Tiled Refine intent already uses that filename")
+    if conditioning_key(retained_spatial) != conditioning_key(stored_spatial):
+        raise ValueError("different spatial conditioning already uses that filename")
+
+
+def _new_merge_counts() -> dict[str, int]:
+    return {
+        "indexed": 0, "present": 0, "missing": 0, "invalid": 0, "conflicts": 0,
+        "unresolved_references": 0, "unresolved_edits": 0, "unresolved_detailers": 0,
+        "unresolved_tiled_refines": 0, "detailer_masks_rebuilt": 0, "masks": 0,
+        "bad_masks": 0, "unresolved_masks": 0, "outpaint_malformed": 0,
+        "outpaints_recovered": 0, "outpaint_masks_rebuilt": 0, "mask_crop_malformed": 0,
+        "mask_crops_recovered": 0,
+    }
+
+
 @gallery_lock.protected(lambda: settings.db_path)
 def merge_database(
     source: Path, database: Path, dry_run: bool = False, out=sys.stdout
 ) -> dict[str, int]:
     """Merge the files and rows of another gallery into the configured one."""
-    counts = {
-        "indexed": 0,
-        "present": 0,
-        "missing": 0,
-        "invalid": 0,
-        "conflicts": 0,
-        "unresolved_references": 0,
-        "unresolved_edits": 0,
-        "unresolved_detailers": 0,
-        "unresolved_tiled_refines": 0,
-        "detailer_masks_rebuilt": 0,
-        "masks": 0,
-        "bad_masks": 0,
-        "unresolved_masks": 0,
-        "outpaint_malformed": 0,
-        "outpaints_recovered": 0,
-        "outpaint_masks_rebuilt": 0,
-        "mask_crop_malformed": 0,
-        "mask_crops_recovered": 0,
-    }
+    counts = _new_merge_counts()
     rows = _source_rows(database)
     sizes = {row["id"]: (row["width"], row["height"]) for row in rows}
     outputs = settings.outputs_dir.resolve()
@@ -246,34 +272,12 @@ def merge_database(
             continue
         if filename in existing:
             try:
-                known = destination.retained[filename]
-                with target.open("rb") as stream:
-                    require_header_metadata(stream)
-                    with Image.open(stream) as kept:
-                        if kept.format != "PNG":
-                            raise ValueError("the retained image is not a PNG")
-                        info = {key: kept.info.get(key) for key in PNG_METADATA_KEYS}
-                        retained = _execution_from_info({"execution": known.get("execution")}, info)
-                        retained_edit = edit_from_info(known, info)
-                        retained_detailer = detailer_from_info(known, info)
-                        retained_tiled = tiled_refine_from_info(known, info)
-                        retained_spatial = conditioning_from_info(known, info)
-                        validate_import_sources_from_info(known, info)
-                        _verify_retained_pixels(image, kept, known, in_place=source == outputs)
-                if known.get("imported_name") != row.get("imported_name"):
-                    raise ValueError("different imported image metadata already uses that filename")
-                if retained != execution:
-                    raise ValueError("different execution already uses that filename")
-                if not _same_edit(retained_edit, stored_edit) or (
-                    stored_edit is not None and known["prompt"] != row["prompt"]
-                ):
-                    raise ValueError("different instruction edit already uses that filename")
-                if not _same_detailer(retained_detailer, stored_detailer):
-                    raise ValueError("different detailer manifest already uses that filename")
-                if not _same_tiled(retained_tiled, stored_tiled, known, row):
-                    raise ValueError("different Tiled Refine intent already uses that filename")
-                if conditioning_key(retained_spatial) != conditioning_key(stored_spatial):
-                    raise ValueError("different spatial conditioning already uses that filename")
+                _verify_merge_retained(
+                    target, image, destination.retained[filename], row,
+                    in_place=source == outputs, execution=execution,
+                    stored_edit=stored_edit, stored_detailer=stored_detailer,
+                    stored_tiled=stored_tiled, stored_spatial=stored_spatial,
+                )
             except (OSError, ValueError, Image.DecompressionBombError) as exc:
                 counts["conflicts"] += 1
                 print(f"  skip  {filename}: cannot use the retained image: {exc}", file=out)

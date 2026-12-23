@@ -16,6 +16,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 from PIL import Image
 
@@ -430,6 +431,40 @@ def _restore_receipt(image_id: int, mapping: dict[int, int], original: dict, by_
     return {"image_id": local_id, "image_binned": bool(record.get("binned_at")), "replay_unavailable": not available}
 
 
+def _remap_proven_pass(original_id: int, recorded_id: int | None, proof: Any, *, cyclic: set[int],
+                       source_by_id: dict[int, dict], inspected: dict, mapping: dict[int, int]) -> int | None:
+    """Resolve a pass's upstream source id only when its filename, size and full RGB hash match."""
+    source = source_by_id.get(recorded_id) if recorded_id is not None else None
+    pixels = inspected["images/" + source["filename"]][0] if source is not None else None
+    proven = (
+        original_id not in cyclic and source is not None and pixels is not None
+        and source["filename"] == proof.filename
+        and (pixels.width, pixels.height) == (proof.width, proof.height)
+        and pixels.rgb_hash == proof.hash
+    )
+    return mapping.get(recorded_id) if proven and recorded_id is not None else None
+
+
+def _rebuild_detailer_masks(detail: Any, *, work: Path, carried: set[str], conn: sqlite3.Connection,
+                            embedded: dict[str, Path]) -> None:
+    """Reconstruct and stage any chain masks absent from this bundle selection."""
+    for digest, picture in iter_rebuilt_masks(detail.plan):
+        try:
+            if digest in carried:
+                continue
+            target = work / storage.MASKS_DIR / f"{digest}.png"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            picture.save(target, format="PNG", compress_level=6)
+            conn.execute(
+                "INSERT OR IGNORE INTO masks (hash, width, height, created_at) VALUES (?, ?, ?, ?)",
+                (digest, picture.width, picture.height, datetime.now(timezone.utc).isoformat()),
+            )
+            embedded[digest] = target
+            carried.add(digest)
+        finally:
+            picture.close()
+
+
 def _import_bundle(path: Path, password: str | None, progress: Progress,
                    read_scope: Callable[[], AbstractContextManager[bundle_leases.ArchiveRead | None]], *,
                    opened: zipfile.ZipFile | None = None, selection: ArchiveSelection | None = None) -> dict:
@@ -606,52 +641,23 @@ def _import_bundle(path: Path, password: str | None, progress: Progress,
                 for original, values in pending:
                     detail = detailer_from_json(values.get("detailer"))
                     if detail is not None:
-                        source = source_by_id.get(detail.plan.source_id)
-                        proof = detail.plan.source
-                        source_pixels = inspected["images/" + source["filename"]][0] if source is not None else None
-                        proven = (
-                            original["id"] not in cyclic and source is not None and source_pixels is not None
-                            and source["filename"] == proof.filename
-                            and (source_pixels.width, source_pixels.height) == (proof.width, proof.height)
-                            and source_pixels.rgb_hash == proof.hash
+                        local_id = _remap_proven_pass(
+                            original["id"], detail.plan.source_id, detail.plan.source,
+                            cyclic=cyclic, source_by_id=source_by_id, inspected=inspected, mapping=mapping,
                         )
-                        local_id = mapping.get(detail.plan.source_id) if proven else None
                         unresolved += local_id is None
                         remapped = detail.plan.model_copy(update={"source_id": local_id})
                         values["detailer"] = detailer_json(StoredDetailer(plan=remapped, pass_index=detail.pass_index))
-                        # The frozen box recipe reconstructs every chain mask,
-                        # including future/pass masks absent from this selection.
-                        # Hash agreement is checked before any file is installed.
-                        for digest, picture in iter_rebuilt_masks(detail.plan):
-                            try:
-                                if digest in carried:
-                                    continue
-                                target = work / storage.MASKS_DIR / f"{digest}.png"
-                                target.parent.mkdir(parents=True, exist_ok=True)
-                                picture.save(target, format="PNG", compress_level=6)
-                                conn.execute(
-                                    "INSERT OR IGNORE INTO masks (hash, width, height, created_at) VALUES (?, ?, ?, ?)",
-                                    (digest, picture.width, picture.height, datetime.now(timezone.utc).isoformat()),
-                                )
-                                embedded[digest] = target
-                                carried.add(digest)
-                            finally:
-                                picture.close()
+                        _rebuild_detailer_masks(detail, work=work, carried=carried, conn=conn, embedded=embedded)
                     edit = edit_from_json(values.get("edit"))
                     if edit is not None:
-                        source = source_by_id.get(edit.source)
-                        proof = edit.edit_source
-                        source_pixels = inspected["images/" + source["filename"]][0] if source is not None else None
-                        proven = (
-                            original["id"] not in cyclic and source is not None and source_pixels is not None
-                            and source["filename"] == proof.filename
-                            and (source_pixels.width, source_pixels.height) == (proof.width, proof.height)
-                            and source_pixels.rgb_hash == proof.hash
+                        local_id = _remap_proven_pass(
+                            original["id"], edit.source, edit.edit_source,
+                            cyclic=cyclic, source_by_id=source_by_id, inspected=inspected, mapping=mapping,
                         )
-                        local_id = mapping.get(edit.source) if proven else None
                         unresolved += local_id is None
                         values["edit"] = edit_key(StoredInstructionEdit(
-                            source=local_id, recipe=edit.recipe, edit_source=proof,
+                            source=local_id, recipe=edit.recipe, edit_source=edit.edit_source,
                         ))
                     tiled = tiled_refine_from_json(values.get("tiled_refine"))
                     if tiled is not None:
@@ -674,15 +680,10 @@ def _import_bundle(path: Path, password: str | None, progress: Progress,
                         values["tiled_refine"] = tiled_refine_key(tiled.model_copy(update={"source": local_id}))
                     condition = bundle_images._conditioning(original)
                     if isinstance(condition, ControlNetSpec):
-                        source = source_by_id.get(condition.source)
-                        proof = condition.guide
-                        pixels = inspected["images/" + source["filename"]][0] if source is not None else None
-                        proven = (
-                            original["id"] not in cyclic and source is not None and pixels is not None
-                            and source["filename"] == proof.filename and pixels.rgb_hash == proof.hash
-                            and (pixels.width, pixels.height) == (proof.width, proof.height)
+                        local_id = _remap_proven_pass(
+                            original["id"], condition.source, condition.guide,
+                            cyclic=cyclic, source_by_id=source_by_id, inspected=inspected, mapping=mapping,
                         )
-                        local_id = mapping.get(condition.source) if proven else None
                         unresolved += local_id is None
                         values["spatial_conditioning"] = conditioning_json(condition.model_copy(update={"source": local_id}))
                     refs = _references(original)

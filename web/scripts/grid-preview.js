@@ -310,6 +310,47 @@ function previewShown() {
   revealGridRun();
 }
 
+function gridPreviewNotes(body, p, { budget, listed, single }) {
+  const notes = [];
+  if (body.prompt_mode === 'random') {
+    notes.push(p.prompt_sample
+      ? 'Prompts shown are examples; Run grid draws a new seed and choices. Images run separately.'
+      : 'Prompt choices are fixed by each image seed. Images run separately.');
+  }
+  if (p.in_gallery) {
+    const n = p.in_gallery * (body.prompt_mode === 'random' ? 1 : body.num_images);
+    notes.push(`${n} of these ${n === 1 ? 'is' : 'are'} already in the gallery - tick Resume to skip them`);
+  }
+  if (budget.counts && !listed) notes.push(budget.counts);
+  notes.push(...budget.lines);
+  notes.push(...single);
+  let budgetShort = false;
+  if (body.budget_minutes && p.budget_seeds != null && !body.resume) {
+    const seeds = p.values.seed?.length || body.seeds;
+    const done = p.budget_seeds;
+    budgetShort = done === 0;
+    const ahead = (busy || elsewhereBusy ? 1 : 0) + queuedIds.length;
+    const also = [
+      els.dot.classList.contains('ready') ? '' : 'the load',
+      ahead === 1 ? 'the job ahead' : ahead ? `the ${ahead} jobs ahead` : '',
+    ].filter(Boolean);
+    notes.push(`budget ${body.budget_minutes} min ≈ ${done} of ${seeds} seed${seeds === 1 ? '' : 's'} complete` +
+      (also.length ? ` (${also.join(' and ')} count${also.length > 1 || ahead > 1 ? '' : 's'} too)` : ''));
+  }
+  if (+els.runs.value > 1) notes.push(`Repeat (${+els.runs.value}) does not apply to a grid: Seeds is its count`);
+  return { notes, budgetShort };
+}
+
+function gridPreviewTotalsText(p, short) {
+  return `${p.images} image${p.images === 1 ? '' : 's'} · ${gridFactors(p.summary)}` +
+    (p.passes ? ` · + ${p.passes} refine pass${p.passes === 1 ? '' : 'es'} at ${(p.pass_sizes?.length ? p.pass_sizes : [[p.pass_width, p.pass_height]]).map(([w, h]) => `${w}×${h}`).join(', ')}` : '') +
+    (p.skipped ? ` · ${p.skipped} already done` : '') +
+    (p.queued ? ` · ${p.queued} queued` : '') +
+    (p.duplicates ? ` · ${p.duplicates} would be identical to another cell` : '') +
+    (p.seconds ? ` · about ${humanTime(p.seconds)}` : '') +
+    (p.bytes ? ` · ~${humanBytes(p.bytes)}${short ? ` — more than the ${humanBytes(diskFreeMb * 1024 * 1024)} free` : ''}` : '');
+}
+
 async function previewGrid() {
   const polled = takePreviewMark(gridPreviewMark);
   if (modelChangeHold()) { ++previewEpoch; gridPreviewKey = null; return; }
@@ -358,71 +399,16 @@ async function previewGrid() {
     // the free space is the warning colour, since the night would die at the
     // first save that does not fit.
     const short = p.bytes && diskFreeMb !== null && p.bytes > diskFreeMb * 1024 * 1024;
-    // Under the prompts, what would make the night not the one planned: cells
-    // the gallery has already (Resume skips them; Run grid as it stands draws
-    // them again), a variable that never varies, a budget that stops short,
-    // and the panel's Repeat, which a grid does not take.
-    const notes = [];
-    if (body.prompt_mode === 'random') {
-      notes.push(p.prompt_sample
-        ? 'Prompts shown are examples; Run grid draws a new seed and choices. Images run separately.'
-        : 'Prompt choices are fixed by each image seed. Images run separately.');
-    }
-    if (p.in_gallery) {
-      // Random mode has already split Batch into one-image cells.
-      const n = p.in_gallery * (body.prompt_mode === 'random' ? 1 : body.num_images);
-      notes.push(`${n} of these ${n === 1 ? 'is' : 'are'} already in the gallery - tick Resume to skip them`);
-    }
-    // The token counts ride in the prompts' listing where there is one
-    // (prompt variants have none: theirs is a note).
     const budget = budgetLines(p.budgets);
     const listed = Boolean(body.prompt_axis && p.values.prompt?.length);
-    if (budget.counts && !listed) notes.push(budget.counts);
-    notes.push(...budget.lines);
     const single = body.prompt_axis ? singleValueLines(body.prompt_axis) : [];
-    notes.push(...single);
-    // The seeds the budget completes, the server's count by the job's own
-    // rule (`budget_seeds`): a cell starts while the deadline has not passed
-    // and runs to its end, so the seed whose last cell starts in time
-    // completes past the deadline - the budget over a seed's share of the
-    // estimate said 4 of 6 for a grid that made 5. There is no line without
-    // an estimate. The budget counts from Run grid, so the load and any job
-    // ahead of it in the queue spend it too, which the estimate does not
-    // count: said while the topbar's dot (the status's state) is not ready,
-    // and while this page watches a job or another tab's runs
-    // (elsewhereBusy). Not under Resume, whose seeds are no longer alike.
-    let budgetShort = false;
-    if (body.budget_minutes && p.budget_seeds != null && !body.resume) {
-      const seeds = p.values.seed?.length || body.seeds;
-      const done = p.budget_seeds;
-      budgetShort = done === 0;
-      const ahead = (busy || elsewhereBusy ? 1 : 0) + queuedIds.length;
-      const also = [
-        els.dot.classList.contains('ready') ? '' : 'the load',
-        ahead === 1 ? 'the job ahead' : ahead ? `the ${ahead} jobs ahead` : '',
-      ].filter(Boolean);
-      notes.push(`budget ${body.budget_minutes} min ≈ ${done} of ${seeds} seed${seeds === 1 ? '' : 's'} complete` +
-        (also.length ? ` (${also.join(' and ')} count${also.length > 1 || ahead > 1 ? '' : 's'} too)` : ''));
-    }
-    if (+els.runs.value > 1) notes.push(`Repeat (${+els.runs.value}) does not apply to a grid: Seeds is its count`);
-    // Cells that would come out identical - an axis this checkpoint ignores -
-    // are the other reason to fix the grid before the night rather than after.
+    const { notes, budgetShort } = gridPreviewNotes(body, p, { budget, listed, single });
     if (short || p.duplicates || p.in_gallery || single.length || budgetShort || budget.cut) {
       els.gridPreview.classList.add('warn');
     }
     const totals = document.createElement('span');
     totals.className = 'totals';
-    totals.textContent =
-      `${p.images} image${p.images === 1 ? '' : 's'} · ${gridFactors(p.summary)}` +
-        // Then refine's passes, one per image, priced in the time and disk.
-        (p.passes ? ` · + ${p.passes} refine pass${p.passes === 1 ? '' : 'es'} at ${(p.pass_sizes?.length ? p.pass_sizes : [[p.pass_width, p.pass_height]]).map(([w, h]) => `${w}×${h}`).join(", ")}` : '') +
-        (p.skipped ? ` · ${p.skipped} already done` : '') +
-        // Resume's other drop: cells a live job already plans, the same run
-        // still queued - not "done", which is the gallery's.
-        (p.queued ? ` · ${p.queued} queued` : '') +
-        (p.duplicates ? ` · ${p.duplicates} would be identical to another cell` : '') +
-        (p.seconds ? ` · about ${humanTime(p.seconds)}` : '') +
-        (p.bytes ? ` · ~${humanBytes(p.bytes)}${short ? ` — more than the ${humanBytes(diskFreeMb * 1024 * 1024)} free` : ''}` : '');
+    totals.textContent = gridPreviewTotalsText(p, short);
     // .hint.pre renders the breaks. The prompts are a box of their own
     // between the axes and the notes (promptListing), on its own line.
     const listing = listed
