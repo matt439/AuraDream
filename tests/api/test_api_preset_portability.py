@@ -9,7 +9,7 @@ from threading import Barrier
 import pytest
 
 from backend.api import presets as api_presets
-from backend import gallery_lock, main, model_selection, preset_portability as portable, presets
+from backend import gallery_lock, main, model_selection, preset_portability as portable, presets, sidecar_io
 from backend.schemas.preset_portability import PresetImportCommit
 from backend.schemas.presets import MAX_PRESETS, Preset, PresetFields, PresetUpdate
 
@@ -526,7 +526,7 @@ def test_import_write_failures_preserve_every_old_row_and_remove_temporary_files
         raise PermissionError("synthetic storage failure")
 
     if operation == "write":
-        temporary_file = presets.tempfile.NamedTemporaryFile
+        temporary_file = sidecar_io.tempfile.NamedTemporaryFile
 
         class BrokenWriter:
             def __init__(self, *args, **kwargs):
@@ -545,9 +545,9 @@ def test_import_write_failures_preserve_every_old_row_and_remove_temporary_files
 
             write = staticmethod(fail)
 
-        monkeypatch.setattr(presets.tempfile, "NamedTemporaryFile", BrokenWriter)
+        monkeypatch.setattr(sidecar_io.tempfile, "NamedTemporaryFile", BrokenWriter)
     else:
-        monkeypatch.setattr(presets.os, operation, fail)
+        monkeypatch.setattr(sidecar_io.os, operation, fail)
     with pytest.raises((presets.PresetsError, portable.PortabilityError)) as error:
         presets.import_collection(database, body)
     assert error.value.status == 503

@@ -120,10 +120,68 @@ def test_nothing_is_retried_off_windows(tmp_path, monkeypatch, no_sleep):
 @pytest.mark.parametrize("module", SIDECARS)
 def test_every_sidecar_reads_and_publishes_through_the_helper(module):
     source = (ROOT / "backend" / f"{module}.py").read_text(encoding="utf-8")
-    assert "sidecar_io.open_read(" in source and "sidecar_io.replace(" in source
+    assert "sidecar_io.open_read(" in source or "sidecar_io.read_json(" in source
+    assert "sidecar_io.replace(" in source or "sidecar_io.write_json(" in source
     assert "sidecar_io.reserved_read(" in source
     assert not re.search(r"\bos\.replace\(", source), module
     assert not re.search(r"\.open\(\s*\"rb\"", source), module
+
+
+def test_read_json_enforces_bounds_and_rejects_duplicate_keys(tmp_path):
+    path = tmp_path / "side.json"
+    path.write_bytes(b'{"a": 1, "b": 2}')
+    assert sidecar_io.read_json(path, max_bytes=64) == {"a": 1, "b": 2}
+    with pytest.raises(ValueError, match="too large"):
+        sidecar_io.read_json(path, max_bytes=4)
+    path.write_bytes(b'{"a": 1, "a": 2}')
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        sidecar_io.read_json(path, max_bytes=64)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_write_json_rejects_nonfinite_numbers(tmp_path, bad):
+    path = tmp_path / "side.json"
+    with pytest.raises(ValueError):
+        sidecar_io.write_json(
+            path, {"v": bad}, max_bytes=1024, prefix=".test.",
+            too_large=lambda: ValueError("too large"),
+        )
+    assert not path.exists()
+
+
+def test_write_json_retries_replace_and_cleans_temp_on_failure(tmp_path, monkeypatch, no_sleep):
+    path = tmp_path / "side.json"
+    sidecar_io.write_json(
+        path, {"a": 1}, max_bytes=1024, prefix=".test.",
+        too_large=lambda: ValueError("too large"),
+    )
+    original = os.replace
+    failures = [sharing_violation()]
+
+    def flaky(src, dst):
+        if failures:
+            raise failures.pop()
+        original(src, dst)
+
+    monkeypatch.setattr(sidecar_io.os, "replace", flaky)
+    sidecar_io.write_json(
+        path, {"a": 2}, max_bytes=1024, prefix=".test.",
+        too_large=lambda: ValueError("too large"),
+    )
+    assert sidecar_io.read_json(path, max_bytes=1024) == {"a": 2}
+    assert len(no_sleep) == 1
+
+    def refuse(*_args):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(sidecar_io.os, "replace", refuse)
+    with pytest.raises(PermissionError):
+        sidecar_io.write_json(
+            path, {"a": 3}, max_bytes=1024, prefix=".test.",
+            too_large=lambda: ValueError("too large"),
+        )
+    assert sidecar_io.read_json(path, max_bytes=1024) == {"a": 2}
+    assert list(tmp_path.glob(".test.*.tmp")) == []
 
 
 def test_a_read_waits_for_this_process_save_and_creates_no_file(tmp_path):

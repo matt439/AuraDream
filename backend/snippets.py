@@ -6,15 +6,11 @@ generation gate. Bad or newer files are reported, never overwritten empty.
 """
 from __future__ import annotations
 
-import json
-import os
-import tempfile
-import uuid
 from pathlib import Path
 
-from . import gallery_lock, sidecar_io, snippet_portability
-from .schemas.snippet_portability import SnippetImportCommit
+from . import gallery_lock, portability_common, sidecar_io, snippet_portability
 from .legacy_names import sidecar
+from .schemas.snippet_portability import SnippetImportCommit
 from .schemas.snippets import MAX_SNIPPETS, Snippet, SnippetFields, SnippetUpdate
 
 MAX_FILE_BYTES = 8 * 1024 * 1024
@@ -34,11 +30,11 @@ def path_for(database: Path) -> Path:
 
 def _read(path: Path) -> list[Snippet]:
     try:
-        with sidecar_io.open_read(path) as stream:
-            raw = stream.read(MAX_FILE_BYTES + 1)
-        if len(raw) > MAX_FILE_BYTES:
-            raise ValueError("file is too large")
-        payload = snippet_portability.parse_json(raw, max_bytes=MAX_FILE_BYTES)
+        payload = sidecar_io.read_json(
+            path,
+            max_bytes=MAX_FILE_BYTES,
+            parse=lambda raw: snippet_portability.parse_json(raw, max_bytes=MAX_FILE_BYTES),
+        )
         if not isinstance(payload, dict) or set(payload) != {"version", "items"}:
             raise ValueError("unknown file schema")
         if type(payload["version"]) is not int or payload["version"] != _VERSION:
@@ -60,30 +56,18 @@ def _read(path: Path) -> list[Snippet]:
 
 
 def _write(path: Path, items: list[Snippet]) -> None:
-    data = (json.dumps(
+    sidecar_io.write_json(
+        path,
         {"version": _VERSION, "items": [item.model_dump() for item in items]},
-        ensure_ascii=False, indent=2,
-    ) + "\n").encode("utf-8")
-    if len(data) > MAX_FILE_BYTES:
-        raise SnippetsError("The saved snippets file would exceed 8 MiB.", 422)
-    temporary: Path | None = None
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            mode="wb", dir=path.parent, prefix=".auradream.snippets.",
-            suffix=".tmp", delete=False,
-        ) as stream:
-            temporary = Path(stream.name)
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        sidecar_io.replace(temporary, path)
-    finally:
-        if temporary is not None:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
+        max_bytes=MAX_FILE_BYTES,
+        prefix=".auradream.snippets.",
+        too_large=lambda: SnippetsError("The saved snippets file would exceed 8 MiB.", 422),
+    )
+
+
+def _build_item(values: SnippetFields | SnippetUpdate, item_id: str, revision: int) -> Snippet:
+    fields = values.model_dump(exclude={"revision"}) if isinstance(values, SnippetUpdate) else values.model_dump()
+    return Snippet(**fields, id=item_id, revision=revision)
 
 
 def read(database: Path) -> list[Snippet]:
@@ -100,64 +84,39 @@ def change(
     database: Path, values: SnippetFields | SnippetUpdate | None,
     *, item_id: str | None = None, revision: int | None = None,
 ) -> list[Snippet]:
-    path = path_for(database)
-    try:
-        with gallery_lock.hold(path, wait=gallery_lock.SESSION_WAIT):
-            items = _read(path)
-            if item_id is None:
-                if len(items) >= MAX_SNIPPETS:
-                    raise SnippetsError(f"The list holds at most {MAX_SNIPPETS} snippets.", 422)
-                assert values is not None
-                items.append(Snippet(**values.model_dump(), id=uuid.uuid4().hex, revision=1))
-            else:
-                at = next((index for index, item in enumerate(items) if item.id == item_id), None)
-                if at is None:
-                    raise SnippetsError("That snippet is no longer in the saved list. Reload the list.", 404)
-                expected = values.revision if isinstance(values, SnippetUpdate) else revision
-                if items[at].revision != expected:
-                    raise SnippetsError(
-                        "That snippet changed in another tab. Your editor is unchanged; reload the list to read it.", 409,
-                    )
-                if values is None:
-                    del items[at]
-                else:
-                    fields = values.model_dump(exclude={"revision"})
-                    items[at] = Snippet(**fields, id=item_id, revision=items[at].revision + 1)
-            _write(path, items)
-            return items
-    except gallery_lock.GalleryBusy as exc:
-        raise SnippetsError("Another AuraDream process is saving snippets; try again.", 409) from exc
-    except OSError as exc:
-        raise SnippetsError("The snippets could not be saved. The previous saved list has been kept.") from exc
+    return sidecar_io.change_collection(
+        path_for(database),
+        values,
+        item_id=item_id,
+        revision=revision,
+        read_items=_read,
+        write_items=_write,
+        build_item=_build_item,
+        extract_revision=lambda body, rev: body.revision if isinstance(body, SnippetUpdate) else rev,
+        max_items=MAX_SNIPPETS,
+        on_busy=lambda: SnippetsError("Another AuraDream process is saving snippets; try again.", 409),
+        on_os_error=lambda: SnippetsError("The snippets could not be saved. The previous saved list has been kept."),
+        on_missing=lambda: SnippetsError("That snippet is no longer in the saved list. Reload the list.", 404),
+        on_stale=lambda: SnippetsError(
+            "That snippet changed in another tab. Your editor is unchanged; reload the list to read it.", 409,
+        ),
+        on_full=lambda: SnippetsError(f"The list holds at most {MAX_SNIPPETS} snippets.", 422),
+    )
 
 
 def import_collection(database: Path, body: SnippetImportCommit) -> list[Snippet]:
     """Re-prove the complete preview under the existing snippet reservation."""
-    path = path_for(database)
-    try:
-        with gallery_lock.hold(path, wait=gallery_lock.SESSION_WAIT):
-            try:
-                body = SnippetImportCommit.model_validate(body.model_dump())
-            except (ValueError, TypeError, RecursionError) as exc:
-                raise snippet_portability.PortabilityError("The snippet import request is invalid.") from exc
-            items = _read(path)
-            if snippet_portability.collection_revision(items) != body.collection_revision:
-                raise SnippetsError("The saved snippets changed. Reload the list and preview again.", 409)
-            if snippet_portability.payload_digest(body.payload) != body.payload_digest:
-                raise snippet_portability.PortabilityError("The selected file changed. Preview it again.")
-            if len(body.decisions) != len(body.payload.items) or {
-                choice.index for choice in body.decisions
-            } != set(range(len(body.payload.items))):
-                raise snippet_portability.PortabilityError("Preview a complete choice for every incoming snippet.")
-            plan = snippet_portability.plan_merge(items, body.payload, body.decisions)
-            if not plan.changed:
-                raise snippet_portability.PortabilityError("The selected import changes nothing.")
-            result = plan.items + [Snippet(
-                **item.model_dump(), id=uuid.uuid4().hex, revision=1,
-            ) for item in plan.additions]
-            _write(path, result)
-            return result
-    except gallery_lock.GalleryBusy as exc:
-        raise SnippetsError("Another AuraDream process is saving snippets; try again.", 409) from exc
-    except OSError as exc:
-        raise SnippetsError("The snippets could not be saved. The previous saved list has been kept.") from exc
+    return portability_common.commit_import(
+        path_for(database),
+        body,
+        commit_cls=SnippetImportCommit,
+        item_cls=Snippet,
+        read_items=_read,
+        write_items=_write,
+        revision_fn=snippet_portability.collection_revision,
+        digest_fn=snippet_portability.payload_digest,
+        plan_fn=snippet_portability.plan_merge,
+        store_error=SnippetsError,
+        noun="snippet",
+        plural="snippets",
+    )

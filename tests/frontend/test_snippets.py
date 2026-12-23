@@ -7,7 +7,7 @@ from threading import Barrier
 
 import pytest
 
-from backend import main, snippets
+from backend import main, sidecar_io, snippets
 from backend.schemas.snippets import MAX_SNIPPETS, SnippetFields, SnippetUpdate
 
 
@@ -49,7 +49,7 @@ def test_atomic_replace_failure_keeps_previous_file_and_cleans_temp(tmp_path, mo
     def fail_replace(*args):
         raise PermissionError("locked file")
 
-    monkeypatch.setattr(snippets.os, "replace", fail_replace)
+    monkeypatch.setattr(sidecar_io.os, "replace", fail_replace)
     with pytest.raises(snippets.SnippetsError, match="previous saved list"):
         snippets.change(database, SnippetFields(name="not saved", text="new"))
     assert path.read_bytes() == before

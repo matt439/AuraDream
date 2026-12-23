@@ -10,7 +10,7 @@ from threading import Barrier
 import pytest
 from pydantic import ValidationError
 
-from backend import gallery_lock, presets
+from backend import gallery_lock, presets, sidecar_io
 from backend.schemas.presets import MAX_PRESETS, PresetFields, PresetGrid, PresetPayload, PresetUpdate
 from backend.seeds import MAX_BATCH, MAX_GRID_SEEDS, MAX_RUNS, MAX_SEED
 from tests.helpers.bundle_helpers import holding_child
@@ -138,7 +138,7 @@ def test_atomic_failure_keeps_original_and_removes_temporary(tmp_path, monkeypat
     def fail(*args):
         raise PermissionError("test failure")
 
-    monkeypatch.setattr(presets.os, failure, fail)
+    monkeypatch.setattr(sidecar_io.os, failure, fail)
     with pytest.raises(presets.PresetsError, match="previous saved list"):
         presets.change(database, fields(seed=123))
     assert path.read_bytes() == before

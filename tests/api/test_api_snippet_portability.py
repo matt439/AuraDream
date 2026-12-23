@@ -8,7 +8,7 @@ from threading import Barrier
 
 import pytest
 
-from backend import gallery_lock, main, snippet_portability as portable, snippets
+from backend import gallery_lock, main, sidecar_io, snippet_portability as portable, snippets
 from backend.schemas.snippet_portability import SnippetImportCommit
 from backend.schemas.snippets import MAX_SNIPPETS, SnippetFields, SnippetUpdate
 
@@ -363,7 +363,7 @@ def test_import_write_failures_preserve_every_old_row_and_remove_temporary_files
         raise PermissionError("synthetic storage failure")
 
     if operation == "write":
-        temporary_file = snippets.tempfile.NamedTemporaryFile
+        temporary_file = sidecar_io.tempfile.NamedTemporaryFile
 
         class BrokenWriter:
             def __init__(self, *args, **kwargs):
@@ -382,9 +382,9 @@ def test_import_write_failures_preserve_every_old_row_and_remove_temporary_files
 
             write = staticmethod(fail)
 
-        monkeypatch.setattr(snippets.tempfile, "NamedTemporaryFile", BrokenWriter)
+        monkeypatch.setattr(sidecar_io.tempfile, "NamedTemporaryFile", BrokenWriter)
     else:
-        monkeypatch.setattr(snippets.os, operation, fail)
+        monkeypatch.setattr(sidecar_io.os, operation, fail)
     with pytest.raises((snippets.SnippetsError, portable.PortabilityError)) as error:
         snippets.import_collection(database, body)
     assert error.value.status == 503

@@ -143,15 +143,22 @@ entrypoints stay at `backend/` top level).
 - `backend/sidecar_io.py` - the one open-for-read and `os.replace` of every
   JSON sidecar (stars, snippets, setups, saved searches, startup choices,
   backup settings and receipts), retried for about half a second on a
-  Windows sharing violation, and `reserved_read`, which the four request
-  sidecars' reads take: this process's part of the sidecar's reservation
-  (`gallery_lock.local`), never its lock file, so a read never overlaps
-  this process's save nor waits on another's (`GAL#28`); a new sidecar
-  uses both, held by `tests/backend/test_sidecar_io.py`
+  Windows sharing violation, `reserved_read` (this process's part of the
+  sidecar's reservation via `gallery_lock.local`, never its lock file, so a
+  read never overlaps this process's save nor waits on another's, `GAL#28`),
+  and the shared `unique_json_object`, `read_json`, finite `write_json`
+  (`allow_nan=False`) and `change_collection` helpers used by the collection
+  sidecars; a new sidecar uses them, held by `tests/backend/test_sidecar_io.py`
+- `backend/portability_common.py` - shared cold portable JSON codec, strict
+  recursive model revalidation, digests, merge planner (`MergePlan`,
+  `plan_merge`), preview builder and locked atomic `commit_import` used by
+  `preset_portability.py`, `snippet_portability.py`, `presets.py` and
+  `snippets.py`
 - `backend/preset_portability.py` - cold raw setup export, digests and explicit
   file-index merge plans; `backend/schemas/preset_portability.py` owns the native
   format and choices; `backend/strict_json.py` supplies bounded UTF-8 syntax for
-  that new document, without rerouting existing sidecar or snippet readers
+  both setup and snippet portable documents (via `portability_common.py`),
+  without rerouting existing local sidecar readers
 - `backend/api/bounded_route.py` - `bounded_json_route`, the `APIRoute` class
   `api_presets` and `api_snippets` build: their import POSTs read as bounded
   raw bytes (never trusting Content-Length) and parsed by the router's own
@@ -234,6 +241,10 @@ entrypoints stay at `backend/` top level).
   leaf over `mask_crop`'s constants, no settings
 - `backend/schemas/prompt.py` — Expand, Check (analysis, findings, orders),
   the chip count, the critic's critique, Danbooru tag suggestion/validation
+- `backend/schemas/portability.py` — shared strict Pydantic bases and bounds
+  (`BaseImportDecision`, `CommitProofMixin`, `BaseMergeRowResponse`,
+  `BaseImportPreview`) subclassed by `preset_portability.py` and
+  `snippet_portability.py`
 - `backend/schemas/assistant.py` — bounded local prompt-assistant requests,
   conversation messages, pinned requirements, continuation briefs, focused
   options, drafts, literal comparisons, candidate tags and lookup verdicts
