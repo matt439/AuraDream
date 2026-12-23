@@ -1,9 +1,9 @@
 """Model list: canonical checkpoint ids, never loader state or images."""
 from __future__ import annotations
 
-import unicodedata
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from .common import has_control_chars
 
 MAX_MODEL_LIST = 200
 MAX_MODEL_ID = 512
@@ -16,7 +16,7 @@ def checked_model_id(value: object) -> str:
     value = value.strip()
     if not 1 <= len(value) <= MAX_MODEL_ID:
         raise ValueError("a model id is 1 to 512 characters")
-    if any(unicodedata.category(char) == "Cc" for char in value):
+    if has_control_chars(value):
         raise ValueError("a model id has no control characters")
     try:
         value.encode("utf-8")

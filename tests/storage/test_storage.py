@@ -631,3 +631,40 @@ def test_the_newest_id_is_unknown_rather_than_waited_for_while_reserved(store):
         child.stdin.close()
         child.wait(timeout=15)
     assert store.newest_image_id() == 1
+
+
+def test_run_jobs_and_reports_chunk_sql_in_clauses(store, monkeypatch):
+    from backend import gallery_reports, run_jobs
+    from backend.grid import Cell
+    from backend.schemas.generate import GenerateRequest
+
+    monkeypatch.setattr(run_jobs, "_IN_CHUNK", 2)
+    monkeypatch.setattr(gallery_reports, "_IN_CHUNK", 2)
+    job_ids = []
+    for index in range(5):
+        job_id = f"job-{index}"
+        run_id = f"run-{index}"
+        job_ids.append(job_id)
+        request = GenerateRequest(prompt=f"prompt {index}", width=256, height=256, steps=4, guidance_scale=1.0)
+        run_jobs.retain_run_job(
+            {
+                "job_id": job_id,
+                "run_id": run_id,
+                "created_at": 1_700_000_000.0 + index,
+                "origin": "generate",
+                "model_id": "m",
+                "quantization": "fp8",
+                "width": 256,
+                "height": 256,
+                "batch": 1,
+                "comparison": False,
+                "metadata": {"index": index},
+            },
+            [Cell(request=request, seed=index)],
+        )
+        if index < 3:
+            keep(store, seed=index, run_id=run_id, job_id=job_id)
+    found = run_jobs.retained_run_metadata(job_ids)
+    assert {k: v[1]["index"] for k, v in found.items()} == {f"job-{i}": i for i in range(5)}
+    summaries = gallery_reports.runs(limit=10)
+    assert {s.run_id for s in summaries} == {f"run-{i}" for i in range(5)}

@@ -6,6 +6,7 @@ import unicodedata
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 from .. import search
+from .common import has_control_chars
 
 MAX_SAVED_SEARCHES = 50
 MAX_SEARCH_NAME = 80
@@ -33,7 +34,7 @@ class SavedSearchFields(BaseModel):
     @field_validator("name")
     @classmethod
     def readable_name(cls, value: str) -> str:
-        if any(unicodedata.category(char) == "Cc" for char in value):
+        if has_control_chars(value):
             raise ValueError("give the saved search a name without control characters")
         return value
 

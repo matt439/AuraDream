@@ -16,10 +16,10 @@ from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from . import deleted_files, gallery_lock, storage
+from . import deleted_files, gallery_lock, gallery_partials, storage
 from .controlnet_admission import guide_matches_path
 from .controlnet_contract import ControlNetSpec
-from .instruction_edit import InstructionEditSource, descriptor_from_image
+from .instruction_edit import InstructionEditSource, prove_source_file
 from .metadata import edit_from_json
 from .search import strict_scope, unstarred_scope
 from .spatial_conditioning import conditioning_from_json
@@ -63,8 +63,6 @@ def _edit_sources(conn, *, starred: bool = False) -> set[int]:
     Source pixels may be in the bin, where Empty bin needs the same proof.
     An unresolved id or a forged/colliding source never protects another row.
     """
-    from PIL import Image
-
     where = " AND favorite = 1" if starred else ""
     rows = conn.execute(f"SELECT edit FROM images WHERE binned_at IS NULL AND edit IS NOT NULL{where}")
     sources = set()
@@ -75,19 +73,12 @@ def _edit_sources(conn, *, starred: bool = False) -> set[int]:
             continue
         if edit.source not in proofs:
             source = conn.execute("SELECT filename, width, height FROM images WHERE id = ?", (edit.source,)).fetchone()
-            proof = None
-            if source is not None:
-                try:
-                    filename = InstructionEditSource._bare_png(source["filename"])
-                    path = storage.settings.outputs_dir / filename
-                    if path.is_symlink():
-                        raise ValueError("linked instruction-edit source")
-                    with Image.open(path) as image:
-                        candidate = descriptor_from_image(filename, image)
-                    if (candidate.width, candidate.height) == (source["width"], source["height"]):
-                        proof = candidate
-                except (OSError, ValueError, Image.DecompressionBombError):
-                    pass
+            proof = (
+                prove_source_file(
+                    storage.settings.outputs_dir, source["filename"], source["width"], source["height"],
+                )
+                if source is not None else None
+            )
             proofs[edit.source] = proof
         if proofs[edit.source] == edit.edit_source:
             sources.add(edit.source)
@@ -714,7 +705,7 @@ def summarise() -> dict[str, int]:
         tracked = {r["filename"] for r in storage._tracked_files()}
     # What a sweep would finish (a committed image's interrupted save) and
     # what it would discard; with no database, nothing is committed.
-    plan = storage._settle_plan(storage._stale_partials(), tracked)
+    plan = gallery_partials._settle_plan(gallery_partials._stale_partials(), tracked)
     recoverable = sum(target is not None for _, target in plan)
     partials = len(plan) - recoverable
 
@@ -766,10 +757,10 @@ def clear_history(keep_favorites: bool = False, in_flight: InFlight | None = Non
 
     # Partials from a power cut or a killed process, by age - never the fresh
     # one another process may be encoding right now. A kept row's committed
-    # image is finished rather than swept (`storage._settle_plan`), and
+    # image is finished rather than swept (`gallery_partials._settle_plan`), and
     # before the thumbnail sweep below, which would take its thumbnail for
     # one whose PNG is gone.
-    recovered, partials = storage._settle(storage._stale_partials())
+    recovered, partials = gallery_partials._settle(gallery_partials._stale_partials())
 
     # Anything left with no row behind it: earlier deletions, interrupted runs.
     # An image still being written is a *.png.part and matches neither glob, so

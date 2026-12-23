@@ -278,7 +278,7 @@ async def rendered_keys(
 
 
 async def not_yet_rendered(
-    services: AppServices, cells: list[grid.Cell], width: int | None = None, height: int | None = None
+    services: AppServices, cells: list[grid.Cell],
 ) -> list[grid.Cell]:
     """The cells the gallery does not hold at each actual size: what Resume runs.
 
@@ -346,8 +346,8 @@ async def prune_held(services: AppServices, cells: list[grid.Cell]) -> tuple[set
     planned = services.jobs().planned_keys()
     unheld: set[int] = set()
     kept: set[int] = set()
-    for (width, height), group in sizes.items():
-        missing = await not_yet_rendered(services, group, width, height)
+    for (_width, _height), group in sizes.items():
+        missing = await not_yet_rendered(services, group)
         unheld.update(id(cell) for cell in missing)
         kept.update(id(cell) for cell in not_yet_planned(services, missing, planned))
     return unheld, kept

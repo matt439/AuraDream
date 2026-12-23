@@ -346,3 +346,34 @@ def test_the_sweep_waits_for_an_install_holding_the_lock(root, windows_release):
     worker.join(10)
     assert answer == [server]
     assert not live.exists()
+
+
+def test_fetch_aborts_before_writing_more_than_pinned_size(tmp_path, monkeypatch):
+    import io
+
+    class OversizedResponse(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            self.close()
+
+    monkeypatch.setattr(critic_runtime.urllib.request, "urlopen", lambda *_a, **_k: OversizedResponse(b"abcdef"))
+    part = tmp_path / "archive.zip.part"
+    with pytest.raises(critic_runtime.CriticError, match="exceeded the pinned 4 bytes"):
+        critic_runtime._fetch("https://example.invalid/archive.zip", part, 4)
+    assert not part.exists() or part.stat().st_size == 0
+
+
+def test_verify_model_writes_stamp_atomically(root, tmp_path):
+    import hashlib
+
+    model = tmp_path / "model.gguf"
+    data = b"pinned-bytes"
+    model.write_bytes(data)
+    digest = hashlib.sha256(data).hexdigest()
+    critic_runtime.verify_model(model, size=len(data), sha256=digest)
+    stamp_file = root / "verified" / f"{digest}.json"
+    assert stamp_file.is_file()
+    assert not list((root / "verified").glob("*.tmp"))
+    critic_runtime.verify_model(model, size=len(data), sha256=digest)

@@ -262,7 +262,7 @@ def create_router(services: AppServices) -> APIRouter:
         planned = services.jobs().planned_keys()
         pruned = already_planned = 0
         for group in groups:
-            unheld = await submission.not_yet_rendered(services, group.cells, group.width, group.height)
+            unheld = await submission.not_yet_rendered(services, group.cells)
             group.kept = submission.not_yet_planned(services, unheld, planned)
             pruned += len(group.cells) - len(unheld)
             already_planned += len(unheld) - len(group.kept)

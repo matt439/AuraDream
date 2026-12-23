@@ -121,11 +121,8 @@ class OfflineTagVocabulary:
             canonical = self._canonical.get(name)
             target = self._records.get(canonical) if canonical else None
             verdict = tags.tag_verdict(tag, self._records.get(name), target, cutoff)
-            if verdict["code"] == "not_found":
-                if target is not None:
-                    verdict = tags.tag_verdict(tag, target, None, cutoff)
-                else:
-                    verdict["reason"] = f"absent from the Danbooru snapshot dated {self.snapshot_date}"
+            if verdict["code"] == "not_found" and target is None:
+                verdict["reason"] = f"absent from the Danbooru snapshot dated {self.snapshot_date}"
             verdicts.append(verdict)
         return verdicts
 

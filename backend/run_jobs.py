@@ -57,6 +57,9 @@ def retain_run_job(definition: dict[str, Any], cells: Sequence[Cell]) -> None:
         )
 
 
+_IN_CHUNK = 400
+
+
 def retained_run_metadata(job_ids: Sequence[str]) -> dict[str, tuple[str, dict[str, Any]]]:
     """Each retained job's (run id, metadata), by job id, without decoding
     its cells: what names a Then refine pass run's base (its records' job is
@@ -65,10 +68,14 @@ def retained_run_metadata(job_ids: Sequence[str]) -> dict[str, tuple[str, dict[s
     ids = list(dict.fromkeys(job_ids))
     if not ids:
         return {}
+    rows: list[sqlite3.Row] = []
     with storage._session() as conn:
-        rows = conn.execute(
-            f"SELECT job_id, run_id, metadata FROM run_jobs WHERE job_id IN ({','.join('?' * len(ids))})", ids,
-        ).fetchall()
+        for start in range(0, len(ids), _IN_CHUNK):
+            chunk = ids[start : start + _IN_CHUNK]
+            rows.extend(conn.execute(
+                f"SELECT job_id, run_id, metadata FROM run_jobs WHERE job_id IN ({','.join('?' * len(chunk))})",
+                chunk,
+            ))
     found = {}
     for row in rows:
         try:
@@ -168,8 +175,8 @@ def retained_then_refine_cells(job_ids: Sequence[str]) -> dict[str, list[Cell]]:
         return {}
     rows: list[sqlite3.Row] = []
     with storage._session() as conn:
-        for start in range(0, len(ids), 400):
-            chunk = ids[start : start + 400]
+        for start in range(0, len(ids), _IN_CHUNK):
+            chunk = ids[start : start + _IN_CHUNK]
             rows.extend(conn.execute(
                 f"SELECT * FROM run_jobs WHERE job_id IN ({','.join('?' * len(chunk))})", chunk,
             ))

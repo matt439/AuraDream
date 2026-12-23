@@ -33,7 +33,7 @@ from . import gallery_lock, refine
 # in `grid`: one spelling of each, or a resume compares strings that only look
 # alike. `grid` imports neither this module nor anything that does.
 from .grid import lora_key, mask_key, reference_key, refine_key, shape_key, with_recipe_key
-from .instruction_edit import InstructionEditSource, descriptor_from_image, edit_key
+from .instruction_edit import InstructionEditSource, edit_key, prove_source_file
 from .detailer import stored_json as detailer_json
 from .metadata import (
     PNG_MASK_KEY, PNG_METADATA_KEY, canonical_detailer, canonical_edit, canonical_tiled_refine,
@@ -100,11 +100,6 @@ def _thumb_files() -> list:
         *settings.outputs_dir.glob("*.webp"),
         *(settings.outputs_dir / "thumbnails").glob("*.webp"),
     ]
-
-
-def _delete_thumbnails(path) -> None:
-    _unlink(_thumb_path(path))
-    _unlink(path.with_suffix(".webp"))
 
 
 def _move_thumbnail(png) -> None:
@@ -386,23 +381,27 @@ def ensure_outputs_dir() -> None:
 
 def _connect() -> sqlite3.Connection:
     conn = sqlite3.connect(settings.db_path, timeout=15)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    # init_db() only runs at startup, but the file can disappear under a running
-    # server - deleted by hand, moved, restored from a backup. Without this the
-    # gallery 500s on every request until restart. The lookup is a sqlite_master
-    # hit, cheap enough to pay per connection.
-    if conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='images'"
-    ).fetchone() is None:
-        conn.executescript(_SCHEMA)
-    _migrate(conn)
-    conn.execute(_MASKS_SCHEMA)
-    conn.execute(_MASK_HOLDS_SCHEMA)
-    conn.execute(_RUN_JOBS_SCHEMA)
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_run_jobs_run ON run_jobs (run_id)")
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA foreign_keys=ON")
+        # init_db() only runs at startup, but the file can disappear under a running
+        # server - deleted by hand, moved, restored from a backup. Without this the
+        # gallery 500s on every request until restart. The lookup is a sqlite_master
+        # hit, cheap enough to pay per connection.
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='images'"
+        ).fetchone() is None:
+            conn.executescript(_SCHEMA)
+        _migrate(conn)
+        conn.execute(_MASKS_SCHEMA)
+        conn.execute(_MASK_HOLDS_SCHEMA)
+        conn.execute(_RUN_JOBS_SCHEMA)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_run_jobs_run ON run_jobs (run_id)")
+        return conn
+    except BaseException:
+        conn.close()
+        raise
 
 
 @contextmanager
@@ -1143,18 +1142,9 @@ def _edit_states(conn: sqlite3.Connection, rows: Sequence[sqlite3.Row]) -> dict[
                     source = conn.execute("SELECT filename, width, height, binned_at FROM images WHERE id = ?", (edit.source,)).fetchone()
                     descriptor = None
                     if source is not None:
-                        try:
-                            filename = source["filename"]
-                            # Validate the basename before joining a database-supplied filename.
-                            InstructionEditSource._bare_png(filename)
-                            path = settings.outputs_dir / filename
-                            if path.is_symlink():
-                                raise ValueError("instruction-edit source cannot be a linked file")
-                            with Image.open(path) as image:
-                                if image.size == (source["width"], source["height"]):
-                                    descriptor = descriptor_from_image(filename, image)
-                        except (OSError, ValueError, Image.DecompressionBombError):
-                            pass
+                        descriptor = prove_source_file(
+                            settings.outputs_dir, source["filename"], source["width"], source["height"],
+                        )
                     proven[edit.source] = descriptor, source is not None and source["binned_at"] is not None
                 descriptor, binned = proven[edit.source]
                 missing = binned or descriptor != edit.edit_source
@@ -1271,15 +1261,6 @@ def completed_cells(
                     recipe,
                 ))
     return keys
-
-
-# This and `_tracked_files` read every row, the recycle bin's included:
-# filtered to live rows, the orphan sweep would delete binned PNGs as untracked
-# and a reindex would add them back as new rows.
-def existing_file_ids() -> dict[str, int]:
-    """Every indexed filename and its gallery id, for an id-remapping import."""
-    with _session() as conn:
-        return {row["filename"]: row["id"] for row in conn.execute("SELECT id, filename FROM images")}
 
 
 # How long the status poll's newest-id read waits for the gallery reservation
@@ -1883,8 +1864,8 @@ def _tracked_masks() -> set[str]:
 # called through it by backend modules (jobs, api/runs, more_seeds_planner,
 # gallery_reports), so a test's `monkeypatch.setattr(storage,
 # "retain_run_job", ...)` still intercepts them; so are `gallery_partials`'
-# (bundles, api/bundles, backups/service, backups/coordinator, gallery_delete,
-# main). PEP 562 rather than an import at the bottom: each module imports this
+# (bundles, api/bundles, backups/service, backups/coordinator, main). PEP 562
+# rather than an import at the bottom: each module imports this
 # one at its top, so a caller that imported one of them first would find it
 # half initialised. Each name resolves to the one object its module defines - an
 # `except storage.SelectionChanged` catches what `gallery_delete` raises.
@@ -1904,8 +1885,7 @@ _MOVED = {
         "run_jobs",
     ),
     **dict.fromkeys(
-        ("bundle_directory", "bundle_staging_dir", "_bundle_leftovers", "_stale_partials", "_settle_plan",
-         "_whole_mask", "_settle", "settle_partials"),
+        ("bundle_directory", "bundle_staging_dir", "_bundle_leftovers", "_whole_mask", "settle_partials"),
         "gallery_partials",
     ),
 }

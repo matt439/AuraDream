@@ -141,3 +141,19 @@ def test_png_settings_hold_complete_edit_and_a1111_edit_marker(store):
             png_settings.record(image.info, child.filename)
         with pytest.raises(png_settings.PngSettingsError, match="gallery image"):
             png_settings.parse_parameters(image.info["parameters"])
+
+
+def test_prove_source_file_rejects_junctions_and_non_png(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from backend.instruction_edit import prove_source_file
+
+    jpeg = tmp_path / "fake.png"
+    Image.new("RGB", (8, 8)).save(jpeg, format="JPEG")
+    assert prove_source_file(tmp_path, "fake.png", 8, 8) is None
+
+    real = tmp_path / "real.png"
+    Image.new("RGB", (8, 8)).save(real, format="PNG")
+    assert prove_source_file(tmp_path, "real.png", 8, 8) is not None
+    monkeypatch.setattr(Path, "is_junction", lambda self: self == real)
+    assert prove_source_file(tmp_path, "real.png", 8, 8) is None

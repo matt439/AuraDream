@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .common import has_control_chars
+
 MAX_SNIPPETS = 100
 MAX_SNIPPET_NAME = 80
 MAX_SNIPPET_TEXT = 16_000
@@ -26,7 +28,7 @@ class SnippetFields(BaseModel):
     @classmethod
     def readable_name(cls, value: str) -> str:
         value = value.strip()
-        if not value or any(ord(char) < 32 for char in value):
+        if not value or has_control_chars(value):
             raise ValueError("give the snippet a name without control characters")
         return value
 

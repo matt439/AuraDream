@@ -76,6 +76,12 @@ def test_export_is_one_saved_snapshot_without_local_identity_or_a_write(client, 
     assert snippets.path_for(database).read_bytes() == before
 
 
+@pytest.mark.parametrize("bad_name", ["a\x7fb", "a\x85b"])
+def test_snippet_name_rejects_all_cc_control_characters(bad_name):
+    with pytest.raises(ValueError, match="control characters"):
+        SnippetFields(**fields(name=bad_name))
+
+
 def test_export_keeps_its_complete_snapshot_when_crud_commits_during_the_read(client, store, monkeypatch):
     database = store.settings.db_path
     original = snippets.change(database, SnippetFields(**fields()))[0]

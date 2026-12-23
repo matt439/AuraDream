@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from .. import assistant_models
 
 # Public entry points stay available from this module.
-from .context import ANSWER_OVERHEAD as ANSWER_OVERHEAD, Citation as Citation, CriticContext as CriticContext, ISSUE_KINDS as ISSUE_KINDS, MAX_ISSUES as MAX_ISSUES, MAX_TEXT as MAX_TEXT, MIN_TOKENS as MIN_TOKENS, PARTS as PARTS, SAMPLING as SAMPLING, SYSTEM_BUDGET_CHARS as SYSTEM_BUDGET_CHARS, build_context as build_context, check_fits as check_fits, estimate_tokens as estimate_tokens, max_tokens as max_tokens, request_body as request_body, response_schema as response_schema
+from .context import ANSWER_OVERHEAD as ANSWER_OVERHEAD, CriticContext as CriticContext, ISSUE_KINDS as ISSUE_KINDS, MAX_ISSUES as MAX_ISSUES, MAX_TEXT as MAX_TEXT, MIN_TOKENS as MIN_TOKENS, PARTS as PARTS, SAMPLING as SAMPLING, SYSTEM_BUDGET_CHARS as SYSTEM_BUDGET_CHARS, build_context as build_context, check_fits as check_fits, estimate_tokens as estimate_tokens, max_tokens as max_tokens, request_body as request_body
 from .reorder import is_reorder as is_reorder
 from .runtime import Archive as Archive, BUILDS as BUILDS, Build as Build, CONTEXT as CONTEXT, CriticError as CriticError, CriticUnavailable as CriticUnavailable, MODEL as MODEL, MODEL_LABEL as MODEL_LABEL, MODEL_SHA256 as MODEL_SHA256, MODEL_SIZE as MODEL_SIZE, REASONING_BUDGET as REASONING_BUDGET, RELEASE as RELEASE, download_model as download_model, glibc_version as glibc_version, install_root as install_root, install_server as install_server, installed_server as installed_server, missing_libraries as missing_libraries, pinned_build_refusal as pinned_build_refusal, platform_key as platform_key, preflight as preflight, verify_model as verify_model
 from .server import HEALTH_TIMEOUT as HEALTH_TIMEOUT, REQUEST_TIMEOUT as REQUEST_TIMEOUT, STOP_TIMEOUT as STOP_TIMEOUT, server_command as server_command
@@ -323,7 +323,12 @@ class PromptCritic:
         handle, name = tempfile.mkstemp(prefix="llama-server-", suffix=".log")
         log_path = Path(name)
         try:
-            with os.fdopen(handle, "wb") as log_file:
+            try:
+                log_file = os.fdopen(handle, "wb")
+            except BaseException:
+                os.close(handle)
+                raise
+            with log_file:
                 try:
                     command = (critic_server.server_command(server, model, port) if profile is None
                                else critic_server.server_command(server, model, port, profile))

@@ -65,9 +65,13 @@ _DB_REQUIRED = {
 
 def _connect_read(path: Path):
     conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA trusted_schema=OFF")
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA trusted_schema=OFF")
+        return conn
+    except BaseException:
+        conn.close()
+        raise
 
 
 def _rows(path: Path) -> list[dict]:

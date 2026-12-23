@@ -199,8 +199,8 @@ def test_checkpoint_identity_is_only_an_item_field(level):
 
 
 @pytest.mark.parametrize("change", [
-    {"name": " "}, {"name": "x" * 81}, {"name": "a\x7fb"}, {"name": "a\nb"},
-    {"name": "\ud800"}, {"model_id": " model"}, {"model_id": "model "},
+    {"name": " "}, {"name": "x" * 81}, {"name": "a\x7fb"}, {"name": "a\x85b"}, {"name": "a\nb"},
+    {"name": "\ud800"}, {"model_id": " model"}, {"model_id": "model "}, {"model_id": "a\x85b"},
     {"model_id": "\ud800"}, {"model_id": "x" * 513}, {"model_id": True},
 ])
 def test_portable_preserves_existing_name_and_exact_checkpoint_validation(change):

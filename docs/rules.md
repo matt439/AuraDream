@@ -241,6 +241,8 @@ entrypoints stay at `backend/` top level).
   leaf over `mask_crop`'s constants, no settings
 - `backend/schemas/prompt.py` — Expand, Check (analysis, findings, orders),
   the chip count, the critic's critique, Danbooru tag suggestion/validation
+- `backend/schemas/common.py` — shared pure validators used across sidecar
+  schema modules (`has_control_chars`)
 - `backend/schemas/portability.py` — shared strict Pydantic bases and bounds
   (`BaseImportDecision`, `CommitProofMixin`, `BaseMergeRowResponse`,
   `BaseImportPreview`) subclassed by `preset_portability.py` and
@@ -2886,7 +2888,7 @@ measured on the card and when.
   as it was), `runs`, `keep_rates`, `_STARRED_SOURCE` (only a live star
   protects) and `_UNKEPT` (a binned star is unkept), and by
   `matching_preview(live_only=True)` / `delete_matching(to_bin=True)` for
-  Delete unstarred. `_tracked_files`, `existing_file_ids`,
+  Delete unstarred. `_tracked_files`,
   bundles, `clear`, `completed_cells`, `lineage_images`,
   `image_provenance`, `newest_image_id` and the cost/size samples read every
   row: filtered to live rows, the orphan sweep would delete binned PNGs and a
@@ -3697,7 +3699,7 @@ measured on the card and when.
   the rename; the orphan sweep leaves `.part` files younger than an hour.
   A stale `<name>.png.part` whose row exists and whose `<name>.png` does not
   is the only copy of a committed image (the rename failed, or the process
-  died between the two): `storage._settle` renames it into place and
+  died between the two): `gallery_partials._settle` renames it into place and
   discards every other stale partial (`settle_partials`, and `clear_history`
   before its thumbnail sweep). Never discard one; a failed rename leaves it
   for the next sweep. A stale `thumbnails/<name>.webp.part` is discarded even

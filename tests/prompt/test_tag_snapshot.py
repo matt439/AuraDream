@@ -91,3 +91,23 @@ def test_interrupted_refresh_preserves_previous_index_and_can_switch_source(clie
     result = client.get("/api/tags/suggest", params={"q": "initial tag"}).json()
     assert result["snapshot_date"] is None and result["suggestions"] == []
     assert client.post(SNAPSHOT, json={"action": "offline"}).json() == installed
+
+
+def test_snapshot_alias_to_ineligible_target_keeps_not_found_verdict():
+    from datetime import date
+
+    deprecated = {**_row("old_target"), "is_deprecated": True}
+    deprecated["consequent_aliases"] = [{"antecedent_name": "old_alias", "status": "active"}]
+    future = _row("future_target", year=2030)
+    future["consequent_aliases"] = [{"antecedent_name": "future_alias", "status": "active"}]
+    data = tag_snapshot._SnapshotData(
+        captured_on=date(2026, 1, 1),
+        enabled=True,
+        tags=[tag_snapshot._Tag(**deprecated), tag_snapshot._Tag(**future)],
+    )
+    vocab = tag_snapshot.OfflineTagVocabulary(data)
+    old_verdict, future_verdict = vocab.validate(["old alias", "future alias"], set(), "2024-01-01")
+    for verdict in (old_verdict, future_verdict):
+        assert verdict["valid"] is False
+        assert verdict["code"] == "not_found"
+        assert verdict["canonical"] is None

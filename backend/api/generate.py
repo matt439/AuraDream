@@ -104,7 +104,7 @@ async def expand_grid(
         return cells, values, 0, 0, run_id
     # The queue first, then the gallery: see `not_yet_planned`.
     planned = services.jobs().planned_keys()
-    unheld = await submission.not_yet_rendered(services, cells, request.width, request.height)
+    unheld = await submission.not_yet_rendered(services, cells)
     kept = submission.not_yet_planned(services, unheld, planned)
     return kept, values, len(cells) - len(unheld), len(unheld) - len(kept), run_id
 
@@ -240,7 +240,7 @@ def create_router(services: AppServices) -> APIRouter:
         in_gallery = 0
         if not request.resume and (request.seed is not None or request.seed_axis.strip()):
             in_gallery = len(cells) - len(
-                await submission.not_yet_rendered(services, cells, request.width, request.height)
+                await submission.not_yet_rendered(services, cells)
             )
         images = sum(cell.request.num_images for cell in cells)
         listed = len(values.get("seed", []))
