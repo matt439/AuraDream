@@ -50,6 +50,14 @@ if ($TestRoot) { $Root = $TestRoot } else { $Root = $PSScriptRoot }
 # provider-qualified form (step 1 refuses a share anyway).
 $Root = (Resolve-Path -LiteralPath $Root).ProviderPath.TrimEnd('\')
 
+$_common = Join-Path $PSScriptRoot 'install-common.ps1'
+if (-not (Test-Path -LiteralPath $_common -PathType Leaf)) {
+    Write-Host '  [stop] This AuraDream folder is incomplete. Missing files: install-common.ps1.'
+    Write-Host '         What to do: Extract the whole ZIP into a new local folder, or restore the missing files in your checkout, then run install.cmd there. Keep your existing gallery and saved settings.'
+    exit 1
+}
+. $_common
+
 $script:WouldStop = @()
 $script:StepNumber = 0
 $StepCount = 12
@@ -114,62 +122,11 @@ function Wait-Enter([string]$Text) {
 
 # --- Running other programs ---------------------------------------------------
 
-# Windows PowerShell 5.1 turns a native program's stderr into errors, which
-# 'Stop' would make fatal: native calls run under 'Continue' and are judged
-# by their exit code.
-function Invoke-Capture([string]$Exe, [string[]]$Arguments) {
-    $old = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    try {
-        # A stderr line arrives as an ErrorRecord; under PowerShell 5.1 "$_" of a
-        # blank one is "System.Management.Automation.RemoteException", so the
-        # line is its message (DEV#69).
-        $lines = & $Exe @Arguments 2>&1 | ForEach-Object {
-            if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" }
-        }
-        $code = $LASTEXITCODE
-    } catch {
-        $lines = @("$_")
-        $code = 1
-    } finally {
-        $ErrorActionPreference = $old
-    }
-    if ($null -eq $code) { $code = 0 }
-    return [pscustomobject]@{ Code = $code; Text = (@($lines) -join "`n") }
-}
-
-# One argument quoted for a Windows command line (the C runtime's rules).
-function ConvertTo-Argument([string]$Value) {
-    if ($Value -ne '' -and $Value -notmatch '[\s"]') { return $Value }
-    $escaped = $Value -replace '(\\*)"', '$1$1\"'
-    $escaped = $escaped -replace '(\\+)$', '$1$1'
-    return '"' + $escaped + '"'
-}
-
-# A program that talks to you (progress, prompts): started on this console
-# directly, not through a PowerShell pipe, so its prompts show as they are
-# written and its output is never mistaken for this function's result.
-function Invoke-Live([string]$Exe, [string[]]$Arguments) {
-    try {
-        $argLine = (@($Arguments) | ForEach-Object { ConvertTo-Argument $_ }) -join ' '
-        $start = @{ FilePath = $Exe; NoNewWindow = $true; PassThru = $true; WorkingDirectory = (Get-Location).Path }
-        if ($argLine) { $start.ArgumentList = $argLine }
-        $process = Start-Process @start
-        $null = $process.Handle   # held now, or 5.1 can lose the exit code
-        $process.WaitForExit()
-        return [int]$process.ExitCode
-    } catch {
-        Write-Host "  Could not run ${Exe}: $($_.Exception.Message)"
-        return 1
-    }
-}
-
 # Folders where a tool lands when this window's PATH predates its install.
 function Get-KnownToolDirs([string]$Name) {
     $dirs = @()
     if ($Name -eq 'uv') {
-        if ($env:USERPROFILE) { $dirs += (Join-Path $env:USERPROFILE '.local\bin') }
-        if ($env:LOCALAPPDATA) { $dirs += (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links') }
+        $dirs += @(Get-UvFallbackDirs)
     }
     if ($Name -eq 'git' -and -not $TestRoot) {
         if ($env:ProgramFiles) { $dirs += (Join-Path $env:ProgramFiles 'Git\cmd') }
@@ -251,72 +208,11 @@ function Test-Interactive {
     try { return [Environment]::UserInteractive -and -not [Console]::IsInputRedirected } catch { return $false }
 }
 
-# The server's own second-launch test (backend/server_probe.py), as in
-# update.ps1: something listens on the port, and its page has AuraDream's
-# title. Never through a proxy, which would answer for loopback.
-function Test-AuraDreamAt([int]$Port) {
-    $client = New-Object System.Net.Sockets.TcpClient
-    try {
-        $connect = $client.BeginConnect('127.0.0.1', $Port, $null, $null)
-        if (-not $connect.AsyncWaitHandle.WaitOne(1000) -or -not $client.Connected) { return 'free' }
-        $client.EndConnect($connect)
-    } catch {
-        return 'free'
-    } finally {
-        $client.Close()
-    }
-    try {
-        $scheme = if ($env:AURADREAM_SSL_CERTFILE) { 'https' } else { 'http' }
-        $request = [System.Net.WebRequest]::Create("${scheme}://127.0.0.1:$Port/")
-        $request.Proxy = $null
-        $request.AllowAutoRedirect = $false
-        $request.Timeout = 2000
-        $response = $request.GetResponse()
-        try {
-            $reader = New-Object System.IO.StreamReader ($response.GetResponseStream())
-            $page = $reader.ReadToEnd()
-        } finally { $response.Close() }
-        if ($page -match '<title>AuraDream</title>') { return 'auradream' }
-    } catch {
-        if ($env:AURADREAM_SSL_CERTFILE) {
-            $failure = $_.Exception
-            while ($null -ne $failure) {
-                # An HTTP error response completed TLS verification too.
-                if ($failure -is [System.Net.WebException] -and
-                    $failure.Status -eq [System.Net.WebExceptionStatus]::ProtocolError -and
-                    $failure.Response -is [System.Net.HttpWebResponse]) {
-                    $failure.Response.Close()
-                    return 'other'
-                }
-                $failure = $failure.InnerException
-            }
-            # TCP connected, but a timeout or another incomplete HTTPS probe
-            # cannot establish that the listener is safe to update under.
-            return 'tls_unverified'
-        }
-    }
-    return 'other'
-}
-
-# Programs running from this folder's .venv (AuraDream on another port, or a
-# command such as generate), as update.ps1 checks.
-function Get-VenvProcesses {
-    $venvDir = Join-Path $Root '.venv'
-    try {
-        return @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop | Where-Object {
-            $_.ExecutablePath -and $_.ExecutablePath.StartsWith($venvDir + '\', [StringComparison]::OrdinalIgnoreCase)
-        })
-    } catch { return @() }
-}
-
 # The saved browser choices beside the gallery database (auradream.settings.json,
 # or the pre-rename local-diffusion.settings.json), where a start restores them.
 function Test-SavedChoices {
-    if ($env:AURADREAM_DB_PATH) {
-        $dbDir = Split-Path -Parent ([Environment]::ExpandEnvironmentVariables($env:AURADREAM_DB_PATH))
-    } else { $dbDir = $Root }
-    # Relative to the project folder, where bin\auradream.cmd starts the server.
-    if (-not $dbDir) { $dbDir = $Root } elseif (-not [IO.Path]::IsPathRooted($dbDir)) { $dbDir = Join-Path $Root $dbDir }
+    $dbDir = Split-Path -Parent (Resolve-AuraDreamDbPath $Root)
+    if (-not $dbDir) { $dbDir = $Root }
     foreach ($name in @('auradream.settings.json', 'local-diffusion.settings.json')) {
         if ((Test-Path -LiteralPath (Join-Path $dbDir $name))) { return $true }
     }
@@ -345,7 +241,7 @@ if ([Environment]::OSVersion.Platform -ne 'Win32NT') {
     else { Warn "Windows build $build is older than Windows 10 and is not supported." }
 }
 # Refuse partial source ZIPs before tool installation or shortcut creation.
-$RequiredFiles = @('pyproject.toml', 'uv.lock', 'backend\main.py', 'web\index.html', 'bin\auradream.cmd')
+$RequiredFiles = @('pyproject.toml', 'uv.lock', 'backend\main.py', 'web\index.html', 'bin\auradream.cmd', 'install-common.ps1')
 $MissingFiles = @($RequiredFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Root $_) -PathType Leaf) })
 if ($MissingFiles.Count -gt 0) {
     Stop-Install ("This AuraDream folder is incomplete. Missing files: " + ($MissingFiles -join ', ') + ".") 'Extract the whole ZIP into a new local folder, or restore the missing files in your checkout, then run install.cmd there. Keep your existing gallery and saved settings.'
@@ -365,9 +261,10 @@ if ($state -eq 'tls_unverified') {
 } elseif ($state -eq 'auradream') {
     Stop-Install "AuraDream is running at $serverUrl. Installing under it could break the packages it is using." 'Stop it first: press Ctrl-C in its window (answer Y if asked), wait for the window to finish, then run install.cmd again.'
 } else {
-    $running = @(Get-VenvProcesses)
+    if ($state -eq 'other') { Note "Another program is using port $port; it is not AuraDream, so carrying on." }
+    $running = @(Get-VenvProcesses $Root)
     if ($running.Count -gt 0) {
-        $which = ($running | ForEach-Object { "$($_.Name) (process $($_.ProcessId))" }) -join ', '
+        $which = Format-VenvProcessList $running
         Stop-Install "A program from this folder's .venv is still running: $which. It may be AuraDream on another port, or a command such as generate." 'Stop it (Ctrl-C in its window), then run install.cmd again.'
     }
 }
@@ -774,7 +671,7 @@ if ($hfTokenSet -or (Test-Path -LiteralPath $hfTokenFile -PathType Leaf)) {
 Step 'Shortcuts'
 # ZIP downloads can mark PowerShell launchers as internet files. Unblock
 # only the app's own scripts, so RemoteSigned permits the PATH launchers.
-foreach ($scriptName in @('install.ps1', 'update.ps1', 'bin\auradream.ps1', 'bin\auradream-wsl.ps1', 'bin\auradream-server.ps1')) {
+foreach ($scriptName in @('install-common.ps1', 'install.ps1', 'update.ps1', 'bin\auradream.ps1', 'bin\auradream-wsl.ps1', 'bin\auradream-server.ps1')) {
     $scriptPath = Join-Path $Root $scriptName
     if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) { continue }
     if ($DryRun) { Would "remove the downloaded-file mark from $scriptPath (Unblock-File)" }

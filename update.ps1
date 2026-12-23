@@ -30,6 +30,14 @@ if ($TestRoot) { $Root = $TestRoot } else { $Root = $PSScriptRoot }
 # provider-qualified form, which git -C cannot use.
 $Root = (Resolve-Path -LiteralPath $Root).ProviderPath.TrimEnd('\')
 
+$_common = Join-Path $PSScriptRoot 'install-common.ps1'
+if (-not (Test-Path -LiteralPath $_common -PathType Leaf)) {
+    Write-Host '  [stop] This AuraDream folder is incomplete. Missing files: install-common.ps1.'
+    Write-Host '         What to do: Extract the whole ZIP into a new local folder, or restore the missing files in your checkout, then run update.cmd there.'
+    exit 1
+}
+. $_common
+
 function Say([string]$Text) { Write-Host $Text }
 function Ok([string]$Text) { Write-Host "  [ok]   $Text" }
 function Note([string]$Text) { Write-Host "  [note] $Text" }
@@ -61,99 +69,6 @@ function Copy-GalleryForUpdate([string]$Database, [string]$Destination, [bool]$H
     Move-Item -LiteralPath $stage -Destination $Destination
 }
 
-function Invoke-Capture([string]$Exe, [string[]]$Arguments) {
-    $old = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    try {
-        # A stderr line arrives as an ErrorRecord; under PowerShell 5.1 "$_" of a
-        # blank one is "System.Management.Automation.RemoteException", so the
-        # line is its message (DEV#69).
-        $lines = & $Exe @Arguments 2>&1 | ForEach-Object {
-            if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" }
-        }
-        $code = $LASTEXITCODE
-    } catch {
-        $lines = @("$_")
-        $code = 1
-    } finally {
-        $ErrorActionPreference = $old
-    }
-    if ($null -eq $code) { $code = 0 }
-    return [pscustomobject]@{ Code = $code; Text = (@($lines) -join "`n") }
-}
-
-# One argument quoted for a Windows command line (the C runtime's rules).
-function ConvertTo-Argument([string]$Value) {
-    if ($Value -ne '' -and $Value -notmatch '[\s"]') { return $Value }
-    $escaped = $Value -replace '(\\*)"', '$1$1\"'
-    $escaped = $escaped -replace '(\\+)$', '$1$1'
-    return '"' + $escaped + '"'
-}
-
-# A program that shows progress: started on this console directly, not
-# through a PowerShell pipe, so its output is never this function's result.
-function Invoke-Live([string]$Exe, [string[]]$Arguments) {
-    try {
-        $argLine = (@($Arguments) | ForEach-Object { ConvertTo-Argument $_ }) -join ' '
-        $start = @{ FilePath = $Exe; NoNewWindow = $true; PassThru = $true; WorkingDirectory = (Get-Location).Path }
-        if ($argLine) { $start.ArgumentList = $argLine }
-        $process = Start-Process @start
-        $null = $process.Handle   # held now, or 5.1 can lose the exit code
-        $process.WaitForExit()
-        return [int]$process.ExitCode
-    } catch {
-        Write-Host "  Could not run ${Exe}: $($_.Exception.Message)"
-        return 1
-    }
-}
-
-# The server's own second-launch test (backend/server_probe.py): something
-# listens on the port, and its page has AuraDream's title. Never through a
-# proxy, which would answer for loopback in AuraDream's place.
-function Test-AuraDreamAt([int]$Port) {
-    $client = New-Object System.Net.Sockets.TcpClient
-    try {
-        $connect = $client.BeginConnect('127.0.0.1', $Port, $null, $null)
-        if (-not $connect.AsyncWaitHandle.WaitOne(1000) -or -not $client.Connected) { return 'free' }
-        $client.EndConnect($connect)
-    } catch {
-        return 'free'
-    } finally {
-        $client.Close()
-    }
-    try {
-        $scheme = if ($env:AURADREAM_SSL_CERTFILE) { 'https' } else { 'http' }
-        $request = [System.Net.WebRequest]::Create("${scheme}://127.0.0.1:$Port/")
-        $request.Proxy = $null
-        $request.AllowAutoRedirect = $false
-        $request.Timeout = 2000
-        $response = $request.GetResponse()
-        try {
-            $reader = New-Object System.IO.StreamReader ($response.GetResponseStream())
-            $page = $reader.ReadToEnd()
-        } finally { $response.Close() }
-        if ($page -match '<title>AuraDream</title>') { return 'auradream' }
-    } catch {
-        if ($env:AURADREAM_SSL_CERTFILE) {
-            $failure = $_.Exception
-            while ($null -ne $failure) {
-                # An HTTP error response completed TLS verification too.
-                if ($failure -is [System.Net.WebException] -and
-                    $failure.Status -eq [System.Net.WebExceptionStatus]::ProtocolError -and
-                    $failure.Response -is [System.Net.HttpWebResponse]) {
-                    $failure.Response.Close()
-                    return 'other'
-                }
-                $failure = $failure.InnerException
-            }
-            # TCP connected, but a timeout or another incomplete HTTPS probe
-            # cannot establish that the listener is safe to update under.
-            return 'tls_unverified'
-        }
-    }
-    return 'other'
-}
-
 Say 'AuraDream update'
 Say "Project folder: $Root"
 if ($DryRun) { Say 'Dry run: nothing will be changed; every action is printed instead.' }
@@ -171,14 +86,9 @@ if ($state -eq 'auradream') {
     Stop-Update "AuraDream is running at $serverUrl. Updating under it could break the gallery database copy and the packages it is using." 'Stop it first: press Ctrl-C in its window (answer Y if asked), wait for the window to finish, then run update.cmd again.'
 }
 if ($state -eq 'other') { Note "Another program is using port $port; it is not AuraDream, so carrying on." }
-$venvDir = Join-Path $Root '.venv'
-try {
-    $running = @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop | Where-Object {
-        $_.ExecutablePath -and $_.ExecutablePath.StartsWith($venvDir + '\', [StringComparison]::OrdinalIgnoreCase)
-    })
-} catch { $running = @() }
+$running = @(Get-VenvProcesses $Root)
 if ($running.Count -gt 0) {
-    $which = ($running | ForEach-Object { "$($_.Name) (process $($_.ProcessId)): $($_.CommandLine)" }) -join ', '
+    $which = Format-VenvProcessList $running
     Stop-Update "A program from this folder's .venv is still running: $which. It may be AuraDream on another port, or a command such as generate." 'Stop it (Ctrl-C in its window), then run update.cmd again.'
 }
 Ok 'AuraDream is not running.'
@@ -197,10 +107,7 @@ if ($uv) {
     # Where install.cmd puts it when this window's PATH predates the install,
     # as bin\auradream.cmd and .ps1 look (DEV#67).
     $uv = $null
-    foreach ($dir in @(
-        $(if ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.local\bin' }),
-        $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links' })
-    )) {
+    foreach ($dir in @(Get-UvFallbackDirs)) {
         if ($dir -and (Test-Path -LiteralPath (Join-Path $dir 'uv.exe'))) { $uv = Join-Path $dir 'uv.exe'; break }
     }
 }
@@ -212,20 +119,7 @@ if ($dirty.Code -eq 0 -and $dirty.Text.Trim()) {
 }
 
 # 3. The gallery database copy ------------------------------------------------
-# The default database, as backend/legacy_names.py chooses it: auradream.db,
-# or local-diffusion.db while that is the only one; AURADREAM_DB_PATH wins.
-if ($env:AURADREAM_DB_PATH) {
-    $db = [Environment]::ExpandEnvironmentVariables($env:AURADREAM_DB_PATH)
-    # As backend/config.py reads it: ~ is the user's folder, and a relative
-    # path is the project folder's, where the server starts (bin\auradream.cmd),
-    # never this window's current folder (DEV#68).
-    if ($db -eq '~' -or $db -like '~\*' -or $db -like '~/*') { $db = $env:USERPROFILE + $db.Substring(1) }
-    if (-not [IO.Path]::IsPathRooted($db)) { $db = Join-Path $Root $db }
-} else {
-    $db = Join-Path $Root 'auradream.db'
-    $legacy = Join-Path $Root 'local-diffusion.db'
-    if (-not (Test-Path -LiteralPath $db) -and (Test-Path -LiteralPath $legacy)) { $db = $legacy }
-}
+$db = Resolve-AuraDreamDbPath $Root
 if (Test-Path -LiteralPath $db) {
     $dir = Split-Path -Parent $db
     $stem = [IO.Path]::GetFileNameWithoutExtension($db)

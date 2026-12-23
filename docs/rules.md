@@ -933,8 +933,9 @@ entrypoints stay at `backend/` top level).
 
 ### Install and update scripts
 
-- `install.cmd`, `install.ps1`, `update.cmd`, `update.ps1` (repository root)
-  — the Windows installer and updater, plain text, Windows PowerShell 5.1
+- `install.cmd`, `install.ps1`, `update.cmd`, `update.ps1`, `install-common.ps1` (repository root)
+  — the Windows installer, updater and their dot-sourced shared helpers, plain
+  text, Windows PowerShell 5.1
   and ASCII only (5.1 reads a BOM-less script in the ANSI code page), CRLF
   by `.gitattributes`. Each `.cmd` runs its `.ps1` with
   `-NoProfile -ExecutionPolicy Bypass -File`, passes its arguments through,
@@ -952,8 +953,8 @@ entrypoints stay at `backend/` top level).
   keyboard, takes every default (default download folder, no Hugging Face
   sign-in, both shortcuts, a first start on Animagine without a sign-in).
   Its initial folder preflight requires files (not directories) at
-  `pyproject.toml`, `uv.lock`, `backend/main.py`, `web/index.html` and
-  `bin/auradream.cmd`; an incomplete extraction lists the missing files
+  `pyproject.toml`, `uv.lock`, `backend/main.py`, `web/index.html`,
+  `bin/auradream.cmd` and `install-common.ps1`; an incomplete extraction lists the missing files
   before a real run reaches tool installation. Dry-run records the refusal
   and continues read-only as usual. Tests exercise missing lock/UI/launcher
   in both modes with inert tools and temporary homes.

@@ -85,6 +85,7 @@ def sandbox(tmp_path):
     (root / "web").mkdir()
     (root / "web" / "index.html").write_text("<!doctype html>")
     (root / "bin" / "auradream.cmd").write_text("@echo off\r\n")
+    (root / "install-common.ps1").write_text("# stub\r\n")
     stubs = tmp_path / "stubs"
     stubs.mkdir()
     home = tmp_path / "home"
@@ -447,7 +448,8 @@ public static class LoopbackCertificatePin {
 '@
 [LoopbackCertificatePin]::Install($env:STUB_TLS_CERT_SHA256, $env:STUB_TLS_URL)
 """
-        path = str(REPO / script).replace("'", "''")
+        assert "install-common.ps1" in (REPO / script).read_text(encoding="ascii")
+        path = str(REPO / "install-common.ps1").replace("'", "''")
         command = pin + (
             "$tokens=$null; $errors=$null; "
             f"$ast=[System.Management.Automation.Language.Parser]::ParseFile('{path}',[ref]$tokens,[ref]$errors); "
@@ -864,7 +866,44 @@ def test_update_explains_untracked_files_in_the_way(sandbox):
     assert "uv sync" not in _calls(sandbox)
 
 
-@pytest.mark.parametrize("missing", ["uv.lock", "web/index.html", "bin/auradream.cmd"])
+def test_install_keeps_saved_choices_with_tilde_db_path(sandbox):
+    _nvidia_smi(sandbox["stubs"], "NVIDIA-SMI 580.00   CUDA Version: 13.0", "NVIDIA GeForce RTX 5080, 12.0, 16303")
+    _uv(sandbox["stubs"])
+    _git(sandbox["stubs"])
+    (sandbox["root"] / ".git").mkdir()
+    data = sandbox["home"] / "data"
+    data.mkdir()
+    (data / "auradream.settings.json").write_text("{}")
+    sandbox["env"]["AURADREAM_DB_PATH"] = r"~\data\gallery.db"
+    result = _run(sandbox, "install.ps1", "-DryRun", "-Yes")
+    out = result.stdout
+    assert result.returncode == 0, out + result.stderr
+    assert "starts on the choices saved in its Models panel" in out
+    assert "--model" not in out
+
+
+def test_install_names_a_blocking_process_command_line(sandbox):
+    executable = str(sandbox["root"] / ".venv" / "Scripts" / "python.exe").replace("'", "''")
+    script = str(REPO / "install.ps1").replace("'", "''")
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+         "function Get-CimInstance { param($ClassName) [pscustomobject]@{Name='python.exe';ProcessId=123;"
+         f"ExecutablePath='{executable}';CommandLine='python -m backend.generate --seed 42'}} }}; & '{script}' -Yes"],
+        env=sandbox["env"], capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "process 123): python -m backend.generate --seed 42" in result.stdout
+    assert _calls(sandbox) == []
+
+
+@pytest.mark.parametrize("script", ["install-common.ps1", "install.ps1", "update.ps1"])
+def test_powershell_install_scripts_are_ascii_and_crlf(script):
+    raw = (REPO / script).read_bytes()
+    raw.decode("ascii")
+    assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")
+
+
+@pytest.mark.parametrize("missing", ["uv.lock", "web/index.html", "bin/auradream.cmd", "install-common.ps1"])
 @pytest.mark.parametrize("dry_run", [True, False])
 def test_install_refuses_incomplete_extraction_before_tools(sandbox, missing, dry_run):
     # Only disposable fixture files and inert tools are used, even before the fix.
