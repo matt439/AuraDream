@@ -650,6 +650,7 @@ els.refineCancel.onclick = els.refineClose.onclick = closeRefine;
 els.refineDialog.addEventListener('cancel', refineCancelEvent);
 els.refineDialog.addEventListener('close', refineClosed);
 els.refineDialog.addEventListener('keydown', refineKeydown);
+bindDialogBackdropClose(els.refineDialog, closeRefine);
 els.refineWidth.addEventListener('input', refineSideTyped);
 els.refineHeight.addEventListener('input', refineSideTyped);
 // Typing a size leaves a scale comparison for that one size, before the
@@ -808,6 +809,7 @@ els.galleryContinueEdit.onclick = () => continueEditHandoff(els.galleryContinueE
 els.editDialog.addEventListener('cancel', editCancelEvent);
 els.editDialog.addEventListener('close', editClosed);
 els.editDialog.addEventListener('keydown', editKeydown);
+bindDialogBackdropClose(els.editDialog, closeEdit);
 els.editDice.onclick = () => { els.editSeed.value = ''; editChanged(); };
 for (const el of [els.editInstruction, els.editSeed, els.editSteps, els.editGuidance]) {
   el.addEventListener('input', editChanged);
@@ -818,7 +820,7 @@ for (const el of [els.editInstruction, els.editSeed, els.editSteps, els.editGuid
 els.confirmOk.onclick = () => els.confirmDialog.close('ok');
 els.confirmCancel.onclick = () => els.confirmDialog.close('');
 els.confirmDialog.addEventListener('close', askClosed);
-els.confirmDialog.addEventListener('click', askBackdrop);
+bindDialogBackdropClose(els.confirmDialog, () => els.confirmDialog.close(''));
 els.confirmCount.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !keyboardEventHeld(e) && !keyboardCommandModifier(e) && !e.shiftKey) {
     e.preventDefault();
@@ -829,7 +831,7 @@ els.confirmCount.addEventListener('keydown', (e) => {
 els.shortcuts.onclick = openShortcuts;
 els.shortcutsClose.onclick = closeShortcuts;
 els.shortcutsDialog.addEventListener('close', shortcutsClosed);
-els.shortcutsDialog.addEventListener('click', shortcutsBackdrop);
+bindDialogBackdropClose(els.shortcutsDialog, closeShortcuts);
 
 document.addEventListener('keydown', handleDocumentKeydownCapture, true);
 document.addEventListener('keydown', handleDocumentKeydown);

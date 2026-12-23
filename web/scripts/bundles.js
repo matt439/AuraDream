@@ -952,22 +952,8 @@ function initBundles() {
   els.bundlesClose.onclick = () => els.bundlesDialog.close();
   els.bundlesDialog.addEventListener('close', clearBundlePasswords);
   // The backdrop closes it, as Escape and Close do; a running operation goes
-  // on (its messages say so). Only a press that both starts and ends outside
-  // the dialog's box: its padding's target is the dialog too, and a drag out
-  // of a box (selecting a password) ends on the dialog as well.
-  let bundlesPressOutside = false;
-  const outsideBundles = (event) => {
-    if (event.target !== els.bundlesDialog) return false;
-    const box = els.bundlesDialog.getBoundingClientRect();
-    return event.clientX < box.left || event.clientX > box.right
-      || event.clientY < box.top || event.clientY > box.bottom;
-  };
-  els.bundlesDialog.addEventListener('pointerdown', (event) => { bundlesPressOutside = outsideBundles(event); });
-  els.bundlesDialog.addEventListener('click', (event) => {
-    const outside = bundlesPressOutside && outsideBundles(event);
-    bundlesPressOutside = false;
-    if (outside) els.bundlesDialog.close();
-  });
+  // on (its messages say so).
+  bindDialogBackdropClose(els.bundlesDialog, () => els.bundlesDialog.close());
   // The stuck title row draws its edge only once something scrolls under it,
   // and whatever is scrolled into view (a focus, scrollIntoView) stops below
   // it rather than under it: the dialog's scroll padding is the row's whole

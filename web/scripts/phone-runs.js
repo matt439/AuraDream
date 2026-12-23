@@ -378,7 +378,7 @@ function initPhoneRuns() {
   const sheet = $('runs-sheet');
   $('runs-sheet-close').addEventListener('click', () => sheet.close());
   sheet.addEventListener('close', gallerySheetClosed);
-  sheet.addEventListener('click', gallerySheetBackdrop);
+  bindDialogBackdropClose(sheet, () => sheet.close());
   sheet.addEventListener('click', pressRunsSheet);
   $('run-chip-open').addEventListener('click', openRunsSheet);
   $('run-chip-clear').addEventListener('click', clearRunChip);

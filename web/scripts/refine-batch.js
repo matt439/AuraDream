@@ -524,19 +524,11 @@ function refineBatchKeydown(event) {
   }
 }
 
-function refineBatchBackdrop(event) {
-  if (event.target !== els.refineBatchDialog) return;
-  const box = els.refineBatchDialog.getBoundingClientRect();
-  const inside = event.clientX >= box.left && event.clientX <= box.right
-    && event.clientY >= box.top && event.clientY <= box.bottom;
-  if (!inside) closeRefineBatch();
-}
-
 function setupRefineBatch() {
   els.refineBatch.onclick = () => { void openRefineBatch(); };
   els.refineBatchCancel.onclick = closeRefineBatch;
   els.refineBatchRun.onclick = () => { void runRefineBatch(); };
-  els.refineBatchDialog.addEventListener('click', refineBatchBackdrop);
+  bindDialogBackdropClose(els.refineBatchDialog, closeRefineBatch);
   els.refineBatchDialog.addEventListener('keydown', refineBatchKeydown);
   els.refineBatchDialog.addEventListener('cancel', (e) => { if (rbSending) e.preventDefault(); });
   els.refineBatchStrength.addEventListener('input', () => refineBatchEdited());

@@ -77,7 +77,6 @@ let refinePassesEpoch = 0;
 function wireRefineExtras() {
   if (refineExtrasWired) return;
   refineExtrasWired = true;
-  els.refineDialog.addEventListener?.('click', (event) => dialogBackdropClose(els.refineDialog, event, closeRefine));
   const fixButton = document.getElementById?.('refine-fix-recipe');
   if (fixButton) fixButton.onclick = applyRefineMeasuredRecipe;
 }

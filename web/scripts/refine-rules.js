@@ -253,15 +253,6 @@ function maskCropText(area, pad) {
     + ' · live preview shows the area';
 }
 
-// Backdrop-click dismissal for non-canvas modal dialogs (Refine, Edit).
-function dialogBackdropClose(dialog, event, closeFn) {
-  if (event.target !== dialog) return;
-  const box = dialog.getBoundingClientRect();
-  const inside = event.clientX >= box.left && event.clientX <= box.right
-    && event.clientY >= box.top && event.clientY <= box.bottom;
-  if (!inside) closeFn();
-}
-
 // A 3-value strength sweep for Inpaint and Outpaint around the checkpoint's
 // starting strength: for high inpaint defaults (>= 0.85, e.g. 0.9999 or 0.95)
 // offer stepped blend strengths up to the start; otherwise use Refine's

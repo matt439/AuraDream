@@ -89,3 +89,24 @@ function resultNotes(body, image, prefix) {
     className: `${prefix}-notes batch-notes`, textContent: image.notes.join(' · '),
   }));
 }
+
+// Dismiss a modal dialog when a pointer press both starts and ends on its
+// ::backdrop (outside its box): the dialog's own padding has `event.target
+// === dialog` too, and dragging a text selection out of a field ends on the
+// dialog as well.
+function bindDialogBackdropClose(dialog, closeFn) {
+  if (!dialog?.addEventListener) return;
+  let pressOutside = false;
+  const isOutside = (event) => {
+    if (event.target !== dialog) return false;
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right
+      || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  dialog.addEventListener('pointerdown', (event) => { pressOutside = isOutside(event); });
+  dialog.addEventListener('click', (event) => {
+    const outside = pressOutside && isOutside(event);
+    pressOutside = false;
+    if (outside) closeFn();
+  });
+}

@@ -508,7 +508,7 @@ function initPhone() {
   $('phone-queue').addEventListener('click', openQueueSheet);
   $('queue-sheet-close').addEventListener('click', () => $('queue-sheet').close());
   $('queue-sheet').addEventListener('close', queueSheetClosed);
-  $('queue-sheet').addEventListener('click', gallerySheetBackdrop);
+  bindDialogBackdropClose($('queue-sheet'), () => $('queue-sheet').close());
   const dockWatch = new MutationObserver(syncPhoneDock);
   dockWatch.observe(els.viewer, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   dockWatch.observe(els.recent, { childList: true, subtree: true });
