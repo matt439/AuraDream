@@ -3,14 +3,13 @@
   {"navigate": "http://127.0.0.1:7931/"},
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
-  {"eval": "window.__until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"eval": "window.__errs = []; addEventListener('error', (e) => window.__errs.push(e.message)); addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));"},
   {"expect": "__until(() => document.getElementById('status-dot').className.includes('ready'))"},
   {"eval": "window.__post = (path, body, headers = {}) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(body)}); window.__knob = async (on) => { await __post('/api/fake/instruction-edit', {available: on}); await refreshStatus(); };"},
   {"eval": "window.__rects = () => JSON.stringify([els.prompt, els.negative, els.generate, els.seed, els.width, els.height].map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }))"},
   {"eval": "window.__small = async (url) => { const img = new Image(); img.src = url; await img.decode(); const c = document.createElement('canvas'); c.width = 16; c.height = 16; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, 16, 16); return x.getImageData(0, 0, 16, 16).data; }; window.__differ = async (a, b) => { const [p, q] = await Promise.all([__small(a), __small(b)]); let d = 0; for (let i = 0; i < p.length; i += 4) d += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]); return d / (p.length / 4 * 3); };"},
   {"eval": "window.__item = (w) => [...els.contextMenu.querySelectorAll('[role=menuitem]')].find((li) => li.textContent.includes(w));"},
-
   {"log": "'the planted sources, shown with All models: #1 and #2 1:1 (256x256), #3 3:2 (768x512), #4 2:1 (512x256)'"},
   {"expect": "__until(() => !galleryPending && !els.galleryEmpty.hidden && els.galleryEmpty.textContent.includes('Choose a gallery image') && els.galleryEmpty.querySelector('button')?.textContent === 'Show all models')", "fatal": true},
   {"expect": "isShown(els.viewer.querySelector('.edit-idle')) && !isShown(els.viewer.querySelector('.idle-line')) && !isShown(els.viewerExamples)"},
@@ -19,14 +18,12 @@
   {"expect": "(() => { const at = (id) => galleryRecords.find((r) => r.id === id); return at(1).width === 256 && at(1).height === 256 && at(3).width === 768 && at(3).height === 512 && at(4).width === 512 && at(4).height === 256; })()"},
   {"eval": "scrollTo(0, 0); els.prompt.value = 'the composer draft'; els.negative.value = 'the composer negative'; window.__composer = [els.prompt.value, els.negative.value]; window.__y = scrollY; window.__at = __rects();"},
   {"expect": "lastDefaults.text_to_image_supported === false && lastDefaults.instruction_edit_supported === true && lastDefaults.instruction_edit_reason == null && loadedModel === EDIT_MODEL_ID"},
-
   {"log": "'Generate on Kontext is held with the server\\'s words; a press says them and sends nothing, the composer as it was'"},
   {"expect": "els.generate.getAttribute('aria-disabled') === 'true' && els.generate.title === textToImageReason && /does not generate from text/.test(textToImageReason)"},
   {"eval": "window.__jobs = submissions.size; generate()"},
   {"expect": "__until(() => els.error.textContent.includes('does not generate from text'))"},
   {"expect": "submissions.size === __jobs && !busy && els.prompt.value === __composer[0] && els.negative.value === __composer[1] && scrollY === __y"},
   {"eval": "showError('')"},
-
   {"log": "'the gate closed (the fake\\'s knob): the menu item stays live and opens the dialog, which says why; Edit held with those words, a press says them in place and queues nothing'"},
   {"eval": "__knob(false)"},
   {"expect": "__until(() => instructionEditSupported === false && /not available/.test(instructionEditReason))"},
@@ -43,7 +40,6 @@
   {"expect": "els.editOpenModels.hidden && loadedModel === EDIT_MODEL_ID"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.editDialog.open)"},
-
   {"log": "'the gate open: opened from the lightbox, which closes for it; the instruction focused; the recipe\\'s 512x512, 28 steps and guidance 2.5; no strength; the draft from the closed gate kept'"},
   {"eval": "__knob(true)"},
   {"expect": "__until(() => instructionEditSupported === true && instructionEditReason === '')"},
@@ -74,7 +70,6 @@
   {"expect": "__until(() => !els.editDialog.open && els.lightbox.open && lbList[lbIndex].id === 1)"},
   {"eval": "closeLightbox()"},
   {"expect": "__until(() => !els.lightbox.open)"},
-
   {"log": "'a 2:1 source: the recipe\\'s refusal said in the preview\\'s place, Edit held'"},
   {"rightclick": "#gallery .card[data-id=\"4\"] > img"},
   {"expect": "__until(() => !els.contextMenu.hidden && __item('Edit by instruction'))"},
@@ -83,7 +78,6 @@
   {"expect": "/aspect/.test(els.editPreview.textContent) && els.editPreview.classList.contains('warn') && els.editRun.getAttribute('aria-disabled') === 'true' && els.editRun.title === editProblem"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.editDialog.open)"},
-
   {"log": "'a 3:2 source: the recipe takes it, but only 1:1 is measured - its size said, the held reason in place of the preview (no Models note: no choice there changes it) and on Edit; a press says it and queues nothing'"},
   {"eval": "editFromCard(galleryRecords.find((r) => r.id === 3))"},
   {"expect": "__until(() => els.editDialog.open && editPreview && editPreview.available === false)"},
@@ -95,10 +89,8 @@
   {"eval": "replaceBoxText(els.editInstruction, '')"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.editDialog.open)"},
-
   {"log": "'a stale checkpoint revision is refused before admission (409)'"},
   {"expect": "(async () => { const r = await __post('/api/instruction-edit', {source: 1, recipe: 'kontext-v1', prompt: 'x', width: 512, height: 512}, {'X-AuraDream-Model-Revision': String(modelRevision + 1)}); return r.status === 409; })()"},
-
   {"log": "'a stale preview is asked again before Edit queues: the gate closed behind the page and the preview marked stale, Edit asks once more, says the fresh refusal and sends no edit'"},
   {"eval": "editFromCard(galleryRecords.find((r) => r.id === 2))"},
   {"expect": "__until(() => els.editDialog.open && editPreview && editPreview.available && editPreview.width === 512)"},
@@ -111,7 +103,6 @@
   {"expect": "__until(() => !els.editDialog.open)"},
   {"eval": "__knob(true)"},
   {"expect": "__until(() => instructionEditSupported === true && instructionEditReason === '')"},
-
   {"log": "'run it: the draft comes back on #1; Ctrl+Enter queues it, the progress line names it, and a second edit queued behind it is named in the queue and cancelled there'"},
   {"eval": "__post('/api/fake/step', {seconds: 0.3})"},
   {"rightclick": "#gallery .card[data-id=\"1\"] > img"},
@@ -136,7 +127,6 @@
   {"expect": "__until(() => els.queueList.textContent.includes('instruction edit of #1'))"},
   {"eval": "window.__b = queuedIds[0]; els.queueList.querySelector('[data-queue-action=cancel]').click()"},
   {"expect": "__until(async () => (await (await fetch('/api/jobs/' + __b)).json()).status === 'cancelled')"},
-
   {"log": "'the edit is saved as an edit of #1: its proof, the Kontext id, 512x512, one image, no refine and no negative; the lineage, the facts and the card badge say so; its pixels are not the source\\'s'"},
   {"expect": "__until(() => !busy && viewerRecords.length === 1 && viewerRecords[0].edit, 30000)"},
   {"eval": "__post('/api/fake/step', {seconds: 0})"},
@@ -148,7 +138,6 @@
   {"eval": "resetGallery()"},
   {"expect": "__until(() => !galleryPending && galleryRecords.length === __count + 1)"},
   {"expect": "document.querySelector(`#gallery .card[data-id=\"${__child.id}\"]`).classList.contains('edited') && !document.querySelector('#gallery .card[data-id=\"1\"]').classList.contains('edited')"},
-
   {"log": "'More seeds x2 of the edit: two new edits of #1, its seeds following on (8 and 9) in its run, one image per call, the source\\'s proof unchanged; Re-render of the edit says why in the gallery line, naming it, and queues nothing'"},
   {"eval": "window.__jobs = submissions.size; openMoreSeeds(moreSeedsImageTarget(__child))"},
   {"expect": "__until(() => els.moreSeedsDialog.open && msAnswer)"},
@@ -166,7 +155,6 @@
   {"expect": "submissions.size === __jobs && !busy && !queuedIds.length"},
   {"eval": "clearSelection(); showError('', false, { slot: els.galleryError })"},
   {"expect": "scrollY === __y && els.prompt.value === __composer[0] && els.negative.value === __composer[1]"},
-
   {"log": "'a cancel mid-run saves nothing'"},
   {"eval": "__post('/api/fake/step', {seconds: 0.3})"},
   {"eval": "editFromCard(galleryRecords.find((r) => r.id === 1))"},
@@ -179,7 +167,6 @@
   {"eval": "__post('/api/fake/step', {seconds: 0})"},
   {"eval": "resetGallery()"},
   {"expect": "__until(() => !galleryPending && galleryRecords.length === __count + 3 && galleryRecords.filter((r) => r.edit).length === 3)"},
-
   {"log": "'the source binned: the edit says so with a Restore, its Reuse held; the source\\'s own menu item held with why; Restore frees both'"},
   {"eval": "deleteImage(galleryRecords.find((r) => r.id === 1))"},
   {"expect": "__until(() => !galleryRecords.some((r) => r.id === 1))"},
@@ -208,7 +195,6 @@
   {"expect": "__until(() => lbCompare.id === __child.id && lbCompare.source?.id === 1 && els.lbTagPass.textContent === 'Edit #' + __child.id && els.lbCompareOn.getAttribute('aria-pressed') === 'true')", "fatal": true},
   {"key": "s"},
   {"expect": "lbCompare.id === null && [els.lbReuse, els.lbMoreSeeds].every((el) => el.scrollWidth <= el.clientWidth + 1)"},
-
   {"log": "'Reuse on the edit reopens the dialog on its source with its instruction and seed; the composer untouched; Escape gives the lightbox back'"},
   {"eval": "els.lbReuse.click()"},
   {"expect": "__until(() => els.editDialog.open && editPreview && editFrom)"},
@@ -218,7 +204,6 @@
   {"eval": "closeLightbox()"},
   {"expect": "__until(() => !els.lightbox.open)"},
   {"expect": "scrollY === __y && __rects() === __at && els.prompt.value === __composer[0] && els.negative.value === __composer[1]"},
-
   {"log": "'the draft across the switch: the source checkpoint in its own gallery, Open Models, apply Kontext, then Continue editing the now-hidden source with its instruction and seed'"},
   {"eval": "window.__switch = async (model_id) => { const end = Date.now() + 15000; for (;;) { const r = await fetch('/api/model/switch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id, quantization: modelRuntimeSettings.quantization, offload: modelRuntimeSettings.offload, load: false})}); if (r.ok) return true; if (r.status !== 409 || Date.now() > end) { window.__switchRefused = r.status + ' ' + await r.text(); return false; } await new Promise((done) => setTimeout(done, 200)); } };"},
   {"expect": "(async () => { const ok = await __switch(__src.model_id); if (!ok) { console.log('switch refused: ' + window.__switchRefused); return false; } return __until(async () => { await refreshStatus(); return loadedModel === __src.model_id; }); })()", "fatal": true},
@@ -243,7 +228,6 @@
   {"key": "Escape"},
   {"expect": "__until(() => !els.editDialog.open)"},
   {"expect": "submissions.size === __jobs && !busy && els.prompt.value === __composer[0] && els.negative.value === __composer[1]"},
-
   {"log": "'1400x700: the menu item reachable at the pointer, and the dialog fits with Edit in view and no page scroll - on a 1:1 source, which can run, and on a 3:2 one, held in place of the preview'"},
   {"eval": "els.allModels.click()"},
   {"expect": "__until(() => !galleryPending && galleryRecords.some((r) => r.id === 2))", "fatal": true},
@@ -277,7 +261,6 @@
   {"key": "Escape"},
   {"expect": "__until(() => !els.editDialog.open)"},
   {"viewport": [1400, 900]},
-
   {"log": "'Two edits at the same seed and instruction from different original images name each source in Compare picked'"},
   {"eval": "editFromCard(galleryRecords.find((r) => r.id === 2))"},
   {"expect": "__until(() => els.editDialog.open && editPreview?.available)"},

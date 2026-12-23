@@ -1,7 +1,7 @@
 [
   {"log": "'Unavailable execution recipes stay held in Reuse. All recipe records below are browser fixtures over one synthetic eager image; no compiler, model or GPU runs.'"},
   {"navigate": "http://127.0.0.1:7926/"},
-  {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 30)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => loadedModel === 'black-forest-labs/FLUX.1-Krea-dev' && els.prompt && !busy)"},
   {"eval": "(async () => { const response = await fetch('/api/generate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({prompt:'synthetic recipe fixture', width:256, height:256, steps:1, seed:7})}); const accepted = await response.json(); for (let n=0; n<200; n++) { const job = await (await fetch('/api/jobs/' + accepted.job_id)).json(); if (job.status === 'done') { window.__eager = job.images[0]; break; } if (job.status === 'error') throw new Error(job.error); await new Promise((r) => setTimeout(r, 30)); } if (!window.__eager) throw new Error('fixture did not finish'); })()"},
   {"eval": "resetPanel(); rewriteBox(els.prompt, 'my unchanged draft'); els.seed.value = '123'; persistPanel(); window.__before = JSON.stringify(reuseFields()); window.__scroll = scrollY; window.__recipe = {...__eager, execution:{compilation:'regional-v1'}}; window.__fixture = card(__recipe); els.gallery.replaceChildren(__fixture); window.__button = __fixture.querySelector('.reuse-settings');"},

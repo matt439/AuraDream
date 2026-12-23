@@ -1,6 +1,6 @@
 [
   {"navigate": "http://127.0.0.1:7878/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints && tagVocabularyEnabled, 20000)"},
   {"log": "'The spoken summary counts one tag as one: 1 prompt tag, never 1 prompt tags - checked or not'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; els.prompt.value = '1girl'; els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
@@ -9,7 +9,6 @@
   {"expect": "els.tagSummary.textContent === '1 prompt tag, not checked: Danbooru unreachable'"},
   {"eval": "renderTagValidation([{tag: '1girl', valid: true, category: 'general', source: 'danbooru', post_count: 1}, {tag: 'solo', valid: true, category: 'general', source: 'danbooru', post_count: 1}]);"},
   {"expect": "els.tagSummary.textContent === '2 prompt tags: 2 known'"},
-
   {"log": "'A pause in typing keeps what the index already said: known chips stay green while only the new item waits, and the item still being typed is not called unknown until it is finished'"},
   {"eval": "els.prompt.value = '1girl, green hair, green eyes'; els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "__when(() => els.tagValidation.dataset.state === 'checked' && tagSlots?.prompt === '1girl, green hair, green eyes' && [...els.tagValidation.querySelectorAll('.tag-check')].length === 3 && [...els.tagValidation.querySelectorAll('.tag-check')].every((c) => c.classList.contains('valid')))"},
@@ -38,7 +37,6 @@
   {"expect": "__when(() => els.prompt.value === '1girl, firefly (honkai: star rail)')"},
   {"eval": "els.prompt.blur(); els.prompt.value = '1girl, firefly \\\\(honkai: star rail\\\\), Firefly_(Honkai:_Star_Rail)'; els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "__until(() => { const chips = [...els.tagValidation.querySelectorAll('.tag-check')]; return chips.length === 3 && chips.every((c) => c.classList.contains('valid')) && !chips[1].title.includes('canonical:') && chips[2].title.includes('canonical: firefly (honkai: star rail)') && chips[2].classList.contains('duplicate'); })"},
-
   {"log": "'Each valid chip carries the category the lookup gave on its edge, a guide tag teal; a later copy of a tag is marked; an unknown one explains itself in one shared tip, outside the chip'"},
   {"eval": "els.prompt.blur(); els.prompt.value = '1girl, firefly \\\\(honkai: star rail\\\\), honkai: star rail, green hair, made up tag, green hair, masterpiece'; els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "__when(() => [...els.tagValidation.querySelectorAll('.tag-check')].map((c) => c.dataset.category ?? '-').join() === 'guide,character,copyright,general,-,general,guide' && getComputedStyle(els.tagValidation.querySelector('.tag-check[data-category=\"character\"]')).borderLeftWidth === '3px')"},
@@ -64,7 +62,6 @@
   {"log": "'A tag too new for the checkpoint is marked apart from a typo, red either way'"},
   {"eval": "renderTagValidation([{tag: 'new character', valid: false, code: 'after_cutoff', reason: \"created after this checkpoint's 2025-01-07 cutoff\"}, {tag: 'typo tag', valid: false, code: 'not_found', reason: 'not found in Danbooru'}]);"},
   {"expect": "[...els.tagValidation.querySelectorAll('.tag-check-mark')].map((m) => m.textContent).join() === '⏲,?' && [...els.tagValidation.querySelectorAll('.tag-check')].every((c) => c.classList.contains('unknown')) && els.tagValidation.dataset.label.includes('2 unknown')"},
-
   {"log": "'+ tag after the last chip inserts at the end; a click in a gap inserts there, the pointer over it shows where; Escape gives focus back'"},
   {"eval": "els.prompt.value = '1girl, green hair, green eyes'; els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "__when(() => els.tagValidation.dataset.state === 'checked' && tagSlots?.prompt === els.prompt.value.trim() && els.tagValidation.lastElementChild.classList.contains('tag-add') && els.tagValidation.querySelectorAll('.tag-add').length === 1)"},
@@ -98,7 +95,6 @@
   {"expect": "!els.tagValidation.querySelector('.drop-before, .drop-after')"},
   {"eval": "els.tagValidation.dispatchEvent(new MouseEvent('click', {bubbles: true, ...window.__hint})); els.tagValidation.dispatchEvent(new MouseEvent('click', {bubbles: true, ...window.__label}));"},
   {"expect": "tagInsertAt === null && !els.tagValidation.querySelector('.tag-editor')"},
-
   {"log": "'The Tags helper drops under the prompt, not over it; a click in the box moves the caret it inserts at without closing it, and it names that place; Escape hands focus back to its button'"},
   {"eval": "els.prompt.value = '1girl, green hair, masterpiece'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.prompt.setSelectionRange(5, 5); els.tagsBtn.focus(); els.tagsBtn.click();"},
   {"expect": "__when(() => (() => { const menu = els.tagsMenu.getBoundingClientRect(), box = els.prompt.getBoundingClientRect(); return !els.tagsMenu.hidden && menu.top >= box.bottom && Math.abs(menu.left - box.left) < 1 && getComputedStyle(els.tagsMenu).fontSize === '12px' && els.tagsMenu.contains(document.activeElement); })())"},
@@ -147,7 +143,6 @@
   {"eval": "els.negative.focus(); document.execCommand('undo');"},
   {"expect": "els.negative.value === 'my own negative'"},
   {"eval": "els.negative.value = ''; showTagHelper(false);"},
-
   {"log": "'The Examples menu: ArrowDown opens it on its first item, the arrows walk it round the ends, Escape hands focus back, and leaving it closes it'"},
   {"eval": "els.examplesBtn.focus();"},
   {"key": "ArrowDown"},
@@ -185,11 +180,9 @@
   {"eval": "referenceIds = [1]; showExamples(true);"},
   {"expect": "!els.examplesMenu.querySelector('.example-note')"},
   {"eval": "showExamples(false); referenceIds = []; referenceSupported = window.__refs; examples = window.__examples;"},
-
   {"log": "'A file dragged over the page is refused rather than opened in its place'"},
   {"expect": "(() => { const dt = new DataTransfer(); dt.items.add(new File(['x'], 'photo.png', {type: 'image/png'})); return !document.body.dispatchEvent(new DragEvent('dragover', {bubbles: true, cancelable: true, dataTransfer: dt})) && !document.body.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: dt})); })()"},
   {"expect": "(() => { const dt = new DataTransfer(); dt.setData('text/plain', '1'); return document.body.dispatchEvent(new DragEvent('dragover', {bubbles: true, cancelable: true, dataTransfer: dt})); })()"},
-
   {"log": "'On one column the Undo note takes a line of its own under the box, rather than lying over the chips and taking their clicks'"},
   {"viewport": [800, 900]},
   {"eval": "els.prompt.value = 'my own prompt, green hair'; els.prompt.dispatchEvent(new Event('input', {bubbles: true}));"},
@@ -200,7 +193,6 @@
   {"expect": "els.prompt.value === 'my own prompt, green hair' && els.promptNote.hidden"},
   {"viewport": [1400, 900]},
   {"wait": 300},
-
   {"log": "'A chip edit visits the prompt only in passing: a panel held by its bottom, the prompt under the topbar, moves for neither Alt+Arrow nor Delete, and nor does the page'"},
   {"eval": "fetch('/api/grid', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt: 'a lighthouse', steps_axis: '1,2,3,4', cfg_axis: '1,2,3', width: 512, height: 512, seed: 3})}).then(r => r.json()).then(async (j) => { for (let i = 0; i < 300; i++) { const s = await (await fetch('/api/jobs/' + j.job_id)).json(); if (s.status !== 'queued' && s.status !== 'running') break; await new Promise((r) => setTimeout(r, 100)); } })"},
   {"eval": "resetGallery();"},
@@ -215,7 +207,6 @@
   {"expect": "__when(() => tagSlots?.prompt === els.prompt.value.trim() && document.activeElement.dataset.index === '2' && els.prompt.value.startsWith('1girl, solo, long hair, green hair') && document.querySelector('.panel').getBoundingClientRect().top === __panelTop && scrollY === __y)"},
   {"key": "Delete"},
   {"expect": "__when(() => tagSlots?.prompt === els.prompt.value.trim() && document.activeElement.dataset.index === '2' && els.prompt.value.startsWith('1girl, solo, green hair, green eyes') && document.querySelector('.panel').getBoundingClientRect().top === __panelTop && scrollY === __y)"},
-
   {"log": "'The Tags helper left open while focus leaves it by keyboard, and a card opened and walked in the lightbox: Escape there is the lightbox\\'s, handing focus to the card the walk ended on rather than the one it was opened from, and the helper stays open under the prompt until the next Escape'"},
   {"eval": "window.__until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; }; els.tagsBtn.focus({preventScroll: true}); els.tagsBtn.click();"},
   {"expect": "__until(() => !els.tagsMenu.hidden && els.tagsMenu.contains(document.activeElement))"},
@@ -291,7 +282,6 @@
   {"expect": "__until(() => !els.tagSuggestions.hidden)"},
   {"expect": "!els.negative.disabled && els.negativeTagSuggestions.hidden && __negAsked.length > 0 && __negAsked.every((url) => !url.includes('field='))"},
   {"eval": "document.activeElement.blur(); window.fetch = __negFetch; els.negative.value = ''; els.negative.dispatchEvent(new Event('input', {bubbles: true}));"},
-
   {"log": "'The Grid\\'s Prompt variables box suggests tags for the value at the caret - between the line\\'s = and a | or comma - from a list of its own floating over the fields below, so nothing moves'"},
   {"eval": "els.gridSection.open = true; window.__gridAt = () => [els.gridPrompt.getBoundingClientRect().top, els.gridPrompt.getBoundingClientRect().height, els.gridPromptMode.getBoundingClientRect().top].map(Math.round).join(','); els.gridPrompt.value = ''; els.gridPrompt.focus();"},
   {"expect": "document.activeElement === els.gridPrompt && els.gridPrompt.getAttribute('aria-controls') === 'grid-tag-suggestions' && els.gridTagSuggestions.getAttribute('role') === 'listbox' && els.gridTagSuggestions.hidden", "fatal": true},

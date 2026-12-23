@@ -1,6 +1,6 @@
 [
   {"navigate": "http://127.0.0.1:7891/"},
-  {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => els.dot.classList.contains('ready'))"},
   {"expect": "els.steps.value === '28' && els.cfg.value === '5' && els.mu.value === '' && els.mu.disabled && els.gridMu.disabled && els.trueCfg.disabled && !els.negative.disabled"},
   {"expect": "tagVocabularyEnabled && !els.tagHelper.hidden && els.prompt.spellcheck && refineSupported"},

@@ -1,7 +1,7 @@
 [
   {"log": "'the grid fold, against a fake server claiming FLUX.1 Krea [dev] on 7879: what its preview says before a night is started - the resolved prompt, a variable that never varies, the totals at body size, a budget, Repeat, the cells already in the gallery, spaced ranges - and Ctrl+Enter running the grid from a grid box'"},
   {"navigate": "http://127.0.0.1:7879/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints, 20000)"},
   {"eval": "resetPanel(); showError('');"},
   {"log": "'two direct renders at the panel size, so the preview has an estimate to give, the second sent the moment the first ends - while the page asks the server for the next job in the queue, which used to find it and watch it twice beside its own stream - each awaited to its end, with one stream and one tile'"},
@@ -10,7 +10,6 @@
   {"expect": "__until(() => !busy && !jobListing && __opens.size === 2 && [...__opens.values()].every((n) => n === 1))"},
   {"eval": "window.EventSource = __ESReal;"},
   {"expect": "(async () => { const g = await (await fetch('/api/gallery')).json(); return g.total === __galleryBefore + 2 && g.items.slice(0, 2).map((r) => r.seed).sort().join() === '1,2'; })()"},
-
   {"log": "'The grid' + \"'\" + 's Steps and CFG examples are FLUX.1 Krea' + \"'\" + 's neighbourhood, a quarter and a step of CFG either side, not Krea 2 Turbo' + \"'\" + 's 6-12x2 and 0,0.5,1; FLUX derives its own shift, so Mu has no example and its blank is auto'"},
   {"expect": "els.gridSteps.placeholder === '21,28,35' && els.gridCfg.placeholder === '2.5,3.5,4.5' && els.gridMu.placeholder === '' && els.mu.placeholder === 'auto' && muStatic() === null"},
   {"log": "'U8: commas in a variable make one prompt - the preview shows it, and says why it never varies'"},
@@ -25,13 +24,11 @@
   {"log": "'with the variables box empty the prompt is the one above, and not repeated'"},
   {"eval": "els.prompt.value = 'a fox sitting in the snow'; els.gridPrompt.value = ''; previewGrid();"},
   {"expect": "__when(() => !!els.gridPreview.querySelector('.totals') && !els.gridPreview.textContent.includes('big fox') && !els.gridPreview.textContent.includes('small fox') && !els.gridPreview.textContent.includes('a fox sitting in the snow'))"},
-
   {"log": "'U55: Run grid is as wide as Generate, and the totals read at body size with factors of one trimmed - the seeds kept'"},
   {"expect": "Math.abs(els.gridRun.getBoundingClientRect().width - els.generate.getBoundingClientRect().width) < 1"},
   {"expect": "(() => { const t = els.gridPreview.querySelector('.totals'); return t && parseFloat(getComputedStyle(t).fontSize) > parseFloat(getComputedStyle(els.gridPreview).fontSize) && getComputedStyle(t).fontWeight === '600'; })()"},
   {"expect": "els.gridPreview.querySelector('.totals').textContent.startsWith('12 images · 4 steps × 3 CFG × 1 seed') && !els.gridPreview.textContent.includes('1 mu')"},
   {"expect": "els.gridPreview.textContent.includes('steps 6, 8, 10, 12  ·  CFG 2, 3.5, 5  ·  mu none')"},
-
   {"log": "'U128: a spaced range previews as the range, another range syntax is answered with ours, and U20: the message names the box'"},
   {"eval": "els.gridSteps.value = '6 - 12 x 2'; els.gridCfg.value = ''; els.gridMu.value = '1 - 1.2 x 0.1'; previewGrid();"},
   {"expect": "__when(() => els.gridPreview.textContent.includes('steps 6, 8, 10, 12  ·  CFG 3.5  ·  mu 1, 1.1, 1.2') && els.gridPreview.textContent.startsWith('12 images · 4 steps × 3 mu × 1 seed'))"},
@@ -45,19 +42,16 @@
   {"eval": "els.gridCfg.value = ''; els.gridSteps.value = '20-40x10, 150'; previewGrid();"},
   {"expect": "__when(() => els.gridPreview.textContent === 'Steps: 150 is above 100, the most it takes')"},
   {"eval": "els.gridSteps.value = '';"},
-
   {"log": "'U70: a model validator reads without pydantic in front of it'"},
   {"eval": "els.gridMu.value = ''; els.seed.value = ''; els.gridResume.click();"},
   {"expect": "__when(() => els.gridResume.checked && els.gridPreview.textContent.startsWith('resume needs the seed the grid was started from'))"},
   {"eval": "els.gridResume.click();"},
   {"wait": 700},
-
   {"log": "'U123: Repeat above one moves the preview, which says a grid does not take it'"},
   {"eval": "els.runs.value = '4'; els.runs.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "__when(() => els.gridPreview.textContent.includes('Repeat (4) does not apply to a grid: Seeds is its count'))"},
   {"eval": "els.runs.value = '1'; els.runs.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "__when(() => !els.gridPreview.textContent.includes('does not apply to a grid'))"},
-
   {"log": "'U121: a budget says how many of the seeds it completes, from the estimate - and what else spends it: the jobs ahead, and the load while the model is not loaded'"},
   {"eval": "els.gridSteps.value = '20-38x2'; els.gridCfg.value = '1,2,3'; els.gridSeeds.value = '4'; els.gridBudget.value = '600'; els.gridBudget.dispatchEvent(new Event('input', {bubbles: true}));"},
   {"expect": "__when(() => els.gridPreview.textContent.includes('about ') && els.gridPreview.textContent.includes('budget 600 min ≈ 4 of 4 seeds complete') && !els.gridPreview.textContent.includes(' too)') && !els.gridPreview.classList.contains('warn'))"},
@@ -74,7 +68,6 @@
   {"expect": "__when(() => els.gridResume.checked && els.gridPreview.textContent.startsWith('120 images') && !els.gridPreview.textContent.includes('budget'))"},
   {"eval": "els.gridResume.click(); els.gridBudget.value = ''; els.gridSeeds.value = '1'; els.gridSteps.value = ''; els.gridCfg.value = ''; els.seed.value = ''; previewGrid();"},
   {"wait": 700},
-
   {"log": "'U74: without Resume, the cells the gallery already has are counted and Resume is offered - as soon as the grid that rendered them ends, with no box touched; with Resume, they are skipped'"},
   {"log": "'a seed no earlier run of this smoke used, so a gallery it shares starts with none of these cells'"},
   {"eval": "(async () => { els.seed.value = String(Date.now() * 1000 + Math.floor(Math.random() * 1000)); els.gridSteps.value = '4,6'; await previewGrid(); })()"},
@@ -87,7 +80,6 @@
   {"expect": "__when(() => els.gridPreview.textContent.startsWith('1 image · ') && els.gridPreview.textContent.includes('2 already done') && !els.gridPreview.textContent.includes('already in the gallery'))"},
   {"eval": "els.gridResume.click(); els.seed.value = ''; previewGrid();"},
   {"expect": "__when(() => !els.gridResume.checked && !!els.gridPreview.querySelector('.totals') && !els.gridPreview.textContent.includes('already done') && !els.gridPreview.textContent.includes('already in the gallery'))"},
-
   {"log": "'U37 and U86: Ctrl+Enter from a grid box runs the grid; from the prompt with the grid holding its placeholders it renders nothing and says why; on a plain prompt it generates. Both buttons show the shortcut'"},
   {"expect": "getComputedStyle(els.generate, '::after').content.includes('Ctrl+Enter') && getComputedStyle(els.gridRun, '::after').content.includes('Ctrl+Enter')"},
   {"expect": "els.generate.getAttribute('aria-keyshortcuts') === 'Control+Enter' && els.gridRun.getAttribute('aria-keyshortcuts') === 'Control+Enter' && els.generate.title.includes('Ctrl+Enter') && els.gridRun.title.includes('from a grid box')"},
@@ -104,7 +96,6 @@
   {"keycombo": ["Control", "Enter"]},
   {"expect": "__until(() => window.__posts.join() === '/api/grid,/api/generate' && viewerRecords.length === 1 && viewerRecords[0].prompt === 'a red fox')"},
   {"expect": "__until(() => !busy && !jobListing)"},
-
   {"log": "'Run grid requires a fresh server total after an edit. Pressing while it updates never queues work later. The next press submits exactly the visible count.'"},
   {"eval": "els.prompt.value = 'grid review cost'; els.gridPrompt.value = ''; els.gridSteps.value = '1'; els.seed.value = '433'; els.width.value = els.height.value = '256'; els.gridSeeds.value = '1'; previewGrid()"},
   {"expect": "__until(() => els.gridPreview.textContent.startsWith('1 image · 1 seed'))", "fatal": true},
@@ -129,7 +120,6 @@
   {"keycombo": ["Control", "Enter"]},
   {"expect": "__until(() => __posts.length === __beforeGrid + 2 && viewerRecords.length === 2 && !busy && !jobListing && __seenGrid[1][0] === 2 && __seenGrid[1][1].startsWith('2 images · 2 seeds'))", "fatal": true},
   {"eval": "api = __gridSpy; els.gridSeeds.value = '1'; els.width.value = els.height.value = '1024';"},
-
   {"log": "'U8 and U55 at the target screen: the first preview after the fold is opened by hand brings Run grid back into the window its lines had pushed it out of, under the pointer that opened it'"},
   {"viewport": [2560, 1305]},
   {"eval": "els.gridSection.open = false; els.prompt.value = 'a {size} fox sitting in the snow'; els.gridPrompt.value = 'size = big, small'; els.gridSteps.value = '6-12x2'; els.gridCfg.value = '2,3.5,5'; els.gridBudget.value = '600'; scrollTo(0, 0);"},
@@ -137,7 +127,6 @@
   {"click": "#grid-section > summary"},
   {"expect": "__until(() => els.gridSection.open && els.gridPreview.textContent.includes(\"size has one value 'big, small'\") && els.gridPreview.textContent.includes('budget 600 min'))"},
   {"expect": "__until(() => els.gridRun.getBoundingClientRect().bottom <= innerHeight)"},
-
   {"log": "'newbie-1: a variable inside a prompt written over 30 lines (NewBie\\'s XML is 29) lists each resolved prompt by the line it is on, whole and numbered, not three copies of the prompt - the preview and Run grid in the window together once the fold is opened by hand'"},
   {"eval": "els.gridSection.open = false; window.__lines = Array.from({length: 30}, (_, i) => i === 3 ? '<appearance>{fur} fur, green eyes, a long tail</appearance>' : `<detail_${i}>a long description of detail ${i} of the scene, in many words</detail_${i}>`); els.prompt.value = __lines.join('\\n'); els.gridPrompt.value = 'fur = red | white | none'; els.gridSteps.value = ''; els.gridCfg.value = ''; els.gridBudget.value = ''; scrollTo(0, 0);"},
   {"click": "#grid-section > summary"},

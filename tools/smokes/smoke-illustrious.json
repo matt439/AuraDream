@@ -1,6 +1,6 @@
 [
   {"navigate": "http://127.0.0.1:7867/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => (async () => { const end = Date.now() + 20000; while (Date.now() < end) { if (document.getElementById('status-dot').className.includes('ready') && !!lastHints) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })())"},
   {"expect": "__when(() => els.steps.value === '28' && els.cfg.value === '5')"},
   {"expect": "els.promptTip.textContent.includes('untuned base') && els.promptTip.textContent.includes('no default style') && els.promptTip.textContent.includes('77 tokens') && els.promptTip.textContent.includes('masterpiece, newest') && els.promptTip.textContent.includes('worst quality, comic, multiple views') && !els.promptTip.textContent.includes('Start empty')"},

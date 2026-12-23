@@ -1,0 +1,19 @@
+window.__frWaitReason='Wait for the current star change to finish';
+window.__frExpectedOrder=__frPair.slice();window.__frExpectedAnchor=selectAnchor;window.__frGenerationWrites=0;
+sessionStorage.setItem('auradream.smoke.favorite-write-order.composer',__frComposer);
+window.__frTag=()=>{for(const[index,id]of __frIds.entries())for(const el of document.querySelectorAll('.card[data-id="'+id+'"],.sheet-cell[data-id="'+id+'"],.result[data-id="'+id+'"]'))el.dataset.frWrite=['a','b','c'][index];};
+window.__frReveal=(selector)=>{const el=document.querySelector(selector);if(!el)throw Error('Missing native target '+selector);const r=el.getBoundingClientRect(),top=document.querySelector('.topbar').getBoundingClientRect().bottom+12;if(r.top<top)scrollBy(0,r.top-top);else if(r.bottom>innerHeight-12)scrollBy(0,r.bottom-innerHeight+12);const p=__frHit(selector);if(!p?.usable)throw Error('Native target is covered/offscreen: '+selector+' '+JSON.stringify(p));};
+window.__frRect=(el)=>{const r=el.getBoundingClientRect();return [r.left,r.top,r.width,r.height];};
+window.__frSameRect=(el,rect)=>__frRect(el).every((value,index)=>Math.abs(value-rect[index])<1);
+window.__frCapture=(selector)=>{const el=document.querySelector(selector);if(!el)throw Error('Missing state capture '+selector);return {el,rect:__frRect(el),text:el.textContent,pressed:el.getAttribute('aria-pressed'),name:el.getAttribute('aria-label')};};
+window.__frHeld=(button,on)=>!!button&&button.getAttribute('aria-disabled')==='true'&&!button.disabled&&button.title===__frWaitReason&&button.getAttribute('aria-pressed')===String(on)&&button.getAttribute('aria-label')==='Star';
+window.__frUnchanged=(capture)=>capture.el.isConnected&&__frSameRect(capture.el,capture.rect)&&capture.el.textContent===capture.text&&capture.el.getAttribute('aria-pressed')===capture.pressed&&capture.el.getAttribute('aria-label')===capture.name;
+window.__frCardStar=(letter)=>document.querySelector('#gallery .card[data-fr-write="'+letter+'"] .star');
+window.__frPickedHeld=(held)=>['star','unstar'].every(action=>document.querySelector('#picked-menu [data-picked="'+action+'"]').getAttribute('aria-disabled')===String(held));
+window.__frOtherPickedUsable=()=>els.pickedBtn.getAttribute('aria-disabled')==='false'&&['compare','bin','seeds'].every(action=>document.querySelector('#picked-menu [data-picked="'+action+'"]').getAttribute('aria-disabled')==='false');
+window.__frNotAliased=(ids)=>[viewerRecords,sessionRecords,lbList].every(rows=>rows.every(rec=>!ids.includes(rec.id)));
+window.__frOrderKept=()=>selectedIds().join()===__frExpectedOrder.join()&&selectAnchor===__frExpectedAnchor;
+api=async(path,options)=>{if(options?.method==='POST'&&/^\/api\/(generate|grid|rerender|refine|inpaint|outpaint|more-seeds|swap|instruction-edit)(?:\/|$)/.test(path))__frGenerationWrites++;
+const spec=__frSpec(path,options);if(!spec)return __frBaseApi(path,options);const entry={...spec,issued:__frWrites.length+1,sent:false,delivered:false,finished:false};__frWrites.push(entry);const own=__frGate&&!__frGate.captured&&__frGate.kind===entry.kind&&__frGate.value===entry.value&&(!__frGate.id||entry.ids.includes(__frGate.id));const gate=own?__frGate:null;if(gate){gate.captured=true;gate.entry=entry;}
+try{if(gate?.mode==='reject'){await new Promise(resolve=>{gate.release=resolve;});const err=new Error('Owned scratch validation refusal before dispatch');err.status=422;throw err;}entry.sent=true;const result=await __frBaseApi(path,options);entry.storage=(await __frServer(entry.ids)).map(({id,favorite})=>({id,favorite}));entry.confirmedOrder=++__frConfirmed;if(gate){gate.confirmed=true;await new Promise(resolve=>{gate.release=resolve;});}entry.delivered=true;return result;}catch(err){entry.error=err.message;entry.status=err.status;throw err;}finally{entry.finished=true;}};
+__frTag();

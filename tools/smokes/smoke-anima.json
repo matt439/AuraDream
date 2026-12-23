@@ -1,8 +1,8 @@
 [
   {"navigate": "http://127.0.0.1:7869/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints, 20000)"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "els.steps.value === '8' && els.cfg.value === '1' && els.mu.value === ''"},
   {"expect": "els.mu.disabled && els.gridMu.disabled && els.trueCfg.disabled"},
   {"expect": "tagVocabularyEnabled && !els.tagHelper.hidden && els.prompt.spellcheck"},
@@ -62,7 +62,6 @@
   {"expect": "els.refineMore.open && els.refineMoreNote.textContent === \"made on FLUX.1-Krea-dev: steps, CFG and strength are Anima Turbo v1.1's\" && +els.refineSteps.value === 8"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.refineDialog.open)"},
-
   {"log": "'The card\\'s own shape - its prefix and tags, then sentences - reads as prose, and its artist is still checked (the fake index knows kantoku and wlop as artists): written without its @ it is named, with an Apply, where it once read nothing to flag'"},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__check = (text) => { els.prompt.value = text; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.analyze.click(); }; __check('masterpiece, best quality, score_7, safe, 1girl, kantoku, A girl stands in the rain under a red umbrella. She looks up at the grey sky.');"},
   {"expect": "__until(() => analysisResult?.source === els.prompt.value && !els.promptAnalysis.hidden)"},
@@ -74,7 +73,6 @@
   {"eval": "__check('1girl, wlop, kantoku, smile');"},
   {"expect": "__until(() => analysisResult?.source === '1girl, wlop, kantoku, smile')"},
   {"expect": "els.analysisFindings.textContent.includes(\"wlop and kantoku are artists in Danbooru's index; the guide puts @ before an artist name.\")"},
-
   {"log": "'The rewrite is checked for artists with the analysis\\'s own answer: the fake critic\\'s keeps the artist without its @ and is flagged (also in your prompt), and its words include one the analysis never asked about, so the server does not call it checked'"},
   {"eval": "__check('1girl, kantoku, smile');"},
   {"expect": "__until(() => analysisResult?.source === '1girl, kantoku, smile')"},
@@ -86,7 +84,6 @@
   {"expect": "__notes().length === 1 && __notes()[0].startsWith(\"No longer flagged: kantoku is an artist in Danbooru's index\")"},
   {"eval": "critiqueResult = { body: { ...critiqueResult.body, rewrite_artists_checked: false } }; renderCritic();"},
   {"expect": "__notes().length === 1 && __notes()[0].startsWith(\"Not flagged on the rewrite, whose check asks the tag index nothing of its own - these may still apply: kantoku is an artist\")"},
-
   {"log": "'The card\\'s tag order is checked: a tag out of it is named with the card\\'s steps, Use reordered writes the card\\'s order, an @ name takes the Artist step, and a sentence keeps its place'"},
   {"eval": "__check('1girl, @kantoku, masterpiece, A girl stands in the rain under a red umbrella. She looks up at the grey sky.');"},
   {"expect": "__until(() => analysisResult?.source === '1girl, @kantoku, masterpiece, A girl stands in the rain under a red umbrella. She looks up at the grey sky.' && !els.promptAnalysis.hidden)"},
@@ -100,7 +97,6 @@
   {"eval": "window.__slots = () => [...els.tagValidation.querySelectorAll('.tag-check')].map((c) => c.dataset.slot ?? '-').join();"},
   {"expect": "__until(() => tagSlots?.prompt === els.prompt.value.trim() && !!currentPromptParts() && __slots() === 'Quality/meta/year/safety,Person count,Artist' && els.tagValidation.querySelector('.prompt-prose')?.textContent === 'A girl stands in the rain under a red umbrella. She looks up at the grey sky.')"},
   {"eval": "els.analysisClose.click();"},
-
   {"log": "'The Tags menu from the card: its order line, its sections, and on Turbo the card\\'s prefix offered as Start with - written ahead of a prose prompt, undone by Ctrl+Z, never safe beside another safety tag, held once there is nothing to add'"},
   {"eval": "els.prompt.value = 'A girl stands in the rain under a red umbrella. She looks up at the grey sky.'; els.prompt.dispatchEvent(new Event('input', {bubbles: true})); els.tagsBtn.click();"},
   {"expect": "!els.tagsMenu.hidden && els.tagsMenu.querySelector('.tag-order').textContent === 'Recommended order: Quality/meta/year/safety → Person count → Character → Series → Artist → General'"},
@@ -121,7 +117,6 @@
   {"expect": "__until(() => els.tagsMenu.querySelector('.tag-insert').textContent === 'The prompt is empty: start with Quality/meta/year/safety.')"},
   {"eval": "els.tagsBtn.click();"},
   {"expect": "els.tagsMenu.hidden"},
-
   {"eval": "(async () => { const job = await fetch('/api/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt: 'a fox with a mu', width: 512, height: 512, mu: 0.8, seed: 11})}).then((r) => r.json()); window.__row = null; for (let i = 0; i < 300 && !window.__row; i++) { const s = await fetch('/api/jobs/' + job.job_id).then((r) => r.json()); if (s.status === 'done') window.__row = s.images[0]; else await new Promise((r) => setTimeout(r, 100)); } })()"},
   {"expect": "window.__row && window.__row.prompt === 'a fox with a mu' && window.__row.mu === null"}
 ]

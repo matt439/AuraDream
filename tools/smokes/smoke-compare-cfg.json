@@ -1,27 +1,24 @@
 [
   {"log": "'the swipe comparison across CFG against a fake server claiming FLUX.1 Krea [dev] on 7899, on a fresh --data: a CFG x steps grid, two plain Generates at one seed, a refine pass and a grid with no CFG axis'"},
   {"navigate": "http://127.0.0.1:7899/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && loadedModel === 'black-forest-labs/FLUX.1-Krea-dev', 20000)"},
   {"eval": "resetPanel(); showError(''); window.__post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then((r) => r.json()); window.__wait = async (id) => { for (let i = 0; i < 600; i++) { const s = await (await fetch('/api/jobs/' + id)).json(); if (s.status !== 'queued' && s.status !== 'running') return s; await new Promise((r) => setTimeout(r, 100)); } }; window.__until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__box = (el) => el.getBoundingClientRect(); window.__keys = () => els.lbKeys.textContent.replace(/\\u00a0/g, ' ').replace(/\\u2060/g, ''); window.__options = () => [...els.lbCompareAgainst.options].map((o) => o.textContent).join('|'); window.__at = (cfg, steps = 28) => galleryRecords.find((r) => r.prompt.startsWith('a lighthouse') && r.guidance_scale === cfg && r.steps === steps && r.refine == null);"},
   {"eval": "(async () => { const one = async (body) => (await __wait((await __post('/api/generate', body)).job_id)).images[0]; const grid = await __wait((await __post('/api/grid', {prompt: 'a lighthouse at dusk', cfg_axis: '2,3.5,5,7', steps_axis: '20,28', width: 512, height: 512, seed: 78})).job_id); window.__run = grid.images[0].run_id; window.__fox3 = (await one({prompt: 'a red fox in the snow', guidance_scale: 3, steps: 28, width: 512, height: 512, seed: 9})).id; window.__fox6 = (await one({prompt: 'a red fox in the snow', guidance_scale: 6, steps: 28, width: 512, height: 512, seed: 9})).id; window.__fox4s20 = (await one({prompt: 'a red fox in the snow', guidance_scale: 4, steps: 20, width: 512, height: 512, seed: 9})).id; const cell = grid.images.find((r) => r.guidance_scale === 3.5 && r.steps === 28); window.__pass = (await one({prompt: 'a lighthouse at dusk', guidance_scale: 3.5, steps: 28, width: 768, height: 768, seed: 78, refine: cell.id, strength: 0.2})).id; const pot = await __wait((await __post('/api/grid', {prompt: 'a teapot on a windowsill', steps_axis: '20,28', width: 512, height: 512, seed: 5})).job_id); window.__potRun = pot.images[0].run_id; window.__pot = pot.images[0].id; })()"},
   {"eval": "resetGallery();"},
   {"expect": "__until(() => galleryRecords.length === 14)"},
-
   {"log": "'an image of a CFG sweep: the comparison box is there before anything is asked (its controls from the page\\'s own records), Compare with source is not (no pass), S is on the keys line, and Against lists the other CFG values at these steps only'"},
   {"eval": "openLightbox(__at(3.5), galleryRecords)"},
   {"expect": "__until(() => els.lightbox.open && !els.lbCompare.hidden && els.lbCompareOn.hidden && els.lbCompareCfg.getAttribute('aria-disabled') === 'false' && els.lbCompareCfg.getAttribute('aria-keyshortcuts') === 'S')"},
   {"expect": "__keys() === '← → walk · F star · R refine · S compare · Del bin · 0 fit · 1 1:1 · +/− zoom · Esc close' && __options() === ['CFG 2 · #' + __at(2).id, 'CFG 5 · #' + __at(5).id, 'CFG 7 · #' + __at(7).id].join('|') && els.lbCompareAgainst.value === String(__at(2).id)"},
   {"expect": "els.lbCompareCfg.title === 'Compare CFG 3.5 with CFG 2, #' + __at(2).id + ', at the same crop, the lower CFG on the left (S)' && els.lbCfgLower.getAttribute('aria-disabled') === 'false' && els.lbCfgHigher.title === 'Show CFG 5, #' + __at(5).id + ', compared with CFG 3.5'"},
   {"eval": "window.__starTop = __box(els.lbFav).top;"},
-
   {"log": "'S turns it on against the value below, lower CFG on the left: the tags, the divider\\'s name and value, the note; controls below Compare stay pinned'"},
   {"key": "s"},
   {"expect": "__until(() => !els.lbCompare.classList.contains('collapsed') && lbCompare.id === __at(3.5).id && lbCompare.kind === 'cfg' && lbCompare.source.id === __at(2).id && lbCompare.mode === 'swipe' && !els.lbSrcImg.hidden && !els.lbSplit.hidden)"},
   {"expect": "els.lbTagSrc.textContent === 'CFG 2 · #' + __at(2).id && els.lbTagPass.textContent === 'CFG 3.5 · #' + __at(3.5).id && __box(els.lbTagSrc).left < __box(els.lbTagPass).left && els.lbSplit.getAttribute('aria-label') === 'Divider: CFG 2 left of it, CFG 3.5 right' && els.lbSplit.getAttribute('aria-valuetext') === 'CFG 2 (#' + __at(2).id + ') on the left 50%, CFG 3.5 (#' + __at(3.5).id + ') on the rest'"},
   {"expect": "els.lbCompareNote.textContent === 'CFG 2, #' + __at(2).id + ' · 2 of 4 CFG values' && els.lbCompareCfg.getAttribute('aria-pressed') === 'true' && els.lbSrcImg.alt === '#' + __at(2).id + ', CFG 2' && els.lbSrcImg.style.clipPath.startsWith('inset(0px') && __box(els.lbFav).top === __starTop && document.scrollingElement.scrollTop === 0"},
   {"expect": "__keys() === '← → CFG · Shift+← → divider · F star · R refine · S compare · Del bin · 0 fit · 1 1:1 · +/− zoom · Esc close' && els.lbSplit.title.includes('← → step along CFG')"},
-
   {"log": "'→ steps along CFG at the same divider, mode and 1:1 zoom, the partner the value below; at the top the press stays and says why, as does the held Higher CFG'"},
   {"key": "1"},
   {"expect": "els.lbZoom.textContent === '1:1'"},
@@ -33,7 +30,6 @@
   {"expect": "lbList[lbIndex].id === __at(7).id && lbCompare.id === __at(7).id && els.lbCompareNote.textContent === 'CFG 7 is the highest of these'"},
   {"eval": "els.lbCfgHigher.click()"},
   {"expect": "lbList[lbIndex].id === __at(7).id && lbCompare.id === __at(7).id && els.lbCompareNote.textContent === 'CFG 7 is the highest of these'"},
-
   {"log": "'Against picks another partner, the comparison kept; Lower CFG steps down against the value below'"},
   {"eval": "els.lbCompareAgainst.value = String(__at(2).id); els.lbCompareAgainst.dispatchEvent(new Event('change'))"},
   {"expect": "lbCompare.id === __at(7).id && lbCompare.source.id === __at(2).id && els.lbTagSrc.textContent === 'CFG 2 · #' + __at(2).id && els.lbCompareNote.textContent === 'CFG 2, #' + __at(2).id + ' · 4 of 4 CFG values'"},
@@ -46,7 +42,6 @@
   {"expect": "__until(() => els.lbCompareAgainst.value === String(__at(2).id) && lbCompare.source.id === __at(2).id && lbList[lbIndex].id === __at(7).id && document.activeElement === els.lbCompareAgainst)"},
   {"click": "#lb-cfg-lower"},
   {"expect": "__until(() => lbList[lbIndex].id === __at(5).id && lbCompare.id === __at(5).id && lbCompare.source.id === __at(3.5).id)"},
-
   {"log": "'side by side: the lower CFG in the left half, both named; Shift+→ moves a swipe\\'s divider and S turns it off, the toggle keeping the focus a hidden divider had'"},
   {"click": "#lb-side-by-side"},
   {"expect": "__until(() => lbCompare.mode === 'side' && els.lbSplit.hidden && __box(els.lbTagSrc).left < __box(els.lbTagPass).left && __box(els.lbTagSrc).right <= __box(els.lbImg).left + 1)"},
@@ -57,7 +52,6 @@
   {"eval": "els.lbSplit.focus()"},
   {"key": "s"},
   {"expect": "__until(() => lbCompare.id === null && els.lbSrcImg.hidden && document.activeElement === els.lbCompareCfg && __keys().startsWith('← → walk · F star · R refine · S compare'))"},
-
   {"log": "'the lowest value in view: its partner is the one above, and it still goes on the left - the two layers trade places'"},
   {"eval": "openLightbox(__at(2), galleryRecords)"},
   {"expect": "__until(() => lbList[lbIndex].id === __at(2).id && els.lbCompareCfg.getAttribute('aria-disabled') === 'false' && els.lbCfgLower.getAttribute('aria-disabled') === 'true' && els.lbCfgLower.title === 'CFG 2 is the lowest of these')"},
@@ -69,14 +63,12 @@
   {"eval": "els.lbSwipe.click()"},
   {"key": "s"},
   {"expect": "__until(() => lbCompare.id === null)"},
-
   {"log": "'separate Generates at one seed pair up too: the fox at CFG 3 and 6, never the one at 20 steps'"},
   {"eval": "openLightbox(galleryRecords.find((r) => r.id === __fox3), galleryRecords)"},
   {"expect": "__until(() => els.lbCompareCfg.getAttribute('aria-disabled') === 'false' && __options() === 'CFG 6 · #' + __fox6)"},
   {"key": "s"},
   {"expect": "__until(() => lbCompare.id === __fox3 && lbCompare.source.id === __fox6 && lbSwapped(lbList[lbIndex]) && els.lbCompareNote.textContent === 'CFG 6, #' + __fox6 + ' · 1 of 2 CFG values')"},
   {"key": "s"},
-
   {"log": "'an image with no other CFG value: Compare CFG, the steps and Against are held while the gallery is asked and then say there is none; S says so in the note'"},
   {"eval": "openLightbox(galleryRecords.find((r) => r.id === __pot), galleryRecords)"},
   {"expect": "__until(() => lbList[lbIndex].id === __pot && els.lbCompareCfg.getAttribute('aria-disabled') === 'true' && els.lbCompareCfg.title === 'No other CFG value of #' + __pot + ' at this seed, size and settings' && els.lbCfgHigher.getAttribute('aria-disabled') === 'true' && els.lbSwipe.getAttribute('aria-disabled') === 'true' && __options() === 'none' && els.lbCompareAgainst.getAttribute('aria-disabled') === 'true')"},
@@ -100,7 +92,6 @@
   {"eval": "lbLadders.get(ladderQuery(lbList[lbIndex]).key).more = true; syncCompare(lbList[lbIndex])"},
   {"expect": "els.lbCompareCfg.title === 'No other CFG value of #' + __fox4s20 + ' in the newest 1 at this seed and size: more may be in the gallery' && els.lbSwipe.title === els.lbCompareCfg.title"},
   {"eval": "closeLightbox()"},
-
   {"log": "'a job landing an image of the same checkpoint, seed and size: that ladder is asked for again, and the new CFG value is offered'"},
   {"eval": "openLightbox(galleryRecords.find((r) => r.id === __pot), galleryRecords)"},
   {"expect": "__until(() => els.lbCompareCfg.title.startsWith('No other CFG value'))"},
@@ -115,7 +106,6 @@
   {"expect": "els.lbCompareNote.textContent === 'CFG 6, #' + __pot6 + ' · 1 of 2 CFG values · may be incomplete: more may be in the gallery'"},
   {"key": "s"},
   {"eval": "closeLightbox()"},
-
   {"log": "'the same, with Starred on: the new image joins no strip this view holds (prependFinished\\'s page is the starred ones), and the ladder is asked again all the same (noteUnseenImages)'"},
   {"eval": "(async () => { await fetch('/api/images/' + __pot + '/favorite', {method: 'POST'}); els.favOnly.checked = true; await resetGallery(); })()"},
   {"expect": "__until(() => galleryPending === null && galleryRecords.length > 0 && galleryRecords.every((r) => r.favorite) && galleryRecords.some((r) => r.id === __pot))"},
@@ -126,7 +116,6 @@
   {"expect": "!galleryRecords.some((r) => r.id === __pot7)"},
   {"eval": "(async () => { closeLightbox(); await fetch('/api/images/' + __pot + '/favorite?value=false', {method: 'POST'}); els.favOnly.checked = false; await resetGallery(); })()"},
   {"expect": "__until(() => galleryPending === null && galleryRecords[0].id === __pot7)"},
-
   {"log": "'opened alone,with the sweep in no strip the page holds: held while the gallery is asked, then compared with what it found - a partner only, so the arrows walk and the steps say why'"},
   {"eval": "closeLightbox(); window.__lonely = { ...__at(3.5) }; window.__asked = []; const f = window.fetch; window.fetch = (url, ...rest) => { if (String(url).includes('/api/gallery?') && String(url).includes('seed')) __asked.push(String(url)); return f(url, ...rest); }; window.__realGallery = galleryRecords; galleryRecords = []; openLightbox(__lonely, [__lonely]);"},
   {"expect": "els.lbCompareCfg.getAttribute('aria-disabled') === 'true' && els.lbCompareCfg.title === 'Looking for other CFG values of #' + __lonely.id + '…'"},
@@ -135,12 +124,10 @@
   {"key": "s"},
   {"expect": "__until(() => lbCompare.id === __lonely.id && lbCompare.source.guidance_scale === 2 && __keys().startsWith('← → walk') && els.lbCfgLower.getAttribute('aria-disabled') === 'true' && els.lbCfgLower.title === 'CFG 2 (#' + lbCompare.source.id + ') is not in what ← → walk here: pick it under Against' && els.lbStepsLower.title.endsWith(') is not in what ← → walk here: turn on Compare steps to pick it under Against'))"},
   {"eval": "closeLightbox(); galleryRecords = __realGallery;"},
-
   {"log": "'a full page of the gallery is read past by its id cursor: with one-row pages, the fox at CFG 6 comes first and the one at CFG 3 on the second page (the CFG ladder query alone: the steps ladder asks at CFG 3)'"},
   {"eval": "window.__fox = { ...galleryRecords.find((r) => r.id === __fox3) }; window.__potCopy = { ...galleryRecords.find((r) => r.id === __pot) }; window.__f0 = window.fetch; window.__asked2 = []; window.__holdLadder = null; window.fetch = async (url, ...rest) => { let u = String(url); if (u.includes('/api/gallery?') && decodeURIComponent(u.replace(/\\+/g, ' ')).includes('seed:9 size:512x512 steps:')) { u = u.replace('limit=200', 'limit=1'); __asked2.push(u); if (window.__holdLadder) await window.__holdLadder; } return __f0(u, ...rest); }; galleryRecords = []; openLightbox(__fox, [__fox]);"},
   {"expect": "__until(() => els.lbCompareCfg.getAttribute('aria-disabled') === 'false' && __asked2.length === 2 && __asked2[1].includes('before=' + __fox6) && __options() === 'CFG 6 · #' + __fox6 && !ladderState(lbList[lbIndex]).more)"},
   {"eval": "closeLightbox(); galleryRecords = __realGallery;"},
-
   {"log": "'an answer on its way when a job lands a value it would have held is not kept, though another image was drawn meanwhile: back on the fox, it is asked again and holds the new value (on the real gallery pages: a landed job joins them, which is where the page notes it)'"},
   {"eval": "window.__holdLadder = new Promise((r) => { window.__releaseLadder = r; }); __asked2.length = 0; openLightbox(__fox, [__fox, __potCopy]);"},
   {"expect": "__until(() => lbLadderFlights.size === 1 && __asked2.length === 1)"},
@@ -155,14 +142,12 @@
   {"key": "ArrowLeft"},
   {"expect": "__until(() => lbList[lbIndex].id === __fox3 && [...lbLadders.entries()].some(([k, e]) => k.includes('seed:9 ') && e.records.some((r) => r.id === __fox8)) && __options() === 'CFG 6 · #' + __fox6 + '|CFG 8 · #' + __fox8)"},
   {"eval": "closeLightbox(); window.fetch = __f0;"},
-
   {"log": "'a refine pass: S still compares with its source; Compare CFG is there and held, the pass having no CFG neighbour'"},
   {"eval": "openLightbox(galleryRecords.find((r) => r.id === __pass), galleryRecords)"},
   {"expect": "__until(() => !els.lbCompareOn.hidden && els.lbCompareCfg.getAttribute('aria-disabled') === 'true' && !els.lbCompareCfg.hasAttribute('aria-keyshortcuts') && els.lbCompareCfg.title.startsWith('No other CFG value'))"},
   {"key": "s"},
   {"expect": "__until(() => lbCompare.id === __pass && lbCompare.kind === 'source' && els.lbTagSrc.textContent.startsWith('Source #') && els.lbSplit.getAttribute('aria-label') === 'Divider: the source left of it, the pass right')"},
   {"key": "s"},
-
   {"log": "'a partner deleted by this page ends the comparison and says so; Against no longer offers it'"},
   {"eval": "openLightbox(__at(3.5), galleryRecords)"},
   {"key": "s"},
@@ -173,7 +158,6 @@
   {"expect": "__until(() => lbCompare.id !== null && lbCompare.source.guidance_scale === 5 && els.lbCompareNote.textContent.includes('1 of 3 CFG values'))"},
   {"key": "s"},
   {"eval": "closeLightbox()"},
-
   {"log": "'under 901 px the box is a row under the stage that the picture and the facts pay for: drawn where the page holds a CFG neighbour, decided when the image is drawn, and not for an image with none'"},
   {"viewport": [600, 900]},
   {"eval": "openLightbox(galleryRecords.find((r) => r.id === __fox4s20), galleryRecords)"},
@@ -188,7 +172,6 @@
   {"key": "s"},
   {"eval": "closeLightbox()"},
   {"viewport": [1400, 900]},
-
   {"log": "'the sheet: Swipe CFG where CFG is laid out, opening a cell\\'s own CFG row with the swipe on; gone where CFG is pinned, and on a run with no CFG axis'"},
   {"eval": "showSheetScope('run:' + __run)"},
   {"expect": "__until(() => sheetMode && document.querySelectorAll('#sheet-grid .sheet-cell[data-id]').length === 7 && (sheetAxes.cols === 'cfg' || sheetAxes.rows === 'cfg'))"},
@@ -215,7 +198,6 @@
   {"eval": "showSheetScope('run:' + __potRun)"},
   {"expect": "__until(() => sheetMode && document.querySelectorAll('#sheet-grid .sheet-cell[data-id]').length === 2 && !els.sheetControls.querySelector('.sheet-cfg-swipe'))"},
   {"expect": "document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth"},
-
   {"log": "'across steps: Compare steps and Fewer / More steps beside CFG\\'s, on the same ladder machinery - the grid\\'s 20 and 28 steps at CFG 3.5'"},
   {"eval": "(async () => { closeLightbox(); await setSheet(false); els.search.value = ''; await resetGallery(); })()"},
   {"expect": "__until(() => !sheetMode && galleryPending === null && !!__at(3.5) && !!__at(3.5, 20))"},
@@ -229,7 +211,6 @@
   {"expect": "els.lbCompareSteps.getAttribute('aria-pressed') === 'true' && els.lbCompareCfg.getAttribute('aria-pressed') === 'false' && els.lbTagSrc.textContent === '20 steps · #' + __at(3.5, 20).id && els.lbTagPass.textContent === '28 steps · #' + __at(3.5).id && __box(els.lbTagSrc).left < __box(els.lbTagPass).left && els.lbSplit.getAttribute('aria-label') === 'Divider: 20 steps left of it, 28 steps right' && els.lbSplit.getAttribute('aria-valuetext').startsWith('20 steps (#' + __at(3.5, 20).id + ') on the left ') && els.lbSplit.getAttribute('aria-valuetext').endsWith('%, 28 steps (#' + __at(3.5).id + ') on the rest')"},
   {"expect": "els.lbCompareNote.textContent === '20 steps, #' + __at(3.5, 20).id + ' · 2 of 2 step counts' && __options() === '20 steps · #' + __at(3.5, 20).id && els.lbSrcImg.alt === '#' + __at(3.5, 20).id + ', 20 steps' && __box(els.lbCompareCfg).top === __cfgTop2 && __box(els.lbFav).top === __starTop2"},
   {"expect": "__keys() === '← → steps · Shift+← → divider · F star · R refine · S compare · Del bin · 0 fit · 1 1:1 · +/− zoom · Esc close' && els.lbSplit.title.endsWith('← → step along steps') && els.lbSwipe.title === 'Fewer steps and more steps over each other, a divider between them to drag'"},
-
   {"log": "'← steps down to 20 steps at the same divider and zoom, still on the left; at the end the press stays and says why'"},
   {"key": "1"},
   {"key": "ArrowLeft"},
@@ -239,7 +220,6 @@
   {"expect": "lbList[lbIndex].id === __at(3.5, 20).id && els.lbCompareNote.textContent === '20 steps is the fewest of these'"},
   {"eval": "els.lbStepsLower.click()"},
   {"expect": "lbList[lbIndex].id === __at(3.5, 20).id && lbCompare.kind === 'steps' && els.lbCompareNote.textContent === '20 steps is the fewest of these'"},
-
   {"log": "'Higher CFG from a steps comparison steps along CFG instead, the comparison turned to CFG; Compare steps turns it back, mode kept; side by side says fewer steps on the left'"},
   {"eval": "els.lbCfgHigher.click()"},
   {"expect": "__until(() => lbList[lbIndex].id === __at(5, 20).id && lbCompare.id === __at(5, 20).id && lbCompare.kind === 'cfg' && lbCompare.source.id === __at(3.5, 20).id && __keys().startsWith('← → CFG'))"},
@@ -259,13 +239,11 @@
   {"eval": "els.lbStepsHigher.click()"},
   {"expect": "__until(() => lbList[lbIndex].id === __at(7).id && lbCompare.id === __at(7).id && lbCompare.kind === 'steps' && lbCompare.source.id === __at(7, 20).id)"},
   {"key": "s"},
-
   {"log": "'separate Generates that differ in CFG and steps both make no steps ladder: held, saying so, while CFG compares'"},
   {"eval": "openLightbox(galleryRecords.find((r) => r.id === __fox3), galleryRecords)"},
   {"expect": "__until(() => ladderState(lbList[lbIndex]).known && els.lbCompareCfg.getAttribute('aria-disabled') === 'false' && els.lbCompareSteps.getAttribute('aria-disabled') === 'true' && els.lbCompareSteps.title === 'No other step count of #' + __fox3 + ' at this seed, size and settings' && els.lbStepsLower.title === els.lbCompareSteps.title)"},
   {"eval": "els.lbCompareSteps.click()"},
   {"expect": "lbCompare.id === null && els.lbCompareNote.textContent === 'No other step count of #' + __fox3 + ' at this seed, size and settings'"},
-
   {"log": "'under 901 px each ladder\\'s part is drawn where the page holds a neighbour along it: CFG\\'s alone for the fox, both for the grid\\'s image'"},
   {"viewport": [600, 900]},
   {"eval": "openLightbox(galleryRecords.find((r) => r.id === __fox3), galleryRecords)"},
@@ -282,7 +260,6 @@
   {"key": "s"},
   {"eval": "closeLightbox()"},
   {"viewport": [1400, 900]},
-
   {"log": "'the sheet: Swipe steps where steps are laid out, opening the keyboard\\'s cell\\'s own steps column with the swipe on; on the teapot\\'s steps-only run there is Swipe steps and no Swipe CFG'"},
   {"eval": "showSheetScope('run:' + __run)"},
   {"expect": "__until(() => sheetMode && document.querySelectorAll('#sheet-grid .sheet-cell[data-id]').length >= 6 && (sheetAxes.cols === 'steps' || sheetAxes.rows === 'steps'))"},
@@ -300,7 +277,6 @@
   {"expect": "document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth"},
   {"eval": "(async () => { await setSheet(false); })()"},
   {"expect": "__until(() => !sheetMode)"},
-
   {"log": "'Compare picked is held for one, three or differently shaped images; exactly two picks can compare across seeds, prompts and models without changing the picks'"},
   {"viewport": [1400, 900, 1]},
   {"eval": "(async () => { await setSheet(false); clearSelection(); setSelectMode(false); els.search.value=''; els.favOnly.checked=false; els.allModels.checked=true; const settled=async()=>{for(let i=0;i<300;i++){if(!(await (await fetch('/api/status')).json()).switching)return;await new Promise(r=>setTimeout(r,50));}throw new Error('switch did not finish');}; const one=async(body)=>{const job=await __post('/api/generate',{width:256,height:256,steps:2,guidance_scale:3,...body});if(!job.job_id)throw new Error('generate refused: '+JSON.stringify(job));return (await __wait(job.job_id)).images[0];}; window.__pickA=await one({prompt:'a picked fox at dawn',seed:5011}); window.__pickB=await one({prompt:'a picked fox at dawn',seed:5012}); window.__pickC=await one({prompt:'a picked fox at dusk',seed:5013}); window.__pickPass=await one({prompt:__pickA.prompt,seed:5016,steps:28,refine:__pickA.id,strength:0.2}); window.__pickWide=await one({prompt:'a wide picked fox',seed:5014,width:384}); await __post('/api/model/switch',{model_id:'krea/Krea-2-Turbo',load:false}); await settled(); window.__pickOther=await one({prompt:'a picked fox at dusk',seed:5015,width:512,height:512}); await __post('/api/model/switch',{model_id:'black-forest-labs/FLUX.1-Krea-dev',load:true}); await settled(); await refreshStatus(); await resetGallery(); await loadGallery(); window.__compareItem=()=>els.pickedMenu.querySelector('[data-picked=compare]'); window.__pickMenu=()=>{ els.pickedBtn.scrollIntoView({block:'center'}); els.pickedBtn.focus(); }; })()"},
@@ -411,7 +387,6 @@
   {"expect": "__until(() => lbCompare.id === null && lbPickedPair.length === 0 && els.lbCompareNote.textContent === `#${__pickOther.id} is no longer in the gallery` && selectedIds().join() === String(__pickA.id) && !__options().includes('#'+__pickOther.id))"},
   {"key": "Escape"},
   {"eval": "clearSelection(); setSelectMode(false);"},
-
   {"log": "\"Desktop Compare stays calmly collapsed behind one Compare button at rest even when CFG/steps neighbours arrive, signalling availability without shifting the sidebar; explicit expansion or S opens it cleanly.\""},
   {"viewport": [1400, 900, 1]},
   {"eval": "(async () => { window.__disclosureFilter = {query:els.search.value,favorites:els.favOnly.checked,all_models:els.allModels.checked}; await applyGalleryFilter({query:'seed:991104',favorites:false,all_models:true}); window.__disclosureJobs=[]; const one = async (body) => { const answer = await __post('/api/generate', {width:256,height:256,steps:1,guidance_scale:3,...body}); __disclosureJobs.push(answer.job_id); const job = await __wait(answer.job_id); if(job.status !== 'done') throw new Error('disclosure fixture job failed'); return job.images[0]; }; window.__disclosurePlain = await one({prompt:'a solitary disclosure lantern',seed:991101}); window.__disclosureCfg = await one({prompt:'a late CFG disclosure lantern',seed:991102}); await one({prompt:__disclosureCfg.prompt,seed:991102,guidance_scale:6}); window.__disclosureSteps = await one({prompt:'a late steps disclosure lantern',seed:991103}); await one({prompt:__disclosureSteps.prompt,seed:991103,steps:2}); await refreshStatus(); if (!await __until(() => !statusPending && !jobListing && !busy && !galleryPending && __disclosureJobs.every(id => !jobStreams.has(id) && !queuedIds.includes(id)))) throw new Error('disclosure fixture did not settle'); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); if(galleryRecords.length) throw new Error('disclosure filter admitted fixture records'); forgetLadders(); window.__disclosureRestore = {fetch:window.fetch.bind(window)}; window.__compareOpen = document.getElementById('lb-compare-open'); window.__onlyCompare = () => !els.lbCompare.hidden && els.lbCompare.classList.contains('collapsed') && JSON.stringify([...els.lbCompare.querySelectorAll('button,select')].filter(isShown).map(el=>el.id)) === JSON.stringify(['lb-compare-open']); openLightbox(__disclosurePlain,[__disclosurePlain]); return true; })()"},

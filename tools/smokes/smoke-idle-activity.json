@@ -3,13 +3,12 @@
   {"navigate": "http://127.0.0.1:7958/?automatic-backup"},
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"viewport": [1400, 900]},
   {"eval": "window.__until = async (test, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await test()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__activity = async (reset = false) => (await fetch('/api/fake/activity', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({reset})})).json(); window.__seen = (record, prefix) => record.requests.filter((entry) => entry.request.startsWith(prefix)).length; window.__paths = (record) => [...new Set(record.requests.map((entry) => entry.request))];"},
   {"expect": "__until(() => document.getElementById('status-dot')?.className.includes('ready') && !!modelRuntimeSettings)", "fatal": true},
   {"log": "'The page load and its first reads are use: the recorder counts what the server would'"},
   {"expect": "(async () => { const record = await __activity(true); return record.counted.includes('GET /') && record.counted.some((request) => request.startsWith('GET /api/')); })()", "fatal": true},
-
   {"log": "'The bundles dialog open, automatic backup shown: its status reads every 3 s are the page\\'s own'"},
   {"click": "#btn-bundles"},
   {"expect": "__until(() => els.bundlesDialog.open && automaticBackupShown && !automaticBackupReading && bundleStatusSeen)", "fatal": true},
@@ -21,7 +20,6 @@
   {"log": "__bundles.counted"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.bundlesDialog.open)", "fatal": true},
-
   {"log": "'Models open; its pictures strip and its cache facts fail after the server answered: each asks again on the status poll (the strip every 5 s, the facts every 3 s)'"},
   {"click": "#btn-models"},
   {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending && modelCacheRevision !== null && modelShots.state !== 'pending')", "fatal": true},
@@ -34,7 +32,6 @@
   {"log": "__paths(__strip)"},
   {"expect": "__strip.counted.length === 0 && !els.modelPicker.hidden"},
   {"log": "__strip.counted"},
-
   {"log": "'The catalogue fails: the picker asks again 10 s on while it is open, the page\\'s own timer too'"},
   {"eval": "modelCatalogueCacheRevision = modelCacheRevision; void refreshModelCatalogue();"},
   {"expect": "__until(() => modelCatalogueFailedAt > 0 && !modelCataloguePending && !modelCatalogueLoaded)", "fatal": true},
@@ -44,13 +41,11 @@
   {"log": "__paths(__catalogue)"},
   {"expect": "__catalogue.counted.length === 0 && !els.modelPicker.hidden"},
   {"log": "__catalogue.counted"},
-
   {"log": "'A read someone starts still counts: the catalogue asked again by hand'"},
   {"eval": "window.api = __api; void refreshModelCatalogue();"},
   {"expect": "__until(() => modelCatalogueLoaded && !modelCataloguePending)", "fatal": true},
   {"expect": "(async () => (await __activity(true)).counted.includes('GET /api/models'))()"},
   {"eval": "showModelPicker(false);"},
-
   {"log": "'The Grid section open with a prompt; the model unloads (idle release, here an Unload): the status poll asks the preview again, the page\\'s own timer'"},
   {"eval": "els.gridSection.open = true; els.prompt.value = 'a lighthouse at dusk'; els.prompt.dispatchEvent(new Event('input', { bubbles: true }));"},
   {"expect": "__until(() => /image/.test(els.gridPreview.textContent))", "fatal": true},
@@ -62,7 +57,6 @@
   {"log": "__paths(__unload)"},
   {"expect": "JSON.stringify(__unload.counted) === JSON.stringify(['POST /api/model/unload'])"},
   {"log": "__unload.counted"},
-
   {"log": "'An edit\\'s preview still counts'"},
   {"eval": "els.prompt.value = 'a lighthouse at dawn'; els.prompt.dispatchEvent(new Event('input', { bubbles: true }));"},
   {"expect": "__until(async () => (await __activity()).counted.includes('POST /api/grid/preview'))"},

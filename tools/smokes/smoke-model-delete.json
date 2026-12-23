@@ -105,7 +105,7 @@
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
   {"inject": "phone_audit.js"},
-  {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => matchMedia(PHONE_MEDIA).matches && document.body.dataset.tier === 'phone' && modelRuntimeSettings && !statusPending)", "fatal": true},
   {"tap": "#btn-models"},
   {"expect": "__until(() => !els.modelPicker.hidden && modelCatalogueLoaded && !modelCataloguePending)", "fatal": true},

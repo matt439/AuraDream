@@ -5,12 +5,11 @@
   {"navigate": "http://127.0.0.1:7960/"},
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"media": {"prefers-reduced-motion": "reduce"}},
   {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; }; window.__tok = (n) => { const p = document.createElement('span'); p.style.color = 'var(' + n + ')'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; }; window.__box = (el) => el.getBoundingClientRect(); window.__inScreen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && r.left >= -0.5 && r.top >= -0.5 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; }; window.__hit = (el) => { const r = el.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && (at === el || el.contains(at)); }; window.__gen = async (body) => { const j = await (await fetch('/api/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json(); for (let i = 0; i < 600; i++) { const s = await (await fetch('/api/jobs/' + j.job_id)).json(); if (s.status === 'done') return s.images[0].id; if (s.status !== 'queued' && s.status !== 'running') return null; await new Promise((r) => setTimeout(r, 100)); } return null; }; window.__caption = (card) => getComputedStyle(card.querySelector('.tools'), '::before').display; window.__viewerBar = () => [...$('lbp-bar').children].filter(isShown); window.__words = (menu) => [...menu.querySelectorAll('[role=menuitem]:not(.cancel)')].map((li) => li.querySelector('span').textContent);"},
   {"inject": "phone_audit.js"},
   {"expect": "__until(() => document.getElementById('status-dot').className.includes('ready') && !galleryPending)", "fatal": true},
-
   {"log": "'An empty gallery (P27): a screen of its own under the head - No images yet, Create an image the one solid button, an example and All models quieter under it, each 44 px at least and above the tab bar (at 360x780 and on its side too); the audit clean'"},
   {"tap": "#tab-gallery"},
   {"expect": "__until(() => document.body.dataset.view === 'gallery' && isShown(document.querySelector('.gallery-start-create')))", "fatal": true},
@@ -42,14 +41,12 @@
   {"expect": "document.getElementById('tab-create').getAttribute('aria-selected') === 'true' && __inScreen(els.examplesMenu) && isShown(document.activeElement)"},
   {"key": "Escape"},
   {"expect": "__until(() => els.examplesMenu.hidden)"},
-
   {"log": "'Three images and a refine pass of the first, newest first in the gallery'"},
   {"expect": "(async () => { const ids = []; for (const seed of [11, 12, 13]) ids.push(await __gen({prompt: 'a lighthouse on a cliff at dusk', width: 512, height: 512, seed})); if (ids.includes(null)) return false; window.__pass = await __gen({prompt: 'a lighthouse on a cliff at dusk', width: 768, height: 768, seed: 11, refine: ids[0], strength: 0.4}); return window.__pass !== null; })()", "fatal": true},
   {"eval": "resetGallery();"},
   {"expect": "__until(() => !galleryPending && document.querySelectorAll('#gallery .card[data-id]').length === 4)", "fatal": true},
   {"tap": "#tab-gallery"},
   {"expect": "__until(() => document.body.dataset.view === 'gallery' && isShown(els.gallery))", "fatal": true},
-
   {"log": "'The head is one sticky row under the topbar - search, Filters, Gallery actions, and Select (so no overflow stacks under topbar more), 44 px each - unstarred stars stay quiet at rest, and the first card starts within 200 px of the screen top'"},
   {"eval": "scrollTo(0, 0);"},
   {"expect": "(() => { const head = document.querySelector('.gallery-head'), hb = __box(head), row = [els.search, $('btn-gallery-filters'), $('btn-gallery-more'), els.select].map(__box), cardEl = document.querySelector('#gallery .card[data-id]'), card = __box(cardEl); return row.every((r) => Math.abs(r.top - row[0].top) < 1 && r.height >= 44 - 0.5 && r.left >= 0 && r.right <= innerWidth) && row[1].right < row[2].left && row[2].right < row[3].left && hb.height <= 64 && Math.abs(hb.top - __box(document.querySelector('.topbar')).bottom) < 1.5 && card.top <= 200 && getComputedStyle(head).position === 'sticky' && els.search.placeholder === 'Search 4 images' && __box(head.querySelector('h2')).width <= 1 && getComputedStyle(cardEl.querySelector('.fav-badge')).opacity === '0'; })()"},
@@ -91,7 +88,6 @@
   {"expect": "(() => { const r = __phoneAudit(); return r.overflow === 0 && !r.offside.length && !r.dialogs.length && !r.small.length; })()"},
   {"log": "'Every tick and choice on the phone is drawn: a 24 px box with a 2 px edge, not the platform grey square'"},
   {"expect": "[...document.querySelectorAll('input[type=\"checkbox\"], input[type=\"radio\"]')].every((i) => getComputedStyle(i).appearance === 'none') && (() => { const cs = getComputedStyle(document.querySelector('.notification-choice input[type=\"checkbox\"]')); return cs.minWidth === '24px' && cs.borderTopWidth === '2px' && cs.borderTopColor === __tok('--text-3'); })()"},
-
   {"log": "'Filters: a sheet from the foot holding Starred and All models as 44 px chips, Runs, Sheet and the search terms; a chip leaves it open, its badge on the button'"},
   {"tap": "#btn-gallery-filters"},
   {"expect": "__until(() => $('gallery-filter-sheet').open && backDepth === 1 && !backGoing)", "fatal": true},
@@ -107,7 +103,6 @@
   {"key": "Escape"},
   {"expect": "__until(() => !$('gallery-filter-sheet').open && backDepth === 0 && !backGoing)", "fatal": true},
   {"wait": 300},
-
   {"log": "'⋯: a sheet of every other head and footer button, each the page own node, held ones listed with their reason; what the bulk actions take said over them (the reason none can, with nothing picked or filtered), each its own line; held buttons read'"},
   {"tap": "#btn-gallery-more"},
   {"expect": "__until(() => $('gallery-more-sheet').open && backDepth === 1 && !backGoing)", "fatal": true},
@@ -243,7 +238,6 @@
   {"tap": "#smoke-bin-undo"},
   {"expect": "__until(() => !galleryPending && document.querySelectorAll('#gallery .card[data-id]').length === 4 && !els.galleryError.textContent.startsWith('Moved '))", "fatal": true},
   {"wait": 300},
-
   {"log": "'A tapped card keeps no caption: its tools, whose ::before the caption is, are not drawn on the phone, by a tap or the keyboard focus (the tablet keeps them, the caption with the keyboard focus alone: smoke-tablet)'"},
   {"eval": "document.getElementById('btn-select').scrollIntoView({block: 'center'});"},
   {"tap": "#btn-select"},
@@ -255,7 +249,6 @@
   {"expect": "__until(() => !selectMode && document.getElementById('phone-select-bar').hidden && selection.size === 0 && backDepth === 0 && !backGoing)", "fatal": true},
   {"key": "Tab"},
   {"expect": "(() => { const c = document.activeElement.closest('#gallery .card'); return !!c && c.matches(':has(:focus-visible)') && document.activeElement.matches('.fav-badge') && !isShown(c.querySelector('.tools')); })()"},
-
   {"log": "'The run sheet: no keyboard line (F stars, Ctrl+wheel zooms) on a touch screen'"},
   {"tap": "#btn-gallery-filters"},
   {"expect": "__until(() => $('gallery-filter-sheet').open && backDepth === 1 && !backGoing)", "fatal": true},
@@ -266,7 +259,6 @@
   {"eval": "history.back();"},
   {"expect": "__until(() => !sheetMode && !galleryPending && backDepth === 0 && !backGoing && document.querySelectorAll('#gallery .card[data-id]').length === 4)"},
   {"wait": 400},
-
   {"log": "'The viewer on a pass (P30-P34): the picture across the whole black screen, a top bar of ‹, the place and Share, a foot of five - Star, Reuse, Refine, Edit, More - each 44 px and its own press; the lightbox stacked nowhere on a phone; the audit clean'"},
   {"eval": "document.querySelector('#gallery .card[data-id]').scrollIntoView({block: 'center'});"},
   {"tap": "#gallery .card[data-id] img"},
@@ -442,7 +434,6 @@
   {"eval": "history.back();"},
   {"expect": "__until(() => !els.lightbox.open && backDepth === 0 && !backGoing)"},
   {"wait": 400},
-
   {"log": "'At 360x780 the head is still one row, the placeholder whole, the first card within 200 px, the Gallery view and ⋯ auditing clean'"},
   {"viewport": [360, 780, 3], "mobile": true},
   {"expect": "__until(() => document.body.dataset.tier === 'phone' && innerWidth === 360)", "fatal": true},
@@ -467,7 +458,6 @@
   {"tap": "#select-done"},
   {"expect": "__until(() => !selectMode && $('phone-select-bar').hidden && backDepth === 0 && !backGoing && els.galleryError.hidden)", "fatal": true},
   {"wait": 300},
-
   {"log": "'On its side (852x393) the viewer is the screen, its bar a rail at the right and its raised facts a side sheet beside it; the head one row, the first card within 140 px'"},
   {"viewport": [852, 393, 3], "mobile": true},
   {"expect": "__until(() => document.body.dataset.tier === 'phone')", "fatal": true},
@@ -494,7 +484,6 @@
   {"key": "Escape"},
   {"expect": "__until(() => !els.lightbox.open && backDepth === 0 && !backGoing)"},
   {"wait": 400},
-
   {"log": "'Runs (P20): a grid of four, then Filters: Runs a 56 px row opening a sheet of the runs as 56 px rows - its first image, when it ran and its count over what varied and its prompt - in the picker own order and groups'"},
   {"viewport": [393, 852, 3], "mobile": true},
   {"expect": "__until(() => document.body.dataset.tier === 'phone' && innerWidth === 393)", "fatal": true},
@@ -649,7 +638,6 @@
   {"viewport": [393, 852, 3], "mobile": true},
   {"eval": "window.fetch = __dateFetch; setPhoneCardSize('s'); scrollTo(0, 0);"},
   {"expect": "__when(() => (async () => { const y = scrollY; await new Promise((r) => setTimeout(r, 100)); return scrollY === y && scrollY === 0 && els.gallery.dataset.phoneSize === 's' && __cols() === 3; })())"},
-
   {"log": "'A cancelled run with no images has an intentional empty marker, its zero-image count, and a sheet that explains there are no images from the run in the gallery'"},
   {"expect": "(async () => { if (!(await fetch('/api/fake/step', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seconds: 1})})).ok) return false; const response = await fetch('/api/generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt: 'cancelled phone run with no image', width: 512, height: 512, steps: 100, seed: 572013})}); if (!response.ok) return false; const j = await response.json(); if (!(await fetch('/api/jobs/' + j.job_id + '/cancel', {method: 'POST'})).ok) return false; for (let i = 0; i < 200; i++) { const status = await (await fetch('/api/jobs/' + j.job_id)).json(); if (status.status === 'cancelled') { window.__emptyRun = status.run_id; await fetch('/api/fake/step', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({seconds: 0})}); await loadRuns(); return !!__emptyRun && runsListed.get(__emptyRun)?.images === 0; } if (!['queued', 'running'].includes(status.status)) return false; await new Promise((r) => setTimeout(r, 100)); } return false; })()", "fatal": true},
   {"tap": "#btn-gallery-filters"},
@@ -668,7 +656,6 @@
   {"expect": "__until(() => sheetMode && !galleryPending && !sheetRecords.length && els.sheetNote.textContent === 'No images match the gallery search and filters.')", "fatal": true},
   {"eval": "void applyGalleryFilter({query: '', favorites: false});"},
   {"expect": "__until(() => !sheetMode && !galleryPending && backDepth === 0 && !backGoing)", "fatal": true},
-
   {"log": "'At 320 and 360 px Gallery actions has an SVG menu icon offset left of topbar overflow; both remain separate 44 px targets and the gallery button opens and closes its own sheet'"},
   {"viewport": [320, 700, 3], "mobile": true},
   {"expect": "__until(() => innerWidth === 320 && !backGoing && !galleryPending)", "fatal": true},
@@ -694,7 +681,6 @@
   {"shot": "phone-search-count-320.png"},
   {"eval": "total = __countBeforeFit; syncSearchPlaceholder();"},
   {"viewport": [393, 852, 3], "mobile": true},
-
   {"log": "'A mouse at 800x900: the narrow lightbox as before - stacked, Inpaint and More seeds left to the card and the menu, 0.97 over a clear backdrop'"},
   {"touch": false},
   {"viewport": [800, 900]},

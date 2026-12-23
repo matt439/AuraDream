@@ -1,9 +1,9 @@
 [
   {"log": "'a refine pass under an unloaded off-catalogue checkpoint, whose capability is a guess until the load, on the FLUX fake at 7875'"},
   {"navigate": "http://127.0.0.1:7875/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => (async () => { const end = Date.now() + 20000; while (Date.now() < end) { if (document.getElementById('status-dot').className.includes('ready') && !!lastHints) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })())"},
-  {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }"},
+  {"inject": "smoke_helpers.js"},
   {"eval": "resetPanel(); showError(''); els.prompt.value = 'a fox to refine'; els.width.value = 256; els.height.value = 256; els.seed.value = 201; startJob('/api/generate', collect())"},
   {"eval": "(async () => { openRefine(viewerRecords[0]); els.refineVersions.value = '1'; refineChanged(); await runRefine(); })()"},
   {"expect": "viewerRecords[0].refine !== null"},

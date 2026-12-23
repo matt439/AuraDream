@@ -3,19 +3,16 @@
   {"navigate": "http://127.0.0.1:7881/"},
   {"inject": "a11y_audit.js"},
   {"eval": "__a11yWatch()"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
-  {"eval": "window.__until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => document.getElementById('status-dot').className.includes('ready'))"},
   {"log": "'(run it on a FLUX.1 fake: run_smokes --extra smoke-delete=7881=black-forest-labs/FLUX.1-Krea-dev)'"},
   {"expect": "refineSupported && loadedModel === 'black-forest-labs/FLUX.1-Krea-dev'"},
   {"eval": "resetPanel(); showError(''); window.__post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then((r) => r.json()); window.__wait = async (id) => { for (let i = 0; i < 600; i++) { const s = await (await fetch('/api/jobs/' + id)).json(); if (s.status !== 'queued' && s.status !== 'running') return s; await new Promise((r) => setTimeout(r, 100)); } }; window.__rec = (id) => galleryRecords.find((r) => r.id === id); window.__settled = async (extra = () => '', ms = 300, max = 10000) => { const read = () => [scrollY, document.querySelector('.panel').getBoundingClientRect().top, els.prompt.getBoundingClientRect().top, extra()].join('|'); const end = Date.now() + max; let last = read(), since = Date.now(); while (Date.now() < end) { await new Promise((r) => setTimeout(r, 50)); const now = read(); if (now !== last) { last = now; since = Date.now(); } else if (Date.now() - since >= ms) return true; } return false; };"},
   {"eval": "window.__land = async () => { const r = await __post('/api/generate', {prompt: 'a teapot on a windowsill, morning light', width: 512, height: 512, seed: 777}); return __wait(r.job_id); };"},
-
   {"log": "'a steps x CFG grid, a source and its pass (starred), a batch of four'"},
   {"eval": "(async () => { await __wait((await __post('/api/grid', {prompt: 'a teapot on a windowsill, morning light', steps_axis: '20,28,36', cfg_axis: '2.5,3.5,4.5', width: 512, height: 512, seed: 300})).job_id); const source = await __wait((await __post('/api/generate', {prompt: 'portrait of an old fisherman, weathered face, golden hour', width: 1024, height: 1024, seed: 400})).job_id); window.__src = source.images[0].id; const pass = await __wait((await __post('/api/generate', {prompt: 'portrait of an old fisherman, weathered face, golden hour', width: 1536, height: 1536, seed: 400, refine: __src, strength: 0.1})).job_id); window.__pass = pass.images[0].id; await fetch('/api/images/' + __pass + '/favorite?value=true', {method: 'POST'}); await __wait((await __post('/api/generate', {prompt: 'a red fox in the snow', width: 768, height: 768, seed: 200, num_images: 4})).job_id); })()"},
   {"eval": "Promise.all([resetGallery(), loadRuns()])"},
   {"expect": "__until(() => total === 15 && __rec(__pass).favorite && __rec(__pass).refine === __src && !__rec(__pass).refine_missing)"},
-
   {"log": "'⌦ asks nothing: the image goes to the recycle bin, its card a tombstone that says so, and the note under the head offers it back; Restore draws the card again in its own box'"},
   {"eval": "window.__conf = []; askConfirm = (m) => { __conf.push(m); return false; }; window.__cells = galleryRecords.filter((r) => r.prompt.startsWith('a teapot')); window.__cell = document.querySelector('#gallery .card[data-id=\"' + __cells[0].id + '\"]'); window.__cellBox = __cell.getBoundingClientRect(); deleteImage(__cells[0])"},
   {"expect": "__conf.length === 0 && total === 14 && __cell.classList.contains('gone') && __cell.textContent === 'In the recycle bin · #' + __cells[0].id && els.galleryError.textContent === 'Moved #' + __cells[0].id + ' to the recycle bin. Restore' && els.galleryError.classList.contains('note') && !!els.galleryError.querySelector('button[data-bin-restore]')"},
@@ -23,7 +20,6 @@
   {"expect": "__until(() => total === 15 && els.galleryError.textContent === 'Restored #' + __cells[0].id + '.')"},
   {"expect": "(() => { const c = document.querySelector('#gallery .card[data-id=\"' + __cells[0].id + '\"]'); const b = c.getBoundingClientRect(); return !document.querySelector('#gallery .card.gone') && Math.abs(b.top - __cellBox.top) < 1 && Math.abs(b.left - __cellBox.left) < 1 && galleryRecords.filter((r) => r.id === __cells[0].id).length === 1 && galleryRecords.every((r, i) => !i || galleryRecords[i - 1].id > r.id); })()"},
   {"eval": "askConfirm = confirmDialog; showError('', false, {slot: els.galleryError});"},
-
   {"log": "'Delete unstarred keeps the starred pass and the image it was refined from, and the count typed back is still the one the delete finds'"},
   {"eval": "api('/api/gallery/unstarred').then((f) => { window.__found = f; })"},
   {"expect": "__found.unstarred === 13 && __found.sources_kept === 1 && __found.sources[0] === __src && __found.runs === 2"},
@@ -61,7 +57,6 @@
   {"expect": "!busy && __asked.at(-1).includes('A job is still running; if it adds an image here before you confirm, nothing is deleted.')"},
   {"eval": "(async () => { await fetch('/api/jobs/' + __other.job_id + '/cancel', {method: 'POST'}); await __wait(__other.job_id); await __post('/api/fake/step', {seconds: __pace}); for (const r of (await api('/api/gallery?limit=50&search=job:' + __other.job_id)).items) await fetch('/api/images/' + r.id, {method: 'DELETE'}); showError('', false, {slot: els.galleryError}); await resetGallery(); loadRuns(); })()"},
   {"expect": "__until(() => total === 2 && !galleryPending && galleryRecords.length === 2)"},
-
   {"log": "'once the source is in the recycle bin, the pass says so: at once on the page that binned it - its record, its card title and its Reuse, which fills the panel now - and after a reload, where the lightbox offers the source back'"},
   {"eval": "deleteImage(__rec(__src))"},
   {"expect": "__until(() => __rec(__pass).refine_missing === true && __rec(__pass).refine_binned === true && (() => { const c = document.querySelector('#gallery .card[data-id=\"' + __pass + '\"]'); const b = c.querySelector('.reuse-settings'); return c.querySelector('img').title.includes('refine of #' + __src + ' (in the recycle bin) @ 0.1') && b.dataset.reusePassGone === 'true' && b.title.includes('#' + __src + ', its source, is in the recycle bin') && b.dataset.tip === 'Reuse'; })())"},
@@ -70,7 +65,6 @@
   {"expect": "__rec(__pass).refine_missing === true && __rec(__pass).refine_binned === true && els.lbSettings.textContent.includes('Refined from#' + __src + ' (in the recycle bin) @ 0.1 · Restore') && els.lbDesc.textContent.includes('refine of #' + __src + ' (in the recycle bin) @ 0.1')"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.lightbox.open)"},
-
   {"log": "'a card delete leaves a tombstone in its slot: nothing slides under the pointer, the viewer keeps its height, and focus moves to the next card'"},
   {"eval": "els.prompt.value = 'a lighthouse in fog'; els.seed.value = '9'; void startJob('/api/generate', collect());"},
   {"expect": "__until(() => !busy && viewerRecords.length === 1 && viewerRecords[0].prompt === 'a lighthouse in fog' && galleryRecords.some((r) => r.id === viewerRecords[0].id))"},
@@ -85,12 +79,10 @@
   {"expect": "Math.abs(__first.getBoundingClientRect().top - __box.top) < 1 && !document.elementFromPoint(__box.x + __box.width - 12, __box.y + __box.height - 12).closest('.card:not(.gone)')"},
   {"expect": "Math.abs(els.viewer.getBoundingClientRect().height - __viewerH) < 1 && !els.viewer.querySelector('.tomb') && els.viewer.children.length === 1 && els.viewer.querySelector('.placeholder').textContent === '#' + __id + ' was moved to the recycle bin. Generated images appear here.' && viewerRecords.length === 0"},
   {"expect": "__until(() => document.activeElement.tagName === 'IMG' && document.activeElement.closest('.card') === __first.nextElementSibling)"},
-
   {"log": "'a delete of an image that has already gone - another tab, a replayed record - forgets it with a note, not a red unknown image'"},
   {"eval": "window.__other = galleryRecords[0]; api('/api/images/' + __other.id, {method: 'DELETE'})"},
   {"eval": "deleteImage(__other)"},
   {"expect": "els.galleryError.textContent === '#' + __other.id + ' was already deleted.' && els.galleryError.classList.contains('note') && !document.querySelector('#gallery .card[data-id=\"' + __other.id + '\"]') && total === 0"},
-
   {"log": "'a viewer tile whose image was deleted elsewhere turns into a tombstone, and the job it came from replays only what is left - deleted once both of the viewer\\'s PNGs have loaded and the gallery has taken the run: on Windows a PNG the server is still streaming is not deleted (storage._unlink leaves it for the orphan sweep), and the reload then found it'"},
   {"eval": "void startJob('/api/generate', {...collect(), num_images: 2, seed: 30});"},
   {"expect": "__until(() => !busy && !galleryPending && viewerRecords.length === 2 && viewerRecords.every((r) => r.prompt === 'a lighthouse in fog') && els.viewer.querySelectorAll('img[data-id]').length === 2 && [...els.viewer.querySelectorAll('img[data-id]')].every((i) => i.complete && i.naturalWidth > 0))"},
@@ -98,7 +90,6 @@
   {"expect": "__until(() => !els.viewer.querySelector('img[data-id=\"' + __tile.id + '\"]') && els.viewer.querySelectorAll('.tomb').length === 1 && viewerRecords.length === 1)"},
   {"eval": "api('/api/jobs/' + __tile.job_id).then((j) => { window.__job = j; })"},
   {"expect": "__job.image_count === 2 && __job.deleted_count === 1 && __job.images.map((r) => r.id).join() === String(viewerRecords[0].id)"},
-
   {"log": "'deleting the last image loaded in the lightbox pages the next one in rather than stepping back to one already seen, and says which went until the next step'"},
   {"eval": "(async () => { await __wait((await __post('/api/grid', {prompt: 'a lighthouse', steps_axis: '1,2,3,4,5,6,7,8,9,10,11,12', cfg_axis: '0,1,2,3,4', width: 256, height: 256, seed: 3})).job_id); })()"},
   {"eval": "scrollTo(0, 0); showError('', false, {slot: els.galleryError}); resetGallery()"},
@@ -112,12 +103,10 @@
   {"expect": "__until(() => lbIndex === 48 && els.lbError.hidden && els.galleryError.hidden)"},
   {"key": "Escape"},
   {"expect": "__until(() => !els.lightbox.open)"},
-
   {"log": "'a double-clicked delete bins once: one request, one note, no already-in-the-bin'"},
   {"eval": "window.__conf = []; askConfirm = (m) => { __conf.push(m); return true; }; window.__t0 = total; window.__dbl = document.querySelector('#gallery .card:not(.gone)').dataset.id; const b = document.querySelector('#gallery .card:not(.gone) .tools button:last-child'); b.click(); b.click();"},
   {"expect": "__until(() => total === __t0 - 1 && !deleting.size)"},
   {"expect": "__conf.length === 0 && total === __t0 - 1 && els.galleryError.textContent === 'Moved #' + __dbl + ' to the recycle bin. Restore'"},
-
   {"log": "'in the recycle bin, Delete permanently asks first, in the page\\'s own dialog beside the pressed ⌦, not the browser\\'s at the top of the window: titled by id, Cancel focused; Escape is Cancel and deletes nothing, focus back on ⌦; Delete deletes'"},
   {"eval": "(async () => { await __post('/api/images/bin', {ids: galleryRecords.slice(0, 12).map((r) => r.id)}); showError('', false, {slot: els.galleryError}); scrollTo(0, 0); enterBin(); })()"},
   {"expect": "__until(() => binMode && !galleryPending && galleryRecords.length >= 15 && galleryRecords.every((r) => r.binned_at) && document.querySelectorAll('#gallery .card.binned').length === galleryRecords.length)"},
@@ -175,7 +164,6 @@
   {"expect": "__until(() => !els.confirmDialog.open && els.galleryError.hidden)"},
   {"expect": "api('/api/gallery?limit=1').then((p) => p.total === __s1)"},
   {"eval": "askConfirm = confirmDialog;"},
-
   {"log": "'Reuse over a half-written prompt says so; Undo puts back the prompt, the seed, the size and the sampling values with whose they were'"},
   {"eval": "els.prompt.focus(); els.prompt.select(); document.execCommand('insertText', false, 'my half written prompt about a harbour'); els.seed.value = '77'; els.steps.value = '12'; els.steps.oninput(); choose('16:9', 1); window.__before = {width: els.width.value, height: els.height.value}; window.__y = scrollY; window.__reused = galleryRecords[2]; reuse(__reused);"},
   {"expect": "els.prompt.value === __reused.prompt && els.seed.value === String(__reused.seed) && els.width.value === String(__reused.width) && owned.cfg && scrollY === __y && document.activeElement === els.prompt"},
@@ -202,7 +190,6 @@
   {"log": "'and a Reuse takes an Example Undo still on offer'"},
   {"eval": "els.examplesBtn.click(); els.examplesMenu.children[0].click(); window.__hadNote = !els.promptNote.hidden; reuse(__reused);"},
   {"expect": "__hadNote && els.promptNote.hidden && !!els.error.querySelector('button.undo')"},
-
   {"log": "'Reuse beside the gallery leaves the page where it was and brings the prompt into sight under the topbar - the prompt focused already included, which the browser no longer scrolled to'"},
   {"eval": "showError(''); scrollTo(0, 0); els.prompt.focus(); window.__topbar = () => document.querySelector('.topbar').getBoundingClientRect().bottom; window.__inSight = () => els.prompt.closest('.field').getBoundingClientRect().top >= __topbar() - 0.5 && els.prompt.getBoundingClientRect().bottom <= innerHeight + 0.5;"},
   {"expect": "__settled()"},
@@ -238,7 +225,6 @@
   {"expect": "__until(() => els.error.textContent.includes('These settings were made on Krea-2-Turbo') && __inSight() && els.error.querySelector('button.undo').getBoundingClientRect().bottom <= innerHeight)"},
   {"viewport": [1400, 900]},
   {"eval": "askConfirm = confirmDialog; askCount = countDialog; resetPanel(); showError('');"},
-
   {"log": "'every image in scope deleted by another tab: a real press on Delete unstarred says none is left - not that every image is starred - and focus goes to the search box rather than <body> once the reload hides the button'"},
   {"eval": "(async () => { showError('', false, {slot: els.galleryError}); els.search.value = ''; els.favOnly.checked = false; await resetGallery(); for (let p = await api('/api/gallery?limit=100'); p.items.length; p = await api('/api/gallery?limit=100')) { for (const r of p.items) await fetch('/api/images/' + r.id, {method: 'DELETE'}); } els.deleteUnstarred.scrollIntoView({block: 'center'}); })()"},
   {"expect": "__settled()"},

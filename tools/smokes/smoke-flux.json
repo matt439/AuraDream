@@ -1,8 +1,7 @@
 [
   {"navigate": "http://127.0.0.1:7862/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => (async () => { const end = Date.now() + 20000; while (Date.now() < end) { if (document.getElementById('status-dot').className.includes('ready') && !!lastHints) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })())"},
-
   {"log": "'Krea dev is the flux profile to the controls and its own to the guide: 2 MP is past what Krea recommends'"},
   {"expect": "els.tagHelper.hidden"},
   {"expect": "els.promptTip.textContent.includes('AI look') && els.stepsTip.textContent.includes('28')"},
@@ -17,7 +16,7 @@
   {"expect": "els.width.value === '1664' && els.height.value === '928' && els.sizeHint.textContent === '1.5 MP'"},
   {"expect": "[...els.tiers.children].filter((b) => b.classList.contains('active')).map((b) => b.textContent).join() === '1.5 MP'"},
   {"expect": "[...els.tiers.children].find((b) => b.textContent === '1.5 MP').classList.contains('recommended')"},
-  {"eval": "window.__until = async (fn, ms = 5000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"log": "'2026-10-12 R26: a side typed off the 16 grid is the size line\\'s first note, in the warning colour, naming its neighbours; Generate refuses it in the same words'"},
   {"eval": "els.width.value = '1000'; els.width.oninput();"},
   {"expect": "els.sizeHint.classList.contains('warn') && els.sizeHint.textContent.startsWith('0.9 MP — 1000 is not a multiple of 16: 992 or 1008')"},
@@ -32,7 +31,6 @@
   {"eval": "els.examplesMenu.children[3].click();"},
   {"expect": "els.prompt.value === 'A frog holding a sign that says hello world'"},
   {"eval": "choose('1:1', 1);"},
-
   {"expect": "!els.trueCfg.disabled && els.trueCfgTip.textContent.includes('unconditioned')"},
   {"log": "'its CFG box is a distilled guidance value, by its tip: the panel\\'s and the grid\\'s CFG labels say so (the profile\\'s cfg_label, through applyHints), the ids and the tip unchanged; the sampling row\\'s four names each on one line, and Mu\\'s auto whole in its narrower box'"},
   {"expect": "els.cfgLabel.textContent === 'CFG (distilled)' && els.gridCfgLabel.textContent === 'CFG (distilled)' && els.cfgLabel.htmlFor === 'cfg' && els.gridCfgLabel.htmlFor === 'grid-cfg' && els.cfgTip.textContent.includes('distilled guidance value') && els.trueCfg.labels[0].textContent === 'True CFG'"},
@@ -72,7 +70,6 @@
   {"expect": "!els.promptNote.hidden && getComputedStyle(els.promptNote).position === 'absolute'"},
   {"eval": "els.promptNoteUndo.click();"},
   {"expect": "els.promptNote.hidden && els.prompt.value === 'my own words'"},
-
   {"log": "'2026-10-12 R24: a Seed past 2^53 - 1 is refused in the page, never sent as its rounded neighbour; the box says so too'"},
   {"eval": "window.__posts = 0; window.__fetch0 = fetch; window.fetch = (u, o) => { if (String(u).startsWith('/api/generate')) window.__posts += 1; return __fetch0(u, o); }; els.prompt.value = 'a fox'; els.seed.value = '9007199254740993'; generate();"},
   {"expect": "els.error.textContent === 'Seeds above 9007199254740991 cannot be sent exactly from the browser; use a smaller seed, or the CLI.' && __posts === 0 && !busy && els.seed.validity.rangeOverflow"},
@@ -91,7 +88,6 @@
   {"log": "'the lightbox names True CFG as the panel does, and shows the negative prompt it applied to'"},
   {"expect": "__when(() => els.lightbox.open && lbList[lbIndex]?.id === viewerRecords[0].id && (() => { const rows = Object.fromEntries([...els.lbSettings.querySelectorAll('.facts > div')].map((d) => [d.firstChild.textContent, d.lastChild.textContent])); return rows.Sampling.includes('CFG 3.5 · True CFG 1.5 · no Mu') && rows.Negative === 'blurry'; })() && els.lbDesc.textContent.includes('CFG 3.5, True CFG 1.5, no Mu'))"},
   {"key": "Escape"},
-
   {"log": "'2026-10-17 PA#6: under a live True CFG box a negative of only spaces is sent as a single space, which runs True CFG; the caption says a single space counts, on one line beside the label; an empty box, or a greyed one, sends none'"},
   {"eval": "els.negative.value = '   '; syncCfg();"},
   {"expect": "!els.negative.disabled && collect().negative_prompt === ' ' && collect().true_cfg === 1.5 && els.negNote.textContent === '(~2× slower; one space counts)' && els.negNote.getClientRects().length === 1"},
@@ -107,15 +103,13 @@
   {"eval": "document.querySelector('#viewer img').click()"},
   {"expect": "__when(() => els.lightbox.open && lbList[lbIndex]?.id === viewerRecords[0].id && (() => { const rows = Object.fromEntries([...els.lbSettings.querySelectorAll('.facts > div')].map((d) => [d.firstChild.textContent, d.lastChild.textContent])); return rows.Sampling.includes('CFG 3.5 · True CFG 1.5 · no Mu') && rows.Negative === 'a single space'; })())"},
   {"key": "Escape"},
-
   {"eval": "els.trueCfg.value = ''; els.trueCfg.oninput(); els.seed.value = '10'; startJob('/api/generate', collect());"},
   {"expect": "__when(() => !busy && !galleryPending && viewerRecords.length === 1 && viewerRecords[0].seed === 10 && viewerRecords[0].true_cfg === null && viewerRecords[0].negative_prompt === null)"},
-
   {"eval": "reuse(galleryRecords.find((r) => r.seed === 9));"},
   {"expect": "els.trueCfg.value === '1.5' && !els.negative.disabled"},
   {"expect": "__when(() => JSON.parse(localStorage.getItem('auradream.panel.v1')).samplingByModel[loadedModel].trueCfg === '1.5')"},
   {"navigate": "http://127.0.0.1:7862/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints && els.trueCfg.value === '1.5', 20000)"},
   {"eval": "els.trueCfg.value = ''; els.trueCfg.oninput(); els.negative.value = ''; els.seed.value = ''; persistPanel();"}
 ]

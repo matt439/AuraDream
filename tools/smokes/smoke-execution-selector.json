@@ -1,7 +1,7 @@
 [
   {"log":"'Performance choices configure scratch preferences only. No non-Eager load/render, model, compiler, GPU, download or credential work.'"},
   {"navigate":"http://127.0.0.1:7930/"},
-  {"eval":"window.__until = async (fn, ms=15000) => { const end=Date.now()+ms; while(Date.now()<end) { if(await fn()) return true; await new Promise(r=>setTimeout(r,50)); } return false; };"},
+  {"inject":"smoke_helpers.js"},
   {"expect":"__until(() => loadedModel === 'black-forest-labs/FLUX.1-Krea-dev' && modelRevision !== null)"},
   {"eval":"(async () => { const page = await api('/api/gallery?all_models=true&limit=200'); if (page.total !== 2 || !page.items.every((rec) => rec.job_id === 'planted')) throw new Error('empty-gallery fixture requires the two throwaway planted rows only'); for (const rec of page.items) await api('/api/images/' + rec.id, {method: 'DELETE'}); await refreshStatus(); resetGallery(); return true; })()"},
   {"expect":"__until(() => !galleryPending && [els.picked, els.select, els.swap, els.refineBatch, els.moreSeeds].every((el) => getComputedStyle(el).visibility === 'hidden') && els.bundles.checkVisibility() && els.savedSearches.checkVisibility())"},

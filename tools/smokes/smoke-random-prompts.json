@@ -1,7 +1,7 @@
 [
   {"log": "'Random prompt variables on a FLUX.1 Krea [dev] fake on 7916 with fresh --data: Cartesian default, native mode selection, exact image totals, prompt and negative examples, persistence, separate-image rendering and stored choices, gallery/Resume counts, sample notice, seed lists and Reset Undo.'"},
   {"navigate": "http://127.0.0.1:7916/"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => els.dot.classList.contains('ready'))"},
   {"eval": "resetPanel(); dropPromptUndo(); showError(''); els.prompt.value = 'a {size} fox'; els.negative.value = 'not {size}'; els.trueCfg.value = '2'; els.trueCfg.dispatchEvent(new Event('input', {bubbles: true})); els.width.value = '256'; els.height.value = '256'; els.seed.value = '0'; els.batch.value = '2'; els.gridPrompt.value = 'size = small | large | none'; els.gridSteps.value = '4,6'; els.gridSeeds.value = '2'; els.gridSection.open = true; syncCfg(); previewGrid();"},
   {"expect": "__until(() => els.gridPromptMode.value === 'cross' && gridPayload().prompt_mode === 'cross' && els.gridPreview.textContent.startsWith('24 images'))"},
@@ -12,7 +12,7 @@
   {"expect": "els.gridPreview.textContent.includes('2 images per seed (run separately)') && !els.gridPreview.textContent.includes('3 prompts x') && els.gridPreview.querySelectorAll('.prompts').length === 2 && els.gridPreview.querySelectorAll('.prompts')[1].textContent.includes('negative prompt')"},
   {"eval": "writePanel();"},
   {"navigate": "http://127.0.0.1:7916/"},
-  {"eval": "window.__until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__until(() => els.dot.classList.contains('ready') && els.gridPromptMode.value === 'random' && els.gridPrompt.value === 'size = small | large | none' && els.gridSection.open && els.gridPreview.textContent.startsWith('8 images'))"},
   {"log": "'A fake run preserves one chosen assignment per image seed in the gallery. The gallery warning counts those images once; Resume skips all eight.'"},
   {"eval": "(async () => { window.__body = gridPayload(); window.__preview = await api('/api/grid/preview', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(__body)}); await startJob('/api/grid', __body); })()"},

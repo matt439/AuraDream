@@ -1,28 +1,25 @@
 [
   {"log": "'Inpaint where the checkpoint has none, on the default Krea 2 Turbo fake at 7906: every entry point held with the reason as its title, a press says it and opens nothing; a family diffusers has a class for but this app has not enabled says so instead; Reuse of an inpaint opens the dialog held, saying why; and the same for Outpaint, which runs through the inpaint pipeline and says so'"},
   {"navigate": "http://127.0.0.1:7906/"},
-  {"eval": "window.__when = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch { /* not drawn yet */ } await new Promise((r) => setTimeout(r, 50)); } return !!(await fn()); }"},
+  {"inject": "smoke_helpers.js"},
   {"expect": "__when(() => document.getElementById('status-dot').className.includes('ready') && !!lastHints, 20000)"},
-  {"eval": "window.__until = async (fn, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; }"},
+  {"inject": "smoke_helpers.js"},
   {"eval": "window.__errs = []; addEventListener('error', (e) => window.__errs.push(e.message)); addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason)));"},
   {"eval": "resetPanel(); showError(''); els.prompt.value = 'a lighthouse to inpaint'; els.width.value = 256; els.height.value = 256; els.seed.value = 11; startJob('/api/generate', collect())"},
   {"eval": "resetGallery()"},
   {"expect": "__until(() => !galleryPending && galleryRecords.length >= 1 && viewerRecords.length === 1)"},
   {"eval": "window.__src = viewerRecords[0]; window.__none = checkpointName(loadedModel) + ' has no inpaint pipeline in the installed diffusers. The FLUX.1, SDXL and Z-Image checkpoints have it.';"},
   {"expect": "!inpaintSupported && !lastDefaults.inpaint_deferred && lastDefaults.inpaint_settled && lastDefaults.inpaint_strength === null && inpaintNone() === __none && __none.startsWith('Krea 2 Turbo')"},
-
   {"log": "'a card ✎: held, its reason its title and name; a press says it in the gallery line, and opens nothing'"},
   {"eval": "window.__card = els.gallery.querySelector(`.card[data-id=\"${__src.id}\"]`); window.__tool = __card.querySelector('.inpaint-tool');"},
   {"expect": "__tool.getAttribute('aria-disabled') === 'true' && !__tool.disabled && __tool.title === 'Inpaint - ' + __none && __tool.getAttribute('aria-label') === __tool.title && __tool.dataset.tip === 'No inpaint here'"},
   {"eval": "__tool.click()"},
   {"expect": "__when(() => !els.inpaintDialog.open && els.galleryError.textContent === __none && __card.querySelector('.card-note')?.textContent === 'No inpaint here')"},
-
   {"log": "'the viewer result own ✎, the same'"},
   {"eval": "window.__tile = els.viewer.querySelector(`[data-id=\"${__src.id}\"] .tile .inpaint-tool`);"},
   {"expect": "__tile && __tile.getAttribute('aria-disabled') === 'true' && __tile.title === 'Inpaint - ' + __none"},
   {"eval": "showError('', false, { slot: els.galleryError }); __tile.click()"},
   {"expect": "__when(() => !els.inpaintDialog.open && els.galleryError.textContent === __none)"},
-
   {"log": "'the lightbox Inpaint…: held with the reason; a press says it in the lightbox line, which the lightbox keeps open'"},
   {"eval": "openLightbox(__src, viewerRecords)"},
   {"expect": "__when(() => els.lightbox.open && els.lbInpaint.getAttribute('aria-disabled') === 'true' && els.lbInpaint.title === __none)"},
@@ -39,7 +36,6 @@
   {"expect": "__outTool && __outTool.getAttribute('aria-disabled') === 'true' && __outTool.title === 'Outpaint - ' + __noneOut && __outTool.dataset.tip === 'No outpaint here'"},
   {"eval": "showError('', false, { slot: els.galleryError }); __outTool.click()"},
   {"expect": "__when(() => !els.outpaintDialog.open && els.galleryError.textContent === __noneOut)"},
-
   {"log": "'a deferred family - diffusers has its inpaint class, this app has not enabled it yet - is said as that'"},
   {"eval": "window.__api = api; window.__deferred = true; api = async (path, options) => { const result = await window.__api(path, options); return path === '/api/status' && window.__deferred ? {...result, defaults: {...result.defaults, inpaint_supported: false, inpaint_settled: true, inpaint_deferred: true}} : result; }; window.__refresh = async () => { while (statusPending) await new Promise((r) => setTimeout(r, 20)); await refreshStatus(); }; __refresh()"},
   {"expect": "__until(() => lastDefaults.inpaint_deferred === true)"},
@@ -49,7 +45,6 @@
   {"eval": "window.__deferred = false; __refresh()"},
   {"expect": "__until(() => lastDefaults.inpaint_deferred === false && inpaintNone() === __none)"},
   {"eval": "api = window.__api;"},
-
   {"log": "'Reuse of an inpaint opens the dialog on its source even here, held: the unavailable line and Inpaint both say why'"},
   {"eval": "window.__made = {...__src, id: __src.id + 1000, refine: __src.id, mask: 'a'.repeat(64), strength: 0.6, mask_crop: {rule: 'bbox16', pad: 48, tier: 1}}; reuse(window.__made)"},
   {"expect": "__until(() => els.inpaintDialog.open && inpaintMaskState === 'refused')"},
@@ -63,10 +58,8 @@
   {"expect": "__when(() => els.inpaintCrop.checked && !els.inpaintError.hidden && els.inpaintError.textContent === __none)"},
   {"key": "Escape"},
   {"expect": "__when(() => !els.inpaintDialog.open)"},
-
   {"log": "'and openInpaint itself, from anywhere else, refuses without a dialog'"},
   {"expect": "openInpaint(__src) === false && !els.inpaintDialog.open && els.error.textContent === __none"},
-
   {"log": "'Reuse of an outpaint opens the Outpaint dialog on its source even here, held: the unavailable line and Outpaint both say why'"},
   {"eval": "window.__out = {...__src, id: __src.id + 2000, width: __src.width + 64, refine: __src.id, mask: 'b'.repeat(64), strength: 0.9999, outpaint: {fill: 'edge-box3-r16', left: 32, top: 0, right: 32, bottom: 0, band: 32}}; reuse(window.__out)"},
   {"expect": "__until(() => els.outpaintDialog.open && outpaintSource?.id === __src.id)"},
@@ -77,7 +70,6 @@
   {"expect": "__when(() => !els.outpaintDialog.open)"},
   {"log": "'and openOutpaint itself refuses without a dialog'"},
   {"expect": "openOutpaint(__src).then((opened) => opened === false && !els.outpaintDialog.open && els.error.textContent === __noneOut)"},
-
   {"log": "'no page errors'"},
   {"expect": "window.__errs.length === 0"}
 ]
