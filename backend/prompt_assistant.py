@@ -8,10 +8,10 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -402,6 +402,34 @@ def _phrase_present(phrase: str, prompt: str) -> bool:
     start = r"(?<!\w)" if re.match(r"\w", phrase[0]) else ""
     end = r"(?!\w)" if re.match(r"\w", phrase[-1]) else ""
     return re.search(start + re.escape(phrase) + end, prompt) is not None
+
+
+def assist(
+    critic: Any,
+    model_id: str,
+    request: PromptAssistantRequest,
+    should_cancel: Callable[[], bool],
+    prepared: Any = None,
+) -> PromptAssistantResponse:
+    """Write a draft using the critic's transient keyed server.
+
+    The caller owns the image gate. Tag verification belongs outside it;
+    cancellation stops only the process captured by this invocation.
+    """
+    custom = getattr(critic, "assist", None)
+    if callable(custom):
+        return cast(PromptAssistantResponse, custom(model_id, request, should_cancel, prepared))
+    resolved = critic.resolve_prepared_assistant(prepared)
+    profile = resolved.profile
+    context = build_context(model_id, request)
+    check_fits(context, estimated=True, profile=profile)
+    content, label, seconds = critic.run_assistant_completion(
+        request_body(context, profile),
+        lambda base, key, body: counted_body(base, key, body, context, profile),
+        should_cancel,
+        resolved,
+    )
+    return validate_answer(content, model_id, request, model=label, seconds=seconds)
 
 
 def validate_answer(

@@ -754,6 +754,64 @@ def _cjk_stop(text: str, start: int, end: int) -> re.Match[str] | None:
     return None
 
 
+def _scan_unquoted_words(
+    text: str, position: int, match: re.Match[str], *, participle: bool, stop_at_negations: bool,
+) -> tuple[list[re.Match[str]], bool, bool, bool, int | None]:
+    """Scan candidate words following a text-to-render trigger."""
+    words: list[re.Match[str]] = []
+    cursor = position
+    exact = True
+    negated = False
+    continued = False
+    head: int | None = None
+    while True:
+        word = _TARGET_WORD.match(text, cursor)
+        if word is None:
+            break
+        token = word.group(1).lower()
+        if (words and token in _TARGET_STOP) or (not words and token in _NOT_TEXT):
+            continued = bool(words and _capitalised(word.group(1)))
+            exact = not continued
+            break
+        if not words and _describes(text, word, match.group("noun") is not None):
+            break
+        if (
+            head is None
+            and words
+            and participle
+            and token in _NEGATING
+            and not _capitalised(words[0].group(1))
+            and not _owns_negation(words)
+            and _absence_at(text, word.start(1))
+        ):
+            if stop_at_negations:
+                negated = True
+                break
+            head = words[-1].end(1)
+        if len(words) == _TARGET_WORDS:
+            exact = False
+            break
+        if (
+            words
+            and token in _TARGET_JOIN
+            and not (participle and words[-1].group(1) in _NEGATING)
+        ):
+            after = _TARGET_WORD.match(text, word.end())
+            spaced = text[word.end():word.end() + 1] in (" ", "\t")
+            if not (spaced and after and _capitalised(after.group(1))):
+                exact = all(w.group(1).isupper() for w in words)
+                break
+        words.append(word)
+        cursor = word.end()
+        if cursor < len(text) and text[cursor] not in " \t":
+            continued = _punctuation_continues(text, cursor)
+            exact = not continued
+            break
+    while words and words[-1].group(1).lower() in _TARGET_JOIN:
+        words.pop()
+    return words, exact, negated, continued, head
+
+
 def _unquoted_targets(
     text: str, quoted: list[tuple[int, int]], *, stop_at_negations: bool = True
 ) -> list[_Target]:
@@ -784,92 +842,14 @@ def _unquoted_targets(
         if position >= len(text) or text[position] in _QUOTE_OPEN:
             continue
         participle = bool(verb and verb.lower().endswith("ing"))
-        # To punctuation, to the preposition that starts describing where the
-        # text is (says hello world | in red letters), or to a joining word
-        # with no capital after it (says Fish and Chips | and a cat).
-        words: list[re.Match[str]] = []
-        cursor = position
-        exact = True
-        negated = False
-        continued = False
-        head: int | None = None
-        while True:
-            word = _TARGET_WORD.match(text, cursor)
-            if word is None:
-                break
-            token = word.group(1).lower()
-            if (words and token in _TARGET_STOP) or (not words and token in _NOT_TEXT):
-                # "MADE IN JAPAN" may continue through a place word. Keep
-                # the finding, but never quote just "MADE" in one click.
-                continued = bool(words and _capitalised(word.group(1)))
-                exact = not continued
-                break
-            if not words and _describes(text, word, match.group("noun") is not None):
-                break
-            # Lowercase words after a participle may be what someone reads,
-            # and a negation among them is the negation rule's - where that
-            # rule reads one from there, so that the words it stops are not
-            # half of "do not enter" or "no pain no gain", and not where the
-            # words before make it their own (`_owns_negation`): right after
-            # "or" or "than", which it closes ("now or never in bold type",
-            # "better late than never on the door"), a verb it negates ("we
-            # are not open"), or after a negation of their own ("no shoes no
-            # shirt no service").
-            if (
-                head is None
-                and words
-                and participle
-                and token in _NEGATING
-                and not _capitalised(words[0].group(1))
-                and not _owns_negation(words)
-                and _absence_at(text, word.start(1))
-            ):
-                if stop_at_negations:
-                    negated = True
-                    break
-                head = words[-1].end(1)
-            if len(words) == _TARGET_WORDS:
-                exact = False
-                break
-            # A joining word right after a negation among a participle's
-            # words goes on with it: "say no to war", "we are not for sale".
-            if (
-                words
-                and token in _TARGET_JOIN
-                and not (participle and words[-1].group(1) in _NEGATING)
-            ):
-                after = _TARGET_WORD.match(text, word.end())
-                spaced = text[word.end():word.end() + 1] in (" ", "\t")
-                if not (spaced and after and _capitalised(after.group(1))):
-                    # Capitals up to here are the lettering (says OPEN and a
-                    # cat); lowercase words may run on (says fish and chips).
-                    exact = all(w.group(1).isupper() for w in words)
-                    break
-            words.append(word)
-            cursor = word.end()
-            if cursor < len(text) and text[cursor] not in " \t":
-                continued = _punctuation_continues(text, cursor)
-                exact = not continued
-                break
-        # A joining word never ends the text: "says Fish and" is not a name.
-        while words and words[-1].group(1).lower() in _TARGET_JOIN:
-            words.pop()
+        words, exact, negated, continued, head = _scan_unquoted_words(
+            text, position, match, participle=participle, stop_at_negations=stop_at_negations,
+        )
         if not words or (noun and not words[0].group(1)[:1].isupper()):
             continue
         ends = exact
-        # A participle belongs to whichever noun it follows - "a boy on a box
-        # reading comics" - so lowercase words after one may be what someone
-        # reads or says rather than lettering. Where a negation stopped them,
-        # the lettering may run on through it ("a banner reading love without
-        # limits"); read without that stop, the words end where they would
-        # have ended anyway, and what follows is description.
         if participle and not _capitalised(words[0].group(1)):
             exact, ends = False, not (negated or continued)
-        # After a noun trigger, words not in capitals may describe the text
-        # rather than be it - "with the words happy birthday piped in icing",
-        # "the text closed temporarily" - so only capitals are sure to be the
-        # lettering.
-        # Where they end is no less sure: `ends` stands.
         elif match.group("noun") and not _in_capitals(words):
             exact = False
         end = words[-1].end(1)

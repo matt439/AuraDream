@@ -521,29 +521,14 @@ def _check_rewrite(
     return rewrite, findings, notes
 
 
-def validate(
-    answer: str | Mapping[str, Any],
-    context: critic_context.CriticContext,
-    prompt: str,
-    *,
-    model: str,
-    seconds: float,
-) -> PromptCritique:
-    """The model's answer as a `PromptCritique`: every citation resolved,
-    every quote and part found in the prompt, and what cannot stand left out
-    and said so (`dropped`, `set_aside`). The rewrite is still the model's
-    suggestion; the route lints it with layer 1."""
-    data = critic_context.restored(_answer_json(answer) if isinstance(answer, str) else dict(answer))
-    targets = rendered_targets(prompt)
-    raw_parts = data.get("parts") if isinstance(data.get("parts"), Mapping) else {}
-    parts = {name: _part(name, raw_parts.get(name), prompt, targets) for name in critic_context.PARTS}
-
+def _validate_issues(
+    raw_issues: list[Any], context: critic_context.CriticContext, prompt: str,
+) -> tuple[list[CritiqueIssue], int, list[str]]:
     issues: list[CritiqueIssue] = []
     dropped = 0
     set_aside: list[str] = []
     restated: list[str] = []
     measured = 0
-    raw_issues = data.get("issues") if isinstance(data.get("issues"), list) else []
     for raw in raw_issues[:critic_context.MAX_ISSUES]:
         issue = _issue(raw, context, prompt)
         if issue is None:
@@ -562,7 +547,6 @@ def validate(
             f"({', '.join(dict.fromkeys(restated))})."
         )
     if measured:
-        # No finding to point at: the length was in range.
         assert context.measured_length is not None, "a measured-length issue requires the measured range"
         words, low, high = context.measured_length
         set_aside.append(
@@ -575,7 +559,6 @@ def validate(
         index: wish for index, want in wants.items()
         if (wish := _reversed(want, context.order_steps)) is not None
     }
-    # The documented order settles what it can; what is left must agree.
     rest = [index for index in wants if index not in against]
     clashing = [
         index for index in rest
@@ -596,20 +579,105 @@ def validate(
             f"{len(clashing)} order issues left out: they asked for orders that cannot "
             f"{'both' if len(clashing) == 2 else 'all'} hold ({', '.join(asked)})."
         )
+    return issues, dropped, set_aside
 
-    # Parts the model named that are not the prompt's: the page shows no row
-    # for them, and on the card text to render held the scene in most runs.
+
+def _validate_parts_notes(raw_parts: Mapping[str, Any], parts: Mapping[str, Any]) -> list[str]:
+    notes: list[str] = []
     left = [name for name in critic_context.PARTS if parts[name] is None and _named(raw_parts.get(name))]
     if others := [name for name in left if name != "text_to_render"]:
         named = ", ".join(others[:-1]) + (" and " if len(others) > 1 else "") + others[-1]
-        set_aside.append(
+        notes.append(
             f"The critic's {named} {'was' if len(others) == 1 else 'were'} left out: "
             "not the prompt's own words."
         )
     if "text_to_render" in left:
-        set_aside.append(
+        notes.append(
             "The critic's text to render was left out: not lettering the prompt asks for."
         )
+    return notes
+
+
+def _validate_reordered(
+    raw_reordered: Any, context: critic_context.CriticContext, prompt: str,
+) -> tuple[str | None, Literal["check", "allowed", "unchecked"] | None, list[str]]:
+    if _too_long(raw_reordered):
+        return None, None, [
+            f"The critic's reordered version was left out: it is longer than the {critic_context.MAX_TEXT} "
+            "characters a prompt may be."
+        ]
+    candidate = _prompt_text(raw_reordered)
+    if candidate is None:
+        return None, None, []
+    kept, moved = critic_reorder._reordered(candidate, prompt, context.style)
+    if not kept:
+        return None, None, [
+            "The critic's reordered version was left out: "
+            f"{critic_reorder._not_a_reorder(candidate, prompt, context.style)}; a reordering of your "
+            "own can go under Compare."
+        ]
+    if moved is not None and context.style == "xml" and (
+        scene := scene_ahead(context.sources.model_id, moved)
+    ):
+        verb = "keeps" if scene_ahead(context.sources.model_id, prompt) else "puts"
+        return None, None, [
+            f"The critic's reordered version was left out: it {verb} <{scene}> ahead of a "
+            "character block, against the documented order."
+        ]
+    if moved is not None and (problem := reorder_problem(
+        context.sources.model_id, prompt, moved, context.categories
+    )):
+        return None, None, [problem]
+    if moved is None or not context.order_checked:
+        return moved, (None if moved is None else "unchecked"), []
+    if context.rules_reordered is not None and critic_reorder._reordered(
+        candidate, context.rules_reordered, context.style
+    ) == (True, None):
+        return context.rules_reordered, "check", []
+    if not context.placed_partly:
+        placed = "these tags" if context.style == "tags" else "this prompt"
+        return None, None, [
+            f"The critic's reordered version was left out: Check places {placed} in the "
+            "documented order itself, and the critic's order is not that one."
+        ]
+    if critic_reorder._order_items(moved) != critic_reorder._order_items(prompt):
+        items = {"tags": "tags", "hybrid": "tags and clauses"}.get(context.style, "clauses")
+        return None, None, [
+            "The critic's reordered version was left out: it does not keep the prompt's "
+            f"comma items whole, so Check would read it as other {items}."
+        ]
+    if not order_checked(context.sources.model_id, moved):
+        return None, None, [
+            "The critic's reordered version was left out: Check does not read the order "
+            "of it, so nothing has checked that order."
+        ]
+    if (finding := order_finding(context.sources.model_id, moved, context.categories)) is not None:
+        return None, None, [
+            f"The critic's reordered version was left out: in it, {finding.message}"
+        ]
+    return moved, "allowed", []
+
+
+def validate(
+    answer: str | Mapping[str, Any],
+    context: critic_context.CriticContext,
+    prompt: str,
+    *,
+    model: str,
+    seconds: float,
+) -> PromptCritique:
+    """The model's answer as a `PromptCritique`: every citation resolved,
+    every quote and part found in the prompt, and what cannot stand left out
+    and said so (`dropped`, `set_aside`). The rewrite is still the model's
+    suggestion; the route lints it with layer 1."""
+    data = critic_context.restored(_answer_json(answer) if isinstance(answer, str) else dict(answer))
+    targets = rendered_targets(prompt)
+    raw_parts = data.get("parts") if isinstance(data.get("parts"), Mapping) else {}
+    parts = {name: _part(name, raw_parts.get(name), prompt, targets) for name in critic_context.PARTS}
+
+    raw_issues = data.get("issues") if isinstance(data.get("issues"), list) else []
+    issues, dropped, set_aside = _validate_issues(raw_issues, context, prompt)
+    set_aside.extend(_validate_parts_notes(raw_parts, parts))
 
     raw_rewrite = data.get("rewrite")
     rewrite = _prompt_text(raw_rewrite)
@@ -623,98 +691,8 @@ def validate(
         rewrite, rewrite_findings, notes = _check_rewrite(rewrite, prompt, targets, context.style)
         set_aside += notes
     raw_reordered = data.get("reordered") if context.ordered else None
-    reordered = None
-    # Which reordering was kept, said by the server that decided it: the
-    # page's last check may have placed the tags with other categories.
-    kind: Literal["check", "allowed", "unchecked"] | None = None
-    if _too_long(raw_reordered):
-        set_aside.append(
-            f"The critic's reordered version was left out: it is longer than the {critic_context.MAX_TEXT} "
-            "characters a prompt may be."
-        )
-    elif (candidate := _prompt_text(raw_reordered)) is not None:
-        # Nothing moved says nothing: the same pieces in the same order, as
-        # `is_reorder` reads them, is no reorder and no change of words.
-        kept, moved = critic_reorder._reordered(candidate, prompt, context.style)
-        if not kept:
-            set_aside.append(
-                "The critic's reordered version was left out: "
-                f"{critic_reorder._not_a_reorder(candidate, prompt, context.style)}; a reordering of your "
-                "own can go under Compare."
-            )
-        elif moved is not None and context.style == "xml" and (
-            scene := scene_ahead(context.sources.model_id, moved)
-        ):
-            # Check reads no XML order, but the guide states one - each
-            # character's block, then the shared scene - and the critic was
-            # told to move pieces into it: the other way round is no reading
-            # of it, and order issues asking for that are left out too.
-            # Where the prompt has it there already, the critic only left it.
-            verb = "keeps" if scene_ahead(context.sources.model_id, prompt) else "puts"
-            set_aside.append(
-                f"The critic's reordered version was left out: it {verb} <{scene}> ahead of a "
-                "character block, against the documented order."
-            )
-        elif moved is not None and (problem := reorder_problem(
-            context.sources.model_id, prompt, moved, context.categories
-        )):
-            set_aside.append(problem)
-        elif moved is None or not context.order_checked:
-            reordered = moved
-            kind = None if moved is None else "unchecked"
-        elif context.rules_reordered is not None and critic_reorder._reordered(
-            candidate, context.rules_reordered, context.style
-        ) == (True, None):
-            # Where the rules placed the prompt, the documented order is
-            # theirs, and so is the text: the one Check offers under Use.
-            reordered, kind = context.rules_reordered, "check"
-        elif not context.placed_partly:
-            # Every item placed: any other permutation is some other order,
-            # and a comparison row of it would claim the documented one. The
-            # critic moved tags only where the prompt is tags; elsewhere its
-            # pieces were sentences or clauses, and what Check placed was
-            # the prompt's comma items, sentences and all.
-            placed = "these tags" if context.style == "tags" else "this prompt"
-            set_aside.append(
-                f"The critic's reordered version was left out: Check places {placed} in the "
-                "documented order itself, and the critic's order is not that one."
-            )
-        elif critic_reorder._order_items(moved) != critic_reorder._order_items(prompt):
-            # The pieces a reorder moves are the critic's reading, and the
-            # order rule reads its own items: outside lettering, "、", ";"
-            # and line breaks part the critic's pieces but not the rule's
-            # comma items. Set apart otherwise, the same pieces are other
-            # items to the rule (two joined by "、" are one, which no order
-            # can be wrong about), and its answer would be about a list the
-            # prompt is not.
-            # Tags only where the prompt is tags: a prose prompt's comma
-            # items are clauses (`order_detail` names them so), a hybrid's
-            # are both.
-            items = {"tags": "tags", "hybrid": "tags and clauses"}.get(context.style, "clauses")
-            set_aside.append(
-                "The critic's reordered version was left out: it does not keep the prompt's "
-                f"comma items whole, so Check would read it as other {items}."
-            )
-        elif not order_checked(context.sources.model_id, moved):
-            # The same items, but read as XML where an opening tag now leads:
-            # an order the rule never read is not one it passed.
-            set_aside.append(
-                "The critic's reordered version was left out: Check does not read the order "
-                "of it, so nothing has checked that order."
-            )
-        elif (finding := order_finding(
-            context.sources.model_id, moved, context.categories
-        )) is not None:
-            set_aside.append(
-                f"The critic's reordered version was left out: in it, {finding.message}"
-            )
-        else:
-            # Some tag was not placed, so Check's own order is one the
-            # documented order allows, not the only one; the critic's is
-            # another that the same rule, placing with the same categories,
-            # finds nothing wrong with. Still the critic's reading, which
-            # the comparison then tests on the user's seeds.
-            reordered, kind = moved, "allowed"
+    reordered, kind, reorder_notes = _validate_reordered(raw_reordered, context, prompt)
+    set_aside.extend(reorder_notes)
     return PromptCritique(
         model=model,
         seconds=round(seconds, 2),

@@ -475,28 +475,10 @@ def _finding_line(finding: PromptFinding) -> str:
     return _one_line(f"- {finding.rule} ({finding.severity}): {finding.message}", _FINDING_CHARS)
 
 
-def build_context(
-    model_id: str,
-    request: GenerateRequest,
-    applied: GenerateRequest,
-    analysis: PromptAnalysis,
-) -> CriticContext:
-    """The system and user messages, the schema and the citation table."""
-    sources = sources_for(model_id)
-    citations: dict[str, Citation] = {}
-    general = None if sources.url else _GENERAL_NOTE
-    for index, sentence in enumerate(sources.sentences, 1):
-        citations[f"G{index}"] = Citation(sentence.text, sentence.url, "guide", general)
-    for index, excerpt in enumerate(sources.excerpts, 1):
-        citations[f"A{index}"] = Citation(excerpt.text, excerpt.url, "author", excerpt.note)
-    order = analysis.order
-    ordered = order is not None
-    negative = applied.negative_prompt or None
-    quotes = "quot" in sources.guide["prompt"].lower()
-
-    # The rewrite padded short prompts with scenery and mood in nearly every
-    # run on the card, against the sources' own "Start short", and wrapped
-    # whole prompts in quotation marks on "text in quotation marks".
+def _system_rules(
+    model_id: str, sources: Any, analysis: PromptAnalysis,
+    negative: str | None, quotes: bool, ordered: bool,
+) -> list[str]:
     rewrite_rule = (
         "- rewrite: the prompt revised to obey the sources. Keep the user's intent: the "
         "same subjects, count, medium and any text to render. Add no object, scenery, "
@@ -523,17 +505,12 @@ def build_context(
             "from one phrase to another."
         )
     else:
-        # Not "no order is documented": Neta Lumina's prompt book, NoobAI's
-        # and RouWei's cards and ERNIE's enhancer all give one in the excerpts, which an
-        # order issue may cite. What is missing is the app's own check.
         order_rule = (
             "- reordered: null; this app checks no order for this checkpoint. An order "
             "a source below states may still be an issue that cites it."
         )
-    # The fallback has no authors (`sources.url` is None): its sentences are
-    # the app's general guidance, and its caveat says so.
     whose = ", from the checkpoint's authors" if sources.url else ""
-    lines = [
+    return [
         f"Review an image prompt for checkpoint {model_id}. Judge it only "
         f"against the numbered sources below{whose}; general habits and advice written "
         "for other models do not count.",
@@ -551,6 +528,46 @@ def build_context(
         rewrite_rule,
         order_rule,
     ]
+
+
+def _append_examples(lines: list[str], sources: Any) -> None:
+    examples = [example for example in sources.guide.get("examples", []) if example.strip()]
+    if not examples:
+        return
+    heading = [
+        "", "AUTHORS' EXAMPLE PROMPTS (their form only; never copy their subjects or text)",
+        "Example notes qualify inherited or incomplete examples; explicit checkpoint guidance "
+        "takes priority over an example's order exceptions.",
+    ]
+    example_notes = sources.guide.get("example_notes") or {}
+    for example in examples[:_MAX_EXAMPLES]:
+        sample = [f"- {_one_line(example, _EXAMPLE_CHARS)}"]
+        if example_notes.get(example):
+            sample.append("Example note: " + example_notes[example])
+        if len(_defused("\n".join([*lines, *heading, *sample]))) <= SYSTEM_BUDGET_CHARS:
+            lines.extend([*heading, *sample])
+            heading = []
+
+
+def build_context(
+    model_id: str,
+    request: GenerateRequest,
+    applied: GenerateRequest,
+    analysis: PromptAnalysis,
+) -> CriticContext:
+    """The system and user messages, the schema and the citation table."""
+    sources = sources_for(model_id)
+    citations: dict[str, Citation] = {}
+    general = None if sources.url else _GENERAL_NOTE
+    for index, sentence in enumerate(sources.sentences, 1):
+        citations[f"G{index}"] = Citation(sentence.text, sentence.url, "guide", general)
+    for index, excerpt in enumerate(sources.excerpts, 1):
+        citations[f"A{index}"] = Citation(excerpt.text, excerpt.url, "author", excerpt.note)
+    order = analysis.order
+    ordered = order is not None
+    negative = applied.negative_prompt or None
+    quotes = "quot" in sources.guide["prompt"].lower()
+    lines = _system_rules(model_id, sources, analysis, negative, quotes, ordered)
     if sources.caveat:
         lines += ["", sources.caveat]
     lines += ["", "GUIDE"]
@@ -559,8 +576,6 @@ def build_context(
     ]
     if sources.excerpts:
         lines += ["", "AUTHORS"]
-        # A note shared by a run of excerpts is written out once; the rest
-        # point back to it, which is most of FLUX.2's and Krea [dev]'s list.
         first_with: dict[str, int] = {}
         for index, excerpt in enumerate(sources.excerpts, 1):
             note = ""
@@ -579,25 +594,7 @@ def build_context(
     if analysis.findings:
         lines += ["", "RULE FINDINGS (already reported)"]
         lines += [_finding_line(finding) for finding in analysis.findings[:_MAX_FINDINGS]]
-    # Sources and findings take priority over illustrative examples. Keep each
-    # selected example with its whole qualification, or omit that pair.
-    examples = [example for example in sources.guide.get("examples", []) if example.strip()]
-    if examples:
-        # Their form only: one rewrite on the card ended in the sign example's
-        # "Black Forest Labs", another in the owl example's colour grading.
-        heading = [
-            "", "AUTHORS' EXAMPLE PROMPTS (their form only; never copy their subjects or text)",
-            "Example notes qualify inherited or incomplete examples; explicit checkpoint guidance "
-            "takes priority over an example's order exceptions.",
-        ]
-        example_notes = sources.guide.get("example_notes") or {}
-        for example in examples[:_MAX_EXAMPLES]:
-            sample = [f"- {_one_line(example, _EXAMPLE_CHARS)}"]
-            if example_notes.get(example):
-                sample.append("Example note: " + example_notes[example])
-            if len(_defused("\n".join([*lines, *heading, *sample]))) <= SYSTEM_BUDGET_CHARS:
-                lines.extend([*heading, *sample])
-                heading = []
+    _append_examples(lines, sources)
 
     user = f"Prompt:\n{request.prompt}"
     if negative is not None:

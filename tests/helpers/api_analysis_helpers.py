@@ -6,7 +6,6 @@ import asyncio
 import dataclasses
 
 from backend import main, tags
-from backend.config import settings
 from backend.model_defaults import defaults_for
 from backend.schemas import PromptAnalysis
 from backend.tags import TagLookupUnavailable
@@ -36,7 +35,7 @@ IN_ORDER = f"1girl, {FIREFLY}, green hair, masterpiece, high score, great score,
 def claim(monkeypatch, fake, model_id):
     """Serve `model_id`, with the fake applying requests as its profile says
     - on FLUX.1 a negative prompt runs only under True CFG."""
-    monkeypatch.setattr(main, "settings", dataclasses.replace(settings, model_id=model_id))
+    monkeypatch.setattr(main, "settings", dataclasses.replace(main.settings, model_id=model_id))
     profile = defaults_for(model_id)
     fake.cfg_threshold = profile["cfg_threshold"]
     fake.true_cfg_supported = profile["true_cfg_supported"]

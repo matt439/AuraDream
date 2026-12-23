@@ -139,7 +139,8 @@ from typing import Any, NamedTuple
 
 from . import guides
 from .instruction_edit import INSTRUCTION_EDIT_UNAVAILABLE, text_to_image_words
-from .refine import DEFAULT_STRENGTH, leaves_a_step, upscaler_supported
+from .refine_qualification import envelope_for
+from .refine_rules import DEFAULT_STRENGTH, leaves_a_step, upscaler_supported
 
 # What the server runs when nothing says otherwise. Here rather than in
 # config.py because launch.py needs the same three values for its menu and
@@ -1794,8 +1795,6 @@ def hints_for(
     values["refine_sweep"] = ",".join(
         f"{v:g}" for v in strength_sweep(values["refine_strength"], values["steps"])
     )
-    from .refine_qualification import envelope_for
-
     if (measured_refine := envelope_for(model_id)) is not None:
         values["refine_sweep"] = ",".join(f"{value:g}" for value in measured_refine.strengths)
     hints = dict(profile["hints"])

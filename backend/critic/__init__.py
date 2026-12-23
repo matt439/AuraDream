@@ -14,7 +14,8 @@ import subprocess
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Mapping
+from contextlib import contextmanager
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -26,7 +27,6 @@ import backend.critic.validation as critic_validation
 from ..config import settings
 from ..backends.base import Cancelled
 from ..schemas import CriticStatus, GenerateRequest, PromptAnalysis, PromptCritique
-from ..schemas.assistant import PromptAssistantRequest, PromptAssistantResponse
 
 if TYPE_CHECKING:
     from .. import assistant_models
@@ -253,33 +253,35 @@ class PromptCritic:
                 ) from exc
             raise
 
-    def assist(
-        self, model_id: str, request: PromptAssistantRequest, should_cancel: Callable[[], bool],
-        prepared: PreparedAssistant | None = None,
-    ) -> PromptAssistantResponse:
-        """Write a draft using the same transient, keyed server as the critic.
-
-        The caller owns the image gate. Tag verification belongs outside it;
-        cancellation stops only the process captured by this invocation.
-        """
-        from .. import prompt_assistant
-
+    def resolve_prepared_assistant(self, prepared: PreparedAssistant | None = None) -> PreparedAssistant:
+        """Return the caller's prepared assistant or the critic's own verified baseline."""
         if prepared is None and self._prepared is not None:
             server, model = self._prepared
             prepared = PreparedAssistant(server, model, self._label(model))
         if prepared is None or not prepared.server.is_file() or not prepared.model.is_file():
             raise critic_runtime.CriticUnavailable("the local prompt model is not prepared; prepare() fetches it first")
-        server, model, profile = prepared.server, prepared.model, prepared.profile
-        context = prompt_assistant.build_context(model_id, request)
-        prompt_assistant.check_fits(context, estimated=True, profile=profile)
+        return prepared
+
+    def run_assistant_completion(
+        self,
+        body: dict[str, Any],
+        counted_body: Callable[[str, str, dict[str, Any]], dict[str, Any]],
+        should_cancel: Callable[[], bool],
+        prepared: PreparedAssistant | None = None,
+    ) -> tuple[str, str, float]:
+        """Run one assistant completion on the transient keyed server.
+
+        Returns `(content, model_label, elapsed_seconds)`. The caller owns the
+        image gate and validates the returned text.
+        """
+        resolved = self.resolve_prepared_assistant(prepared)
         with self._run_lock:
             if should_cancel():
                 raise Cancelled("prompt assistant stopped")
             started = time.perf_counter()
             response = self._run_completion(
-                server, model, prompt_assistant.request_body(context, profile),
-                lambda base, key, body: prompt_assistant.counted_body(base, key, body, context, profile),
-                should_cancel, profile,
+                resolved.server, resolved.model, body, counted_body,
+                should_cancel, resolved.profile,
             )
             seconds = time.perf_counter() - started
         if should_cancel():
@@ -290,7 +292,7 @@ class PromptCritic:
                 "the prompt assistant ran out of room before finishing; start a new conversation "
                 "or shorten the prompt and ask again"
             )
-        return prompt_assistant.validate_answer(content, model_id, request, model=prepared.label, seconds=seconds)
+        return content, resolved.label, seconds
 
     def _run(self, server: Path, model: Path, context: critic_context.CriticContext, prompt: str) -> Any:
         def counted_body(base: str, key: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -304,22 +306,13 @@ class PromptCritic:
 
         return self._run_completion(server, model, critic_context.request_body(context), counted_body)
 
-    def _run_completion(
-        self, server: Path, model: Path, body: dict[str, Any],
-        counted_body: Callable[[str, str, dict[str, Any]], dict[str, Any]],
-        should_cancel: Callable[[], bool] | None = None,
-        profile: assistant_models.AssistantModel | None = None,
-    ) -> Any:
-        def check_cancelled() -> None:
-            if should_cancel is not None and should_cancel():
-                raise Cancelled("prompt assistant stopped")
-
-        check_cancelled()
-        if should_cancel is not None:
-            critic_runtime.report_progress("starting")
-        api_key = secrets.token_urlsafe(32)
-        port = critic_server._free_port()
-        base = f"http://127.0.0.1:{port}"
+    @contextmanager
+    def _transient_server(
+        self, server: Path, model: Path, port: int, api_key: str,
+        profile: assistant_models.AssistantModel | None,
+        should_cancel: Callable[[], bool] | None,
+    ) -> Iterator[tuple[Any, Path]]:
+        """Own one transient keyed llama-server, its log file and stop watcher."""
         handle, name = tempfile.mkstemp(prefix="llama-server-", suffix=".log")
         log_path = Path(name)
         try:
@@ -365,49 +358,7 @@ class PromptCritic:
                     watcher = threading.Thread(target=watch_stop, name="prompt-assistant-stop", daemon=True)
                     watcher.start()
                 try:
-                    critic_server._wait_until_healthy(process, base, log_path)
-                    check_cancelled()
-                    try:
-                        status, _ = critic_server._request("GET", base + "/v1/models", None, None, 5.0)
-                        if status != 401:
-                            raise critic_runtime.CriticError(
-                                f"llama-server answered {status} without its API key; a "
-                                "server any web page could reach is not one to send prompts to"
-                            )
-                        # Last before the key goes out: the gap after
-                        # `_free_port` is on the command line for any local
-                        # user to race, and a stranger can answer 401 too.
-                        owned = critic_server._listener_is_ours(port, process.pids())
-                        if owned is False:
-                            raise critic_runtime.CriticError(
-                                f"what listens on port {port} is not the llama-server this app "
-                                "started; neither the prompt nor its key was sent"
-                            )
-                        if owned is None:
-                            log.debug("port %d's listener unchecked here; its key guards it", port)
-                        body = counted_body(base, api_key, body)
-                        check_cancelled()
-                        if should_cancel is not None:
-                            critic_runtime.report_progress("writing")
-                        status, payload = critic_server._request(
-                            "POST", base + "/v1/chat/completions", api_key, body, critic_server.REQUEST_TIMEOUT
-                        )
-                    except (OSError, http.client.HTTPException) as exc:
-                        check_cancelled()
-                        raise critic_runtime.CriticError(
-                            f"llama-server did not answer: {exc}; {critic_server._tail(log_path)}"
-                        ) from exc
-                    check_cancelled()
-                    if status != 200:
-                        raise critic_runtime.CriticError(
-                            f"llama-server answered {status}: {critic_server._error_message(payload)}"
-                        )
-                    return payload
-                except Exception:
-                    # A stopped server often reports its exit while loading,
-                    # before reaching the completion request's socket handler.
-                    check_cancelled()
-                    raise
+                    yield process, log_path
                 finally:
                     # Always, and before the gate opens: an image job admitted
                     # next must not find 5.5 GiB of the card still taken.
@@ -427,6 +378,68 @@ class PromptCritic:
                                 self._process = None
         finally:
             critic_server._remove_log(log_path)
+
+    def _run_completion(
+        self, server: Path, model: Path, body: dict[str, Any],
+        counted_body: Callable[[str, str, dict[str, Any]], dict[str, Any]],
+        should_cancel: Callable[[], bool] | None = None,
+        profile: assistant_models.AssistantModel | None = None,
+    ) -> Any:
+        def check_cancelled() -> None:
+            if should_cancel is not None and should_cancel():
+                raise Cancelled("prompt assistant stopped")
+
+        check_cancelled()
+        if should_cancel is not None:
+            critic_runtime.report_progress("starting")
+        api_key = secrets.token_urlsafe(32)
+        port = critic_server._free_port()
+        base = f"http://127.0.0.1:{port}"
+        with self._transient_server(server, model, port, api_key, profile, should_cancel) as (process, log_path):
+            try:
+                critic_server._wait_until_healthy(process, base, log_path)
+                check_cancelled()
+                try:
+                    status, _ = critic_server._request("GET", base + "/v1/models", None, None, 5.0)
+                    if status != 401:
+                        raise critic_runtime.CriticError(
+                            f"llama-server answered {status} without its API key; a "
+                            "server any web page could reach is not one to send prompts to"
+                        )
+                    # Last before the key goes out: the gap after
+                    # `_free_port` is on the command line for any local
+                    # user to race, and a stranger can answer 401 too.
+                    owned = critic_server._listener_is_ours(port, process.pids())
+                    if owned is False:
+                        raise critic_runtime.CriticError(
+                            f"what listens on port {port} is not the llama-server this app "
+                            "started; neither the prompt nor its key was sent"
+                        )
+                    if owned is None:
+                        log.debug("port %d's listener unchecked here; its key guards it", port)
+                    body = counted_body(base, api_key, body)
+                    check_cancelled()
+                    if should_cancel is not None:
+                        critic_runtime.report_progress("writing")
+                    status, payload = critic_server._request(
+                        "POST", base + "/v1/chat/completions", api_key, body, critic_server.REQUEST_TIMEOUT
+                    )
+                except (OSError, http.client.HTTPException) as exc:
+                    check_cancelled()
+                    raise critic_runtime.CriticError(
+                        f"llama-server did not answer: {exc}; {critic_server._tail(log_path)}"
+                    ) from exc
+                check_cancelled()
+                if status != 200:
+                    raise critic_runtime.CriticError(
+                        f"llama-server answered {status}: {critic_server._error_message(payload)}"
+                    )
+                return payload
+            except Exception:
+                # A stopped server often reports its exit while loading,
+                # before reaching the completion request's socket handler.
+                check_cancelled()
+                raise
 
     def unload(self) -> None:
         """Stop a server still running: on Unload, or with the app shutting

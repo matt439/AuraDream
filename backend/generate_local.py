@@ -332,7 +332,7 @@ def _validate_local_inputs(
         try:
             mask_crop_region = (
                 p.mask_crop.region(mask_image, request.mask_crop) if mask_image is not None
-                else p.mask_crop.request_region(request)
+                else p.refine.request_region(request)
             )
         except (OSError, ValueError):
             mask_crop_region = None

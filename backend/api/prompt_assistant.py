@@ -102,7 +102,6 @@ def create_router(services: AppServices) -> APIRouter:
         # for every ask, so remembering it never stops a later conversation.
         prune_stops()
         stopped[ticket] = time.monotonic()
-        prune_stops()
         current = running.get(ticket)
         if current is not None:
             current[0].stopped.set()
@@ -151,7 +150,7 @@ def create_router(services: AppServices) -> APIRouter:
 
         def infer() -> PromptAssistantResponse:
             with critic_runtime.progress(run.progress):
-                return critic.assist(model_id, request, run.stopped.is_set, prepared)
+                return prompt_assistant.assist(critic, model_id, request, run.stopped.is_set, prepared)
 
         try:
             run.progress("waiting")

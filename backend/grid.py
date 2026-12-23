@@ -53,7 +53,8 @@ from .model_selection import current_model_id
 from .config import settings
 from .execution import execution_key
 from .instruction_edit import bound_spec, edit_key
-from .refine import start_index, steps_run
+from .model_defaults import defaults_for
+from .refine_rules import start_index_for_profile, steps_run_for_profile
 from .schemas import GenerateRequest, ImageRecord, PromptVariant
 from .seeds import random_seed, wrap_seed
 from .spatial_conditioning import conditioning_key
@@ -809,8 +810,9 @@ def duplicate_count(
         for key in cell_keys(ran):
             if ran.request.refine is not None:
                 assert ran.request.steps is not None and ran.request.strength is not None
-                start = start_index(
-                    ran.request.steps, ran.request.strength, model_id or current_model_id(settings),
+                start = start_index_for_profile(
+                    ran.request.steps, ran.request.strength,
+                    defaults_for(model_id or current_model_id(settings)),
                     inpaint=ran.request.inpainting,
                 )
                 # Everything after the refine element kept, the mask with the
@@ -984,8 +986,8 @@ def denoised_steps(request: GenerateRequest) -> int:
     if request.refine is None:
         return request.steps
     assert request.strength is not None, "a refine source carries its applied strength"
-    return steps_run(
-        request.steps, request.strength, current_model_id(settings), inpaint=request.inpainting
+    return steps_run_for_profile(
+        request.steps, request.strength, defaults_for(current_model_id(settings)), inpaint=request.inpainting
     )
 
 

@@ -209,7 +209,7 @@ def mask_crop_unusable(request: GenerateRequest, painted=None) -> str | None:
     spec = request.mask_crop
     assert spec is not None, "a masked-area check names its crop"
     try:
-        crop = mask_crop.region(painted, spec) if painted is not None else mask_crop.request_region(request)
+        crop = mask_crop.region(painted, spec) if painted is not None else refine.request_region(request)
     except (OSError, ValueError) as exc:
         return f"Only the masked area: {exc}"
     assert crop is not None

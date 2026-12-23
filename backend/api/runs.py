@@ -44,6 +44,51 @@ def _finish_key(services: AppServices, cell: grid.Cell) -> tuple[int, int, tuple
     return cell.request.width, cell.request.height, tuple(grid.cell_keys(ran))
 
 
+def _held_finish_plan(
+    run_id: str,
+    definition,
+    records: list,
+    saved_cells: list[grid.Cell],
+    *,
+    reason: str,
+    pin_suffix: str,
+    total: int | None = None,
+) -> FinishPlan:
+    sizes = sorted({(cell.request.width, cell.request.height) for cell in saved_cells}) or sorted(
+        {(record.width, record.height) for record in records}
+    )
+    preview = FinishRunPreview(
+        run_id=run_id, available=False, reason=reason,
+        total=len(saved_cells) if total is None else total,
+        cells=0, images=0, rendered=0, queued=0, redrawn=0,
+        budget_minutes=definition["metadata"].get("budget_minutes") if definition else None,
+        pin=hashlib.sha256(f"{run_id}:{pin_suffix}".encode()).hexdigest()[:16],
+    )
+    return FinishPlan(preview, definition, [], records, sizes, 422)
+
+
+async def _validate_finish_cells(services: AppServices, cells: list[grid.Cell]) -> str | None:
+    """Validate budgets, steps and input availability for each cell in a finish plan."""
+    checked: dict[tuple, tuple[str, str] | None] = {}
+    for cell in cells:
+        request = cell.request
+        try:
+            request.check_budget()
+            request.check_refine_steps()
+            bounded = submission.refine_request_refusal(services, request)
+            if bounded is not None:
+                raise ValueError(bounded)
+        except ValueError as exc:
+            return error_detail(exc)
+        inputs = (submission.input_spec(request, model_id=services.model_id()), request.width, request.height)
+        if inputs not in checked:
+            checked[inputs] = await submission.unusable_input(services, request)
+        unusable = checked[inputs]
+        if unusable is not None:
+            return unusable[1]
+    return None
+
+
 async def finish_plan(services: AppServices, run_id: str) -> FinishPlan:
     """Resolve retained cells without the composer, preserving stored order.
 
@@ -68,54 +113,31 @@ async def finish_plan(services: AppServices, run_id: str) -> FinishPlan:
         if record.detailer is not None and record.detailer.group_id == run_id
     ]
     if any(saved.get("origin") == "detailer" for saved in definitions) or detailer_records:
-        # Detailer regions depend on the preceding saved result. Retained
-        # template cells cannot be replayed independently after a stop or
-        # restart: that would run every mask against the original source.
-        # Keep the run inspectable while recovery remains an explicit review.
-        sizes = sorted({(cell.request.width, cell.request.height) for cell in saved_cells}) or sorted(
-            {(record.width, record.height) for record in detailer_records}
-        )
         total = len(saved_cells) or max(
             (len(record.detailer.plan.accepted) for record in detailer_records if record.detailer is not None),
             default=0,
         )
-        preview = FinishRunPreview(
-            run_id=run_id, available=False,
+        return _held_finish_plan(
+            run_id, definition, records, saved_cells,
             reason=("Detailer chains cannot be finished automatically; review the last saved image "
                     "and start a new detail operation."),
-            total=total, cells=0, images=0, rendered=0, queued=0, redrawn=0,
-            budget_minutes=definition["metadata"].get("budget_minutes") if definition else None,
-            pin=hashlib.sha256(f"{run_id}:detailer-review-required".encode()).hexdigest()[:16],
+            pin_suffix="detailer-review-required",
+            total=total,
         )
-        return FinishPlan(preview, definition, [], records, sizes, 422)
     if any(cell.request.edit is not None for saved in definitions for cell in saved["cells"]) or any(
         record.edit is not None for record in records
     ):
-        # Imported/retained edits remain inspectable, but no applied() call
-        # may erase their pass kind or turn an unavailable editor into a 500.
-        # Finish stays held for edits: More seeds is their replay, with
-        # each new seed's source proved again.
         from ..instruction_edit import INSTRUCTION_EDIT_REPLAY_HELD, INSTRUCTION_EDIT_UNAVAILABLE, replay_held_reason
 
-        # The same split as `submission.unusable_input`: a closed gate says
-        # the editor is unavailable, an unmeasured loader says so, else where
-        # edits are queued from.
         reason = replay_held_reason(
             services.backend().instruction_edit_refusal(current_settings(services.settings()))
         )
         pinned = {INSTRUCTION_EDIT_UNAVAILABLE: "unavailable", INSTRUCTION_EDIT_REPLAY_HELD: "replay-held"}
-        sizes = sorted({(cell.request.width, cell.request.height) for cell in saved_cells}) or sorted(
-            {(record.width, record.height) for record in records}
+        return _held_finish_plan(
+            run_id, definition, records, saved_cells,
+            reason=reason,
+            pin_suffix=f"instruction-edit-{pinned.get(reason, 'loader-unqualified')}",
         )
-        preview = FinishRunPreview(
-            run_id=run_id, available=False, reason=reason,
-            total=len(saved_cells), cells=0, images=0, rendered=0, queued=0, redrawn=0,
-            budget_minutes=definition["metadata"].get("budget_minutes") if definition else None,
-            pin=hashlib.sha256(
-                f"{run_id}:instruction-edit-{pinned.get(reason, 'loader-unqualified')}".encode()
-            ).hexdigest()[:16],
-        )
-        return FinishPlan(preview, definition, [], records, sizes, 422)
     # Retained cells are complete replay, including old payloads written
     # before execution existed. Keep the portable decoder selection-free.
     selected = current_settings(services.settings())
@@ -263,25 +285,9 @@ async def finish_plan(services: AppServices, run_id: str) -> FinishPlan:
         if bounded is not None:
             reason, refusal_code = bounded, 422
     if not reason:
-        checked: dict[tuple, tuple[str, str] | None] = {}
-        for cell in [*kept, *kept_passes]:
-            request = cell.request
-            try:
-                request.check_budget()
-                request.check_refine_steps()
-                bounded = submission.refine_request_refusal(services, request)
-                if bounded is not None:
-                    raise ValueError(bounded)
-            except ValueError as exc:
-                reason, refusal_code = error_detail(exc), 422
-                break
-            inputs = (submission.input_spec(request, model_id=services.model_id()), request.width, request.height)
-            if inputs not in checked:
-                checked[inputs] = await submission.unusable_input(services, request)
-            unusable = checked[inputs]
-            if unusable is not None:
-                reason, refusal_code = unusable[1], 422
-                break
+        validation_error = await _validate_finish_cells(services, [*kept, *kept_passes])
+        if validation_error is not None:
+            reason, refusal_code = validation_error, 422
 
     pin = hashlib.sha256(json.dumps(
         [run_id, kept_keys,

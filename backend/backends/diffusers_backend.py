@@ -533,7 +533,7 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
         try:
             if refine_qualification.applies(current_model_id(settings)) and not inpaint:
                 return self._refiner(pipe).start_sigma(steps, request.strength)
-            cropped = mask_crop.request_region(request)
+            cropped = refine.request_region(request)
             if cropped is not None:
                 width, height = request.denoise_size(cropped.working)
                 request = request.model_copy(update={"width": width, "height": height})

@@ -260,19 +260,10 @@ def swap(text: str | None, rows: list[Row]) -> Outcome:
     return _place(text, outcome, adds)
 
 
-def _rewrite(text: str, rows: list[Row]) -> Outcome:
-    """`swap`'s find rows, on a text that is not XML or JSON."""
-    reads = []
-    for item in comma_items(text):
-        prose = _is_prose(item.text)
-        core, before, after = (item.text, "", "") if prose else _unwrap(item.text)
-        reads.append(_Read(item, prose, core, before, after, _norm(core)))
-    lettering = rendered_spans(text)
-
-    def lettered(start: int, end: int) -> bool:
-        return any(a < end and start < b for a, b in lettering)
-
-    # Per row: the whole items each key matched, and the phrase matches.
+def _match_rows(
+    reads: list[_Read], rows: list[Row], lettered,
+) -> tuple[list[list[int]], list[list[tuple[int, int, int]]], list[str], list[str]]:
+    """Find whole-item and prose-phrase matches for each swap row."""
     missing: list[str] = []
     by_hand: list[str] = []
     whole: list[list[int]] = []
@@ -309,22 +300,19 @@ def _rewrite(text: str, rows: list[Row]) -> Outcome:
                     missing.extend(find for find in lacking if find not in prose_has)
         whole.append(sorted({i for hit in hits for i in hit}))
         phrases.append(found)
-    # A phrase match inside another row's (`hair` in the `red hair` a row
-    # rewrites) is not applied - `_put_phrases` keeps the earlier - so a row
-    # left with no item and no phrase of its own is missing, as strictness
-    # has it, rather than queued without it.
     applied = _applied_phrases(phrases)
     for r, (row, indexes, found) in enumerate(zip(rows, whole, phrases)):
         if len(row.keys) == 1 and found and not indexes and r not in applied:
             missing.append(row.finds[0])
-    if missing:
-        return Outcome(text, "missing", missing=missing, by_hand=by_hand)
-    if by_hand:
-        return Outcome(text, "by_hand", by_hand=by_hand)
+    return whole, phrases, missing, by_hand
 
+
+def _plan_rewrites(
+    reads: list[_Read], rows: list[Row], whole: list[list[int]], phrases: list[list[tuple[int, int, int]]],
+) -> tuple[dict[int, str | None], set[int], dict[int, list[tuple[int, int, str]]], list[str]]:
+    """Compute per-item replacement fates, phrase edits and notes."""
     matched = {i for indexes in whole for i in indexes}
     untouched = {read.key for i, read in enumerate(reads) if i not in matched}
-    # Each item's fate: None, dropped; a string, what it becomes.
     fate: dict[int, str | None] = {}
     marked: set[int] = set()
     notes: list[str] = []
@@ -340,8 +328,6 @@ def _rewrite(text: str, rows: list[Row]) -> Outcome:
                     fate[i] = None
                 notes.append(f"already had {row.replace}")
             else:
-                # One to one: every occurrence becomes the replacement. Many
-                # to one: the first item matched, in the prompt's order, does.
                 targets = indexes if len(row.keys) == 1 else indexes[:1]
                 for i in indexes:
                     if i in targets:
@@ -352,11 +338,16 @@ def _rewrite(text: str, rows: list[Row]) -> Outcome:
                         fate[i] = None
         for i, start, end in found:
             edits.setdefault(i, []).append((start, end, row.replace))
+    return fate, marked, edits, notes
 
+
+def _assemble_rewrite(
+    text: str, reads: list[_Read], fate: dict[int, str | None], marked: set[int],
+    edits: dict[int, list[tuple[int, int, str]]], notes: list[str],
+) -> Outcome:
+    """Reassemble prompt text and report spans and removed items."""
     out: list[str] = []
     spans: list[tuple[int, int]] = []
-    # (as written, key): an item written over, or a phrase replaced, which
-    # the new text may still hold (an identity row, a reorder).
     removed: list[tuple[str, str | None]] = []
     length = 0
 
@@ -392,11 +383,30 @@ def _rewrite(text: str, rows: list[Row]) -> Outcome:
         spans = []
     if new == text:
         return Outcome(new, "unchanged", spans=spans, notes=notes)
-    # Only what is gone: an item whose tag the new text still has as an item,
-    # or a phrase put back as it was, was not taken out.
     kept = {_norm(_unwrap(item.text)[0]) for item in comma_items(new)}
     gone = [written for written, key in removed if key is None or key not in kept]
     return Outcome(new, "changed", spans=spans, removed=gone, notes=notes)
+
+
+def _rewrite(text: str, rows: list[Row]) -> Outcome:
+    """`swap`'s find rows, on a text that is not XML or JSON."""
+    reads = []
+    for item in comma_items(text):
+        prose = _is_prose(item.text)
+        core, before, after = (item.text, "", "") if prose else _unwrap(item.text)
+        reads.append(_Read(item, prose, core, before, after, _norm(core)))
+    lettering = rendered_spans(text)
+
+    def lettered(start: int, end: int) -> bool:
+        return any(a < end and start < b for a, b in lettering)
+
+    whole, phrases, missing, by_hand = _match_rows(reads, rows, lettered)
+    if missing:
+        return Outcome(text, "missing", missing=missing, by_hand=by_hand)
+    if by_hand:
+        return Outcome(text, "by_hand", by_hand=by_hand)
+    fate, marked, edits, notes = _plan_rewrites(reads, rows, whole, phrases)
+    return _assemble_rewrite(text, reads, fate, marked, edits, notes)
 
 
 def _place(original: str, outcome: Outcome, adds: list[Row]) -> Outcome:

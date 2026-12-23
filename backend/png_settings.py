@@ -19,7 +19,7 @@ from backend.execution import canonical_execution
 from backend.metadata import (
     canonical_detailer, canonical_edit, canonical_tiled_refine, validate_detailer_record, validate_tiled_refine_record,
 )
-from backend.refine import CROP_ANCHORS
+from backend.refine_rules import CROP_ANCHORS
 from backend.spatial_conditioning import canonical_conditioning, validate_record as validate_conditioning_record
 
 if TYPE_CHECKING:

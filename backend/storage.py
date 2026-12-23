@@ -28,7 +28,7 @@ from PIL import Image, PngImagePlugin
 
 from .config import settings
 from .execution import canonical_execution, execution_chunk, execution_from_json, execution_key
-from . import gallery_lock, refine
+from . import gallery_lock, refine_rules
 # The key elements that are built from columns here and from a request
 # in `grid`: one spelling of each, or a resume compares strings that only look
 # alike. `grid` imports neither this module nor anything that does.
@@ -458,7 +458,7 @@ def mask_crop_region(mask: str | None, spec: MaskCropSpec | None, width: int, he
     if mask is None or spec is None:
         return None
     try:
-        return proven_mask_crop(spec, refine.mask_image(mask, width, height))
+        return proven_mask_crop(spec, refine_rules.mask_image_from_path(mask_path(mask), mask, width, height))
     except (OSError, ValueError, Image.DecompressionBombError):
         return None
 
@@ -788,7 +788,7 @@ def save_image(
             else ""
         )
         + (f", Inpaint mask: {mask[:16]}" if mask is not None else "")
-        + (f", Hires upscaler: {refine.ANIME6B_LABEL}" if upscaler is not None else "")
+        + (f", Hires upscaler: {refine_rules.ANIME6B_LABEL}" if upscaler is not None else "")
         + (f", Crop anchor: {crop_anchor}" if crop_anchor is not None else "")
         + (f", Instruction edit: {edit.recipe}" if edit is not None else "")
         + (f", Tiled Refine: {tiled.recipe}" if tiled is not None else "")
@@ -1592,7 +1592,7 @@ def store_mask(mask: Image.Image) -> tuple[str, bool]:
     row whose file was lost is given its file again; a file whose row was lost
     (a database replaced under the server) its row.
     """
-    mask = mask if mask.mode == "L" else refine.canonical_mask(mask)
+    mask = mask if mask.mode == "L" else refine_rules.canonical_mask(mask)
     digest = mask_hash(mask)
     ensure_outputs_dir()
     directory = masks_dir()

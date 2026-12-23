@@ -433,7 +433,7 @@ def create_router(services: AppServices) -> APIRouter:
         applied = services.backend().applied(request)
         try:
             analysis = await detached(
-                lambda: prompt_check.analyse(services.model_id(), request, applied), "prompt-check"
+                lambda: prompt_check.analyse(model_id, request, applied), "prompt-check"
             )
         except Exception as exc:
             raise prompt_failure(exc, "prompt analysis") from exc

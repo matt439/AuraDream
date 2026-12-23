@@ -353,10 +353,14 @@ entrypoints stay at `backend/` top level).
 - `backend/seeds.py` — the seed range and the wrap, shared by server and CLI
 - `backend/loras.py` — the adapter directory: what is in it, and the file
   behind a name (the only place a request's name becomes a path)
-- `backend/refine.py` — the refine pass: the image-to-image class diffusers
+- `backend/refine.py` — the refine pass runtime: the image-to-image class diffusers
   ships beside a pipeline's own (`sibling`), that class built over the loaded
-  components (`build`), the steps a strength leaves, and the source scaled to
-  cover the requested size and cropped; a leaf module like `seeds`
+  components (`build`), source/mask loading, masked-area `request_region`,
+  and optional Anime6B GAN upscaler execution
+- `backend/refine_rules.py` — pure leaf refine/inpaint constants, schedule
+  rounding, `scaled`/`fitted` geometry, `canonical_mask`, `mask_hash`,
+  `mask_image_from_path`, `pipeline_mask`, and upscaler admission checks;
+  re-exported by `backend/refine.py`
 - `backend/refine_qualification.py` — import-cold measured Anima envelope table,
   supplied loader/hardware facts, per-request/source refusals and measured
   strength suggestions; it probes nothing and changes no reproduction keys

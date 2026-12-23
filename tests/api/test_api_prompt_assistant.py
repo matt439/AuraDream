@@ -16,7 +16,7 @@ import httpx
 from backend.api import prompt_assistant as api_prompt_assistant
 from backend.critic import runtime as critic_runtime
 from backend import main, model_selection, prompt_assistant, tag_lookup
-from backend.critic import CriticError, PromptCritic
+from backend.critic import CriticError
 from tests.fakes import FakeCritic
 from tests.helpers.api_analysis_helpers import Vocabulary
 from tests.helpers.api_helpers import ORIGIN, stream_job, until
@@ -33,7 +33,7 @@ def test_fake_assistant_signature_matches_the_shared_runtime():
     def shape(method):
         return [(p.name, p.kind, p.default) for p in inspect.signature(method).parameters.values()]
 
-    assert shape(PromptCritic.assist) == shape(FakeCritic.assist)
+    assert shape(prompt_assistant.assist)[1:] == shape(FakeCritic.assist)[1:]
 
 
 @pytest.mark.parametrize("assistant_model,label", [

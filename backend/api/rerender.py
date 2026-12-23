@@ -103,6 +103,54 @@ def create_router(services: AppServices) -> APIRouter:
             return await rerender_selection(request)
 
 
+    def _validate_rerender_records(
+        request: RerenderRequest, records: list[ImageRecord], deleted: list[RerenderGone],
+    ) -> None:
+        if not records:
+            said = "; ".join(f"#{item.id} is {item.detail}" for item in deleted[:6])
+            more = f"; and {len(deleted) - 6} more" if len(deleted) > 6 else ""
+            raise HTTPException(status_code=404, detail=f"none of the selected images is left: {said}{more}")
+        imported = [record for record in records if record.imported_name is not None]
+        if imported:
+            listed = ", ".join(f"#{record.id}" for record in imported[:6])
+            raise HTTPException(
+                status_code=422,
+                detail=f"Imported sources have no settings to re-render. Use Refine on {listed} or unpick them.",
+            )
+        foreign = sorted({r.model_id for r in records if r.model_id != services.model_id()})
+        if foreign:
+            others = [r.id for r in records if r.model_id != services.model_id()]
+            raise HTTPException(status_code=422, detail=foreign_refusal(
+                services, len(others), foreign, others if request.ids is not None else None,
+            ))
+        edits = [record for record in records if record.edit is not None]
+        if edits:
+            raise HTTPException(status_code=422, detail=submission.edit_rerender_detail(
+                edits, picked=request.ids is not None, others=len(edits) < len(records),
+            ))
+        if any(record.tiled_refine is not None for record in records):
+            raise HTTPException(status_code=422, detail=(
+                "Tiled Refine has a fixed 2048x2048 result. Use More seeds to extend it "
+                "or Finish run to recover its unfinished cells."
+            ))
+
+    def _group_records_by_size(
+        request: RerenderRequest, records: list[ImageRecord],
+    ) -> tuple[dict[tuple[int, int], list[ImageRecord]], list[RerenderUnmatched]]:
+        sized: dict[tuple[int, int], list[ImageRecord]] = {}
+        unmatched: list[RerenderUnmatched] = []
+        if request.tier is None:
+            assert request.width is not None and request.height is not None
+            sized[(request.width, request.height)] = records
+        else:
+            for record in records:
+                size = nearest_preset(record.width, record.height, request.tier)
+                if size is None:
+                    unmatched.append(RerenderUnmatched(id=record.id, width=record.width, height=record.height))
+                else:
+                    sized.setdefault(size, []).append(record)
+        return sized, unmatched
+
     async def rerender_plan(request: RerenderRequest) -> _RerenderPlan:
         """The selection as cells, one group per size, each with what it would
         queue now - or the refusal, in the words the queueing request says it.
@@ -129,55 +177,9 @@ def create_router(services: AppServices) -> APIRouter:
             RerenderGone(id=image_id, detail=submission.gone_detail(image_id, binned), binned=image_id in binned)
             for image_id in gone
         ]
-        if not records:
-            said = "; ".join(f"#{item.id} is {item.detail}" for item in deleted[:6])
-            more = f"; and {len(deleted) - 6} more" if len(deleted) > 6 else ""
-            raise HTTPException(status_code=404, detail=f"none of the selected images is left: {said}{more}")
-        imported = [record for record in records if record.imported_name is not None]
-        if imported:
-            listed = ", ".join(f"#{record.id}" for record in imported[:6])
-            raise HTTPException(
-                status_code=422,
-                detail=f"Imported sources have no settings to re-render. Use Refine on {listed} or unpick them.",
-            )
-        # Steps, CFG and mu are checkpoint-specific - Turbo's 8 / 0 / 1.15 on FLUX
-        # is a broken image recorded under FLUX - so a record from another
-        # checkpoint is refused rather than rendered wrong. From a filter, only
-        # reachable with `all_models`: the scope keeps them out of it otherwise;
-        # picked cards are another checkpoint's wherever they were picked.
-        foreign = sorted({r.model_id for r in records if r.model_id != services.model_id()})
-        if foreign:
-            others = [r.id for r in records if r.model_id != services.model_id()]
-            raise HTTPException(status_code=422, detail=foreign_refusal(
-                services, len(others), foreign, others if request.ids is not None else None,
-            ))
-        # An instruction edit's size is its source's frozen geometry: never
-        # re-rendered at another, and at its own already there. Named by id
-        # before any cell is built (an unresolved import would refuse in
-        # the request model's words); More seeds is its way to new seeds.
-        edits = [record for record in records if record.edit is not None]
-        if edits:
-            raise HTTPException(status_code=422, detail=submission.edit_rerender_detail(
-                edits, picked=request.ids is not None, others=len(edits) < len(records),
-            ))
-        if any(record.tiled_refine is not None for record in records):
-            raise HTTPException(status_code=422, detail=(
-                "Tiled Refine has a fixed 2048x2048 result. Use More seeds to extend it "
-                "or Finish run to recover its unfinished cells."
-            ))
-        # The records by the size each renders at, in the resolver's order.
-        sized: dict[tuple[int, int], list[ImageRecord]] = {}
-        unmatched: list[RerenderUnmatched] = []
-        if request.tier is None:
-            assert request.width is not None and request.height is not None
-            sized[(request.width, request.height)] = records
-        else:
-            for record in records:
-                size = nearest_preset(record.width, record.height, request.tier)
-                if size is None:
-                    unmatched.append(RerenderUnmatched(id=record.id, width=record.width, height=record.height))
-                else:
-                    sized.setdefault(size, []).append(record)
+        _validate_rerender_records(request, records, deleted)
+        sized, unmatched = _group_records_by_size(request, records)
+        if request.tier is not None:
             if not sized:
                 said = "; ".join(f"#{item.id} is {item.width}x{item.height}" for item in unmatched[:6])
                 more = f"; and {len(unmatched) - 6} more" if len(unmatched) > 6 else ""
