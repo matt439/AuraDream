@@ -76,10 +76,10 @@
   /* Balanced full-width footer buttons on 1-2 button form sheets (Refine,
      Inpaint, Outpaint, Edit, Detailer, Swap tags, Mass refine, More seeds,
      Then refine) instead of awkward right-aligned partial rows. */
-  :is(.rf-actions, .swap-actions, .rb-actions, .ms-actions, .tr-actions) {
+  :is(.rf-actions, .swap-actions, .rb-actions, .ms-actions) {
     display: flex; justify-content: stretch; gap: var(--sp-2);
   }
-  :is(.rf-actions, .swap-actions, .rb-actions, .ms-actions, .tr-actions) > button:not([hidden]) {
+  :is(.rf-actions, .swap-actions, .rb-actions, .ms-actions) > button:not([hidden]) {
     flex: 1 1 0; min-width: 0; min-height: 46px;
   }
 
@@ -123,7 +123,6 @@
     background: var(--panel); border-bottom: 1px solid var(--line);
   }
   #blind-compare > :is(.dialog-head, .blind-compare-head) h2 { font-size: var(--fs-lg); font-weight: 600; }
-  #blind-compare button { min-height: var(--h-md); min-width: var(--h-md); }
   #blind-compare-start, #blind-compare-reveal {
     padding: 0 var(--sp-4); border: 0; border-radius: var(--r-md);
     background: var(--accent-strong); color: #fff; font: inherit; font-weight: 600;

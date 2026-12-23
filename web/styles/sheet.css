@@ -240,7 +240,7 @@
    last of which deletes the image. */
 .card:hover .tools, .card:focus-within .tools { opacity: 1; }
 @media (pointer: coarse) { .card .tools { opacity: 1; } }
-.card .tools button:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 1px; }
+.card .tools button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 /* The tools share the row at any card width, shrinking rather than running
    off the card (Delete was clipped by its overflow at QHD), with Delete apart
    at the far end, away from the others. */
@@ -252,7 +252,7 @@
   justify-content: center;
   background: transparent;
   border: none;
-  color: rgba(244, 244, 248, 0.9);
+  color: var(--overlay-ink);
   border-radius: var(--r-sm);
   padding: 4px 5px;
   font-size: var(--fs-label);
@@ -260,7 +260,7 @@
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 .card .tools .del { margin-left: auto; }
-.card .tools button:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.card .tools button:hover { background: var(--hover-strong); color: #fff; }
 /* Delete lights as the page's other destructive buttons do (#lb-delete,
    .ghost.danger): its glyph and an edge in the danger red on the dark fill,
    never the harmless tools' accent. */
@@ -279,8 +279,8 @@
     width: 14px;
     height: 14px;
     background-color: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10a5.5 5.5 0 0 1 9.5-3.7L16 8.3'/%3E%3Cpath d='M16 4.5v3.8h-3.8'/%3E%3Cpath d='M15.5 10a5.5 5.5 0 0 1-9.5 3.7L4 11.7'/%3E%3Cpath d='M4 15.5v-3.8h3.8'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10a5.5 5.5 0 0 1 9.5-3.7L16 8.3'/%3E%3Cpath d='M16 4.5v3.8h-3.8'/%3E%3Cpath d='M15.5 10a5.5 5.5 0 0 1-9.5 3.7L4 11.7'/%3E%3Cpath d='M4 15.5v-3.8h3.8'/%3E%3C/svg%3E") center / contain no-repeat;
+    -webkit-mask: var(--ico-mask-reuse) center / contain no-repeat;
+    mask: var(--ico-mask-reuse) center / contain no-repeat;
   }
 }
 /* Each tool's name, at once, on hover and on keyboard focus: the glyphs were
@@ -366,7 +366,7 @@
 .sheet-cell.fav .fav-badge, .sheet-cell:hover .fav-badge, .sheet-cell:focus-within .fav-badge { opacity: 1; }
 @media (pointer: coarse) { .card .fav-badge, .sheet-cell .fav-badge { opacity: 1; } }
 .card .fav-badge:hover, .sheet-cell .fav-badge:hover { background: var(--scrim-dark); }
-.card .fav-badge:focus-visible, .sheet-cell .fav-badge:focus-visible { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 1px; }
+.card .fav-badge:focus-visible, .sheet-cell .fav-badge:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 /* A reference image in the panel: ringed in the accent - the border and its
    shadow are the star's - and numbered as its chip is, top left, a pass's
    badge moving over for it. */

@@ -145,9 +145,8 @@
 .assistant-draft-tag-results { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-label); overflow-wrap: anywhere; }
 .assistant-draft-tag-verdict.unknown { color: var(--warn); }
 .assistant-draft-tag-verdict.alias { color: var(--warn); }
-.assistant-tools-dialog { width: min(760px, calc(100vw - 2 * var(--panel-pad))); margin-top: max(var(--sp-4), 8vh); margin-bottom: auto; max-height: calc(100dvh - max(var(--sp-4), 8vh) - var(--panel-pad)); padding: var(--panel-pad); border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface-overlay); color: var(--text); box-shadow: var(--shadow-overlay); overflow-y: auto; }
+.assistant-tools-dialog { width: min(760px, calc(100vw - 2 * var(--panel-pad))); margin-top: max(var(--sp-4), 8vh); margin-bottom: auto; max-height: calc(100dvh - max(var(--sp-4), 8vh) - var(--panel-pad)); overflow-y: auto; }
 .assistant-tools-dialog > * + * { margin-top: var(--sp-3); }
-.assistant-tools-dialog .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .assistant-tools-dialog h2 { font-size: var(--fs-lg); margin: 0; }
 .assistant-tools-dialog textarea { min-height: 5lh; }
 .assistant-tools-dialog details > p { padding-block: var(--sp-2); }
@@ -157,21 +156,21 @@
    controls never look clickable while main is inert (yields to #assistant-scrim
    when a touch/tablet sheet supplies its own interactive scrim). */
 body.assistant-open:has(> main[inert]):not(:has(> #assistant-scrim:not([hidden])))::before {
-  content: ""; position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 18;
-  background: var(--scrim-soft, rgb(0 0 0 / 0.45)); pointer-events: none;
+  content: ""; position: fixed; inset: var(--topbar-h) 0 0 0; z-index: var(--z-scrim);
+  background: var(--scrim-soft); pointer-events: none;
 }
 @media (min-width: 1480px) {
   body.assistant-open > main { margin-right: var(--assistant-w); }
 }
 @media (min-width: 1800px) and (max-width: 2199px) {
   body.assistant-open .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) {
-    display: flex !important; flex-direction: column !important; align-items: stretch !important; reading-flow: normal !important;
+    display: flex; flex-direction: column; align-items: stretch; reading-flow: normal;
   }
   body.assistant-open .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) #prompt-analysis {
-    contain: none !important; align-self: auto !important; max-height: none !important; overflow-y: visible !important;
+    contain: none; align-self: auto; max-height: none; overflow-y: visible;
   }
   body.assistant-open .stage:not(.beside):has(> #tag-validation-wide > #prompt-analysis:not([hidden])) > #viewer:not(:has(> .placeholder:not(.held))) {
-    min-height: 0 !important;
+    min-height: 0;
   }
 }
 @media (min-width: 1800px) {

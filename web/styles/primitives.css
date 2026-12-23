@@ -219,40 +219,6 @@ button { font: inherit; cursor: pointer; }
   height: auto;
   padding: var(--sp-1);
 }
-/* Opt-in base-select helper for styled dropdown pickers whose keyboard flow
-   does not rely on closed-select ArrowUp/ArrowDown value stepping. */
-.select-rich {
-  appearance: base-select;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.select-rich::picker-icon {
-  color: var(--muted);
-  margin-left: auto;
-}
-.select-rich::picker(select) {
-  appearance: base-select;
-  max-height: min(60dvh, 480px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--sp-1);
-  background: var(--surface-overlay);
-  color: var(--text);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-pop);
-}
-.select-rich option {
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-xs);
-}
-.select-rich option:hover {
-  background: var(--accent-soft);
-}
-.select-rich option:checked {
-  font-weight: 600;
-}
 :where(select):focus { border-color: var(--accent); }
 :where(select):focus:not(:focus-visible) {
   outline: none;
@@ -378,39 +344,12 @@ button { font: inherit; cursor: pointer; }
 
 /* ------------------------------------------------- canonical dialog helpers */
 
-.dialog-shell[open] {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
 .dialog-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
   flex: none;
-}
-.dialog-title {
-  margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--text);
-}
-.dialog-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.dialog-foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-  flex: none;
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--line);
 }
 .dialog-close {
   display: inline-flex;

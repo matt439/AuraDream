@@ -182,7 +182,7 @@
   .phone-actions {
     --ctl: var(--h-lg);
     display: flex; align-items: center; gap: var(--sp-2);
-    position: fixed; left: 0; right: 0; z-index: 25;
+    position: fixed; left: 0; right: 0; z-index: var(--z-bar);
     bottom: calc(var(--tabbar-h) + var(--safe-b));
     height: var(--phone-actions-h);
     padding: 0 max(var(--gutter), var(--safe-r)) 0 max(var(--gutter), var(--safe-l));
@@ -252,7 +252,7 @@
   .phone-queue .queue-count {
     position: absolute; top: 2px; right: 2px;
     min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
-    background: var(--accent-2); color: #08080c; box-shadow: 0 0 0 1.5px var(--panel-2);
+    background: var(--accent-2); color: var(--badge-ink); box-shadow: 0 0 0 1.5px var(--panel-2);
     font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center;
     font-variant-numeric: tabular-nums;
   }
@@ -280,7 +280,7 @@
   .queue-sheet-idle { margin: 0; font-size: var(--fs-body-sm); }
   .queue-sheet-body:has(> #progress:not([hidden])) > .queue-sheet-idle,
   .queue-sheet-body:has(> #queue-note:not([hidden])) > .queue-sheet-idle { display: none; }
-  .queue-sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
+  .queue-sheet::backdrop { background: var(--scrim-mid); }
   /* The sheet is where the job and the queue are on a phone: in the panel,
      between the results and Load settings from PNG, they were a Now line,
      four buttons 4 px apart and the queue's rows mid-page, which the bar's
@@ -314,8 +314,8 @@
   .queue-sheet #btn-queue-front:not(:has(svg)) { font-size: 0; }
   .queue-sheet #btn-queue-front:not(:has(svg))::before {
     content: ""; display: block; flex: none; width: 15px; height: 15px; background-color: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 15.5v-11M5.5 9L10 4.5 14.5 9'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 15.5v-11M5.5 9L10 4.5 14.5 9'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+    -webkit-mask: var(--ico-mask-arrow-up) center / 15px 15px no-repeat;
+    mask: var(--ico-mask-arrow-up) center / 15px 15px no-repeat;
   }
   .queue-sheet #btn-queue-front::after { content: "Front"; margin-left: 0; font-size: var(--fs-md); }
   /* A held press's word (#error, moved in under the job, phone.js). */
@@ -353,8 +353,8 @@
   }
   .queue-sheet .queue-list li > .queue-more::before {
     content: ""; display: block; width: 20px; height: 20px; background-color: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='5' cy='10' r='1.35' fill='%23000'/%3E%3Ccircle cx='10' cy='10' r='1.35' fill='%23000'/%3E%3Ccircle cx='15' cy='10' r='1.35' fill='%23000'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='5' cy='10' r='1.35' fill='%23000'/%3E%3Ccircle cx='10' cy='10' r='1.35' fill='%23000'/%3E%3Ccircle cx='15' cy='10' r='1.35' fill='%23000'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+    -webkit-mask: var(--ico-mask-more) center / 20px 20px no-repeat;
+    mask: var(--ico-mask-more) center / 20px 20px no-repeat;
   }
   .queue-sheet #btn-cancel-queued { margin-top: var(--sp-2); }
 
@@ -664,8 +664,8 @@
   .phone-shape > button.opens .shape-ratio::after {
     content: ""; display: inline-block; width: 12px; height: 12px; margin-left: 3px; vertical-align: -2px;
     background-color: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7.5L10 12l4.5-4.5'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7.5L10 12l4.5-4.5'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
+    -webkit-mask: var(--ico-mask-chevron-down) center / 12px 12px no-repeat;
+    mask: var(--ico-mask-chevron-down) center / 12px 12px no-repeat;
   }
   /* The guide's mark (the strips' green dot) after the ratio it is for. */
   .phone-shape > button.recommended .shape-ratio::before {
@@ -695,7 +695,10 @@
     --ctl: var(--h-md);
     padding-inline: max(var(--gutter), var(--safe-l), calc((100% - 560px) / 2));
   }
-  /* Compact landscape topbar: 44 px, scrolling away. */
+  /* The topbar scrolls away with the page rather than staying over a third
+     of it: nothing under it is sticky on a phone, the tab bar carries a
+     job's line, and Models and Unload are a scroll to the top. What reads
+     --topbar-h (the scroll margins) reads the notch alone. */
   :root { --topbar-h: var(--safe-t); }
   .topbar { padding-block: var(--safe-t) 0; }
 

@@ -22,7 +22,7 @@
      ghost-bleed behind the image or the metadata column. */
   background: rgba(7, 7, 10, 0.94);
   backdrop-filter: blur(14px);
-  z-index: 50;
+  z-index: var(--z-lightbox);
   display: flex;
   gap: var(--gutter);
   padding: var(--gutter);
@@ -67,7 +67,7 @@
 }
 .lb-split::before {
   content: ''; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px;
-  background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  background: #fff; box-shadow: 0 0 0 1px var(--scrim-soft);
 }
 .lb-split::after {
   content: '‹›' / ''; position: absolute; left: -4px; top: 50%; width: 32px; height: 32px;
@@ -76,8 +76,8 @@
 }
 .lb-split:focus-visible { outline: none; }
 .lb-split:focus-visible::after {
-  border-color: var(--focus-ring, var(--accent-2)); color: var(--focus-ring, var(--accent-2));
-  outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px;
+  border-color: var(--focus-ring); color: var(--focus-ring);
+  outline: 2px solid var(--focus-ring); outline-offset: 2px;
 }
 @media (forced-colors: active) {
   .lb-split::before { border-left: 2px solid CanvasText; outline: 1px solid Canvas; }
@@ -388,7 +388,7 @@
    focus rings the circle rather than the strip. */
 .lb-nav:hover:not(:disabled) span { background: var(--accent); border-color: var(--accent); }
 .lb-nav:focus-visible { outline: none; }
-.lb-nav:focus-visible span { outline: 2px solid var(--focus-ring, var(--accent-2)); outline-offset: 2px; }
+.lb-nav:focus-visible span { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .lb-nav:disabled { cursor: default; }
 .lb-nav:disabled span { opacity: 0.2; }
 
