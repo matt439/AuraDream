@@ -12438,7 +12438,7 @@ Re-render, Swap tags and More seeds; the CLI's `--mask-crop`, its
 
 ### Image pass smokes
 
-`smoke-tiled-refine.json` uses a fresh Animagine XL 4.0 fake on 7961.
+`smoke-tiled-refine.json` uses its own fresh Animagine XL 4.0 fake on shared port 7960.
 It exercises the explicit tiled mode, its fixed sampling and geometry,
 held reasons, queue progress and saved intent, Reuse, More seeds and
 source bin and restore. `tests/test_api_tiled_refine.py` covers batch

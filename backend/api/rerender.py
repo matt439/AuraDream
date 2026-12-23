@@ -241,13 +241,13 @@ def create_router(services: AppServices) -> APIRouter:
                 reason = submission.refine_request_refusal(services, cell.request)
                 if reason is not None:
                     raise HTTPException(status_code=422, detail=reason)
-            for spec in {submission.input_spec(c.request) for c in cells}:
+            by_spec: dict[tuple, GenerateRequest] = {}
+            for cell in cells:
+                spec = submission.input_spec(cell.request, model_id=model)
                 if spec != submission.NO_INPUTS:
-                    await submission.refuse_unusable_inputs(services, cells[0].request.model_copy(
-                        update={"lora": spec[0], "reference": list(spec[1]), "refine": spec[2], "mask": spec[3],
-                                "outpaint": spec[4], "upscaler": spec[5], "edit": spec[6],
-                                "mask_crop": spec[7]}
-                    ))
+                    by_spec.setdefault(spec, cell.request)
+            for sample in by_spec.values():
+                await submission.refuse_unusable_inputs(services, sample)
             try:
                 for cell in cells:
                     cell.request.check_refine_steps()

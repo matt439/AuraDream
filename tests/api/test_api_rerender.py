@@ -7,9 +7,10 @@ import json
 
 from PIL import Image
 
-from backend import main
+from backend import main, model_selection, submission
 from backend.config import settings
 from backend.schemas import GenerateRequest
+from backend.tiled_refine_contract import MODEL_ID, QUANTIZATION, ROOT_SIZE
 from tests.helpers.api_helpers import LABELS, TEXTS, VARIANTS, run_grid, stream_job
 
 
@@ -217,3 +218,89 @@ def test_a_rerender_of_picks_refuses_another_checkpoints_and_says_which(client, 
     names = ", ".join(f"#{image_id}" for image_id in theirs[:6])
     assert response.json()["detail"].endswith(f"differ. Unpick {names} and 2 more.")
     assert not fake.requests
+
+
+_REGIONAL_CONDITIONING = {
+    "kind": "regional_prompts",
+    "method": "sdxl-attention-v1",
+    "regions": [{"left": 0, "top": 0, "right": 50, "bottom": 100, "prompt": "red coat"}],
+}
+
+
+def test_rerender_checks_spatial_conditioning_on_non_first_cell(client, fake, store):
+    model_selection.select(MODEL_ID, quantization=QUANTIZATION, offload="model")
+    fake.regional_prompts_qualified = False
+    width, height = ROOT_SIZE
+    plain = store.save_image(
+        Image.new("RGB", ROOT_SIZE),
+        GenerateRequest(prompt="plain", width=width, height=height, steps=28, guidance_scale=5),
+        seed=1, duration_ms=1, model_id=MODEL_ID, quantization="none",
+    )
+    regional = store.save_image(
+        Image.new("RGB", ROOT_SIZE),
+        GenerateRequest(
+            prompt="regional", width=width, height=height, steps=28, guidance_scale=5,
+            spatial_conditioning=_REGIONAL_CONDITIONING,
+        ),
+        seed=2, duration_ms=1, model_id=MODEL_ID, quantization=QUANTIZATION,
+    )
+    response = client.post("/api/rerender", json={"ids": [plain.id, regional.id], "width": width, "height": height})
+    assert response.status_code == 422
+    assert "Regional prompts" in response.json()["detail"]
+    assert not fake.requests
+
+
+def test_rerender_does_not_mix_first_cells_spatial_conditioning_into_other_cells(client, fake, store):
+    model_selection.select(MODEL_ID, quantization=QUANTIZATION, offload="model")
+    fake.regional_prompts_qualified = True
+    width, height = ROOT_SIZE
+    source = store.save_image(
+        Image.new("RGB", ROOT_SIZE),
+        GenerateRequest(prompt="source", width=width, height=height, steps=28, guidance_scale=5),
+        seed=1, duration_ms=1, model_id=MODEL_ID, quantization="none",
+    )
+    first = store.save_image(
+        Image.new("RGB", ROOT_SIZE),
+        GenerateRequest(
+            prompt="regional", width=width, height=height, steps=28, guidance_scale=5,
+            spatial_conditioning=_REGIONAL_CONDITIONING,
+        ),
+        seed=2, duration_ms=1, model_id=MODEL_ID, quantization=QUANTIZATION,
+    )
+    second = store.save_image(
+        Image.new("RGB", ROOT_SIZE),
+        GenerateRequest(
+            prompt="refined", width=width, height=height, steps=28, guidance_scale=5,
+            refine=source.id, strength=0.35,
+        ),
+        seed=3, duration_ms=1, model_id=MODEL_ID, quantization="none",
+    )
+    payload = {"ids": [first.id, second.id], "width": width, "height": height}
+    preview = client.post("/api/rerender/preview", json=payload)
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["queued"] == 1 and preview.json()["pruned"] == 1
+    response = client.post("/api/rerender", json=payload)
+    assert response.status_code == 200, response.text
+    done = stream_job(client, response.json()["job_id"])[-1]
+    assert done["status"] == "done" and len(done["images"]) == 1
+    assert len(fake.requests) == 1
+    assert fake.requests[0].spatial_conditioning is None and fake.requests[0].refine == source.id
+
+
+def test_rerender_passes_model_id_to_input_spec(client, store, monkeypatch):
+    record = store.save_image(
+        Image.new("RGB", (256, 256)),
+        GenerateRequest(prompt="x", width=256, height=256),
+        seed=1, duration_ms=1, model_id=settings.model_id,
+    )
+    seen = []
+    real_input_spec = submission.input_spec
+
+    def spy(request, *, model_id=None):
+        seen.append(model_id)
+        return real_input_spec(request, model_id=model_id)
+
+    monkeypatch.setattr(submission, "input_spec", spy)
+    response = client.post("/api/rerender/preview", json={"ids": [record.id], "width": 512, "height": 512})
+    assert response.status_code == 200, response.text
+    assert seen and all(model_id == settings.model_id for model_id in seen)

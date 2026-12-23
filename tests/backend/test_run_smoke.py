@@ -38,6 +38,13 @@ def test_every_smoke_is_on_exactly_one_row():
     assert sorted(named) == files
 
 
+def test_full_port_table_has_no_parallel_band_overlap():
+    runner = _runner()
+    plan = [(row, row.smokes) for row in _rows()]
+    bands = [runner.WORKER_SPAN * index for index in range(4)]
+    assert runner._port_plan_error(plan, bands) is None
+
+
 def test_every_row_claims_a_full_checkpoint_id():
     for row in _rows():
         assert "/" in row.model and " " not in row.model and "`" not in row.model, row
