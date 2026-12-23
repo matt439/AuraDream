@@ -418,10 +418,11 @@ def _read_journal(value: object, gallery_id: str) -> Journal:
     return journal
 
 
-def load_state(db_path: Path, gallery_id: str) -> Journal:
-    """Read strict v1/v2 state; missing creates nothing and confers no authority."""
-    _uuid(gallery_id)
-    path = path_for(db_path)
+_MISSING = object()
+
+
+def _read_journal_payload(path: Path) -> object:
+    """Read and strictly decode a journal file once; `_MISSING` only if absent."""
     try:
         if path.is_symlink() or path.is_junction():
             raise ReceiptError(_ERROR)
@@ -431,10 +432,21 @@ def load_state(db_path: Path, gallery_id: str) -> Journal:
             data = stream.read(_MAX_BYTES + 1)
         if len(data) > _MAX_BYTES:
             raise ReceiptError(_ERROR)
-        payload: object = json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_constant)
-        return _read_journal(payload, gallery_id)
+        return json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_constant)
     except FileNotFoundError:
+        return _MISSING
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
+        raise ReceiptError(_ERROR) from None
+
+
+def load_state(db_path: Path, gallery_id: str) -> Journal:
+    """Read strict v1/v2 state; missing creates nothing and confers no authority."""
+    _uuid(gallery_id)
+    payload = _read_journal_payload(path_for(db_path))
+    if payload is _MISSING:
         return Journal()
+    try:
+        return _read_journal(payload, gallery_id)
     except (OSError, ValueError, TypeError, OverflowError, RecursionError):
         raise ReceiptError(_ERROR) from None
 
@@ -449,18 +461,19 @@ def counted_archives(db_path: Path, directory: Path) -> frozenset[str]:
     journal counts nothing; an unreadable one raises `ReceiptError`, never
     a guess, since a copy deleted by hand would still be counted as a backup.
     """
-    path = path_for(db_path)
-    try:
-        if not path.exists() and not path.is_symlink():
-            return frozenset()
-        with sidecar_io.open_read(path) as stream:
-            data = stream.read(_MAX_BYTES + 1)
-        gallery_id = json.loads(data.decode("utf-8")).get("gallery_id")
-    except (OSError, ValueError, AttributeError, RecursionError):
-        raise ReceiptError(_ERROR) from None
+    payload = _read_journal_payload(path_for(db_path))
+    if payload is _MISSING:
+        return frozenset()
+    if not isinstance(payload, dict):
+        raise ReceiptError(_ERROR)
+    gallery_id = payload.get("gallery_id")
     if not isinstance(gallery_id, str):
         raise ReceiptError(_ERROR)
-    journal = load_state(db_path, gallery_id)
+    try:
+        _uuid(gallery_id)
+        journal = _read_journal(payload, gallery_id)
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
+        raise ReceiptError(_ERROR) from None
     where = os.path.normcase(str(directory))
     live = journal.receipts + ((journal.pending.receipt,) if journal.pending is not None else ())
     return frozenset(item.name.casefold() for item in live if os.path.normcase(item.directory) == where)

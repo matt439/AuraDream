@@ -12,6 +12,7 @@ from ..jobs import JobManager
 from ..refusal_codes import IMAGE_BINNED, IMAGE_UNKNOWN, SELECTION_CHANGED
 from ..refusals import Refused
 from ..schemas import BinResult, BinSummary, FavoritesBody, FavoritesResult, GalleryPage, IdsBody, ImageRecord, RestoreResult, PurgeBody, PurgeResult, RunSummary, UnstarredPreview
+from ..schemas.saved_searches import MAX_SEARCH_QUERY
 from ..search import SQLITE_INT, unstarred_scope
 
 
@@ -88,7 +89,7 @@ def create_router(
         # an offset over a gallery a sweep is writing into repeats the tail of one
         # page at the head of the next and skips as many older rows for good.
         before: int | None = Query(None, ge=1, le=SQLITE_INT[1]),
-        search: str | None = None,
+        search: str | None = Query(None, max_length=MAX_SEARCH_QUERY),
         favorites: bool = False,
         # The running checkpoint's images unless asked for every checkpoint's:
         # steps, CFG and mu are the checkpoint's, so another one's pictures are
@@ -230,7 +231,7 @@ def create_router(
         limit: int = Query(48, ge=1, le=max(1024, max_grid_images)),
         offset: int = Query(0, ge=0, le=SQLITE_INT[1]),
         before: int | None = Query(None, ge=1, le=SQLITE_INT[1]),
-        search: str | None = None,
+        search: str | None = Query(None, max_length=MAX_SEARCH_QUERY),
     ) -> GalleryPage:
         """The recycle bin, paged as the gallery is, newest id first.
 

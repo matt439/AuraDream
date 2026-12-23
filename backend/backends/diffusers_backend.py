@@ -53,9 +53,9 @@ from . import (
     flux3_loading,  # noqa: F401
     flux3_upsampler,  # noqa: F401
     loading,
-    moss_loading,  # noqa: F401
+    moss_loading,
     netayume_loading,
-    newbie_loading,  # noqa: F401
+    newbie_loading,
     regional_compile,  # noqa: F401
     schedule,
     single_file,
@@ -616,17 +616,22 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
         # checkpoint is read from its cached conversion or not at all.
         model_id = current_model_id(settings)
         try:
-            if z_anime_loading.matches(model_id):
-                source_id = z_anime_loading.converted_tree(model_id)
-                if source_id is None:
-                    return None
-            else:
-                source_id = (
-                    anima_loading.converted_tree(model_id)
-                    or netayume_loading.converted_tree(model_id)
-                    or single_file.converted_tree(model_id)
-                    or model_id
-                )
+            key = model_id.lower()
+            converters = (
+                (z_anime_loading.matches(model_id), z_anime_loading.converted_tree),
+                (anima_loading.matches(model_id), anima_loading.converted_tree),
+                (moss_loading.matches(model_id), moss_loading.converted_tree),
+                (key == netayume_loading.MODEL_ID.lower(), netayume_loading.converted_tree),
+                (key == newbie_loading.MODEL_ID.lower(), newbie_loading.converted_tree),
+                (key in single_file._CHECKPOINTS, single_file.converted_tree),
+            )
+            source_id = model_id
+            for matched, lookup in converters:
+                if matched:
+                    source_id = lookup(model_id)
+                    if source_id is None:
+                        return None
+                    break
             return loading.denoiser(loading.resolve_model(source_id))
         except Exception as exc:  # noqa: BLE001 - unanswered, not refused
             log.info("adapter fit unchecked until the load: %s", exc)

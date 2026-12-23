@@ -275,7 +275,7 @@ def _save_held(p, should_cancel, what: str, image, ran, **fields):
 
 
 def _then_refine_passes(p, backend, records, spec, pass_run, job_id, on_progress, should_cancel, streak,
-                        *, quiet: bool, live: bool):
+                        *, quiet: bool, live: bool, total_failed: int = 0, total_units: int | None = None):
     """A pass of each record a cell just saved, as the server's worker runs
     them (`JobManager._passes`): Mass refine's of that record, saved under
     the pass run; a failure keeps its base, and three in a row end the run.
@@ -309,7 +309,9 @@ def _then_refine_passes(p, backend, records, spec, pass_run, job_id, on_progress
             if live:
                 print("\r" + " " * 40 + "\r", end="")
             print(f"  pass of #{record.id} failed: {type(exc).__name__}: {exc}", file=sys.stderr)
-            if streak >= 3:
+            if p.jobs.JobManager._too_many_failures(
+                streak, total_failed + failed, total_units if total_units is not None else len(records),
+            ):
                 raise
             continue
         streak = 0

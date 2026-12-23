@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from datetime import timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -145,3 +146,38 @@ def test_serialized_settings_must_fit_the_same_limit_as_the_reader(tmp_path, mon
     with pytest.raises(backup_settings.SettingsError, match="file size"):
         enable(db, directory)
     assert not backup_preferences.path_for(db).exists()
+
+
+def test_persist_cleanup_error_does_not_mask_replace_error(tmp_path, monkeypatch):
+    db = tmp_path / "gallery.db"
+    def fail_replace(*_args):
+        raise OSError("injected atomic publication failure")
+
+    def fail_unlink(self, *args, **kwargs):
+        raise PermissionError("injected AV lock")
+
+    monkeypatch.setattr(backup_settings.sidecar_io, "replace", fail_replace)
+    monkeypatch.setattr(Path, "unlink", fail_unlink)
+    with pytest.raises(OSError, match="injected atomic publication failure") as excinfo:
+        enable(db, tmp_path / "archives")
+    assert any("temporary settings cleanup failed" in note for note in getattr(excinfo.value, "__notes__", []))
+
+
+def test_configure_retention_reads_journal_once_and_maps_receipt_error(tmp_path, monkeypatch):
+    db = tmp_path / "gallery.db"
+    first = enable(db, tmp_path / "archives")
+    calls = 0
+
+    def bad_journal(*_args):
+        nonlocal calls
+        calls += 1
+        raise backup_receipts.ReceiptError("corrupt")
+
+    monkeypatch.setattr(backup_receipts, "load_state", bad_journal)
+    with pytest.raises(backup_settings.SettingsError, match="journal needs repair"):
+        backup_settings.configure(
+            db, revision=first.revision, enabled=True, directory=tmp_path / "archives",
+            minimum_age_hours=24, keep_last=3, allow_unencrypted=True,
+            retention_enabled=True, allow_managed_deletion=True, expected_mode_revision="x",
+        )
+    assert calls == 1

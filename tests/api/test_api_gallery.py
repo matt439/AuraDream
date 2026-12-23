@@ -851,3 +851,20 @@ def test_a_gallery_page_carries_the_newest_id_read_with_it(client, store):
     assert client.post("/api/images/bin", json={"ids": [theirs.id]}).status_code == 200
     assert client.get("/api/gallery").json()["newest_image_id"] == theirs.id
     assert client.get("/api/gallery/bin").json()["newest_image_id"] == theirs.id
+
+
+def test_gallery_and_rerun_share_4000_char_search_limit(client):
+    ok = "a" * 2500
+    too_long = "a" * 4001
+    assert client.get("/api/gallery", params={"search": ok}).status_code == 200
+    assert client.get("/api/gallery", params={"search": too_long}).status_code == 422
+    assert client.get("/api/gallery/bin", params={"search": ok}).status_code == 200
+    assert client.get("/api/gallery/bin", params={"search": too_long}).status_code == 422
+    for path, body in (
+        ("/api/rerender/preview", {"search": ok, "width": 512, "height": 512}),
+        ("/api/swap-tags/preview", {"search": ok, "swaps": [{"find": "a", "replace": "b"}]}),
+        ("/api/refine/batch/preview", {"search": ok}),
+        ("/api/more-seeds/preview", {"search": ok}),
+    ):
+        assert client.post(path, json=body).status_code in (200, 404)
+        assert client.post(path, json={**body, "search": too_long}).status_code == 422

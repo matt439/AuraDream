@@ -769,6 +769,17 @@ class _DiffusersLoadingMixin:
             fetch.append(("ERNIE's prompt rewriter", _db().loading.PROMPT_EXPANDER_BYTES))
         return {"loaded": loaded, "fetch": fetch, "name": "ERNIE's prompt rewriter", "translate": True}
 
+    @staticmethod
+    def _register_and_place(pipe: Any, components: dict[str, Any], current: Any) -> None:
+        pipe.register_modules(**components)
+        try:
+            _db().loading.place_pipeline(pipe, current)
+        except BaseException:
+            for name in components:
+                if hasattr(pipe, name):
+                    setattr(pipe, name, None)
+            raise
+
     def expand_prompt(
         self, prompt: str, width: int, height: int, should_cancel: CancelFn | None = None,
     ) -> str:
@@ -792,11 +803,10 @@ class _DiffusersLoadingMixin:
                 # The synchronous download/load may finish into the cache;
                 # an abandoned request must not start the GPU rewrite after it.
                 check()
-                pipe.register_modules(**components)
                 # The offload chain was built while PE was absent. Rebuild it
                 # so invoking pe.generate moves that model to the chosen card
                 # and back just like the image pipeline's other components.
-                _db().loading.place_pipeline(pipe, _db().current_settings(_db().settings))
+                self._register_and_place(pipe, components, _db().current_settings(_db().settings))
             try:
                 check()
                 expanded = enhance(prompt, pipe._execution_device, width=width, height=height)
@@ -821,10 +831,9 @@ class _DiffusersLoadingMixin:
             # The synchronous download/load may finish into the cache;
             # an abandoned request must not start the GPU work after it.
             check()
-            pipe.register_modules(**components)
             # Rebuilt so the upsampler is the offload chain's first model:
             # moved to the card for its own call and off it after.
-            _db().loading.place_pipeline(pipe, current)
+            self._register_and_place(pipe, components, current)
         try:
             check()
             expanded = pipe.upsample_prompt(prompt, should_cancel)

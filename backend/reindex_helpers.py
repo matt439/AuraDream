@@ -7,6 +7,7 @@ at call time so tests patching `reindex` continue to intercept them.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, closing, contextmanager
@@ -362,10 +363,16 @@ def _copy_in(source: Path, target: Path, meta: dict | None = None, parameters: s
     metadata (and, with it, the A1111 block)."""
     partial = target.with_name(target.name + ".part")
     data = source.read_bytes()
-    partial.write_bytes(
-        _with_auradream_metadata(data, meta, parameters) if meta is not None else data
-    )
-    partial.replace(target)
+    payload = _with_auradream_metadata(data, meta, parameters) if meta is not None else data
+    try:
+        with partial.open("wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        storage._rename_with_retry(partial, target)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
 
 
 def _read_embedded_mask(path: Path, digest: str) -> Image.Image | None:

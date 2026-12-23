@@ -329,3 +329,13 @@ def test_a_request_without_add_keeps_its_answer(client, fake, store):
     # An empty Find without `add` is still refused, as before, in parse_row's words.
     response = client.post("/api/swap-tags/preview", json={"swaps": [{"find": "", "replace": "x"}]})
     assert response.status_code == 422 and "a row needs a tag to find" in response.text
+
+
+def test_swap_rendered_mixed_with_other_non_queued_status_returns_422(client, fake, store):
+    a = plant(store, "red hair, long hair", seed=1)
+    plant(store, "silver hair", seed=1)  # swap result already rendered
+    b = plant(store, "blue hair", seed=2)  # unchanged by swap
+    response = client.post("/api/swap-tags", json={"swaps": SWAP, "ids": [a.id, b.id]})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "no selected image would change (1 rendered, 1 missing)"
+    assert not fake.requests

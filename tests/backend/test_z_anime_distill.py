@@ -129,6 +129,19 @@ def test_configured_denoiser_uses_converted_tree_and_skips_hub_when_unconverted(
     assert resolve_calls == [tree]
 
 
+def test_configured_denoiser_skips_hub_for_unconverted_single_file_and_netayume(monkeypatch):
+    from backend.backends import diffusers_backend, loading, netayume_loading, single_file
+
+    resolve_calls = []
+    monkeypatch.setattr(loading, "resolve_model", lambda src: resolve_calls.append(src) or src)
+    monkeypatch.setattr(single_file, "converted_tree", lambda _id: None)
+    monkeypatch.setattr(netayume_loading, "converted_tree", lambda _id: None)
+    for model_id in (single_file.ILLUSTRIOUS_ID, netayume_loading.MODEL_ID):
+        monkeypatch.setattr(diffusers_backend, "settings", dataclasses.replace(diffusers_backend.settings, model_id=model_id))
+        assert diffusers_backend.DiffusersBackend._configured_denoiser() is None
+    assert resolve_calls == []
+
+
 def test_load_transformer_converts_and_strictly_loads_tiny_z_image(tmp_path, monkeypatch):
     import diffusers.loaders.single_file_utils as sfu
     from diffusers.models.transformers.transformer_z_image import ZImageTransformer2DModel

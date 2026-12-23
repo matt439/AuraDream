@@ -97,7 +97,8 @@ def _sample(model_id: str, cache_dir: str, converted_home: str, tick: int, revis
     if uncertain:
         total = None
     # A converted tree can be ready while its original download was removed.
-    cached_state, _ = model_info._cached_state(model_id, cache_dir, converted_home, tick, revision)
+    # Share model_info._cached_state's minute bucket rather than thrashing its LRU every 2s tick.
+    cached_state, _ = model_info._cached_state(model_id, cache_dir, converted_home, tick // 30, revision)
     freshly_complete = complete and not uncertain and all(
         model_info._hub_source_state(references["sources"][choice["source"]], choice["files"], cache_dir) == "complete"
         for choice in recipe["sources"]

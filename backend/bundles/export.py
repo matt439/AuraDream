@@ -24,8 +24,7 @@ from . import capacity as bundle_capacity, crypto as bundle_crypto, images as bu
 from .. import gallery_lock, storage
 from .archive import _DATABASE, _FORMAT, _MANIFEST, _READ_AHEAD_MAX
 from .common import _CHUNK, _WORKERS, BundleChanged, BundleError, Progress, _mask_rows, _quiet
-from ..controlnet_contract import ControlNetSpec
-from ..metadata import detailer_from_json, edit_from_json
+from ..metadata import detailer_from_json
 
 
 def _bundles():
@@ -170,27 +169,6 @@ def _links_outside(rows: list[dict]) -> int:
     """
     held = {row["id"] for row in rows}
     return sum(source not in held for row in rows for _, source in bundle_images._image_links(row))
-
-
-def _cyclic_proven_sources(rows: dict[int, dict]) -> set[int]:
-    """Imported dependency cycles never become usable numeric links."""
-    cyclic: set[int] = set()
-    finished: set[int] = set()
-    for image_id in rows:
-        path: list[int] = []
-        seen: set[int] = set()
-        current: int | None = image_id
-        while current is not None and current in rows and current not in finished:
-            if current in seen:
-                cyclic.update(path[path.index(current):])
-                break
-            seen.add(current)
-            path.append(current)
-            edit = edit_from_json(rows[current].get("edit"))
-            condition = bundle_images._conditioning(rows[current])
-            current = edit.source if edit is not None else condition.source if isinstance(condition, ControlNetSpec) else None
-        finished.update(path)
-    return cyclic
 
 
 def export_bundle(expected: int | None = None, password: str | None = None, progress: Progress = _quiet, *,

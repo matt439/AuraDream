@@ -251,7 +251,7 @@ def configure(
         destination_id = previous.destination_id if same_destination else str(uuid4())
         # Existing journals are never adopted into a newly invented gallery ID.
         try:
-            backup_receipts.load(db_path, gallery_id)
+            journal = backup_receipts.load_state(db_path, gallery_id)
         except backup_receipts.ReceiptError:
             raise SettingsError("The managed backup journal needs repair before automatic backups can be enabled. Existing archives were kept.") from None
         chosen = BackupSettings(True, minimum_age_hours, keep_last, selected, not encrypted,
@@ -271,7 +271,7 @@ def configure(
                 raise SettingsError("Cleanup requires the explicit Windows fixed-local-NTFS shared mode. Read the saved settings after installing it separately.") from None
             if not expected_mode_revision or expected_mode_revision != actual_revision:
                 raise SettingsConflict("The installed shared mode changed. Reload its identity and confirm deletion again before saving.")
-            if backup_receipts.load_state(db_path, gallery_id).pending is not None:
+            if journal.pending is not None:
                 raise SettingsError("An earlier cleanup has an unresolved pending intent. Repair that journal before enabling cleanup; existing files were kept or their removal is uncertain.")
             chosen = replace(chosen, retention=RetentionPermission(gallery_id, str(destination_id), canonical,
                                                                   keep_last, selected, installed))
@@ -294,6 +294,7 @@ def _persist(db_path: Path, chosen: BackupSettings, version: int) -> LoadedSetti
     path = backup_preferences.path_for(db_path)
     temporary: Path | None = None
     owned: tuple[int, int] | None = None
+    body_error: BaseException | None = None
     try:
         with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent, prefix=".auradream.backup-policy.", suffix=".tmp", delete=False) as stream:
             temporary = Path(stream.name)
@@ -304,14 +305,22 @@ def _persist(db_path: Path, chosen: BackupSettings, version: int) -> LoadedSetti
             os.fsync(stream.fileno())
         sidecar_io.replace(temporary, path)
         temporary = None
+    except BaseException as exc:
+        body_error = exc
+        raise
     finally:
         if temporary is not None:
             try:
                 value = temporary.lstat()
-                if (value.st_dev, value.st_ino) == owned:
+                if owned is not None and owned[1] and (value.st_dev, value.st_ino) == owned:
                     temporary.unlink()
             except FileNotFoundError:
                 pass
+            except OSError as cleanup_exc:
+                if body_error is not None:
+                    body_error.add_note(f"temporary settings cleanup failed: {cleanup_exc}")
+                else:
+                    raise
     return LoadedSettings(chosen, hashlib.sha256(data).hexdigest(), version=version)
 
 

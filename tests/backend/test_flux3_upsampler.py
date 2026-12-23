@@ -390,3 +390,22 @@ def test_without_offload_expand_refuses_before_any_load(flux3_settings, monkeypa
     monkeypatch.setattr(flux3_upsampler, "load", lambda *args, **kwargs: pytest.fail("refused before loading"))
     with pytest.raises(RuntimeError, match="offload none"):
         backend.expand_prompt("a fox", 1024, 1024)
+
+
+def test_upsample_rolls_back_registered_modules_when_place_pipeline_fails(flux3_settings, monkeypatch):
+    flux3_settings()
+    pipe = _pipe(Flux3KleinPipeline)
+    backend = loaded_backend(pipe)
+    monkeypatch.setattr(
+        flux3_upsampler, "load",
+        lambda *_args, **_kwargs: {"prompt_upsampler": _Upsampler(), "prompt_upsampler_processor": _UpsamplerProcessor()},
+    )
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("offload failed")
+
+    monkeypatch.setattr(loading, "place_pipeline", boom)
+    with pytest.raises(RuntimeError, match="offload failed"):
+        backend.expand_prompt("a fox", 1024, 1024)
+    assert pipe.prompt_upsampler is None
+    assert pipe.prompt_upsampler_processor is None

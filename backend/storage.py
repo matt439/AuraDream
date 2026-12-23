@@ -1874,10 +1874,10 @@ def _tracked_masks() -> set[str]:
 # The names `gallery_reports`, `gallery_delete`, `run_jobs` and
 # `gallery_partials` took out of this module, still reachable as
 # `storage.<name>` for the tests and tools that use them. `run_jobs`' are
-# called through it by backend modules (jobs, api_runs, more_seeds_planner,
+# called through it by backend modules (jobs, api/runs, more_seeds_planner,
 # gallery_reports), so a test's `monkeypatch.setattr(storage,
 # "retain_run_job", ...)` still intercepts them; so are `gallery_partials`'
-# (bundles, api_bundles, backup_service, backup_coordinator, gallery_delete,
+# (bundles, api/bundles, backups/service, backups/coordinator, gallery_delete,
 # main). PEP 562 rather than an import at the bottom: each module imports this
 # one at its top, so a caller that imported one of them first would find it
 # half initialised. Each name resolves to the one object its module defines - an
@@ -1898,9 +1898,8 @@ _MOVED = {
         "run_jobs",
     ),
     **dict.fromkeys(
-        ("BUNDLE_STAGING", "LEGACY_BUNDLE_STAGING", "_BUNDLE_WORK", "bundle_directory", "bundle_staging_dir",
-         "_bundle_leftovers", "_stale_partials", "_discard", "_settle_plan", "_whole_mask", "_settle",
-         "settle_partials"),
+        ("bundle_directory", "bundle_staging_dir", "_bundle_leftovers", "_stale_partials", "_settle_plan",
+         "_whole_mask", "_settle", "settle_partials"),
         "gallery_partials",
     ),
 }

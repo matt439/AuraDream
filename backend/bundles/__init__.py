@@ -336,7 +336,58 @@ def _install(source: Path, target: Path, installed: list[Path]) -> None:
         partial.unlink(missing_ok=True)
 
 
-from .export import _cyclic_proven_sources, export_bundle  # noqa: E402, F401
+def _proven_source_ids(row: dict) -> list[int]:
+    """All numeric provenance links carried by a bundle row."""
+    sources: list[int] = []
+    detail = detailer_from_json(row.get("detailer"))
+    if detail is not None and detail.plan.source_id is not None:
+        sources.append(detail.plan.source_id)
+    edit = edit_from_json(row.get("edit"))
+    if edit is not None and edit.source is not None:
+        sources.append(edit.source)
+    tiled = tiled_refine_from_json(row.get("tiled_refine"))
+    if tiled is not None and tiled.source is not None:
+        sources.append(tiled.source)
+    condition = bundle_images._conditioning(row)
+    if isinstance(condition, ControlNetSpec) and condition.source is not None:
+        sources.append(condition.source)
+    return sources
+
+
+def _cyclic_proven_sources(rows: dict[int, dict]) -> set[int]:
+    """Imported dependency cycles never become usable numeric links."""
+    cyclic: set[int] = set()
+    finished: set[int] = set()
+    for start in rows:
+        if start in finished:
+            continue
+        path: list[int] = []
+        on_path: dict[int, int] = {}
+        stack: list[tuple[int, list[int], int]] = [(start, _proven_source_ids(rows[start]), 0)]
+        on_path[start] = 0
+        path.append(start)
+        while stack:
+            node, neighbors, idx = stack[-1]
+            if idx < len(neighbors):
+                stack[-1] = (node, neighbors, idx + 1)
+                nxt = neighbors[idx]
+                if nxt not in rows or nxt in finished:
+                    continue
+                if nxt in on_path:
+                    cyclic.update(path[on_path[nxt]:])
+                else:
+                    on_path[nxt] = len(path)
+                    path.append(nxt)
+                    stack.append((nxt, _proven_source_ids(rows[nxt]), 0))
+            else:
+                stack.pop()
+                path.pop()
+                on_path.pop(node, None)
+                finished.add(node)
+    return cyclic
+
+
+from .export import export_bundle  # noqa: E402, F401
 
 
 def import_bundle(path: Path, password: str | None = None, progress: Progress = _quiet) -> dict:
@@ -559,7 +610,7 @@ def _import_bundle(path: Path, password: str | None, progress: Progress,
                         proof = detail.plan.source
                         source_pixels = inspected["images/" + source["filename"]][0] if source is not None else None
                         proven = (
-                            detail.plan.source_id != original["id"] and source is not None and source_pixels is not None
+                            original["id"] not in cyclic and source is not None and source_pixels is not None
                             and source["filename"] == proof.filename
                             and (source_pixels.width, source_pixels.height) == (proof.width, proof.height)
                             and source_pixels.rgb_hash == proof.hash
@@ -592,7 +643,7 @@ def _import_bundle(path: Path, password: str | None, progress: Progress,
                         proof = edit.edit_source
                         source_pixels = inspected["images/" + source["filename"]][0] if source is not None else None
                         proven = (
-                            edit.source not in cyclic and source is not None and source_pixels is not None
+                            original["id"] not in cyclic and source is not None and source_pixels is not None
                             and source["filename"] == proof.filename
                             and (source_pixels.width, source_pixels.height) == (proof.width, proof.height)
                             and source_pixels.rgb_hash == proof.hash
@@ -609,7 +660,8 @@ def _import_bundle(path: Path, password: str | None, progress: Progress,
                         root = inspected["images/" + source["filename"]][0] if source is not None else None
                         known_root = existing.get(proof.filename.casefold())
                         proven = (
-                            source is not None and root is not None and source["filename"] == proof.filename
+                            original["id"] not in cyclic and source is not None and root is not None
+                            and source["filename"] == proof.filename
                             and (root.width, root.height) == (proof.width, proof.height)
                             and root.rgb_hash == proof.hash and root.prepared_rgb_hash == tiled.prepared_rgb_sha256
                             and (known_root is None or (

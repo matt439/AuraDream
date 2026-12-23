@@ -511,3 +511,9 @@ def test_ticket_status_is_model_independent_during_switch_and_stale_revision(cli
     assert client.get("/api/prompt/assist/models").status_code == 409
     assert client.get(f"/api/prompt/assist/{body['ticket']}/status/extra").status_code == 409
     assert client.post("/api/prompt/assist", json=payload()).status_code == 409
+    stop = client.post(
+        f"/api/prompt/assist/{body['ticket']}/stop",
+        headers={"x-auradream-model-revision": str(model_selection.revision() - 1)},
+    )
+    assert stop.status_code == 200 and stop.json()["stopped"] is True
+    assert client.post(f"/api/prompt/assist/{body['ticket']}/stop/extra").status_code == 409

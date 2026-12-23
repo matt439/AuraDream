@@ -485,3 +485,21 @@ def test_a_description_offline_is_unavailable():
 ])
 def test_a_wiki_body_reads_as_its_first_sentence(body, definition):
     assert wiki_definition(body) == definition
+
+
+def test_prefixed_artist_alias_to_non_artist_is_not_found():
+    from backend import tag_lookup
+
+    class Aliases:
+        def validate(self, names, special, cutoff, allow_year_tag):
+            return [{
+                "tag": "old_name", "valid": False, "code": "alias", "canonical": "long_hair",
+                "category": "general", "reason": "an alias",
+            }]
+
+    helper = {"vocabulary": "danbooru", "artist_prefix": "@", "vocabulary_cutoff": CUTOFF}
+    result, = tag_lookup.lookup_tags(helper, ["@old_name"], vocabulary=Aliases())
+    assert result["valid"] is False
+    assert result["code"] == "not_found"
+    assert result["canonical"] is None
+    assert "not a Danbooru artist" in result["reason"]

@@ -317,8 +317,12 @@ async def ensure_loaded() -> None:
 async def _load_in_background() -> None:
     try:
         await ensure_loaded()
-    except Exception:  # noqa: BLE001 - already recorded in _load_state
+    except LoadFailed:
+        # Already recorded in _load_state.
         pass
+    except Exception as exc:  # noqa: BLE001 - unexpected pre-load/lock failure
+        log.error("background model load failed unexpectedly: %s", short_error(exc))
+        log.debug("background load traceback", exc_info=True)
 
 
 jobs = JobManager(backend, ensure_loaded)
@@ -495,6 +499,11 @@ async def lifespan(app: FastAPI):
         if _switch_task is not None and not _switch_task.done():
             _switch_task.cancel()
             await asyncio.gather(_switch_task, return_exceptions=True)
+        pending_loads = [task for task in list(_load_tasks) if not task.done()]
+        for task in pending_loads:
+            task.cancel()
+        if pending_loads:
+            await asyncio.gather(*pending_loads, return_exceptions=True)
         await bundle_manager.finish()
         # Stop the worker before dropping the weights it is using. unload() takes no
         # part in the job gate, so on its own it would leave a generation running
@@ -563,6 +572,11 @@ async def hold_model_for_request(request: Request, call_next):
         # A ticket's phase is request metadata, independent of the selected
         # checkpoint. It must remain readable while switching and must never
         # reserve the model or reject the page's older revision header.
+        return await call_next(request)
+    if (request.method == "POST" and len(parts) == 6 and parts[1:3] == ["api", "prompt"]
+            and parts[3] in {"expand", "assist"} and parts[4] and parts[5] == "stop"):
+        # Stop routes only cancel in-memory tickets and must keep working
+        # during switches, deletes and stale revisions.
         return await call_next(request)
     depends_on_model = path in {
         "/api/instruction-edit/preview", "/api/instruction-edit",
@@ -1079,6 +1093,7 @@ def _restore_preferences(previous, previous_preload) -> None:
         startup_preferences.restore_snapshot(settings.db_path, previous)
     except Exception as exc:
         log.error("could not restore startup settings: %s", short_error(exc))
+        log.debug("restore startup settings traceback", exc_info=True)
 
 
 def _refuse_busy_switch() -> None:
@@ -1193,6 +1208,7 @@ async def switch_model(request: ModelSwitchRequest, http_request: Request) -> Mo
     except Exception as exc:
         _switching = False
         log.error("could not save startup settings: %s", short_error(exc))
+        log.debug("save startup settings traceback", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Could not save startup settings: {short_error(exc)}") from exc
     _startup_preload = preload
     _model_choice_saved = True

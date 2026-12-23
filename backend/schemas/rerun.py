@@ -12,6 +12,7 @@ from .. import sizes
 from ..config import settings
 from ..seeds import MAX_BATCH
 from .generate import GenerateRequest, JobAccepted
+from .saved_searches import MAX_SEARCH_QUERY
 
 class RerenderRequest(BaseModel):
     """Render a gallery selection again at another size.
@@ -35,7 +36,7 @@ class RerenderRequest(BaseModel):
     # deleted or binned since is left out and named in the answer
     # (`RerenderAccepted.deleted`), as Swap tags reports it.
     ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
-    search: str | None = Field(default=None, max_length=2000)
+    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
     favorites: bool = True
     # The gallery's third filter: off, the selection is this checkpoint's
     # images alone, as the grid shows them; on, another checkpoint's records
@@ -238,7 +239,7 @@ class SwapTagsRequest(BaseModel):
     """
 
     ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
-    search: str | None = Field(default=None, max_length=2000)
+    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
     favorites: bool = True
     all_models: bool = False
     swaps: list[TagSwap] = Field(min_length=1, max_length=16)
@@ -322,7 +323,7 @@ class RefineBatchRequest(BaseModel):
     """
 
     ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
-    search: str | None = Field(default=None, max_length=2000)
+    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
     favorites: bool = True
     all_models: bool = False
     scale: float = Field(default=1.5, ge=1.0, le=2.0)
@@ -427,7 +428,7 @@ class MoreSeedsRequest(BaseModel):
     """
 
     ids: list[int] | None = Field(default=None, min_length=1, max_length=settings.max_grid_images)
-    search: str | None = Field(default=None, max_length=2000)
+    search: str | None = Field(default=None, max_length=MAX_SEARCH_QUERY)
     run: str | None = Field(default=None, min_length=1, max_length=64)
     favorites: bool = True
     all_models: bool = False

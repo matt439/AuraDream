@@ -839,6 +839,7 @@ def run_local(
     saved = 0
     failed = 0
     consecutive = 0
+    total_units = len(cells) + (sum(c.request.num_images for c in cells) if spec is not None else 0)
     # Then refine's passes failed in a row, apart from the cells', as the
     # server's worker counts them.
     pass_streak = 0
@@ -918,7 +919,7 @@ def run_local(
                     f"  run {run_index}/{len(cells)} failed: {type(exc).__name__}: {exc}",
                     file=sys.stderr,
                 )
-                if consecutive >= 3 or failed > max(3, len(cells) // 3):
+                if p.jobs.JobManager._too_many_failures(consecutive, failed, total_units):
                     raise
                 continue
             consecutive = 0
@@ -965,7 +966,7 @@ def run_local(
             if spec is not None:
                 made, failed_passes, pass_streak = _gen()._then_refine_passes(
                     p, backend, written, spec, pass_run, job_id, on_progress, should_cancel, pass_streak,
-                    quiet=args.quiet, live=live,
+                    quiet=args.quiet, live=live, total_failed=failed, total_units=total_units,
                 )
                 saved += len(made)
                 failed += failed_passes

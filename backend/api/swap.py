@@ -212,24 +212,21 @@ def create_router(services: AppServices) -> APIRouter:
             )
         counts = submission.status_counts(results)
         if not cells:
-            if counts.get("planned"):
-                if set(counts) <= {"rendered", "planned"}:
-                    detail = (
-                        "every image the swap would change is already in the gallery or queued"
-                        if counts.get("rendered") else
-                        "every image the swap would change is already queued or running"
-                    )
-                    raise HTTPException(status_code=409, detail=detail)
-                said = ", ".join(
-                    f"{n} {'already queued' if status == 'planned' else status.replace('_', ' ')}"
-                    for status, n in counts.items()
-                )
-                raise HTTPException(status_code=422, detail=f"no selected image would change ({said})")
-            if counts.get("rendered"):
+            if set(counts) == {"rendered"}:
                 raise HTTPException(
                     status_code=409, detail="every image the swap would change is already in the gallery"
                 )
-            said = ", ".join(f"{n} {status.replace('_', ' ')}" for status, n in counts.items())
+            if set(counts) <= {"rendered", "planned"}:
+                detail = (
+                    "every image the swap would change is already in the gallery or queued"
+                    if counts.get("rendered") else
+                    "every image the swap would change is already queued or running"
+                )
+                raise HTTPException(status_code=409, detail=detail)
+            said = ", ".join(
+                f"{n} {'already queued' if status == 'planned' else status.replace('_', ' ')}"
+                for status, n in counts.items()
+            )
             raise HTTPException(status_code=422, detail=f"no selected image would change ({said})")
         rows = tag_swap.parse_rows([(row.find, row.replace, row.add) for row in request.swaps])
         summary = "; ".join(row.describe() for row in rows)

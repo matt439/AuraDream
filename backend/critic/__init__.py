@@ -331,13 +331,16 @@ class PromptCritic:
                     self._process = process
                 finished = threading.Event()
                 stop_errors: list[Exception] = []
+                stopped_cleanly = False
 
                 def watch_stop() -> None:
+                    nonlocal stopped_cleanly
                     while not finished.is_set():
                         if should_cancel is not None and should_cancel():
                             try:
                                 with self._stop_lock:
                                     critic_server._stop(process)
+                                    stopped_cleanly = True
                             except Exception as exc:  # observed below before the gate opens
                                 stop_errors.append(exc)
                             return
@@ -399,9 +402,11 @@ class PromptCritic:
                         if watcher is not None:
                             watcher.join()
                         with self._stop_lock:
-                            critic_server._stop(process)
+                            if not stopped_cleanly:
+                                critic_server._stop(process)
+                                stopped_cleanly = True
                         if stop_errors:
-                            raise stop_errors[0]
+                            log.debug("critic stop watcher error resolved by cleanup retry: %s", stop_errors[0])
                     finally:
                         with self._process_lock:
                             if self._process is process:
