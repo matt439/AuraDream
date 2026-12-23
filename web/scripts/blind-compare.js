@@ -434,9 +434,9 @@ function initBlindComparison() {
       blindPan(blindReview, stage, blindReview.center, ...move);
     });
     stage.addEventListener('pointerdown', (event) => {
-      if (stage.dataset.pan !== 'true' || event.button !== 0 || blindReview.drag) return;
+      if (!blindReview || stage.dataset.pan !== 'true' || event.button !== 0 || blindReview.drag) return;
       blindReview.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, center: blindReview.center };
-      stage.setPointerCapture(event.pointerId);
+      capturePointer(stage, event.pointerId);
     });
     stage.addEventListener('pointermove', (event) => {
       const drag = blindReview?.drag;

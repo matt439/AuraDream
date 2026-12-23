@@ -270,7 +270,7 @@ function sheetPointerMove(e) {
   if (!sheetPan.moved) {
     if (Math.hypot(dx, dy) < 4) return;  // a jittery click is a click
     sheetPan.moved = true;
-    box.setPointerCapture(e.pointerId);
+    capturePointer(box, e.pointerId);
     box.classList.add('panning');
     getSelection()?.removeAllRanges();
   }
@@ -290,6 +290,7 @@ function sheetPointerUp(e) {
 }
 
 function sheetPointerCancel(e) {
+  if (!sheetPan || (e && e.pointerId !== undefined && e.pointerId !== sheetPan.id)) return;
   sheetPan = null;
   e.currentTarget.classList.remove('panning');
 }

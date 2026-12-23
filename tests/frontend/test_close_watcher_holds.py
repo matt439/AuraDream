@@ -224,6 +224,17 @@ async function main() {
     assert.match(f.calls.requests[0].url, /\/validate$/);
     f.forceClose(els.setupsDialog);
     assert.equal(evaluate('setupsPending'), null, 'a closed dialog kept its validation pending');
+  } else if (scenario === 'snippet-export-cleared-by-close') {
+    els.snippetsDialog.open = true;
+    evaluate('snippetsReady = true; snippetsItems = []');
+    const pending = evaluate('exportSnippets()');
+    assert.equal(evaluate('snippetExportPending'), true);
+    assert.equal(f.calls.requests[0].url, '/api/snippets/export');
+    f.forceClose(els.snippetsDialog);
+    assert.equal(evaluate('snippetExportPending'), false, 'closing Snippets left export pending');
+    f.calls.requests[0].resolve({ size: 2 });
+    await pending;
+    assert.equal(evaluate('snippetExportPending'), false);
   } else throw Error('unknown scenario: ' + scenario);
   console.log('passed: ' + scenario);
 }
@@ -239,7 +250,7 @@ main().catch(error => { console.error(error); process.exitCode = 1; });
     "snippet-import-forced-close-success", "snippet-import-forced-close-lost-reply",
     "snippet-import-close-retires-preview", "snippet-copy-row-keeps-file-match",
     "snippet-refresh-preview-keeps-changed-choice", "setup-forced-close-keeps-write",
-    "setup-close-retires-validation",
+    "setup-close-retires-validation", "snippet-export-cleared-by-close",
 ])
 def test_close_watcher_holds(scenario: str):
     node = shutil.which("node")

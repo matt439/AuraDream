@@ -67,9 +67,6 @@
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .viewer-slot .slot-frame { animation: none; background: var(--surface-well); }
-}
 /* After a failed first image the job's own account replaces the idle
    invitation, including when its live preview left the strip empty. */
 .viewer:is(:empty, :has(> .placeholder:only-child:not(.held))):has(+ #viewer-note > #viewer-failure:not([hidden])) {

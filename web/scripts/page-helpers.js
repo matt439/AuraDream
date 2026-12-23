@@ -44,6 +44,11 @@ function keyboardCommandModifier(event) {
   return event.ctrlKey || event.metaKey || event.altKey;
 }
 
+// Capture a pointer for drags/strokes; synthetic or ended pointers throw NotFoundError.
+function capturePointer(el, pointerId) {
+  try { el.setPointerCapture(pointerId); } catch { /* not an active pointer */ }
+}
+
 // A row of a result list - Swap tags', Mass refine's and More seeds' (the
 // shared batch-* rules in styles/swap.css): the image's thumbnail, or a blank
 // where it has gone, and a body opening on its line, "#N" and the status chip

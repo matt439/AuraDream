@@ -54,7 +54,7 @@ function lbPinchState() {
 function lbTouchDown(e) {
   clearTimeout(lbCloseTimer);
   lbTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  els.lbStage.setPointerCapture(e.pointerId);
+  capturePointer(els.lbStage, e.pointerId);
   if (lbTouches.size === 2) {
     lbDrag = null;
     lbSwipe = null;
@@ -155,7 +155,7 @@ function lbPointerDown(e) {
   clearTimeout(lbCloseTimer);
   lbAfterArrow = e.timeStamp - lbArrowPress < 500;
   lbDrag = { x: e.clientX, y: e.clientY, moved: false, onStage: e.target === els.lbStage, split: e.target === els.lbSplit };
-  els.lbStage.setPointerCapture(e.pointerId);
+  capturePointer(els.lbStage, e.pointerId);
 }
 
 function lbPointerMove(e) {

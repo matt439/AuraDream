@@ -168,3 +168,14 @@ function renderImportRows(kind, shown, keepChoices, merge) {
   importEls.summary.textContent = keepChoices ? 'Saved list refreshed. Check your choices, then Preview.'
     : `${shown.add_count} added; ${shown.replace_count} replaced; ${shown.skip_count} skipped`;
 }
+
+function downloadPortableBlob(blob, limit, filename) {
+  if (blob.size > limit) throw new Error('The exported file exceeds 8 MiB.');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}

@@ -265,18 +265,9 @@ async function exportSetups() {
   const live = () => session === setupPortabilitySession && els.setupsDialog.open;
   setupExportPending = true; syncSetupPortability();
   try {
-    const response = await fetch('/api/presets/export', { cache: 'no-store' });
-    if (!response.ok) {
-      let detail = response.statusText;
-      try { detail = (await response.json()).detail || detail; } catch { /* fixed HTTP fallback */ }
-      throw new Error(readableDetail(detail));
-    }
-    const blob = await response.blob();
+    const blob = await api('/api/presets/export', { cache: 'no-store', responseType: 'blob' });
     if (!live()) return;
-    if (blob.size > SETUP_FILE_LIMIT) throw new Error('The exported file exceeds 8 MiB.');
-    const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = SETUP_EXPORT_NAME;
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    downloadPortableBlob(blob, SETUP_FILE_LIMIT, SETUP_EXPORT_NAME);
     setupSay('Saved setups for every checkpoint downloaded. The file contains prompt text; your name and composer are unchanged.');
   } catch (err) {
     if (live()) setupSay(`Setups could not be exported: ${err.message}`, true);

@@ -777,7 +777,11 @@ function polledIf(polled, options) { return polled ? polledRead(options) : optio
 // Every /api/ request carries the checkpoint revision the page last saw; the
 // server alone decides which routes refuse a stale one, so a model-dependent
 // route added there needs nothing here.
-async function api(path, options, responseType = 'json') {
+async function api(path, options, responseType = options?.responseType ?? 'json') {
+  if (options && 'responseType' in options) {
+    options = { ...options };
+    delete options.responseType;
+  }
   const revision = modelRevision;
   if (path.startsWith('/api/') && revision !== null) {
     const headers = new Headers(options?.headers);

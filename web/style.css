@@ -633,4 +633,5 @@ main {
   .phone-dock.running.indeterminate { animation: none !important; }
   .gallery-place { transition: none !important; }
   .lightbox :is(.lbp-top, .lbp-foot, .lb-side) { transition: none !important; }
+  .viewer-slot .slot-frame { animation: none !important; background: var(--surface-well) !important; }
 }

@@ -19,6 +19,7 @@ let snippetImportTicket = 0;
 let snippetImportNeedsReload = false;
 let snippetImportCopyConfirm = new Set();
 let snippetExportPending = false;
+let snippetPortabilitySession = 0;
 
 // How the merge rows show a snippet, and the words that name one.
 const SNIPPET_IMPORT_KIND = {
@@ -205,25 +206,21 @@ async function commitSnippetImport() {
 async function exportSnippets() {
   const reason = snippetPortabilityReason();
   if (reason) { snippetSay(reason, true); return; }
+  const session = snippetPortabilitySession;
   const ticket = snippetsDialogEpoch;
+  const live = () => session === snippetPortabilitySession && ticket === snippetsDialogEpoch && els.snippetsDialog.open;
   snippetExportPending = true; syncSnippetPortability();
   try {
-    const response = await fetch('/api/snippets/export', { cache: 'no-store' });
-    if (!response.ok) {
-      let detail = response.statusText;
-      try { detail = (await response.json()).detail || detail; } catch { /* fixed HTTP fallback */ }
-      throw new Error(readableDetail(detail));
-    }
-    const blob = await response.blob();
-    if (ticket !== snippetsDialogEpoch || !els.snippetsDialog.open) return;
-    if (blob.size > SNIPPET_FILE_LIMIT) throw new Error('The exported file exceeds 8 MiB.');
-    const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'auradream-snippets.json';
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    const blob = await api('/api/snippets/export', { cache: 'no-store', responseType: 'blob' });
+    if (!live()) return;
+    downloadPortableBlob(blob, SNIPPET_FILE_LIMIT, 'auradream-snippets.json');
     snippetSay('Saved snippets downloaded. The file contains personal prompt text; your editor is unchanged.');
   } catch (err) {
-    if (ticket === snippetsDialogEpoch && els.snippetsDialog.open) snippetSay(`Snippets could not be exported: ${err.message}`, true);
-  } finally { snippetExportPending = false; syncSnippetPortability(); }
+    if (live()) snippetSay(`Snippets could not be exported: ${err.message}`, true);
+  } finally {
+    if (session === snippetPortabilitySession) snippetExportPending = false;
+    syncSnippetPortability();
+  }
 }
 
 function initSnippetImport() {
@@ -250,6 +247,13 @@ function initSnippetImport() {
     // updates the list, clears the parent's write hold or records uncertainty.
     if (snippetImportBusy !== 'commit') { ++snippetImportTicket; snippetImportBusy = null; }
     if (els.snippetsDialog.open) snippetImportEls.open.focus({ preventScroll: true });
+    syncSnippetPortability();
+  });
+  els.snippetsDialog.addEventListener('close', () => {
+    if (els.snippetsDialog.open) return;
+    // A late export reply from this session never downloads after Close.
+    ++snippetPortabilitySession; snippetExportPending = false;
+    if (snippetImportEls.dialog.open) closeSnippetImport();
     syncSnippetPortability();
   });
   syncSnippetPortability();

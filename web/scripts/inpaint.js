@@ -51,6 +51,7 @@ let inpaintMaskState = 'none';
 let inpaintMaskRefusal = '';
 let inpaintUploadTimer;
 let inpaintUploadEpoch = 0;
+let inpaintMaskResends = 0;
 // When the server last stored or kept the mask (Date.now()), and the timer
 // that keeps it while the dialog stays open on it: an unused mask is swept
 // an hour after its last upload (`gallery_delete.sweep_masks`), and a dialog
@@ -270,6 +271,7 @@ function openInpaint(rec, from = null) {
   els.inpaintDraftText.textContent = draft ? `Your unsent mask and settings for #${rec.id}, as you left them.` : '';
   inpaintProblem = null;
   inpaintPreviewed = null;
+  inpaintMaskResends = 0;
   inpaintFailed('');
   els.inpaintPreview.textContent = '';
   els.inpaintPreview.hidden = false;
@@ -469,6 +471,7 @@ function maskGoneRefusal(err) {
 // a mask already stored costs nothing on the server.
 function inpaintMaskChanged() {
   if (!inpaintSource) return;
+  inpaintMaskResends = 0;
   inpaintMaskEditing();
   inpaintUploadTimer = setTimeout(() => { void uploadInpaintMask(); }, 300);
 }
@@ -727,6 +730,7 @@ async function previewInpaint() {
       body: JSON.stringify(preview),
     }));
     if (epoch !== inpaintEpoch) return;
+    inpaintMaskResends = 0;
     const strengths = p.values.strength ?? [];
     const steps = p.values.steps?.[0];
     const run = !sweep && typeof steps === 'number' && strengths.length === 1
@@ -752,8 +756,11 @@ async function previewInpaint() {
     // The adapter gone: asked again without it, the refusal said instead.
     if (await dropInpaintLora(err)) return previewInpaint();
     // The mask swept while the dialog sat open: the picture it holds goes
-    // up again, and that upload asks the preview again.
-    if (maskGoneRefusal(err) && await resendInpaintMask()) return undefined;
+    // up again once, and that upload asks the preview again.
+    if (maskGoneRefusal(err) && inpaintMaskResends < 1) {
+      inpaintMaskResends++;
+      if (await resendInpaintMask()) return undefined;
+    }
     if (epoch !== inpaintEpoch) return;
     inpaintProblem = inpaintSourceGone(err);
     els.inpaintPreview.classList.add('warn');
@@ -792,11 +799,13 @@ async function runInpaint() {
   // what refuses a strength past 1 or one that leaves no step. One that took
   // the adapter out (dropInpaintLora) has said so, and this press stops there.
   const drops = inpaintLoraDrops;
-  while (inpaintPreviewed !== JSON.stringify(inpaintRequest().preview)) {
+  let previewTries = 0;
+  while (inpaintPreviewed !== JSON.stringify(inpaintRequest().preview) && previewTries++ < 3) {
     clearTimeout(inpaintTimer);
     inpaintWaiting = true;
     try { await previewInpaint(); } finally { inpaintWaiting = false; }
     if (!inpaintSource || !els.inpaintDialog.open || submitting || inpaintLoraDrops !== drops) return;
+    if (inpaintMaskState !== 'stored') break;
   }
   if (els.inpaintRun.getAttribute('aria-disabled') === 'true') {
     const held = submitHold();
@@ -892,6 +901,8 @@ function inpaintClosed() {
   const ran = inpaintRan || inpaintSending;
   if (maskStroke) endStroke();
   endMaskPan();
+  releaseMaskPadded();
+  inpaintMaskResends = 0;
   if (src && !ran) {
     const values = inpaintValues();
     const edited = [...Object.keys(inpaintBoxes()), 'crop'].some((key) => values[key] !== inpaintFilled?.[key]);
