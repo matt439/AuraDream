@@ -33,6 +33,7 @@ def _server_json(base: str, path: str, *, body=None, data=None, headers=None, ti
     """
     import json
     import urllib.error
+    import urllib.parse
     import urllib.request
 
     from backend import server_probe
@@ -47,10 +48,13 @@ def _server_json(base: str, path: str, *, body=None, data=None, headers=None, ti
     except ValueError as exc:
         raise _ServerError(str(exc), 401) from None
     request = urllib.request.Request(base + path, data=data, headers=outgoing)
+    loopback = server_probe.is_loopback(urllib.parse.urlsplit(base).hostname or "")
     try:
-        # Unchanged without a passcode: the ordinary opener.
-        opened = (urllib.request.urlopen(request, timeout=timeout) if passcode is None
-                  else server_probe.no_redirect_opener().open(request, timeout=timeout))
+        if passcode is None:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if loopback else None
+            opened = opener.open(request, timeout=timeout) if opener is not None else urllib.request.urlopen(request, timeout=timeout)
+        else:
+            opened = server_probe.no_redirect_opener(direct=loopback).open(request, timeout=timeout)
         with opened as response:
             answer = json.load(response)
     except urllib.error.HTTPError as exc:
@@ -146,18 +150,16 @@ def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_ima
     prompt_axis, gridding = _grid_flags(args, parser)
     if args.spatial_conditioning is not None and (gridding or args.resume or args.budget is not None):
         parser.error("--from-image spatial conditioning uses the server's direct Generate endpoint")
+    from backend import server_probe
+
     host = os.getenv("AURADREAM_HOST", "127.0.0.1")
-    host = "127.0.0.1" if host in {"0.0.0.0", "::"} else host
-    if ":" in host and not host.startswith("["):
-        host = f"[{host}]"
     try:
         port = int(os.getenv("AURADREAM_PORT", "7860"))
         if not 1 <= port <= 65535:
             raise ValueError
     except ValueError:
         parser.error("AURADREAM_PORT must be a port from 1 to 65535")
-    scheme = "https" if os.getenv("AURADREAM_SSL_CERTFILE", "").strip() else "http"
-    base = f"{scheme}://{host}:{port}"
+    base = server_probe.page_url(host, port, secure=bool(os.getenv("AURADREAM_SSL_CERTFILE", "").strip())).rstrip("/")
     headers = {}
     job_id = None
     try:
@@ -343,9 +345,13 @@ def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_ima
         try:
             accepted = _server_json(base, path, body=body, headers=headers)
         except _ServerError as exc:
-            if args.resume and exc.status == 409 and str(exc) == "every cell is already rendered":
-                print("Nothing to do: every cell is already in the gallery.", file=sys.stderr)
-                return 0
+            if args.resume and exc.status == 409:
+                if str(exc) == "every cell is already rendered":
+                    print("Nothing to do: every cell is already in the gallery.", file=sys.stderr)
+                    return 0
+                if str(exc) == "every cell is already rendered or queued":
+                    print("Nothing to do: every cell is already rendered or queued.", file=sys.stderr)
+                    return 0
             if not exc.status:
                 print(f"Submission was not confirmed; check {base}/api/jobs before retrying.", file=sys.stderr)
             raise

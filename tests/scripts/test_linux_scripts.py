@@ -81,6 +81,18 @@ def test_bash_parses_every_script(script):
     assert result.returncode == 0, result.stderr
 
 
+def test_tls_probe_fails_closed_on_os_error_and_curl_nonzero():
+    common = (LINUX / "common.sh").read_text(encoding="ascii")
+    assert "except (ssl.SSLError, OSError):" in common
+    assert 'elif [ "$scheme" = https ] && [ "$code" -ne 0 ]; then' in common
+
+
+def test_critic_libs_warns_when_ldconfig_is_empty():
+    helper = (LINUX / "critic_libs.sh").read_text(encoding="ascii")
+    assert 'if [ -z "$libraries" ]; then' in helper
+    assert "ldconfig -p was unavailable or returned no entries." in helper
+
+
 # --- setup.sh -------------------------------------------------------------------
 
 @on_linux

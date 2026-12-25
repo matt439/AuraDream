@@ -15,9 +15,13 @@ check_critic_libs() {
         return 0
     fi
     libraries=$("$(command -v ldconfig || echo /sbin/ldconfig)" -p 2>/dev/null || true)
+    if [ -z "$libraries" ]; then
+        "$note_fn" "Could not check the prompt critic's system libraries (glibc ${glibc:-unknown}): ldconfig -p was unavailable or returned no entries."
+        return 0
+    fi
     critic_packages=""
     for need in libgomp.so.1:libgomp1 libssl.so.3:libssl3 libcrypto.so.3:libssl3; do
-        if [ -n "$libraries" ] && ! grep -q "[[:space:]]${need%%:*} (.*x86-64" <<<"$libraries"; then
+        if ! grep -q "[[:space:]]${need%%:*} (.*x86-64" <<<"$libraries"; then
             pkg="${need#*:}"
             case " $critic_packages " in
                 *" $pkg "*) ;;

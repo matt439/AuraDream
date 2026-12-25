@@ -330,9 +330,18 @@ def test_via_server_refuses_a_stale_model_revision_before_generation(via_server,
     assert via_server.backend.requests == []
 
 
+def _patch_direct_opener(monkeypatch, handler):
+    import urllib.request
+
+    class _Opener:
+        def open(self, request, timeout):
+            return handler(request, timeout)
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *handlers: _Opener())
+
+
 def test_server_json_sends_json_and_revision_without_retrying_the_transport(monkeypatch):
     import json
-    import urllib.request
 
     calls = []
 
@@ -340,7 +349,7 @@ def test_server_json_sends_json_and_revision_without_retrying_the_transport(monk
         calls.append((request, timeout))
         return io.BytesIO(b'{"job_id":"one"}')
 
-    monkeypatch.setattr(urllib.request, "urlopen", respond)
+    _patch_direct_opener(monkeypatch, respond)
     assert generate_remote._server_json("http://127.0.0.1:9999", "/api/generate", body={"prompt": "狐狸 🦊"},
                                  headers={"X-AuraDream-Model-Revision": "9"}) == {"job_id": "one"}
     [(request, timeout)] = calls
@@ -352,13 +361,12 @@ def test_server_json_sends_json_and_revision_without_retrying_the_transport(monk
 def test_server_json_reports_http_validation_and_network_errors_without_tracebacks(monkeypatch):
     import json
     import urllib.error
-    import urllib.request
 
     def invalid(request, timeout):
         raise urllib.error.HTTPError(request.full_url, 422, "Unprocessable", {},
                                      io.BytesIO(json.dumps({"detail": [{"loc": ["body", "width"], "msg": "invalid size"}]}).encode()))
 
-    monkeypatch.setattr(urllib.request, "urlopen", invalid)
+    _patch_direct_opener(monkeypatch, invalid)
     with pytest.raises(generate_remote._ServerError, match="width: invalid size") as error:
         generate_remote._server_json("http://127.0.0.1:9999", "/api/generate", body={"width": 5})
     assert error.value.status == 422
@@ -366,7 +374,7 @@ def test_server_json_reports_http_validation_and_network_errors_without_tracebac
     def offline(request, timeout):
         raise urllib.error.URLError(ConnectionRefusedError("no listener"))
 
-    monkeypatch.setattr(urllib.request, "urlopen", offline)
+    _patch_direct_opener(monkeypatch, offline)
     with pytest.raises(generate_remote._ServerError, match="no usable answer") as error:
         generate_remote._server_json("http://127.0.0.1:9999", "/api/status")
     assert error.value.status == 0
@@ -391,17 +399,16 @@ def test_gan_via_server_carries_the_choice_and_refuses_before_mask_upload(via_se
 
 def test_server_json_keeps_a_non_json_error_and_refuses_a_non_object_answer(monkeypatch):
     import urllib.error
-    import urllib.request
 
     def proxy_page(request, timeout):
         raise urllib.error.HTTPError(request.full_url, 502, "Bad Gateway", {}, io.BytesIO(b"<html>bad gateway</html>"))
 
-    monkeypatch.setattr(urllib.request, "urlopen", proxy_page)
+    _patch_direct_opener(monkeypatch, proxy_page)
     with pytest.raises(generate_remote._ServerError, match="502") as error:
         generate_remote._server_json("http://127.0.0.1:9999", "/api/status")
     assert error.value.status == 502
 
-    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: io.BytesIO(b'["a list"]'))
+    _patch_direct_opener(monkeypatch, lambda request, timeout: io.BytesIO(b'["a list"]'))
     with pytest.raises(generate_remote._ServerError, match="did not answer with a JSON object") as error:
         generate_remote._server_json("http://127.0.0.1:9999", "/api/status")
     assert error.value.status == 0
@@ -409,7 +416,7 @@ def test_server_json_keeps_a_non_json_error_and_refuses_a_non_object_answer(monk
 
 @pytest.mark.parametrize(("host", "port", "base"), [
     ("0.0.0.0", "7861", "http://127.0.0.1:7861"),
-    ("::", "7860", "http://127.0.0.1:7860"),
+    ("::", "7860", "http://[::1]:7860"),
     ("::1", "7860", "http://[::1]:7860"),
     ("[::1]", "7860", "http://[::1]:7860"),
     ("my-box.local", "8000", "http://my-box.local:8000"),
@@ -590,3 +597,33 @@ def test_via_server_reads_a_renamed_lite_id_as_the_servers_written_id(via_server
     assert generate.main(["a fox", "--via-server", *SIZE, "--model", new, "-q"]) == 0
     assert "--model asks for" not in capsys.readouterr().err
     assert any(call[1] != "/api/status" for call in via_server.calls)
+
+
+def test_via_server_resume_treats_already_queued_409_as_done(via_server, monkeypatch, capsys):
+    def already_queued(base, path, **kwargs):
+        if path == "/api/grid":
+            raise generate_remote._ServerError("every cell is already rendered or queued", 409)
+        return via_server.request(base, path, **kwargs)
+
+    monkeypatch.setattr(generate_remote, "_server_json", already_queued)
+    assert generate.main(["a fox", "--via-server", *SIZE, "--seed", "7", "--resume", "-q"]) == 0
+    assert "already rendered or queued" in capsys.readouterr().err
+
+
+def test_server_json_loopback_skips_http_proxy(monkeypatch):
+    import urllib.request
+
+    built = []
+
+    class DummyOpener:
+        def open(self, request, timeout):
+            return io.BytesIO(b'{"ok": true}')
+
+    def fake_build_opener(*handlers):
+        built.append(handlers)
+        return DummyOpener()
+
+    monkeypatch.setattr(urllib.request, "build_opener", fake_build_opener)
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("should bypass proxy")))
+    assert generate_remote._server_json("http://127.0.0.1:7860", "/api/status") == {"ok": True}
+    assert any(isinstance(h, urllib.request.ProxyHandler) and h.proxies == {} for hs in built for h in hs)

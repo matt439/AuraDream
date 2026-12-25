@@ -639,3 +639,17 @@ def test_then_refine_passes_enforce_total_failure_cap(cli, store, monkeypatch):
             generate._project(), cli, records, ThenRefine(scale=1.0, strength=0.4), "run", "job",
             lambda *_a: None, lambda: False, 0, quiet=True, live=False, total_failed=3, total_units=4,
         )
+
+
+def test_from_image_value_error_exits_with_parser_error(cli, store, monkeypatch, capsys):
+    source = to_refine(store)
+    monkeypatch.setattr(generate, "_image_settings", lambda *_a: {"prompt": "x", "width": 256, "height": 256})
+
+    def bad_settings(_args, _source):
+        raise ValueError("unresolved detailer source")
+
+    monkeypatch.setattr(generate, "_apply_image_settings", bad_settings)
+    with pytest.raises(SystemExit) as stop:
+        generate.main(["--from-image", f"img_{source.id}.png", "-q"])
+    assert stop.value.code == 2
+    assert "--from-image: unresolved detailer source" in capsys.readouterr().err
