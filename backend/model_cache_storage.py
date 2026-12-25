@@ -115,6 +115,8 @@ class CacheIndex:
     converted_targets: dict[str, Path] = field(default_factory=dict)
     # model id -> its answer row
     rows: dict[str, dict] = field(default_factory=dict)
+    # (repo_type, repo_id) whose scan skipped an entry whose blob could not be read
+    unreadable_repos: set[tuple[str, str]] = field(default_factory=set)
 
 
 def _catalogue_model_ids() -> list[str]:
@@ -287,6 +289,7 @@ def _scan(cache_dir: Path | None = None) -> tuple[dict, CacheIndex]:
                 try:
                     identity = _identity(file.blob_path)
                 except OSError:
+                    index.unreadable_repos.add((repo.repo_type, repo.repo_id))
                     warnings.append("Some Hub-cache files changed or could not be read during the scan.")
                     continue
                 sizes[identity] = file.size_on_disk

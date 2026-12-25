@@ -167,6 +167,19 @@ def reference_key(ids: Sequence[int] | None) -> str | None:
     return ",".join(str(image_id) for image_id in ids) if ids else None
 
 
+def _normalize_zero(value: Any) -> Any:
+    """Collapse IEEE-754 -0.0 to 0.0 without changing ints or bools."""
+    if isinstance(value, float):
+        return 0.0 if value == 0.0 else value
+    if isinstance(value, list):
+        return [_normalize_zero(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_normalize_zero(item) for item in value)
+    if isinstance(value, dict):
+        return {k: _normalize_zero(v) for k, v in value.items()}
+    return value
+
+
 def lora_key(name: str | None, scale: float | None) -> str | None:
     """The adapter and the weight it ran at as one key element, or None.
 
@@ -175,7 +188,11 @@ def lora_key(name: str | None, scale: float | None) -> str | None:
     rounded into a tuple because the same element has to be built from a
     database REAL on the resume side and match to the digit.
     """
-    return None if not name else f"{name}@{round(float(scale if scale is not None else 1.0), 6):g}"
+    if not name:
+        return None
+    value = round(float(scale if scale is not None else 1.0), 6)
+    value = 0.0 if value == 0 else value
+    return f"{name}@{value:g}"
 
 
 def refine_key(source: int | None, strength: float | None) -> str | None:
@@ -188,7 +205,9 @@ def refine_key(source: int | None, strength: float | None) -> str | None:
     if source is None:
         return None
     assert strength is not None, "a refine source carries its applied strength"
-    return f"{source}@{round(float(strength), 6):g}"
+    value = round(float(strength), 6)
+    value = 0.0 if value == 0 else value
+    return f"{source}@{value:g}"
 
 
 def mask_key(mask: str | None, outpaint: str | None = None, crop: str | None = None) -> str | None:
@@ -267,9 +286,18 @@ def _range_values(match: re.Match[str], cast: Callable[[str], Any], label: str) 
         raise ValueError(f"{label}: the step in {match.string!r} must be above zero")
     if stop < start:
         raise ValueError(f"{label}: {match.string!r} runs backwards")
-    # The epsilon is what puts the endpoint of 0-1x0.1 in the list rather than
-    # a hair outside it.
-    count = int((stop - start) / step + 1e-9) + 1
+    if cast is int:
+        count = (stop - start) // step + 1
+    else:
+        # The epsilon is what puts the endpoint of 0-1x0.1 in the list rather than
+        # a hair outside it.
+        try:
+            ratio = (stop - start) / step
+            if isinstance(ratio, float) and not math.isfinite(ratio):
+                raise ValueError(f"{label}: {match.string!r} is out of range")
+            count = int(ratio + 1e-9) + 1
+        except OverflowError:
+            raise ValueError(f"{label}: {match.string!r} is out of range") from None
     # Without a step a range counts in ones, so `0.8-1.2` on Mu, CFG or a
     # strength is the one value 0.8: a sweep that does not sweep, which the
     # preview's totals - one value is a factor of one - would not show either.
@@ -1061,10 +1089,10 @@ def run_id(cells: list[Cell], model_id: str, quantization: str) -> str:
         head, extras, seed = key[:-1 - extensions], list(key[-1 - extensions : -1]), key[-1]
         while extras and extras[-1] is None:
             extras.pop()
-        facts = [*head, *extras, seed]
+        facts = _normalize_zero([*head, *extras, seed])
         if recipe is not None:
             field = "tiled_refine" if cell.request.tiled_refine is not None else "spatial_conditioning"
-            return json.dumps({"cell": facts, field: recipe})
+            return json.dumps({"cell": facts, field: _normalize_zero(recipe)})
         return json.dumps(facts)
 
     definition = {

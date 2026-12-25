@@ -1098,7 +1098,7 @@ def list_images(
         # is lost to a NULL here, and an exclusion-only search needs no MATCH.
         # No star: `-blonde` leaves out the word, never every word it starts.
         where.append("id NOT IN (SELECT rowid FROM images_fts WHERE images_fts MATCH ?)")
-        params.append(" OR ".join(f'"{t}"' for t in excluded))
+        params.append(" OR ".join('"' + t.replace('"', '""') + '"' for t in excluded))
 
     def clause_for(head: str) -> tuple[str, list]:
         parts = [head, *where] if head else where

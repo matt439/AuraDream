@@ -30,7 +30,7 @@ _EDITING = re.compile(r"\||:\s*[+-]?(?:\d|\.\d)")
 _BREAK = re.compile(r"\bBREAK\b")
 _LORA = re.compile(r"<(?:lora|lyco|hypernet):[^<>]*>", re.IGNORECASE)
 _EMBEDDING = re.compile(r"\bembedding:[^\s,()\[\]<>]+", re.IGNORECASE)
-_ALTERNATION = re.compile(r"(?<!\\)\{[^{}]*\|[^{}]*\}")
+_ALTERNATION = re.compile(r"(?<!\\)\{[^|{}]*\|[^{}]*\}")
 
 STATEMENT = (
     "diffusers has no prompt-weighting parser: the pipeline tokenizes the prompt as typed"
@@ -71,10 +71,18 @@ def _collapsed_openers(text: str, opener: str, max_run: int = 2) -> tuple[str, l
             start = i
             while i < n and text[i] == opener:
                 i += 1
-            keep_from = max(start, i - max_run)
-            for pos in range(keep_from, i):
+            if i - start <= max_run:
+                for pos in range(start, i):
+                    out.append(opener)
+                    mapping.append(pos)
+            else:
+                # Keep the outermost opener for full-span matching and the
+                # trailing inner openers so inner matches stay balanced.
                 out.append(opener)
-                mapping.append(pos)
+                mapping.append(start)
+                for pos in range(i - max_run + 1, i):
+                    out.append(opener)
+                    mapping.append(pos)
             continue
         out.append(ch)
         mapping.append(i)

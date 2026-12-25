@@ -356,7 +356,7 @@ def extract_think_json(
             continue
         try:
             value, end = decoder.raw_decode(tail[start:])
-        except (json.JSONDecodeError, ValueError) as exc:
+        except (json.JSONDecodeError, ValueError, RecursionError) as exc:
             if invalid_json_message is not None and failure is None:
                 failure = (invalid_json_message(exc), exc)
             continue
@@ -397,17 +397,28 @@ def defused(text: str) -> str:
 _defused = defused
 
 
+_MAX_RESTORE_DEPTH = 512
+
+
 def restored(value: Any) -> Any:
     """The answer's strings with `defused`'s joiners taken out: the model
     quotes the text it was sent, and its quotes are looked for in the
     prompt as typed."""
-    if isinstance(value, str):
-        return _DEFUSED.sub("<", value)
-    if isinstance(value, Mapping):
-        return {key: restored(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [restored(item) for item in value]
-    return value
+    def _restore(item: Any, depth: int) -> Any:
+        if depth > _MAX_RESTORE_DEPTH:
+            raise critic_runtime.CriticError("the critic's answer was nested too deeply")
+        if isinstance(item, str):
+            return _DEFUSED.sub("<", item)
+        if isinstance(item, Mapping):
+            return {key: _restore(entry, depth + 1) for key, entry in item.items()}
+        if isinstance(item, list):
+            return [_restore(entry, depth + 1) for entry in item]
+        return item
+
+    try:
+        return _restore(value, 0)
+    except RecursionError as exc:
+        raise critic_runtime.CriticError("the critic's answer was nested too deeply") from exc
 
 
 _restored = restored

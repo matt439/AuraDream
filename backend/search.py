@@ -127,7 +127,7 @@ def date_clause(raw: str) -> tuple[str, list]:
         next_midnight = datetime.combine(last_day + timedelta(days=1), datetime.min.time())
         start = midnight.astimezone(timezone.utc)
         end = next_midnight.astimezone(timezone.utc)
-    except OverflowError:
+    except (OverflowError, OSError):
         raise ValueError(f"date: {raw!r} is out of range") from None
     return "created_at >= ? AND created_at < ?", [start.isoformat(), end.isoformat()]
 
@@ -417,7 +417,7 @@ def fts_prefix_match(words: list[str]) -> str:
     """The full-text MATCH of the gallery's free words: each a quoted phrase
     with FTS5's prefix star (GAL#25), so `fox` also takes foxglove and foxes.
     `storage.list_images` and Delete unstarred's scope share it."""
-    return " ".join(f'"{t}"*' for t in words)
+    return " ".join('"' + t.replace('"', '""') + '"*' for t in words)
 
 
 def unstarred_scope(search: str | None) -> tuple[list[str], list]:
@@ -434,6 +434,8 @@ def unstarred_scope(search: str | None) -> tuple[list[str], list]:
 def _strict_terms(search: str | None, *, free_words: bool) -> tuple[list[str], list]:
     if not search or not search.strip():
         return [], []
+    if "\x00" in search:
+        raise ValueError("search query cannot contain a NUL byte")
     terms = parse_search(search)
     if terms.words and not free_words:
         raise ValueError(f"key:value terms only; {' '.join(terms.words)!r} is free text")

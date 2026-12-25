@@ -53,7 +53,8 @@ def _overlap(a: Any, b: Any) -> float:
     intersection = width * height
     area_a = float((a[2] - a[0]) * (a[3] - a[1]))
     area_b = float((b[2] - b[0]) * (b[3] - b[1]))
-    return intersection / (area_a + area_b - intersection)
+    union = area_a + area_b - intersection
+    return intersection / union if union > 0.0 else 0.0
 
 
 def decode_palms(np: Any, boxes: Any, scores: Any, scale: float, bias: Any) -> list[Any]:

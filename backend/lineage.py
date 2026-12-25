@@ -27,10 +27,13 @@ _JSON_EDGE_COLUMNS = ("reference", "edit", "detailer", "tiled_refine", "spatial_
 _PROMPT_LIMIT = 240
 
 
+_SQLITE_MAX_INT = 2**63 - 1
+
+
 def _valid_parent_id(parent_id: Any, self_id: int) -> int | None:
     if isinstance(parent_id, bool) or not isinstance(parent_id, int):
         return None
-    if parent_id <= 0 or parent_id == self_id:
+    if parent_id <= 0 or parent_id > _SQLITE_MAX_INT or parent_id == self_id:
         return None
     return parent_id
 

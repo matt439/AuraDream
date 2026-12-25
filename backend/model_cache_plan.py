@@ -517,6 +517,9 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
 
     # Partial downloads in what the plan would touch: another process may be
     # writing them (refused by the delete with `model_downloading`).
+    for repo in sorted(touched & shared):
+        if ("model", repo) in index.unreadable_repos:
+            collect.hold(3, f"Some of {repo}'s files changed or could not be read; refresh and try again.")
     for repo in sorted(touched):
         blobs = _repo_folder(hub, repo) / "blobs"
         try:

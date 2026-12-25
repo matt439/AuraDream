@@ -52,15 +52,17 @@ def validate_import_record(record: Mapping[str, Any]) -> None:
     if not isinstance(name, str) or name != clean_import_name(name):
         raise ValueError("invalid imported image name")
     model = record.get("model_id", record.get("model"))
+    duration = record.get("duration_ms", 0)
     if model != "" or record.get("prompt") != "" or any(
-        record.get(key) != 0 for key in ("seed", "steps", "guidance_scale")
+        isinstance(record.get(key), bool) or record.get(key) != 0
+        for key in ("seed", "steps", "guidance_scale")
     ) or any(record.get(key) is not None for key in (
         "negative_prompt", "true_cfg", "mu", "quantization", "job_id", "run_id", "job", "run",
         "variables", "reference", "refine", "strength", "lora", "lora_scale", "mask",
         "execution", "edit", "detailer", "tiled_refine", "spatial_conditioning",
         "crop_anchor", "upscaler", "batch", "outpaint", "mask_crop", "mask_crop_box",
         "vram_peak_allocated", "vram_peak_reserved",
-    )) or record.get("duration_ms", 0) != 0:
+    )) or isinstance(duration, bool) or duration != 0:
         raise ValueError("an imported image cannot carry generation settings")
 
 
@@ -169,7 +171,11 @@ def rewrite_png_metadata(
         keyword = text_keyword(kind, source.read(min(length, 80)))
         source.seek(start)
         if keyword in owned:
-            source.seek(length + 4, 1)
+            end = source.seek(0, 2)
+            skip = length + 4
+            if skip > end - start:
+                raise ValueError("truncated PNG")
+            source.seek(start + skip)
             continue
         # Pillow reads metadata preceding image data during Image.open().
         if kind in {b"IDAT", b"IEND"} and not inserted:
@@ -197,7 +203,7 @@ def embedded_metadata(info: Mapping[str, Any]) -> str | None:
     """Return this app's JSON text from either the current or a legacy key."""
     for key in PNG_METADATA_KEYS:
         raw = info.get(key)
-        if raw:
+        if isinstance(raw, str) and raw:
             return raw
     return None
 

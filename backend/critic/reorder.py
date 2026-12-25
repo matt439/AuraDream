@@ -141,7 +141,7 @@ def _json_forms(text: str) -> tuple[str, str] | None:
     repeats a key, whose earlier value `json.loads` would drop unseen.
 
     Strings are compared as values here; how they are written - an escape
-    for a letter - is `_quoted`'s to hold, as in any other prompt."""
+    for a letter - is checked in `_reordered` via `_JSON_STRING`."""
     try:
         value = json.loads(
             text, object_pairs_hook=_unique,
@@ -150,6 +150,9 @@ def _json_forms(text: str) -> tuple[str, str] | None:
         return _write(value, sort=True), _write(value, sort=False)
     except (ValueError, RecursionError):
         return None
+
+
+_JSON_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
 
 
 def _quoted(text: str) -> Counter[str]:
@@ -169,8 +172,6 @@ def _reordered(candidate: str, prompt: str, style: str) -> tuple[bool, str | Non
     or "?" goes where the sentence went, which a break left where it lay
     would not do.
     """
-    if _quoted(candidate) != _quoted(prompt):
-        return False, None
     if style == "json":
         # An object's keys have no order as values, so equal as values -
         # each number as written - and different in key order is exactly a
@@ -180,7 +181,11 @@ def _reordered(candidate: str, prompt: str, style: str) -> tuple[bool, str | Non
         theirs, ours = _json_forms(candidate), _json_forms(prompt)
         if theirs is None or ours is None or theirs[0] != ours[0]:
             return False, None
+        if Counter(_JSON_STRING.findall(candidate)) != Counter(_JSON_STRING.findall(prompt)):
+            return False, None
         return True, candidate if theirs[1] != ours[1] else None
+    if _quoted(candidate) != _quoted(prompt):
+        return False, None
     theirs, ours = _piece_spans(candidate, style), _piece_spans(prompt, style)
     forms = [form for _, _, form in theirs]
     if Counter(forms) != Counter(form for _, _, form in ours):

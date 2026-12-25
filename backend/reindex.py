@@ -872,20 +872,25 @@ def reindex(
             existing[path.name] = -counts["indexed"]
             print(f"  would index  {path.name}", file=out)
             return
-        if not in_place or links_changed:
-            # Keep --from-image safe after an in-place id remap as well. Only
-            # metadata changes; _copy_in preserves the compressed pixels.
-            _copy_in(path, target, meta, parameters)
-        # The hash of the pixels as decoded here, not the block's copy of it:
-        # the file is the truth, and a PNG from before the hash has no copy.
-        record = storage.index_file(
-            path.name,
-            meta,
-            width,
-            height,
-            _created_at(path),
-            digest=digest,
-        )
+        try:
+            if not in_place or links_changed:
+                # Keep --from-image safe after an in-place id remap as well. Only
+                # metadata changes; _copy_in preserves the compressed pixels.
+                _copy_in(path, target, meta, parameters)
+            # The hash of the pixels as decoded here, not the block's copy of it:
+            # the file is the truth, and a PNG from before the hash has no copy.
+            record = storage.index_file(
+                path.name,
+                meta,
+                width,
+                height,
+                _created_at(path),
+                digest=digest,
+            )
+        except BaseException:
+            if not in_place:
+                target.unlink(missing_ok=True)
+            raise
         if image is not None:
             storage.thumbnail_for(image, path.name)
         existing[path.name] = record.id

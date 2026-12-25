@@ -413,7 +413,7 @@ def _verify_archive(path: Path, destination: Path | None = None, *, password: st
             if opts.selection is not None:
                 manifest = {**manifest, "files": {name: files[name] for name in order}}
             return manifest, rows, results
-    except (zipfile.BadZipFile, json.JSONDecodeError, UnicodeError, EOFError) as exc:
+    except (zipfile.BadZipFile, json.JSONDecodeError, RecursionError, UnicodeError, EOFError) as exc:
         raise BundleError(f"the bundle is damaged: {exc}") from exc
     except bundle_crypto.CryptoError as exc:
         raise BundleError(str(exc)) from exc
