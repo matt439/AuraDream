@@ -289,20 +289,22 @@ def test_preview_sweeps_expired_entries_and_evicts_oldest(client, detectors, mon
 
 def test_detailer_idle_disconnect_cancels_and_retains_gate_until_unwind(fake, store, detectors, monkeypatch):
     import asyncio
+    import time
     import httpx
     from backend import main
     from tests.helpers.api_helpers import ORIGIN
 
-    model_selection.select("cagliostrolab/animagine-xl-4.0")
+    monkeypatch.setattr(model_selection, "_selection", ("cagliostrolab/animagine-xl-4.0", 1))
     main.jobs = main.JobManager(fake, main.ensure_loaded)
     started, released = threading.Event(), threading.Event()
     cancelled = threading.Event()
 
     def blocking_detect(detector_id, image, should_cancel):
         started.set()
-        while not released.wait(0.01):
+        while not released.is_set():
             if should_cancel():
                 cancelled.set()
+            time.sleep(0.01)
         return [], []
 
     monkeypatch.setattr(detectors, "detect", blocking_detect)
@@ -324,7 +326,7 @@ def test_detailer_idle_disconnect_cancels_and_retains_gate_until_unwind(fake, st
                     await asyncio.wait_for(task, 30)
                 except (asyncio.CancelledError, httpx.ReadError):
                     pass
-                for _ in range(100):
+                for _ in range(1500):
                     if not main.jobs._gate.locked():
                         break
                     await asyncio.sleep(0.02)

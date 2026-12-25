@@ -270,7 +270,7 @@ def test_controlnet_prepared_covers_refusals_cancellations_offload_and_cleanup(s
 
     selected = replace(settings, model_id=MODEL_ID, quantization=QUANTIZATION, offload=OFFLOAD, device="cuda:0")
     monkeypatch.setattr(controlnet_runner, "current_settings", lambda _s: selected)
-    model_selection.select(MODEL_ID, quantization=QUANTIZATION, offload=OFFLOAD)
+    monkeypatch.setattr(model_selection, "_selection", (MODEL_ID, 1))
     guide = save_guide(store)
     spec = controlnet_admission.preview(ControlNetPreview(source=guide.id, mode="pose"))
     request = GenerateRequest(**generate_payload(), spatial_conditioning=spec)

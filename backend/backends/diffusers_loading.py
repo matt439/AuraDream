@@ -840,8 +840,12 @@ class _DiffusersLoadingMixin:
             _db().loading.place_pipeline(pipe, current)
         except BaseException:
             if hasattr(pipe, "_internal_dict"):
-                pipe._internal_dict.clear()
-                pipe._internal_dict.update(previous_internal)
+                internal = pipe._internal_dict
+                if type(internal) is dict:
+                    internal.clear()
+                    internal.update(previous_internal)
+                else:
+                    pipe._internal_dict = type(internal)(previous_internal)
             for name, (existed, old_value) in previous_attrs.items():
                 if existed:
                     setattr(pipe, name, old_value)

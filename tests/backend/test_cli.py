@@ -576,13 +576,13 @@ def test_the_probe_tells_no_server_from_a_busy_one(monkeypatch):
 
     from backend import server_probe
 
-    def refused(url, passcode=None, timeout=5.0):
+    def refused(url, passcode=None, timeout=None):
         raise urllib.error.URLError(ConnectionRefusedError(111, "refused"))
 
     monkeypatch.setattr(server_probe, "status_json", refused)
     assert generate._server_holds_gpu("127.0.0.1", 7860) is None
 
-    def slow(url, passcode=None, timeout=5.0):
+    def slow(url, passcode=None, timeout=None):
         raise TimeoutError("timed out")
 
     monkeypatch.setattr(server_probe, "status_json", slow)
@@ -590,12 +590,12 @@ def test_the_probe_tells_no_server_from_a_busy_one(monkeypatch):
 
     monkeypatch.setattr(
         server_probe, "status_json",
-        lambda url, passcode=None, timeout=5.0: {"state": "unloaded", "model_id": "m"},
+        lambda url, passcode=None, timeout=None: {"state": "unloaded", "model_id": "m"},
     )
     assert generate._server_holds_gpu("0.0.0.0", 7860) is None
     monkeypatch.setattr(
         server_probe, "status_json",
-        lambda url, passcode=None, timeout=5.0: {"state": "loading", "model_id": "m"},
+        lambda url, passcode=None, timeout=None: {"state": "loading", "model_id": "m"},
     )
     assert generate._server_holds_gpu("127.0.0.1", 7860) == "m (loading)"
 
@@ -606,7 +606,7 @@ def test_the_probe_allows_the_windows_closed_port_refusal_to_arrive(monkeypatch)
 
     observed = []
 
-    def refused(url, passcode=None, timeout=5.0):
+    def refused(url, passcode=None, timeout=None):
         observed.append(timeout)
         # The native Windows probe took about 2.03 s to receive WSAECONNREFUSED.
         # Model the result without sleeping or racing CI's clock.
@@ -625,7 +625,7 @@ def test_the_probe_allows_the_windows_closed_port_refusal_to_arrive(monkeypatch)
 def test_the_longer_probe_keeps_loaded_and_unloaded_server_verdicts(monkeypatch, state, expected):
     from backend import server_probe
 
-    def answer(url, passcode=None, timeout=5.0):
+    def answer(url, passcode=None, timeout=None):
         assert timeout == 5.0
         return {"state": state, "model_id": "m"}
 
@@ -639,7 +639,7 @@ def test_the_longer_probe_keeps_loaded_and_unloaded_server_verdicts(monkeypatch,
 def test_the_longer_probe_still_refuses_timeout_and_unknown_status(monkeypatch, error):
     from backend import server_probe
 
-    def refused(url, passcode=None, timeout=5.0):
+    def refused(url, passcode=None, timeout=None):
         assert timeout == 5.0
         raise error
 
@@ -652,11 +652,11 @@ def test_the_probe_handles_non_dict_status_and_invalid_passcode(monkeypatch):
 
     monkeypatch.setattr(
         server_probe, "status_json",
-        lambda url, passcode=None, timeout=5.0: ["unexpected"],
+        lambda url, passcode=None, timeout=None: ["unexpected"],
     )
     assert "did not answer" in generate._server_holds_gpu("127.0.0.1", 7992)
 
-    def bad_passcode(url, passcode=None, timeout=5.0):
+    def bad_passcode(url, passcode=None, timeout=None):
         raise ValueError(f"{server_probe.PASSCODE_VARIABLE} holds a control character")
 
     monkeypatch.setattr(server_probe, "status_json", bad_passcode)
@@ -670,7 +670,7 @@ def test_the_longer_probe_passes_its_budget_through_passcode_refusals(monkeypatc
 
     calls = []
 
-    def checked(url, passcode=None, timeout=5.0):
+    def checked(url, passcode=None, timeout=None):
         calls.append(timeout)
         raise server_probe.PasscodeRefused(status, sent=True)
 

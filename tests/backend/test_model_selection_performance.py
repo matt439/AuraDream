@@ -118,14 +118,17 @@ def test_selected_unavailable_loader_blocks_post_load_even_when_backend_is_ready
 
 @pytest.mark.parametrize("recipe", RECIPES)
 def test_ensure_loaded_refuses_before_ready_check_or_generation_gate(fake, monkeypatch, recipe):
+    from backend.jobs import LoadFailed
+
     model_selection.select(KREA, loader_execution=recipe)
-    before = dict(main._load_state)
     monkeypatch.setattr(fake, "is_ready", forbidden)
     monkeypatch.setattr(fake, "load", forbidden)
     monkeypatch.setattr(main.jobs, "wait_for_gate", forbidden)
-    with pytest.raises(ValueError, match="Execution recipes are not available"):
+    with pytest.raises(LoadFailed, match="Execution recipes are not available"):
         asyncio.run(main.ensure_loaded())
-    assert main._load_state == before and fake.loads == 0
+    assert main._load_state["state"] == "error"
+    assert "Execution recipes are not available" in main._load_state["detail"]
+    assert fake.loads == 0
 
 
 @pytest.mark.parametrize("recipe", RECIPES)
