@@ -265,12 +265,12 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
         if not self.is_ready() and self._tiled_refine_loader_refusal(selected, check_card=False) is None:
             card_facts.probe(selected.device)
             if self._tiled_refine_loader_refusal(selected) is None:
-                from huggingface_hub.errors import HfHubHTTPError, LocalEntryNotFoundError
+                from huggingface_hub.errors import LocalEntryNotFoundError, OfflineModeIsEnabled, RevisionNotFoundError
 
                 try:
                     snapshot = self._resolve_public_tiled_refine_snapshot()
-                except (HfHubHTTPError, LocalEntryNotFoundError, OSError) as exc:
-                    log.debug("pinned Tiled Refine snapshot unavailable; loading ordinary Animagine: %s", exc)
+                except (LocalEntryNotFoundError, OfflineModeIsEnabled, RevisionNotFoundError) as exc:
+                    log.warning("pinned Tiled Refine snapshot unavailable; loading ordinary Animagine: %s", exc)
                 else:
                     self._load_prepared(None, tiled_refine_snapshot=snapshot)
                     return

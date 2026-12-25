@@ -64,6 +64,10 @@ def _sample(model_id: str, cache_dir: str, converted_home: str, tick: int, revis
                 continue
             try:
                 cached = try_to_load_from_cache(source["repo_id"], name, revision=source["revision"], cache_dir=cache_dir)
+                if not isinstance(cached, str) and source["revision"] == "main":
+                    repo_dir = Path(cache_dir) / ("models--" + source["repo_id"].replace("/", "--"))
+                    if not (repo_dir / "refs" / "main").exists():
+                        cached = try_to_load_from_cache(source["repo_id"], name, revision=source["commit"], cache_dir=cache_dir)
                 if not isinstance(cached, str) or not Path(cached).is_file():
                     complete = False
                     continue

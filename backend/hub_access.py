@@ -139,7 +139,8 @@ def _refusal(model_id: str, source: Source, kind: str) -> Refusal:
     own = source.repo_id == model_id.split("@", 1)[0]
     where = f"{name}" if own else f"{name} needs {source.repo_id}, which"
     if kind == "gated":
-        gate = entry.gate if entry and own else ""
+        dep_entry = _entry(source.repo_id) if not own else None
+        gate = entry.gate if entry and own else (dep_entry.gate if dep_entry is not None else "")
         if gate.startswith("click-through"):
             how = f"accept its licence on {page} (a click-through)"
         elif gate.startswith("manual"):

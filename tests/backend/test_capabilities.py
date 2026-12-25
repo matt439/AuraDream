@@ -126,6 +126,7 @@ def test_the_editor_answers_no_to_everything_but_its_preview():
         "negative_prompt": "No", "preview": "Yes", "expand": "No",
         "tiled_refine": "No",
     }
+    assert loading.lora_refusal(editor) is not None
 
 
 @pytest.mark.parametrize("fmt", [value for value, _ in FORMATS])

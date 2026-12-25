@@ -199,6 +199,30 @@ def _catalogue_label(repo: str) -> str | None:
     return next((checkpoint.name for checkpoint in CHECKPOINTS if checkpoint.repo == repo), None)
 
 
+def _hub_repo_from_exc(exc: BaseException) -> str | None:
+    import re
+    from urllib.parse import urlsplit
+
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        response = getattr(cur, "response", None)
+        req = getattr(cur, "request", None) or getattr(response, "request", None)
+        url = str(getattr(req, "url", "") or "")
+        if url:
+            parts = [p for p in urlsplit(url).path.split("/") if p]
+            if len(parts) >= 2 and parts[0] not in ("api",):
+                return f"{parts[0]}/{parts[1]}"
+            if len(parts) >= 4 and parts[0] == "api" and parts[1] in ("models", "datasets"):
+                return f"{parts[2]}/{parts[3]}"
+        match = re.search(r"huggingface\.co/([^/\s'\"?]+/[^/\s'\"?]+)", str(cur))
+        if match:
+            return match.group(1)
+        cur = cur.__cause__ or cur.__context__
+    return None
+
+
 def _load_failure(exc: BaseException) -> tuple[str, str | None, str | None]:
     """What the status says about a failed load: the sentence, with the steps
     that fix it; its kind ("gated", a refused sign-in too; "not_found";
@@ -212,6 +236,16 @@ def _load_failure(exc: BaseException) -> tuple[str, str | None, str | None]:
     # App selectors (`repo@variant`) name individual files inside a Hub
     # repository; error links must point at the real repository.
     hub_repo = repo.split("@", 1)[0] if "@" in repo else repo
+    failing_repo = _hub_repo_from_exc(exc)
+    if failing_repo and failing_repo.casefold() != hub_repo.casefold():
+        hub_repo = failing_repo
+        dep = next((checkpoint for checkpoint in CHECKPOINTS if checkpoint.repo.casefold() == failing_repo.casefold()), None)
+        if dep is not None:
+            entry = dep
+            name = dep.name
+        else:
+            entry = None
+            name = failing_repo
     page = f"https://huggingface.co/{hub_repo}"
     login = hub_access.LOGIN
     kind = _hub_failure(exc)

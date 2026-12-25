@@ -126,6 +126,9 @@ async def swap_plan(
         except ValueError as exc:
             result.status, result.detail = "invalid", error_detail(exc)
             continue
+        if (refusal_reason := submission.refine_request_refusal(services, cell.request)) is not None:
+            result.status, result.detail = "invalid", refusal_reason
+            continue
         spec = submission.input_spec(cell.request, model_id=services.model_id())
         if spec != submission.NO_INPUTS:
             if spec not in checked:
@@ -146,6 +149,11 @@ async def swap_plan(
         kind = submission.pass_note(record)
         if kind is not None:
             result.notes = [kind, *result.notes]
+        if record.detailer is not None:
+            result.notes = [
+                *result.notes,
+                "retained detailer manifest keeps the original operation's recipe while the swapped prompt runs",
+            ]
         queued.append((result, cell))
     unheld, kept = await submission.prune_held(services, [cell for _, cell in queued])
     cells = []
@@ -234,7 +242,10 @@ def create_router(services: AppServices) -> APIRouter:
         model, quantization = services.model_id(), services.quantization()
         accepted = []
         for group in submission.cells_by_size(cells).values():
-            job = await services.jobs().submit_cells(group, run_id=grid.run_id(group, model, quantization), swap=summary)
+            try:
+                job = await services.jobs().submit_cells(group, run_id=grid.run_id(group, model, quantization), swap=summary)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=error_detail(exc)) from exc
             accepted.append(JobAccepted.of(job))
         first = accepted[0]
         return SwapTagsAccepted(

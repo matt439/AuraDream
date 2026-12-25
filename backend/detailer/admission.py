@@ -24,6 +24,13 @@ def load_source(
     def _check_pixels(_record: ImageRecord, handle: Image.Image) -> None:
         if handle.width * handle.height > min(MAX_SOURCE_PIXELS, storage.settings.refine_max_pixels):
             raise ValueError(f"The detailer accepts sources up to {MAX_SOURCE_PIXELS:,} pixels.")
+        if (handle.width < 256 or handle.height < 256
+                or handle.width % 16 != 0 or handle.height % 16 != 0
+                or max(handle.width, handle.height) > storage.settings.refine_max_side):
+            raise ValueError(
+                f"The detailer needs sources between 256 and {storage.settings.refine_max_side} px "
+                "on each side, divisible by 16."
+            )
 
     proven = prove_gallery_source(
         source_id,
@@ -35,7 +42,7 @@ def load_source(
         dimensions_error=CodedError(
             "The detailer source no longer matches its gallery dimensions; detect regions again.", DETAILER_STALE,
         ),
-        check_provenance="none",
+        check_provenance="handle",
         recorded=recorded,
         recorded_error=CodedError("The detailer source changed; detect its regions again.", DETAILER_STALE),
         keep_rgb=True,

@@ -14,13 +14,13 @@ fake until `/api/fake/card` claims one), and a test that wants one patches
 """
 from __future__ import annotations
 
-import functools
 import logging
 from typing import Any, NamedTuple
 
 log = logging.getLogger(__name__)
 
 _OBSERVED: dict[str, "Card | None"] = {}
+_CARDS: dict[str, "Card | None"] = {}
 
 
 class Card(NamedTuple):
@@ -47,6 +47,7 @@ def probe(device: str, torch: Any = None) -> Card | None:
         name = getattr(properties, "name", None)
         found = Card(total, (int(major), int(minor)), name if isinstance(name, str) else None)
         _OBSERVED[device] = found
+        _CARDS[device] = found
         return found
     except Exception as exc:  # an unreadable card is an unknown one
         log.debug("card probe failed for %s: %s", device, exc)
@@ -62,10 +63,11 @@ def observed(device: str = "cuda") -> Card | None:
     return _OBSERVED.get(device)
 
 
-@functools.cache
 def card(device: str = "cuda") -> Card | None:
     """`device`'s card, read once per device; None when unknown."""
-    return probe(device)
+    if device not in _CARDS:
+        _CARDS[device] = probe(device)
+    return _CARDS[device]
 
 
 def total_memory(device: str = "cuda") -> int | None:

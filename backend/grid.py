@@ -959,6 +959,9 @@ def cell_from_record(
     if ((fields["tiled_refine"] is not None or fields["spatial_conditioning"] is not None)
             and negative_prompt is not _KEEP and "true_cfg" not in changes):
         fields["true_cfg"] = None
+    elif (fields["refine"] is not None and not fields.get("negative_prompt")
+            and negative_prompt is not _KEEP and "true_cfg" not in changes):
+        fields["true_cfg"] = None
     return Cell(
         request=GenerateRequest(**fields),
         seed=fields["seed"],

@@ -205,7 +205,11 @@ async def _carry_then_refine(services: AppServices, queued: list[more_seeds.Batc
         if not asked:
             unavailable, asked = await submission.refine_unavailable(services), True
         if unavailable is not None:
-            batch.notes.append("bases only: this checkpoint has no refine pass")
+            if (unavailable == submission.refine_unavailable_detail(services.model_id())
+                    or unavailable.startswith("this checkpoint has no refine pass")):
+                batch.notes.append("bases only: this checkpoint has no refine pass")
+            else:
+                batch.notes.append(f"bases only: {unavailable}")
             continue
         if not carry:
             continue

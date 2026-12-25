@@ -76,7 +76,10 @@ def prove_gallery_source(
                 except (OSError, ValueError, Image.DecompressionBombError) as exc:
                     raise ValueError(decode_message) from exc
                 if not record.content_hash or actual_hash != record.content_hash:
-                    raise ValueError(provenance_message)
+                    raise (
+                        recorded_error if recorded is not None and recorded_error is not None
+                        else ValueError(provenance_message)
+                    )
             try:
                 rgb = handle.convert("RGB")
                 proof = descriptor_from_image(record.filename, rgb)
@@ -84,7 +87,10 @@ def prove_gallery_source(
                 raise ValueError(decode_message) from exc
         if check_provenance == "rgb":
             if not record.content_hash or proof.hash[:16] != record.content_hash:
-                raise ValueError(provenance_message)
+                raise (
+                    recorded_error if recorded is not None and recorded_error is not None
+                    else ValueError(provenance_message)
+                )
         if recorded is not None and proof != recorded:
             raise recorded_error if recorded_error is not None else ValueError(provenance_message)
         if not keep_rgb:

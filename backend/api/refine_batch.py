@@ -185,7 +185,10 @@ def create_router(services: AppServices) -> APIRouter:
             strength=request.strength if request.strength is not None else default_strength(),
             foreign=len(foreign),
             models=sorted({p.record.model_id for p in foreign}),
-            passes=sum(p.record.refine is not None for p in plans),
+            passes=sum(
+                p.record.refine is not None or p.record.edit is not None or p.record.tiled_refine is not None
+                for p in plans
+            ),
             largest=None if largest is None else [largest.width, largest.height],
             seconds=None if unpriced or not cells else round(seconds, 1),
             unpriced_sizes=unpriced,
