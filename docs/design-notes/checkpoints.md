@@ -146,7 +146,7 @@ CLI), a switch (`model_selection.validate`), the saved startup choice's
 checkpoint comparison (`startup_preferences.apply_saved_environment`),
 `--via-server`'s check of the server's checkpoint, and the recipe readers
 (`model_info`, `download_progress`, `hub_access.sources`). The exact-id
-sites that already matched lite ids (`launch._match`, `api_runs._model_name`,
+sites that already matched lite ids (`launch._match`, `backend/api/runs.py` `_model_name`,
 `model_benchmarks.speed_for`, `model_info`'s entry and format,
 `model_selection`'s format, `loading`'s known ids) go through
 `catalogue_entry`/`Checkpoint.lite_format`, which know both. A download
@@ -369,7 +369,7 @@ the cache. Settings and saved metadata retain the official repository id.
 That id denotes this pinned Turbo recipe in this app; adding another Anima
 variant must give it a distinct recorded identity.
 
-Diffusers 0.40 exposes Anima through modular blocks, whose pipeline call
+Diffusers (first integrated against 0.40; `pyproject.toml` now pins `>=0.42.1`) exposed Anima through modular blocks, whose pipeline call
 does not meet this app's generator/callback signature contract.
 `AnimaTurboPipeline` registers the standard components on `DiffusionPipeline`
 so the existing owned quantization configs and explicit device/offload path
@@ -406,7 +406,7 @@ pass, below), with independent recipes for Turbo, Aesthetic and Preview.
 Sources: [official model card and Turbo files](https://huggingface.co/circlestone-labs/Anima),
 [official shared component tree](https://huggingface.co/circlestone-labs/Anima-Base-v1.0-Diffusers),
 [Diffusers conversion](https://github.com/huggingface/diffusers/blob/main/scripts/convert_anima_to_diffusers.py),
-and the installed Diffusers 0.40 Anima modular blocks. Runtime evidence belongs
+and the Diffusers 0.40 Anima modular blocks the integration was written against. Runtime evidence belongs
 in `docs/verified.md`; CPU stub tests and fake-browser checks do not measure quality
 or VRAM.
 
@@ -592,7 +592,7 @@ means one thing on every checkpoint: the scale the negative prompt was
 applied at, or None** - on Krea 2/SD3/klein that is `guidance_scale` when
 the negative prompt ran, so a column, a filter (`tcfg:`), a `_GROUPS` entry
 and the resume key all read the same way, and a row from before the column
-(NULL) is read through `schemas_generate.effective_true_cfg` / `search.TRUE_CFG_SQL`
+(NULL) is read through `backend/schemas/generate.py` (`effective_true_cfg`) / `search.TRUE_CFG_SQL`
 as "guidance_scale if there was a negative prompt", which is what ran then.
 `CellKey` gained the element before the seed; `grid.run_id` names a cell
 by the old six-element key whenever `true_cfg` is None, so every existing
@@ -936,7 +936,7 @@ and so always take a line of the flow. Each expires after its time unless focus
 is on its buttons, and `onDrop` runs whatever takes it; a Reuse's Undo and this
 note retire each other. Its failures go to the panel's line, said as Expand's
 ("Expand did not finish: <reason>. The prompt is unchanged.", the class name
-dropped server-side by `api_prompt.expand_detail`, which keeps it for a message of
+dropped server-side by `backend/api/prompt.py` (`expand_detail`), which keeps it for a message of
 one word, the log always), and while a Reuse's Undo holds that line they go
 under the prompt instead, as a 20 s note (`expandSay`). A load that failed is a
 503, which the page answers with a pointer to the viewer's card: repeated in red
@@ -1475,7 +1475,7 @@ tokenizer files, not only a tag checkpoint's; `/api/status` still loads none.
 The official `OnomaAIResearch/Illustrious-XL-v2.0` repo has only the 6.94 GB
 `Illustrious-XL-v2.0.safetensors`, not a `model_index.json`. Merely adding it
 to the catalogue would fail before loading under the default FP8 component
-scan. Diffusers 0.40's pipeline `from_single_file` also does not distribute a
+scan. Diffusers 0.40's pipeline `from_single_file` also did not distribute a
 `PipelineQuantizationConfig.quant_mapping` to its CLIP loaders. Rather than
 invent a second quantization path, `backends/single_file.py` converts the
 official checkpoint to an unquantized bfloat16 component tree once on CPU.
@@ -1822,7 +1822,7 @@ Sources checked 2026-09-26:
 `SeeSee21/Z-Anime` is the next anime candidate after Illustrious. The author
 publishes Base, distilled, GGUF and AIO weights in one repository, with the
 Base component tree under `diffusers/`. The card's suggested pipeline-level
-`subfolder="diffusers"` is not implemented by the installed Diffusers 0.40
+`subfolder="diffusers"` was not implemented by Diffusers 0.40's
 `DiffusionPipeline.from_pretrained`/`download`: they still seek a root
 `model_index.json`. Passing the nested local directory works through the
 existing loader and its component-specific quantization path.
@@ -2067,7 +2067,7 @@ Sources:
 - [Pinned official Lumina 2 components](https://huggingface.co/Alpha-VLLM/Lumina-Image-2.0/tree/53504abd8178b30685b6c4c7a4cd181ff78b73e9).
 - [Neta Lumina base guidance](https://huggingface.co/neta-art/Neta-Lumina/blob/65c078e75781946e9f3423fe41457adae3eba3cd/README.md).
 - [Neta Lumina prompt book](https://neta.art/blog/neta_lumina_prompt_book/) (read 2026-11-01).
-- Installed Diffusers 0.40 `pipeline_lumina2.py` and `convert_lumina2_to_diffusers`.
+- Diffusers 0.40 `pipeline_lumina2.py` and `convert_lumina2_to_diffusers` (when integrated; `pyproject.toml` now pins `>=0.42.1`).
 
 Runtime measurements belong in `docs/verified.md`; conversion tests and browser
 smoke checks alone do not measure output quality, speed or VRAM.
@@ -2075,7 +2075,7 @@ smoke checks alone do not measure output quality, speed or VRAM.
 ## NewBie Exp0.1: pinned components and an explicit sampling recipe
 
 `NewBie-AI/NewBie-image-Exp0.1` selects the official release at
-`4f7825a1a7e1ed5c1882a52e3c51d1119a43e298`. Diffusers 0.40 has no
+`4f7825a1a7e1ed5c1882a52e3c51d1119a43e298`. Diffusers 0.40 had no
 `NewbiePipeline`, despite the card's quickstart, and the published tensors
 need explicit mappings. `newbie_loading` strictly converts them on CPU into
 an atomic cache, preserving the official id in status and saved metadata.

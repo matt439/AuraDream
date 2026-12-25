@@ -119,7 +119,10 @@ picker. **See all** closes the picker and shows every image made with that
 checkpoint in the gallery (it ticks **All models**, clears **Starred** and
 searches for `model:=<id>`). A checkpoint with no images says so instead.
 
-**Quantization** trades memory for precision: FP8 and INT8 keep 8-bit weights
+**Quantization** and **Offload** (and **Nunchaku format** when shown) sit
+behind the collapsed **Loader:** disclosure by default; its summary line names
+the current choices and opens automatically when a choice is non-default, held,
+or after a load error. **Quantization** trades memory for precision: FP8 and INT8 keep 8-bit weights
 (the same size; on the sixteen checkpoints compared, INT8 was 3-10% faster
 a step and nearer BF16 on fourteen, and FLUX.1, Krea 2, klein 9B and
 Qwen-Image were not compared),
@@ -435,7 +438,7 @@ operating system.
 
 The browser remembers prompts and controls; sampling settings are remembered
 per checkpoint. **Reset** restores defaults. Resume is never remembered as
-ticked. **Reuse** on an image restores its settings; check the warning when
+ticked. **Reuse settings** on an image restores its settings; check the warning when
 reusing one from another checkpoint. Prompt replacements support Ctrl+Z.
 
 If the page itself fails, a red line under Generate says **Page error:**
@@ -514,11 +517,12 @@ back the prompt boxes, and a PNG made on another checkpoint says so.
 
 Only the PNG's text is read and sent to the server; the image itself is not
 uploaded, not added to the gallery and not used as a reference. Dragging a
-gallery image onto the panel does nothing: use its **Reuse** instead.
+gallery image onto the panel does nothing: use its **Reuse settings** instead.
 
 ## Write and check prompts
 
-Use **Examples > Personal snippets…** beside the prompt to save
+Use **Examples > Personal snippets…** beside the prompt to open the **Prompt
+snippets** dialog and save
 your own named text for Prompt, Negative prompt or Grid variables. **New**,
 **Save** and **Delete** manage the saved list. **Insert** appends or prepends
 the editor's text; Ctrl+Z restores the box. A Grid variables snippet holds
@@ -526,9 +530,9 @@ the editor's text; Ctrl+Z restores the box. A Grid variables snippet holds
 opens for it; put the `{name}` placeholders in the prompt yourself. Snippets
 are shared by tabs on this server
 and stay through a gallery clear. They are kept separately from gallery
-bundles. **Export.** downloads the saved list as `auradream-snippets.json`;
+bundles. **Export…** downloads the saved list as `auradream-snippets.json`;
 the file contains personal prompt text, and excludes an unsaved editor draft.
-**Import.** previews a file before saving. Choose Skip, Add as copy, or Replace
+**Import…** previews a file before saving. Choose Skip, Add as copy, or Replace
 one explicitly selected saved snippet, then **Preview** any changed choices
 before **Import**. Your prompt boxes and snippet editor stay unchanged.
 If another tab changes the list or a reply is lost, preview again and check
@@ -714,7 +718,8 @@ the card's **Reference** button or `--reference 12,15` in the CLI. Their order
 defines “image 1”, “image 2” in the prompt; drag chips or use Alt+Left/Right
 to reorder them.
 
-Choose **Gallery → Import…** to bring in a photo or sketch. Choose a PNG,
+Press **Import image…** (short label **Import…** when narrow) at the end of
+the row under the gallery search box, after **Bundles…**, to bring in a photo or sketch. Choose a PNG,
 JPEG or WebP file, or drop or paste one into the dialog, then press
 **Import**. A still image can be up to 32 MiB and 32 megapixels. The gallery
 keeps its orientation and displays transparent areas on white. Use it with
@@ -1266,8 +1271,10 @@ picked/Unstar picked** actions ask you to wait. Other images and the Picked
 menu's Compare, Bin and Seeds actions remain available. After the change
 finishes, you can deliberately star or unstar it again.
 
-In the lightbox, **Download** beside the zoom controls saves the full-size
-PNG with its settings intact, named by image id, short model name and seed.
+In the lightbox, **PNG** beside the zoom controls (aria-label "Download
+full-size PNG") saves the full-size PNG with its settings intact, named by image
+id, short model name and seed. **Lineage** beside the close button opens the
+image's derivation tree; see [Lineage tree](#lineage-tree).
 
 The Created row also gives the most GPU memory the render held, such as
 "3.89 GiB peak", with the reserved figure in its tooltip. Images made
@@ -1299,8 +1306,43 @@ restore the pair unless a member was binned/deleted in the meantime.
 and settings hidden. For two variants rendered across seeds, pick the
 results or open their contact sheet and choose **Blind comparison…**.
 AuraDream pairs by exact seed and lists unmatched seeds. Zoom and pan both
-images together, choose A, B or Tie, then **Reveal** to read the settings
-and preference totals.
+images together, choose A, B or Tie, then **Reveal** to read the settings,
+inline prompt/negative diff and preference totals.
+
+**Visual Prompt Diff** highlights added and removed words or comma tags using a
+bounded LCS diff (capped at 400 differing tokens between the first and last
+match; structured XML/JSON prompts diff by words). It appears inline in
+lightbox comparisons, in blind comparisons after **Reveal**, in keyboard triage
+when comparing against the Best anchor, and as `+`/`−` count badges (with
+hover tooltip) on contact-sheet prompt and negative-prompt axis headers.
+
+### Keyboard triage
+
+Press **Triage** in the gallery head, or **T** outside fields, menus and
+dialogs, to review loaded live gallery images quickly in a modal dialog.
+**Fit** (`0`) and **1:1** (`1`) control zoom; **← Prev** (`←`) steps back.
+**Keep** (`F`/`K`) stars the image and advances, **Skip** (`Space`/`→`)
+advances without changing it, and **Bin** (`X`/`Del`) moves it to the recycle
+bin without confirming and advances. **Set Best** (`B`) pins the current image
+as an anchor, **Compare Best** (`C`) toggles a side-by-side comparison against
+it with an inline prompt diff, and **Undo** (`Z`) reverses the last triage
+action (restoring a binned image or prior star state). **Load more** fetches the
+next gallery page when available. When you finish, the summary offers **Show
+starred**, **View bin**, **Restart remaining** and **Close**. On a phone,
+**Triage** moves into **Filters**; on tablet portrait (`700px–900px` coarse
+pointer) the toolbar button is hidden to keep the two-row header compact, though
+**T** still works with a hardware keyboard.
+
+### Lineage tree
+
+Press **Lineage** in the lightbox header or **Lineage tree…** in an image's
+right-click menu to inspect its derivation graph (served by
+`GET /api/images/{id}/lineage`, including binned rows). The dialog shows
+ancestors, descendants and same-run batch-mates across `refine`, `inpaint`,
+`outpaint`, `tiled_refine`, `edit`, `detailer`, `reference` and `controlnet`
+edges, capped at 120 nodes and 24 same-run batch-mates with status notes when a
+graph is truncated or references a missing image. Select a node to open it in
+the lightbox or compare it directly against the focus image.
 
 **Picked → Seeds to grid**
 opens the grid and fills its Seed list with distinct picked seeds, in picked
@@ -1405,7 +1447,7 @@ ends, on that run's images rather than the selection; see
   **Use seed** on a plain Generate's) takes the batches that job made: a
   plain Generate, a More seeds job, or a single refine, inpaint or outpaint
   pass. **More seeds of
-  this batch…** - in an image's right-click menu, beside **Reuse** in the
+  this batch…** - in an image's right-click menu, beside **Reuse settings** in the
   lightbox, and as **More seeds…** beside a fresh result at 1800 px and
   wider - takes the image's batch. **More seeds of this run…** - on a
   finished grid's line after **Show sheet**, as **More seeds…** on the
@@ -1450,22 +1492,23 @@ remembered. On a phone it is the first row of **More options**.
 
 ### Keyboard and lightbox
 
-Press **?** outside a text field, or the **Keyboard shortcuts** button in the
+Press **?** outside a text field, or the **Help and keyboard shortcuts** button in the
 top bar, for the full list. The current context comes first; every other group
 remains below it. **Escape** closes help and returns focus to where you opened
 it, or the visible opener of a menu that closed. Help can be opened above a lightbox or dialog without closing it.
 
 | Where | Keys |
 | --- | --- |
-| Main workspace | Ctrl/Cmd+Enter generates; inside an open Grid field runs the grid; in Refine runs the pass; in Refine… (Mass refine) runs the batch; in Swap tags queues; in More seeds… queues the batches. P, outside fields, menus and dialogs, goes back to the prompt box with the caret at the end, changing no text |
-| Gallery | `/` focuses search outside fields, menus and dialogs. M opens More seeds for the focused image's batch without queuing; U reuses its settings, as its Reuse button does. Tab enters the cards; arrows/Home/End navigate, Enter opens, F stars; Space picks (in either mode), Shift+Space picks a range, Ctrl/Cmd+A adds every loaded card, Esc clears |
-| Lightbox | Left/Right browse, F stars, R opens Refine, M opens More seeds without queuing, U reuses its settings, S toggles the picked pair, or otherwise compares a pass with its source or an image with its CFG neighbour, Delete moves the image to the recycle bin (in the bin: asks to delete it permanently), Esc closes |
+| Main workspace | Ctrl/Cmd+Enter generates; inside an open Grid field runs the grid; in Refine, Inpaint, Outpaint or Edit by instruction runs that pass; in Detail faces/hands, Refine… (Mass refine), Swap tags or More seeds… queues that action. P, outside fields, menus and dialogs, goes back to the prompt box with the caret at the end, changing no text |
+| Gallery | `/` focuses search outside fields, menus and dialogs. T opens keyboard triage over loaded live images. M opens More seeds for the focused image's batch without queuing; U reuses its settings, as its Reuse settings button does. Tab enters the cards; arrows/Home/End navigate, Enter opens, F stars; Space picks (in either mode), Shift+Space picks a range, Ctrl/Cmd+A adds every loaded card, Esc clears |
+| Triage | F/K keeps (stars) and advances, Space/→ skips and advances, X/Delete bins and advances, B sets Best anchor, C toggles comparison with Best and prompt diff, Z undoes, ← goes back, 0 fits, 1 shows 1:1, Esc closes |
+| Lightbox | Left/Right browse, F stars, X picks/unpicks this image (not in the bin or over a sheet), R opens Refine, M opens More seeds without queuing, U reuses its settings, S toggles the picked pair, or otherwise compares a pass with its source or an image with its CFG neighbour, Shift+Left/Shift+Right moves a swipe divider, PageUp/PageDown/Home/End move a focused divider by 10% or to either edge, Delete moves the image to the recycle bin (in the bin: asks to delete it permanently), Esc closes |
 | Lightbox zoom | Wheel or +/− zoom, drag pans, 0 fits, 1 or double-click shows actual pixels |
-| Right-click an image | A menu of its actions: Star, Reuse settings, Use seed, Use prompt (its prompt and negative prompt into their boxes, the seed and settings left as they are; Ctrl+Z or the note's Undo gives your own text back), More seeds of this batch…, Refine…, Inpaint…, Outpaint…, Edit by instruction…, reference, Show run as sheet, Pick this run (a live card), Copy prompt / seed / image, Open PNG in new tab, Move to recycle bin. On a picked card: the picks' actions. The Menu key or Shift+F10 opens it from the keyboard; Shift+right-click gives the browser's own menu |
-| Contact sheet | Arrows move between populated cells; Home/End use row ends, Ctrl+Home/End the corners. Tab reaches the current cell's star; Enter/Space opens its lightbox, F stars, U reuses its settings |
+| Right-click an image | A menu of its actions: Star, Reuse settings, Use seed, Use prompt (its prompt and negative prompt into their boxes, the seed and settings left as they are; Ctrl+Z or the note's Undo gives your own text back), More seeds of this batch…, Refine…, Inpaint…, Outpaint…, Detail faces/hands…, Edit by instruction… (shown when FLUX.1 Kontext [dev] is selected or the image already belongs to its lineage), reference, Show run as sheet, Pick this run (a live card), Lineage tree…, Copy prompt / seed / image, Open PNG in new tab, Move to recycle bin. On a picked card: the picks' actions. The Menu key or Shift+F10 opens it from the keyboard; Shift+right-click gives the browser's own menu |
+| Contact sheet | Arrows move between populated cells; Home/End use row ends, Ctrl+Home/End the corners. Tab reaches the current cell's star; Enter/Space opens its lightbox, F stars, M opens More seeds, U reuses its settings, Delete moves the image to the recycle bin, +/− zooms, 0 resets zoom, 1 shows 1:1 |
 | Prompt/tag chips | Tab/Enter accepts a suggestion after three matching characters; Alt+Left/Right reorders chips, Delete removes, Enter edits |
-| Prompt replacements | Ctrl+Z restores text after Apply, Reuse (or a loaded PNG), Expand, Examples or a chip edit |
-| Inpaint | With the picture focused: B brush, E eraser, `[` `]` or Alt+wheel size, I invert, Ctrl+Z / Ctrl+Shift+Z undo and redo, arrows move the brush, Space paints; Ctrl+Enter runs (Outpaint too) |
+| Prompt replacements | Ctrl+Z restores text after Apply, Reuse settings (or a loaded PNG), Expand, Examples, Snippets or a chip edit |
+| Inpaint | With the picture focused: B brush, E eraser, `[` `]` or Alt+wheel size, I invert, 0 fit, 1 actual pixels, H pan, Ctrl+Z / Ctrl+Shift+Z undo and redo, arrows move the brush, Space paints; Ctrl/Cmd+Enter runs (Outpaint, Edit by instruction and Detail faces/hands too) |
 | Refine | Enter in a one-line field runs; Strength arrows step by 0.05, or 0.01 with Shift |
 
 Settings dialogs, menus, help, Bundles and the lightbox keep Ctrl/Cmd+Enter
@@ -1479,7 +1522,7 @@ repeats while navigation and zoom still repeat.
 Lightbox zoom and position carry between images of the same shape, useful
 for comparing a detail across seeds or settings. Its facts include source,
 references and run links, plus **Use seed** and **Use these references**.
-**More seeds…** beside **Reuse** makes more of the image's batch, the dialog
+**More seeds…** beside **Reuse settings** makes more of the image's batch, the dialog
 opening over the lightbox (Esc closes the dialog first); at 900 px wide or
 narrower it is in the right-click menu instead.
 **⌕** beside a setting (model, size, sampling, LoRA, source, seed, day, run)
@@ -1488,7 +1531,11 @@ one. **⌕ Search for this prompt** replaces the search's text with the
 prompt's words and keeps its filters and exclusions; it finds prompts containing all of
 those words in any order.
 
-**Compare CFG** in the lightbox sets the image beside another that differs
+On desktop, the lightbox's **Compare** controls stay collapsed behind a
+**Compare** toggle until you click it or activate a comparison (`S`, **Compare
+picked**, **Swipe CFG** or **Swipe steps**). When a comparison is active and
+the prompts or negative prompts differ, an inline **Visual Prompt Diff** appears
+under the comparison controls. **Compare CFG** in the lightbox sets the image beside another that differs
 from it only in CFG: the same prompt, negative, seed, steps, size, mu, LoRA,
 references and checkpoint, such as the cells of a CFG grid or two Generates
 at one seed. The lower CFG is on the left (or on top), with **Swipe** or
@@ -1522,7 +1569,13 @@ uv run python -m backend.generate --help
 `--dry-run` prints resolved settings without loading weights; `--quiet`
 prints one path and seed per saved image. `--true-cfg`, `--reference 12,15`,
 `--lora style.safetensors --lora-scale 0.8` and `--grid-lora-scale 0-1x0.25`
-match the browser controls. Refine supports `--strength` and `--grid-strength`.
+match the browser controls. `--no-mu` (mutually exclusive with `--mu`) lets the
+pipeline pick its own shift. `--step-cache` selects the per-render cache recipe
+(`off` by default; `fbc-005-v1` is listed in the parser but nonempty recipes
+remain unavailable). Refine supports `--strength`, `--grid-strength` and
+`--crop-anchor` (`center`, `top`, `bottom`, `left`, `right`, `top-left`,
+`top-right`, `bottom-left` or `bottom-right`; default `center`, for ordinary
+`--refine`).
 For ordinary WAI/RouWei passes, `--upscaler realesrgan-x4plus-anime6b` opts
 into the pinned GAN; `--upscaler lanczos` explicitly uses the default resize,
 including when overriding a PNG's recorded choice. Both work via the server.
@@ -1731,9 +1784,12 @@ only; unencrypted automatic backups use the ordinary bundle path on Linux
 uv run python -m backend.stats
 uv run python -m backend.stats --run ab12cd --by steps,cfg,prompt --min 3
 uv run python -m backend.stats --job ab12cd --by variant --min 4
+uv run python -m backend.stats --where "model:turbo steps:>=8"
 ```
 
-The default scope is the newest run. Rates compare made versus starred,
+The default scope is the newest run. `--where TERMS` accepts `key:value` terms
+in the gallery's own search grammar (mutually exclusive with `--run`, `--job`
+and `--all`). Rates compare made versus starred,
 excluding groups below `--min` (default 5). An untouched run is 0% starred,
 not evidence of rejection. `--all` covers the gallery but mixes prompts and
 conditions, so its results are only indicative. Use `--job` for comparisons;
@@ -1742,7 +1798,8 @@ if labels have different meanings across jobs, narrow the scope or group by
 
 ## Gallery bundles
 
-Press **Bundles…** at the end of the row under the search box to open the
+Press **Bundles…** in the row under the search box (before **Import image…**)
+to open the
 Gallery bundles dialog. Its counts cover the
 entire gallery: every checkpoint, every favourite and the recycle bin,
 regardless of the current search or filters; the preview says how many of

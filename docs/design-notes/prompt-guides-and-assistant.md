@@ -9,7 +9,7 @@ badges on the Prompt box and the Size presets, a `pixels` range in
 megapixels with a `pixels_word`, and the authors' `examples`. The prose
 rides in `/api/status`'s `hints` under `prompt` and `size`, beside the
 control tooltips it is shaped like; the data is `ModelStatus.guide`
-(`schemas_model.PromptGuide`), because the size line, Examples menu and optional tag
+(`backend/schemas/model.py` `PromptGuide`), because the size line, Examples menu and optional tag
 helper need numbers and lists, not a sentence. `hints_for` passes the guide's
 prose through the same `.format` as the control hints, so the paragraphs
 hold no braces. The checkpoints here disagree about nearly everything a

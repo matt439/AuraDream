@@ -446,8 +446,8 @@ measured prompt is cut while some other prompt is not. With every prompt cut
 the template is long and no value is named. The page puts the per-encoder
 range as the listing box's last row, so the preview grows no further toward
 Run grid (the box scrolls inside itself), and the cut as a warning note.
-`EncoderReport` moved to the leaf `schemas_encoder.py` so `GridPreview`
-can carry it: `schemas_prompt` imports `schemas_generate`.
+`EncoderReport` moved to the leaf `backend/schemas/encoder.py` so `GridPreview`
+can carry it: `backend/schemas/prompt.py` imports `backend/schemas/generate.py`.
 
 **`none` closes only its own hole** (2026-10-05). One space goes with the
 word (`grid._close_hole`): the one after it where the word followed a space or

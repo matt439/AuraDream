@@ -166,9 +166,19 @@ For everyday use:
   page (or an A1111, Forge or Civitai PNG) to load them into the panel.
 - **Select** picks gallery cards to act on together: re-render them at another
   size, swap tags, refine, make more seeds, or star, unstar or bin them at once.
-- **Ctrl/Cmd + Enter** generates; inside Grid search or Refine, it runs that action.
-- **/** focuses gallery search outside fields, menus and dialogs. **M** opens
-  More seeds for the focused image's batch; review it and press Queue separately.
+- **Keyboard Triage** (**Triage** in the gallery head, or **T**) steps through
+  loaded images with single-key Keep (`F`/`K`), Skip (`Space`/`→`), Bin
+  (`X`/`Del`), Best anchor (`B`), side-by-side compare (`C`) and Undo (`Z`).
+- **Lineage tree** (**Lineage** in the lightbox or **Lineage tree…** in the
+  right-click menu) traces ancestors, descendants and same-run batch-mates
+  across refine, inpaint, outpaint, edit, detailer, reference and ControlNet edges.
+- **Visual Prompt Diff** highlights added and removed words or comma tags in
+  lightbox comparisons, post-reveal blind comparisons, triage Best comparisons
+  and contact-sheet prompt axis badges.
+- **Ctrl/Cmd + Enter** generates; inside Grid search or a pass dialog, it runs that action.
+- **P** focuses the prompt box and **/** focuses gallery search outside fields,
+  menus and dialogs. **M** opens More seeds for the focused image's batch;
+  review it and press Queue separately.
 
 See the [usage guide](docs/usage.md) for these workflows, keyboard shortcuts,
 search syntax and gallery maintenance.
@@ -365,6 +375,8 @@ set in a start-up warning.
 | `AURADREAM_OFFLOAD` | `model` | `model`, `sequential` (less VRAM, slower), or `none` |
 | `AURADREAM_DEVICE` | `cuda` | GPU device; e.g. `cuda:1` for the second card |
 | `AURADREAM_PRELOAD` | `false` | Load weights at startup |
+| `AURADREAM_COMPILATION` | `eager` | Compilation recipe (`eager` in this build) |
+| `AURADREAM_ATTENTION` | `native` | Attention recipe (`native` in this build) |
 | `AURADREAM_OUTPUTS_DIR` | `outputs/` | Generated PNGs |
 | `AURADREAM_DB_PATH` | `auradream.db` (or an existing `local-diffusion.db`) | Gallery database |
 | `AURADREAM_BUNDLES_DIR` | `bundles/` beside the database | Saved gallery archives; independent of images and database |
@@ -430,7 +442,7 @@ Existing indexed thumbnails move into that subfolder on the next app startup;
 refresh any open browser tabs afterwards. To filter originals in File Explorer,
 search the output folder for `*.png`.
 
-**Bundles…**, at the end of the row under the gallery's search box, opens
+**Bundles…**, in the row under the gallery's search box (before **Import image…**), opens
 the Gallery bundles dialog: it saves all images and the gallery database
 in one verified ZIP, optionally encrypted with a password, either as a
 backup that keeps the gallery or as a bundle that then clears it. **Back up
@@ -459,7 +471,12 @@ uv run --group dev python tools/typecheck.py
 ```
 
 Tests use fake pipelines and a temporary gallery: no GPU or weight downloads.
-Node is required for the script-scope and pinned Pyright checks.
+The suite includes property/fuzz tests (`tests/fuzz/`, 10 files), targeted
+mutation tests (`tests/mutation/`, 5 files), and JS unit tests
+(`tests/frontend/test_js_*.py`) executed through pytest with Node. Node is also required
+for `tools/check_classic_scripts.mjs` (shared-scope and no-undef verification
+using Node's bundled parser) and the pinned Pyright check (`pyrightconfig.json`
+enables stricter error and warning rules on top of `standard`).
 For a browser smoke check, run the fake server and browser driver in separate
 terminals (requires Node 22+ and Edge or Chrome):
 
