@@ -4,13 +4,14 @@ from __future__ import annotations
 import time
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from . import model_info
 from .launch import written_id
 from .model_cache_storage import free_bytes
 
 
-def sample(model_id: str) -> dict:
+def sample(model_id: str) -> dict[str, Any]:
     from huggingface_hub.constants import HF_HOME, HF_HUB_CACHE
 
     # A renamed lite-infer id samples its entry's recipe (`launch.written_id`).
@@ -18,7 +19,7 @@ def sample(model_id: str) -> dict:
 
 
 @lru_cache(maxsize=64)
-def _sample(model_id: str, cache_dir: str, converted_home: str, tick: int, revision: int) -> dict:
+def _sample(model_id: str, cache_dir: str, converted_home: str, tick: int, revision: int) -> dict[str, Any]:
     """Stat required files and partial files in only the chosen repositories.
 
     Partial blob names cannot be mapped back to a particular model file, so

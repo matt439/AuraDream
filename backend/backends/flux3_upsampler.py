@@ -56,7 +56,7 @@ import os
 from typing import TYPE_CHECKING, Any
 
 # Resolve the app's remote-kernel policy even for direct imports.
-from .. import config as _config  # noqa: F401
+from .. import config as _config  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from .base import CancelFn, Cancelled, ExpansionTooLong
 from .single_file import HubRepo
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
@@ -19,13 +20,13 @@ from ..schemas import JobAccepted, MoreSeedsAccepted, MoreSeedsPreview, MoreSeed
 MORE_SEEDS_PREVIEW_ROWS = 200
 
 
-def _more_seeds_jobs(batches: list[more_seeds.Batch]) -> dict[tuple, list[more_seeds.Batch]]:
+def _more_seeds_jobs(batches: list[more_seeds.Batch]) -> dict[tuple[Any, ...], list[more_seeds.Batch]]:
     """The queued batches by the job they go in: one per run (else job, else
     image), size and Then refine spec, so each job's images join the one run
     they extend, the job keeps one size, as every job does, and carries one
     pass (`submit_cells(then_refine=)`), whose pass run id it derives from
     the run's - the run's own pass run."""
-    jobs_of: dict[tuple, list[more_seeds.Batch]] = {}
+    jobs_of: dict[tuple[Any, ...], list[more_seeds.Batch]] = {}
     for batch in batches:
         template = batch.template
         jobs_of.setdefault(
@@ -39,11 +40,11 @@ def _passes(batches: list[more_seeds.Batch]) -> int:
     return sum(len(batch.seeds) for batch in batches if batch.then_refine is not None)
 
 
-def _intent_context(services: AppServices) -> tuple:
+def _intent_context(services: AppServices) -> tuple[int, str, str]:
     return (model_selection.revision(), services.model_id(), services.quantization())
 
 
-def _intent_payload(request: MoreSeedsRequest, expected: list[int] | None = None) -> dict:
+def _intent_payload(request: MoreSeedsRequest, expected: list[int] | None = None) -> dict[str, Any]:
     """The submitted choice, including the preview's image pin, not its token.
 
     Order and repeated ids do not change a selection. All other validated
@@ -134,7 +135,7 @@ def create_router(services: AppServices) -> APIRouter:
     async def more_seeds_submit(request: MoreSeedsRequest) -> MoreSeedsAccepted:
         manager = services.jobs()
 
-        async def admitted() -> dict:
+        async def admitted() -> dict[str, Any]:
             async with manager.rerun_admission:
                 return (await submit_more_seeds(request)).model_dump(mode="json")
 

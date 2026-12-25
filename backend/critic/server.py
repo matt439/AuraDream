@@ -24,6 +24,9 @@ import backend.critic.linux as critic_linux
 import backend.critic.runtime as critic_runtime
 
 if TYPE_CHECKING:
+    from http.client import HTTPMessage
+    from typing import IO
+
     from ..assistant_models import AssistantModel
 
 log = logging.getLogger(__name__)
@@ -264,7 +267,7 @@ def _release(job: int | None, held: dict[int, int]) -> None:
         win.kernel32.CloseHandle(job)
 
 
-class _ServerProcess(subprocess.Popen):
+class _ServerProcess(subprocess.Popen[bytes]):
     """llama-server and whatever it starts, as one tree.
 
     `AURADREAM_CRITIC_SERVER` may name a wrapper - a .bat, a venv
@@ -467,7 +470,15 @@ def _spawn(command: list[str], log_file: Any, api_key: str) -> _ServerProcess:
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: IO[bytes],
+        code: int,
+        msg: str,
+        headers: HTTPMessage,
+        newurl: str,
+    ) -> urllib.request.Request | None:
         return None
 
 
@@ -654,7 +665,7 @@ def _exited(code: int, log_path: Path) -> str:
     return f"llama-server exited with code {code} before it was ready: {tail}"
 
 
-def _wait_until_healthy(process: subprocess.Popen, base: str, log_path: Path) -> None:
+def _wait_until_healthy(process: subprocess.Popen[Any], base: str, log_path: Path) -> None:
     deadline = time.monotonic() + HEALTH_TIMEOUT
     while True:
         code = process.poll()
@@ -681,7 +692,7 @@ def _wait_until_healthy(process: subprocess.Popen, base: str, log_path: Path) ->
         time.sleep(_HEALTH_POLL)
 
 
-def _stop(process: subprocess.Popen) -> None:
+def _stop(process: subprocess.Popen[Any]) -> None:
     """Terminate, wait, kill - the whole tree of a `_ServerProcess`, even when
     the child itself has exited, since a wrapper's server outlives it. A kill
     not waited out either is an error: the card may still be taken."""

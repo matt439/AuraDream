@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from .gallery import (  # noqa: F401
         ImageRecord, RunSummary, GalleryPage, UnstarredPreview, IdsBody, FavoritesBody,
         FavoritesResult, BinResult, RestoreResult, PurgeBody, PurgeResult, BinSummary,
+        LineageNode, LineageEdge, LineageSibling, LineageResponse,
     )
     from .rerun import (  # noqa: F401
         RerenderRequest, RerenderGone, RerenderAccepted, RerenderPreview, RerenderSize,
@@ -120,6 +121,10 @@ _EXPORTS: dict[str, str] = {
     "PurgeBody": ".gallery",
     "PurgeResult": ".gallery",
     "BinSummary": ".gallery",
+    "LineageNode": ".gallery",
+    "LineageEdge": ".gallery",
+    "LineageSibling": ".gallery",
+    "LineageResponse": ".gallery",
     "RerenderRequest": ".rerun",
     "RerenderGone": ".rerun",
     "RerenderAccepted": ".rerun",
@@ -202,6 +207,10 @@ __all__ = [
     "PurgeBody",
     "PurgeResult",
     "BinSummary",
+    "LineageNode",
+    "LineageEdge",
+    "LineageSibling",
+    "LineageResponse",
     "RerenderRequest",
     "RerenderGone",
     "RerenderAccepted",

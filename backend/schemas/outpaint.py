@@ -18,7 +18,10 @@ from .. import outpaint as outpaint_rules
 
 
 _FILL_NAME = r"^[a-z0-9][a-z0-9-]{0,31}$"
-_OUTPAINT_KEY = re.compile(r"^([a-z0-9][a-z0-9-]{0,31}):(\d{1,6}),(\d{1,6}),(\d{1,6}),(\d{1,6})@(\d{1,6})$")
+_OUTPAINT_KEY = re.compile(
+    r"^([a-z0-9][a-z0-9-]{0,31}):(\d+),(\d+),(\d+),(\d+)@(\d+)$",
+    re.ASCII,
+)
 
 
 def _on_grid(value: int, grid: int, what: LiteralString) -> int:
@@ -72,13 +75,25 @@ class OutpaintSpec(BaseModel):
         return f"{self.fill}:{self.left},{self.top},{self.right},{self.bottom}@{self.band}"
 
     @classmethod
-    def parse_key(cls, text: str) -> "OutpaintSpec":
+    def parse_key(cls, text: object) -> "OutpaintSpec":
         """`key()`'s inverse; ValueError for text that is no key."""
         match = _OUTPAINT_KEY.fullmatch(text) if isinstance(text, str) else None
         if match is None:
             raise ValueError(f"{str(text)[:60]!r} is not an outpaint key")
         fill, left, top, right, bottom, band = match.groups()
-        return cls(fill=fill, left=int(left), top=int(top), right=int(right), bottom=int(bottom), band=int(band))
+        parts = (left, top, right, bottom, band)
+        try:
+            values = [int(part) for part in parts]
+        except ValueError:
+            raise ValueError(f"{str(text)[:60]!r} is not an outpaint key") from None
+        return cls(
+            fill=fill,
+            left=values[0],
+            top=values[1],
+            right=values[2],
+            bottom=values[3],
+            band=values[4],
+        )
 
     def sides(self) -> str:
         """`+L/+T/+R/+B`, as the page and the CLI say the padding."""

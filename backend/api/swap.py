@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
@@ -54,8 +55,8 @@ async def swap_plan(
         for image_id in gone
     ]
     queued: list[tuple[SwapResult, grid.Cell]] = []
-    checked: dict[tuple, tuple[str, str] | None] = {}
-    seen: dict[tuple, int] = {}
+    checked: dict[tuple[Any, ...], tuple[str, str] | None] = {}
+    seen: dict[tuple[Any, ...], int] = {}
     # Outpaints whose spec does not build their row's mask: run again, each
     # would paint under another mask under the same key.
     mismatched = set(await asyncio.to_thread(submission.mismatched_outpaints, records))

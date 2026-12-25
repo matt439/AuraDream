@@ -9,12 +9,14 @@ Hugging Face access comes from the catalogue's gate word.
 Download references and offline cache inventories are retained, with their
 selected files/revisions and source URLs, in model-downloads.json.
 """
+from collections.abc import Callable
 from functools import lru_cache
 import json
 from pathlib import Path, PurePosixPath
 import time
+from typing import Any
 
-from .launch import CHECKPOINTS, FORMATS, catalogue_entry, written_id  # noqa: F401 - model_cache_storage reads FORMATS here
+from .launch import CHECKPOINTS, FORMATS as FORMATS, catalogue_entry, written_id
 from .model_benchmarks import speed_for
 from .instruction_edit import INSTRUCTION_EDIT_UNAVAILABLE
 from .model_defaults import (
@@ -388,7 +390,7 @@ _LITE_OPEN = ("Open", (
 
 
 @lru_cache(maxsize=1)
-def download_references() -> dict:
+def download_references() -> dict[str, Any]:
     """Retained metadata only; no Hub calls or model imports."""
     return json.loads(Path(__file__).with_name("model-downloads.json").read_text(encoding="utf-8"))
 
@@ -412,7 +414,7 @@ def _relative_file(name: str) -> bool:
     return bool(path.parts) and not path.is_absolute() and all(part not in {".", ".."} for part in path.parts) and "\\" not in name and ":" not in name
 
 
-def _file_set_state(files: dict[str, int], indexes: dict, find) -> str:
+def _file_set_state(files: dict[str, int], indexes: dict[str, Any], find: Callable[[str], Path | None]) -> str:
     """Check names, sizes and small JSON descriptors, never weight contents.
 
     The retained list includes every shard and tokenizer asset the selected
@@ -444,14 +446,14 @@ def _file_set_state(files: dict[str, int], indexes: dict, find) -> str:
     return "complete" if complete and files else "partial" if present else "absent"
 
 
-def _hub_source_state(source: dict, names: list[str] | None, cache_dir: str) -> str:
+def _hub_source_state(source: dict[str, Any], names: list[str] | None, cache_dir: str) -> str:
     if names is None:
         return "unknown"
     from huggingface_hub import try_to_load_from_cache
 
     unexpected_revision = False
 
-    def find(name):
+    def find(name: str) -> Path | None:
         nonlocal unexpected_revision
         cached = try_to_load_from_cache(source["repo_id"], name, revision=source["revision"], cache_dir=cache_dir)
         if not isinstance(cached, str) and source["revision"] == "main":

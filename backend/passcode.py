@@ -138,7 +138,11 @@ def token_expiry(key: bytes, token: str | None, now: float) -> int | None:
     if not (digits.isascii() and digits.isdigit()) or len(digits) > 12 or str(int(digits)) != digits:
         return None
     expires = int(digits)
-    if not hmac.compare_digest(parts[2].encode("utf-8"), _mac(key, expires).encode("ascii")):
+    try:
+        mac = parts[2].encode("utf-8")
+    except UnicodeEncodeError:
+        return None
+    if not hmac.compare_digest(mac, _mac(key, expires).encode("ascii")):
         return None
     return expires if expires > now else None
 

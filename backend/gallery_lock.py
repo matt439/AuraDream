@@ -6,8 +6,10 @@ import inspect
 import os
 import threading
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 
 class GalleryBusy(RuntimeError):
@@ -136,17 +138,17 @@ def assert_held(database: Path) -> None:
         raise RuntimeError("internal lock-order error: gallery lock must be held before _write_lock")
 
 
-def protected(database, *, waits: bool = False):
+def protected(database: Callable[[], Path], *, waits: bool = False) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Reserve a whole operation, including its file work outside SQLite.
 
     `waits` gives a per-record writer `SESSION_WAIT` (read per call) to get
     the reservation; maintenance operations leave it False and fail fast.
     """
-    def decorate(fn):
+    def decorate(fn: Callable[..., Any]) -> Callable[..., Any]:
         signature = inspect.signature(fn)
 
         @functools.wraps(fn)
-        def wrapped(*args, **kwargs):
+        def wrapped(*args: Any, **kwargs: Any) -> Any:
             dry = signature.bind_partial(*args, **kwargs).arguments.get("dry_run", False)
             with hold(database(), create=not dry, wait=SESSION_WAIT if waits else 0.0):
                 return fn(*args, **kwargs)

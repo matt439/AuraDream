@@ -6,7 +6,7 @@ import re
 import secrets
 import sqlite3
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -170,7 +170,7 @@ def create_restore_router(get_manager: Callable[[], BundleManager], services: Ap
             views.release_pin(view)
             raise
 
-        def run() -> dict:
+        def run() -> dict[str, Any]:
             try:
                 with gallery_lock.hold(services.settings().db_path), views.read_pinned(view) as archive:
                     return archive.restoration.restore(selection.image_id, selection.include_ids, manager.report)

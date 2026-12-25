@@ -43,6 +43,7 @@ execution.
 from __future__ import annotations
 
 import inspect
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from .refine_rules import (
@@ -94,7 +95,7 @@ def check_upscaler_source(image_id: int) -> None:
         raise ValueError(f"source image {image_id} could not be read for {ANIME6B_LABEL}: {exc}") from exc
 
 
-def _upscale_cancel(should_cancel) -> None:
+def _upscale_cancel(should_cancel: Callable[[], bool] | None) -> None:
     if should_cancel is not None and should_cancel():
         from .backends.base import Cancelled
 
@@ -108,7 +109,7 @@ def _anime6b_path():
     return hf_home_dir("upscalers") / ANIME6B_SHA256 / "RealESRGAN_x4plus_anime_6B.pth"
 
 
-def _verify_anime6b(path) -> None:
+def _verify_anime6b(path: Any) -> None:
     import hashlib
 
     if path.stat().st_size != ANIME6B_BYTES:
@@ -121,7 +122,7 @@ def _verify_anime6b(path) -> None:
         raise ValueError(f"{ANIME6B_LABEL} failed its SHA256 check; the cached weights need repair")
 
 
-def anime6b_weights(should_cancel=None):
+def anime6b_weights(should_cancel: Callable[[], bool] | None = None) -> Any:
     """Fetch the one pinned author asset only after an explicit job opt-in.
 
     Existing wrong-sized/hash files refuse rather than being overwritten.
@@ -194,7 +195,7 @@ def _anime6b_net():
             self.conv5 = nn.Conv2d(192, 64, 3, 1, 1)
             self.lrelu = nn.LeakyReLU(negative_slope=0.2, inplace=True)
 
-        def forward(self, x):
+        def forward(self, x: Any) -> Any:
             x1 = self.lrelu(self.conv1(x))
             x2 = self.lrelu(self.conv2(torch.cat((x, x1), 1)))
             x3 = self.lrelu(self.conv3(torch.cat((x, x1, x2), 1)))
@@ -209,7 +210,7 @@ def _anime6b_net():
             self.rdb2 = ResidualDenseBlock()
             self.rdb3 = ResidualDenseBlock()
 
-        def forward(self, x):
+        def forward(self, x: Any) -> Any:
             return self.rdb3(self.rdb2(self.rdb1(x))) * 0.2 + x
 
     class RRDBNet(nn.Module):
@@ -224,7 +225,7 @@ def _anime6b_net():
             self.conv_last = nn.Conv2d(64, 3, 3, 1, 1)
             self.lrelu = nn.LeakyReLU(negative_slope=0.2, inplace=True)
 
-        def forward(self, x):
+        def forward(self, x: Any) -> Any:
             feat = self.conv_first(x)
             feat = feat + self.conv_body(self.body(feat))
             feat = self.lrelu(self.conv_up1(F.interpolate(feat, scale_factor=2, mode="nearest")))
@@ -237,7 +238,7 @@ def _anime6b_net():
         return RRDBNet()
 
 
-def anime6b_upscale(image: "Image", should_cancel=None, *, device: str = "cpu") -> "Image":
+def anime6b_upscale(image: "Image", should_cancel: Callable[[], bool] | None = None, *, device: str = "cpu") -> "Image":
     """The frozen GAN preprocess: 4x, FP32, 256px tiles, 10px context.
 
     Follows Real-ESRGAN's RGB conversion, right/bottom reflection pre-pad,
@@ -404,7 +405,7 @@ def steps_run(
 
 
 def source_image(image_id: int, width: int, height: int, *, upscaler: str | None = None,
-                 should_cancel=None, device: str = "cpu", crop_anchor: str = "center") -> "Image":
+                 should_cancel: Any = None, device: str = "cpu", crop_anchor: str = "center") -> "Image":
     """The gallery image a refine pass starts from, at the requested size.
 
     Decoded here and the file handle closed, as the reference images are: the

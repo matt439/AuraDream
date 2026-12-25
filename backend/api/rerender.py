@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
@@ -243,7 +244,7 @@ def create_router(services: AppServices) -> APIRouter:
                 reason = submission.refine_request_refusal(services, cell.request)
                 if reason is not None:
                     raise HTTPException(status_code=422, detail=reason)
-            by_spec: dict[tuple, GenerateRequest] = {}
+            by_spec: dict[tuple[Any, ...], GenerateRequest] = {}
             for cell in cells:
                 spec = submission.input_spec(cell.request, model_id=model)
                 if spec != submission.NO_INPUTS:

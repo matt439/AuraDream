@@ -9,9 +9,9 @@ in docs/design-notes.md.
 from __future__ import annotations
 
 import logging
-from typing import Callable
+from typing import Any, Callable
 
-from .. import config as _config  # noqa: F401 - before Diffusers
+from .. import config as _config  # noqa: F401 - before Diffusers  # pyright: ignore[reportUnusedImport]
 
 import numpy as np
 import torch
@@ -56,7 +56,9 @@ class NewbiePipeline(DiffusionPipeline):
         self.image_processor = VaeImageProcessor(vae_scale_factor=self.vae_scale_factor)
         self.tokenizer.padding_side = "right"
 
-    def _encode(self, prompts: list[str], device, num_images: int, jina_prompts: list[str] | None = None):
+    def _encode(
+        self, prompts: list[str], device: torch.device | str, num_images: int, jina_prompts: list[str] | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         inputs = self.tokenizer(
             prompts, padding=True, truncation=True, max_length=512, return_tensors="pt",
         )
@@ -85,9 +87,19 @@ class NewbiePipeline(DiffusionPipeline):
             pooled.to(device=device, dtype=dtype).repeat_interleave(num_images, dim=0),
         )
 
-    def _predict(self, latents, model_t, embeddings, mask, pooled, i, negatives_at, guidance_scale):
+    def _predict(
+        self,
+        latents: torch.Tensor,
+        model_t: torch.Tensor,
+        embeddings: torch.Tensor,
+        mask: torch.Tensor,
+        pooled: torch.Tensor,
+        i: int,
+        negatives_at: int | None,
+        guidance_scale: float,
+    ) -> torch.Tensor:
         """Image i's guided velocity; negatives_at is where the negatives start, None unguided."""
-        def velocity(row):
+        def velocity(row: int) -> torch.Tensor:
             return self.transformer(
                 hidden_states=latents, timestep=model_t,
                 encoder_hidden_states=embeddings[row:row + 1],
@@ -120,7 +132,7 @@ class NewbiePipeline(DiffusionPipeline):
         num_images_per_prompt: int = 1,
         generator: torch.Generator | list[torch.Generator] | None = None,
         sigmas: list[float] | None = None,
-        callback_on_step_end: Callable | None = None,
+        callback_on_step_end: Callable[..., Any] | None = None,
         output_type: str = "pil",
     ) -> ImagePipelineOutput:
         if height % 16 or width % 16 or min(height, width) < 16:

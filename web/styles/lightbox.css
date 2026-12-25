@@ -112,6 +112,7 @@
   padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line);
 }
 .lb-count { color: var(--muted); font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
+#lb-lineage { margin-left: auto; }
 .lb-meta {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
   font-variant-numeric: tabular-nums;
@@ -282,6 +283,20 @@
   background: var(--surface-well); border: 1px solid var(--line-strong); border-radius: var(--r-md); color: var(--text);
 }
 .lb-against select[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.lb-compare-diff {
+  display: grid; gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  font-size: var(--fs-sm);
+  line-height: var(--lh);
+  overflow-wrap: anywhere;
+}
+.lb-compare-diff .pdiff-heading { margin: 0 0 2px; font-weight: 600; color: var(--text-2); }
+.lb-compare-diff .pdiff-del, .lb-compare-diff .pdiff-add { padding: 0 3px; border-radius: var(--r-xs); text-decoration: none; }
+.lb-compare-diff .pdiff-mark { text-decoration: none; }
+.lb-compare-diff .pdiff-del .pdiff-text { text-decoration: line-through; }
 /* Keep a stable 3-line floor so adding the divider keys on Compare never
    shifts the compare buttons above it. */
 .lb-keys { margin: 0; min-height: 3lh; }
@@ -429,6 +444,9 @@
      stays - a gallery image has no card tool for it, so the lightbox is
      its way in here, beside the result's ⬚ and Reuse of an outpaint. */
   #lb-inpaint { display: none; }
+  /* One row with the zoom here has no room for extra buttons: Lineage tree…
+     stays in the image's context menu at this width. */
+  #lb-lineage { display: none; }
   /* So is More seeds…: the right-click menu on the picture has it, as
      More seeds of this batch…. Pick keeps its X key and right-click item. */
   #lb-more-seeds, #lb-pick { display: none; }

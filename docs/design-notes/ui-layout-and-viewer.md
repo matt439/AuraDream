@@ -145,7 +145,7 @@ past a few hundred).
 
 **The server decides, through what already decides.** `--from-image`'s
 reading moved into `png_settings.py` (pure, like `metadata.py`, so the CLI
-still imports it before `apply_env`), and `api_png.py` builds a
+still imports it before `apply_env`), and `backend/api/png.py` builds a
 `GenerateRequest` from it and answers it after `backend.applied()` on the
 running checkpoint: the profile fills what the PNG does not say, a size a
 direct render does not take is left with its reason rather than refused
@@ -284,7 +284,7 @@ moved a whole block read as the words of every tag in it ("same words, moved:
 character_2 … kasane_teto … pink_hair …"), and as an edit label the oldest
 prompt was the whole XML clamped to its opening tags. `blockMove` finds each
 prompt's top-level blocks as the critic does (`xmlBlocks`); its `XML_BLOCK` is
-`critic_reorder._XML_BLOCK` with Python's Unicode `\w` written out as `[\p{L}\p{N}_]`
+`backend/critic/reorder.py` `_XML_BLOCK` with Python's Unicode `\w` written out as `[\p{L}\p{N}_]`
 under the `u` flag, since JavaScript's `\w` is ASCII alone, and
 `tests/prompt/test_critic_reorder.py` reads sheet.js and holds the two equal. Where a version
 is the original's blocks in another order, nothing in them changed and the text
@@ -2433,8 +2433,8 @@ context construction, pure reordering checks, answer validation and the coordina
 prompt checks now share `prompt_text.py` and `prompt_order.py`. Public callers
 still use `critic.py` and `prompt_rules.py`; tests patch the module that owns
 the implementation, rather than an imported alias. Gallery and job routes
-moved from `main.py` into router factories in `api_gallery.py` and
-`api_jobs.py`. They receive callbacks for the app-owned worker and checkpoint
+moved from `main.py` into router factories in `backend/api/gallery.py` and
+`backend/api/jobs.py`. They receive callbacks for the app-owned worker and checkpoint
 scope so they read current dependencies rather than capturing a second copy.
 The generated OpenAPI contract is unchanged. Test modules were split by
 responsibility too, retaining their test bodies and parameter cases. The full
@@ -2764,5 +2764,27 @@ Choices, and why:
 Not built: Recent prompts under Examples, the review's second slice, which
 waits on whether this one falls short. It would be the only way back to a
 prompt whose job saved no image.
+
+## Wave 1 viewer and triage additions
+
+Three standalone classic-script additions extend comparison, derivation
+inspection and rapid gallery review:
+
+- **Visual Prompt Diff** (`web/scripts/prompt-diff.js`, tested in
+  `tests/frontend/test_prompt_diff.py` and `tools/smokes/smoke-prompt-diff.json`):
+  pure prompt tokenizer (tag or word mode, `PROMPT_DIFF_MAX_TOKENS = 400`),
+  bounded LCS diff engine and safe DOM renderer reused by lightbox
+  comparisons, blind compare reveal, triage Best-anchor comparison and
+  contact-sheet summaries.
+- **Lineage tree dialog** (`web/scripts/lineage.js`,
+  `web/styles/lineage.css`, `tools/smokes/smoke-lineage.json`): renders the
+  derivation tree, missing/truncated notes, batch-mate siblings strip and
+  lightbox handoffs returned by `GET /api/images/{image_id}/lineage`
+  (`backend/lineage.py`).
+- **Fast Keyboard Triage** (`web/scripts/triage.js`, `web/styles/triage.css`,
+  tested in `tests/frontend/test_triage.py` and
+  `tools/smokes/smoke-triage.json`): keyboard-driven review dialog opened from
+  the gallery head or the `T` shortcut, supporting Fit/1:1 zoom, Keep/Skip/Bin,
+  Set Best, Compare Best (with inline prompt diff) and Undo.
 
 

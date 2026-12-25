@@ -18,6 +18,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from . import model_info
 from .legacy_names import hf_home_dir
@@ -81,7 +82,7 @@ class IndexedFile:
     # a further hop, never followed here.
     entry: Path
     blob: Path
-    identity: tuple
+    identity: tuple[str, ...]
     size: int
     # Catalogue ids whose recipe selects it at this commit (an unknown file
     # map claims every file of the revision).
@@ -110,11 +111,13 @@ class CacheIndex:
     # repo id -> the catalogue ids whose recipe names it
     recipe_repos: dict[str, frozenset[str]] = field(default_factory=dict)
     # resolved identity -> logical bytes
-    sizes: dict[tuple, int] = field(default_factory=dict)
+    sizes: dict[tuple[str, ...], int] = field(default_factory=dict)
     converted_files: dict[Path, int] = field(default_factory=dict)
     converted_targets: dict[str, Path] = field(default_factory=dict)
     # model id -> its answer row
-    rows: dict[str, dict] = field(default_factory=dict)
+    rows: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # (repo_type, repo_id) whose scan skipped an entry whose blob could not be read
+    unreadable_repos: set[tuple[str, str]] = field(default_factory=set)
 
 
 def _catalogue_model_ids() -> list[str]:
@@ -136,7 +139,7 @@ def _lite_aliases(catalogue: list[str]) -> dict[str, str]:
     }
 
 
-def _row_names(model: str) -> dict:
+def _row_names(model: str) -> dict[str, Any]:
     """The catalogue entry a storage row belongs to: its official id, its
     name and, for a Nunchaku lite id, the 4-bit format (None otherwise)."""
     entry = model_info.catalogue_entry(model)
@@ -155,7 +158,7 @@ def free_bytes(path: Path) -> int | None:
         return None
 
 
-def _identity(path: Path) -> tuple:
+def _identity(path: Path) -> tuple[str, ...]:
     # Follow both snapshot-to-blob and repo-to-shared-store symlinks. This
     # measures file bytes, not allocated clusters or hard-link deduplication.
     return (str(path.resolve(strict=True)),)
@@ -191,7 +194,7 @@ def hub_cache_dir() -> Path:
     return Path(HF_HUB_CACHE)
 
 
-def snapshot(cache_dir: Path | None = None, annotate: Callable[[dict, CacheIndex], None] | None = None) -> dict:
+def snapshot(cache_dir: Path | None = None, annotate: Callable[[dict[str, Any], CacheIndex], None] | None = None) -> dict[str, Any]:
     """Inspect once; the worker owns the reservation even if its caller
     leaves. `annotate(answer, index)`, under the same reservation, adds to
     the answer from the scan's index (the checkpoint delete's holds,
@@ -200,14 +203,14 @@ def snapshot(cache_dir: Path | None = None, annotate: Callable[[dict, CacheIndex
         return _snapshot(cache_dir, annotate)
 
 
-def _snapshot(cache_dir: Path | None = None, annotate: Callable[[dict, CacheIndex], None] | None = None) -> dict:
+def _snapshot(cache_dir: Path | None = None, annotate: Callable[[dict[str, Any], CacheIndex], None] | None = None) -> dict[str, Any]:
     answer, index = _scan(cache_dir)
     if annotate is not None:
         annotate(answer, index)
     return answer
 
 
-def _scan(cache_dir: Path | None = None) -> tuple[dict, CacheIndex]:
+def _scan(cache_dir: Path | None = None) -> tuple[dict[str, Any], CacheIndex]:
     """The inventory's answer and the index behind it; the caller holds
     `_scan_lock`."""
     from huggingface_hub import scan_cache_dir
@@ -246,15 +249,15 @@ def _scan(cache_dir: Path | None = None) -> tuple[dict, CacheIndex]:
             recorded[source["repo_id"]].add(commit)
             repo_models[source["repo_id"]].add(model)
 
-    sizes: dict[tuple, int] = {}
-    model_blobs: dict[str, set[tuple]] = defaultdict(set)
-    blob_models: dict[tuple, set[str]] = defaultdict(set)
+    sizes: dict[tuple[str, ...], int] = {}
+    model_blobs: dict[str, set[tuple[str, ...]]] = defaultdict(set)
+    blob_models: dict[tuple[str, ...], set[str]] = defaultdict(set)
     # A catalogue repository cached only at commits no reference records (a
     # download from before the recorded commit, or after a later upstream
     # one): its files are that checkpoint's, which ones a load selects is
     # unknown, as Models' own cache column says (`model_info._hub_source_state`).
-    other_blobs: dict[str, set[tuple]] = defaultdict(set)
-    unreferenced_blobs: set[tuple] = set()
+    other_blobs: dict[str, set[tuple[str, ...]]] = defaultdict(set)
+    unreferenced_blobs: set[tuple[str, ...]] = set()
     aliases = _lite_aliases(catalogue)
     converted_root = hf_home_dir("converted")
     # The index's hub is the scan's own: `scan_cache_dir` resolves the cache
@@ -277,8 +280,8 @@ def _scan(cache_dir: Path | None = None) -> tuple[dict, CacheIndex]:
         alias_of = aliases.get(repo.repo_id) if repo.repo_type == "model" else None
         for revision in sorted(repo.revisions, key=lambda item: item.commit_hash):
             revision_models: set[str] = set()
-            revision_blobs: set[tuple] = set()
-            revision_unreferenced: set[tuple] = set()
+            revision_blobs: set[tuple[str, ...]] = set()
+            revision_unreferenced: set[tuple[str, ...]] = set()
             if alias_of is not None:
                 revision_other = [alias_of]
             else:
@@ -287,6 +290,7 @@ def _scan(cache_dir: Path | None = None) -> tuple[dict, CacheIndex]:
                 try:
                     identity = _identity(file.blob_path)
                 except OSError:
+                    index.unreadable_repos.add((repo.repo_type, repo.repo_id))
                     warnings.append("Some Hub-cache files changed or could not be read during the scan.")
                     continue
                 sizes[identity] = file.size_on_disk

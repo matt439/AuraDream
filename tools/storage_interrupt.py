@@ -23,6 +23,7 @@ import time
 import uuid
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 from zipfile import ZipExtFile, ZipFile
 
 
@@ -48,7 +49,7 @@ def _files(directory: Path) -> dict[str, str]:
             for path in directory.rglob("*") if path.is_file()}
 
 
-def _rows(database: Path) -> list[dict]:
+def _rows(database: Path) -> list[dict[str, Any]]:
     with closing(sqlite3.connect(database)) as conn:
         conn.row_factory = sqlite3.Row
         assert [r[0] for r in conn.execute("PRAGMA integrity_check")] == ["ok"]
@@ -70,7 +71,7 @@ def _fixture(root: Path, boundary: str):
     storage.init_db()
     pixels = {}
 
-    def save(seed: int, **changes):
+    def save(seed: int, **changes: Any) -> Any:
         raw = random.Random(seed).randbytes(SIDE * SIDE * 3)
         request = GenerateRequest(prompt=f"interruption image {seed}", width=SIDE, height=SIDE,
                                   steps=28, guidance_scale=3.5, mu=None, **changes).applied(
@@ -114,7 +115,7 @@ def _fixture(root: Path, boundary: str):
                      "mask": mask, "existing": existing, "existing_files": existing_files}
 
 
-def _signal(event: str, state: dict) -> None:
+def _signal(event: str, state: dict[str, Any]) -> None:
     print(json.dumps({"event": event, "pid": os.getpid(), "token": state["token"],
                       "parent_pid": os.getppid(), "executable": sys.executable,
                       "boundary": state["boundary"]}), flush=True)
@@ -145,7 +146,7 @@ def _worker(root: Path, token: str, recover: bool) -> None:
         if boundary == "export-removed":
             real_remove = bundles._remove_file
 
-            def remove(path):
+            def remove(path: Path) -> None:
                 real_remove(path)
                 if path.parent == storage.settings.outputs_dir and path.suffix == ".png":
                     pause()  # actual unlink, inside cleanup's open transaction
@@ -153,7 +154,7 @@ def _worker(root: Path, token: str, recover: bool) -> None:
         if boundary == "import-installed":
             real_install = bundles._install
 
-            def install(source, target, installed):
+            def install(source: Path, target: Path, installed: Any) -> None:
                 real_install(source, target, installed)
                 if target.parent == storage.settings.outputs_dir and target.suffix == ".png":
                     pause()  # actual exclusive install, prior database still live
@@ -161,7 +162,7 @@ def _worker(root: Path, token: str, recover: bool) -> None:
         if boundary in {"import-before-publish", "import-published"}:
             real_replace = bundles._replace_database
 
-            def replace(staged):
+            def replace(staged: Path) -> None:
                 if boundary == "import-before-publish":
                     pause()  # every install finished; merged database still private
                 real_replace(staged)
@@ -196,9 +197,11 @@ def _worker(root: Path, token: str, recover: bool) -> None:
                       "archive_bytes": archive.stat().st_size}), flush=True)
 
 
-def _read_line(child) -> dict:
-    answer = queue.Queue()
-    thread = threading.Thread(target=lambda: answer.put(child.stdout.readline()), daemon=True)
+def _read_line(child: subprocess.Popen[str]) -> dict[str, Any]:
+    stdout = child.stdout
+    assert stdout is not None
+    answer: queue.Queue[str] = queue.Queue()
+    thread = threading.Thread(target=lambda: answer.put(stdout.readline()), daemon=True)
     thread.start()
     try:
         line = answer.get(timeout=60)
@@ -215,7 +218,7 @@ def _command(root: Path, token: str, recover: bool = False) -> list[str]:
             "--worker", "recover" if recover else "interrupt", "--token", token]
 
 
-def _identify(child, command: list[str], state: dict) -> dict:
+def _identify(child: subprocess.Popen[str], command: list[str], state: dict[str, Any]) -> dict[str, Any]:
     started = _read_line(child)
     assert {key: started[key] for key in ("event", "token", "boundary")} == {
         "event": "started", "token": state["token"], "boundary": state["boundary"]}, started
@@ -226,21 +229,22 @@ def _identify(child, command: list[str], state: dict) -> dict:
     return started
 
 
-def _close_owned(child, runtime_pid: int | None, *, abort: bool, terminated: bool = False) -> None:
+def _close_owned(child: subprocess.Popen[str], runtime_pid: int | None, *, abort: bool, terminated: bool = False) -> None:
     if abort and runtime_pid is not None and not terminated:
         try:
             os.kill(runtime_pid, signal.SIGTERM if os.name == "nt" else signal.SIGKILL)
         except ProcessLookupError:
             pass
     if child.poll() is None:
-        assert Path(child.args[1]).samefile(Path(__file__))
+        assert isinstance(child.args, list) and Path(str(child.args[1])).samefile(Path(__file__))
         child.kill()  # only this launcher's exact Popen handle
         child.wait(timeout=10)
     for stream in (child.stdin, child.stdout, child.stderr):
-        stream.close()
+        if stream is not None:
+            stream.close()
 
 
-def _kill_at_boundary(root: Path, state: dict) -> dict:
+def _kill_at_boundary(root: Path, state: dict[str, Any]) -> dict[str, Any]:
     command = _command(root, state["token"])
     child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, text=True)
@@ -269,7 +273,7 @@ def _kill_at_boundary(root: Path, state: dict) -> dict:
         _close_owned(child, runtime_pid, abort=True, terminated=terminated)
 
 
-def _restart(root: Path, state: dict) -> list[dict]:
+def _restart(root: Path, state: dict[str, Any]) -> list[dict[str, Any]]:
     command = _command(root, state["token"], recover=True)
     child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, text=True)
@@ -299,7 +303,7 @@ def _check_archive(path: Path) -> None:
             assert archive.getinfo(name).file_size == expected["size"]
 
 
-def _verify_recovered(storage, state: dict) -> None:
+def _verify_recovered(storage: Any, state: dict[str, Any]) -> None:
     from PIL import Image
     from backend.metadata import PNG_MASK_KEY, PNG_METADATA_KEY
 
@@ -324,7 +328,7 @@ def _verify_recovered(storage, state: dict) -> None:
             assert metadata["hash"] == after["content_hash"] == state["pixels"][name][:16]
             assert metadata["reference"] == references and metadata["refine"] == refine
             assert metadata["mask"] == after["mask"]
-            def provenance(old_id):
+            def provenance(old_id: int) -> dict[str, Any]:
                 source = by_old_id[old_id]
                 return {"filename": source["filename"], "hash": source["content_hash"],
                         "width": SIDE, "height": SIDE}
@@ -348,14 +352,14 @@ def _verify_recovered(storage, state: dict) -> None:
         assert storage.mask_hash(mask) == state["mask"]
 
 
-def interrupt_worker(root: Path, state: dict, boundary: str) -> dict:
+def interrupt_worker(root: Path, state: dict[str, Any], boundary: str) -> dict[str, Any]:
     """Stop the owned worker after a real write; callers inspect the interrupted gallery."""
     state.update(root=str(root), boundary=boundary, token=uuid.uuid4().hex)
     (root / "owner.json").write_text(json.dumps(state), encoding="utf-8")
     return _kill_at_boundary(root, state)
 
 
-def restart_worker(root: Path, state: dict, storage, killed: dict) -> dict:
+def restart_worker(root: Path, state: dict[str, Any], storage: Any, killed: dict[str, Any]) -> dict[str, Any]:
     """Let a fresh interpreter sweep the real stale work, retry and check a repeat."""
     leftovers = storage._bundle_leftovers()
     assert leftovers
@@ -377,7 +381,7 @@ def restart_worker(root: Path, state: dict, storage, killed: dict) -> dict:
     return {"restart_pid": lines[0]["pid"], "scratch_bytes_before_recovery": scratch_bytes, **report}
 
 
-def _run(root: Path, boundary: str) -> dict:
+def _run(root: Path, boundary: str) -> dict[str, Any]:
     storage, state = _fixture(root, boundary)
     before_rows = _rows(storage.settings.db_path)
     before_files = _files(storage.settings.outputs_dir)

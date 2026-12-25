@@ -3,15 +3,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import gallery_delete, gallery_import, gallery_reports, storage
+from .. import gallery_delete, gallery_import, gallery_reports, lineage, storage
 from ..jobs import JobManager
 from ..refusal_codes import IMAGE_UNKNOWN, SELECTION_CHANGED
 from ..refusals import Refused
-from ..schemas import BinResult, BinSummary, FavoritesBody, FavoritesResult, GalleryPage, IdsBody, ImageRecord, RestoreResult, PurgeBody, PurgeResult, RunSummary, UnstarredPreview
+from ..schemas import BinResult, BinSummary, FavoritesBody, FavoritesResult, GalleryPage, IdsBody, ImageRecord, LineageResponse, RestoreResult, PurgeBody, PurgeResult, RunSummary, UnstarredPreview
 from ..schemas.saved_searches import MAX_SEARCH_QUERY
 from ..search import SQLITE_INT, unstarred_scope
 from .helpers import read_capped_body, record_or_404
@@ -155,6 +156,15 @@ def create_router(
         return await _record_or_404(image_id, binned)
 
 
+    @router.get("/api/images/{image_id}/lineage", response_model=LineageResponse)
+    async def image_lineage(image_id: int) -> LineageResponse:
+        """Return the connected derivation tree and same-run batch-mates for an image."""
+        graph = await asyncio.to_thread(lineage.build_lineage, image_id)
+        if graph is None:
+            raise Refused(404, "unknown image", IMAGE_UNKNOWN, [image_id])
+        return LineageResponse(**graph)
+
+
     @router.get("/api/images/{image_id}/thumb")
     async def image_thumb(image_id: int, binned: bool = False):
         """The thumbnail for one image, by id.
@@ -265,7 +275,7 @@ def create_router(
         expected: int = Query(ge=0),
         pin: str | None = Query(default=None, max_length=64),
         before: str | None = Query(default=None, max_length=64),
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Empty recycle bin: every binned image deleted from disk, for good.
 
         `expected` is the count the confirmation showed and `pin` the summary's
@@ -323,7 +333,7 @@ def create_router(
 
 
     @router.delete("/api/images/{image_id}")
-    async def delete(image_id: int) -> dict:
+    async def delete(image_id: int) -> dict[str, Any]:
         """Delete one image and its PNG for good, live or binned: the bin
         view's Delete permanently. The page's ordinary delete bins."""
         if not await asyncio.to_thread(gallery_delete.delete_image, image_id, get_jobs().masks_in_flight):
@@ -374,7 +384,7 @@ def create_router(
         expected: int = Query(ge=0),
         all_models: bool = False,
         pin: str | None = Query(default=None, max_length=64),
-    ) -> dict:
+    ) -> dict[str, Any]:
         """The gallery's Delete unstarred: `clear --where <search> --keep-favorites`
         over HTTP, into the recycle bin rather than off the disk.
 

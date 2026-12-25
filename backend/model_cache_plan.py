@@ -125,8 +125,8 @@ class Part:
     refs: list[Path] = field(default_factory=list)
     emptied: bool = False
 
-    def answer(self) -> dict:
-        answer: dict = {"kind": self.kind}
+    def answer(self) -> dict[str, Any]:
+        answer: dict[str, Any] = {"kind": self.kind}
         if self.repo is not None:
             answer["repo"] = self.repo
         if self.revision is not None:
@@ -147,10 +147,10 @@ class Plan:
     model_ids: tuple[str, ...]
     context: PlanContext
     parts: list[Part] = field(default_factory=list)
-    kept_shared: list[dict] = field(default_factory=list)
-    also_taken_shared: list[dict] = field(default_factory=list)
-    held: dict | None = None
-    downloading: list[dict] = field(default_factory=list)
+    kept_shared: list[dict[str, Any]] = field(default_factory=list)
+    also_taken_shared: list[dict[str, Any]] = field(default_factory=list)
+    held: dict[str, Any] | None = None
+    downloading: list[dict[str, Any]] = field(default_factory=list)
     # Every repository the group's recipes name (shared ones included) and
     # the group's lite aliases: Check's fetch from any of them holds a delete.
     repositories: frozenset[str] = frozenset()
@@ -197,7 +197,7 @@ class Plan:
         repo = model_id.split("@", 1)[0].casefold()
         return any(repo == named.casefold() for named in self.repositories)
 
-    def answer(self) -> dict:
+    def answer(self) -> dict[str, Any]:
         return {
             "entry": self.entry, "label": self.label,
             "parts": [part.answer() for part in self.parts],
@@ -454,7 +454,7 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
     result.also_taken_shared = [
         {"bytes": sum(sizes), "with": sorted(_label(sharer) for sharer in sharers)}
         for sharers, sizes in sorted(shares.items(), key=lambda item: sorted(item[0]))]
-    kept_by: dict[frozenset[str], set[tuple]] = defaultdict(set)
+    kept_by: dict[frozenset[str], set[tuple[Any, ...]]] = defaultdict(set)
     for file, sharers in kept.values():
         kept_by[sharers].add(file.identity)
     result.kept_shared = [
@@ -517,6 +517,9 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
 
     # Partial downloads in what the plan would touch: another process may be
     # writing them (refused by the delete with `model_downloading`).
+    for repo in sorted(touched & shared):
+        if ("model", repo) in index.unreadable_repos:
+            collect.hold(3, f"Some of {repo}'s files changed or could not be read; refresh and try again.")
     for repo in sorted(touched):
         blobs = _repo_folder(hub, repo) / "blobs"
         try:
@@ -558,7 +561,7 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
     return result
 
 
-def annotate_holds(context: PlanContext | None = None) -> Callable[[dict, model_cache_storage.CacheIndex], None]:
+def annotate_holds(context: PlanContext | None = None) -> Callable[[dict[str, Any], model_cache_storage.CacheIndex], None]:
     """For `model_cache_storage.snapshot(annotate=...)`: each catalogue
     entry's row gains `delete_held`, its plan's `held` detail on this scan's
     index (a shared Xet store, a link out of its repository, an unrecorded
@@ -570,7 +573,7 @@ def annotate_holds(context: PlanContext | None = None) -> Callable[[dict, model_
     scan reservation, reading no file the plans would not."""
     context = context or PlanContext()
 
-    def annotate(answer: dict, index: model_cache_storage.CacheIndex) -> None:
+    def annotate(answer: dict[str, Any], index: model_cache_storage.CacheIndex) -> None:
         for row in answer.get("models", []):
             row["delete_held"] = None
             entry = model_info.catalogue_entry(row["model_id"])
@@ -601,14 +604,16 @@ def _present_entries(index: model_cache_storage.CacheIndex) -> set[str]:
     return present
 
 
-def _work_directories(root: Path, target: Path, is_work) -> list[Path]:
+def _work_directories(root: Path, target: Path, is_work: Callable[[Path, Path], bool]) -> list[Path]:
     try:
         return sorted(path for path in root.iterdir() if path.name.startswith(target.name + "-") and is_work(path, target))
     except OSError:
         return []
 
 
-def _older_trees(root: Path, current: set[str], targets: Iterable[Path], is_work) -> list[Path]:
+def _older_trees(
+    root: Path, current: set[str], targets: Iterable[Path], is_work: Callable[[Path, Path], bool],
+) -> list[Path]:
     """Folders under the converted root that are no catalogue entry's
     current target, nor one's work directory, nor a link."""
     targets = list(targets)
@@ -655,11 +660,11 @@ def _conversion_sources(index: model_cache_storage.CacheIndex) -> dict[str, tupl
     return sources
 
 
-def _pin(result: Plan, kept: dict, targets: dict[str, Path]) -> str:
+def _pin(result: Plan, kept: dict[Any, Any], targets: dict[str, Path]) -> str:
     """sha256 over every planned removal (kind, path relative to its root,
     size, mtime_ns), the kept and also-taken sets and the converted target's
     name: the delete re-plans and refuses a different one."""
-    def kept_stamp(file: model_cache_storage.IndexedFile, sharers: frozenset[str]) -> list:
+    def kept_stamp(file: model_cache_storage.IndexedFile, sharers: frozenset[str]) -> list[Any]:
         try:
             when = os.lstat(file.entry).st_mtime_ns
         except OSError:

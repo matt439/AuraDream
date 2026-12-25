@@ -29,6 +29,8 @@ initSetupImport();
 initRegionalPrompts();
 setupControlNet();
 initSavedSearches();
+initLineage();
+initTriage();
 initTouchLayout();
 els.notifyDone.onchange = () => { void toggleJobNotifications(); };
 document.addEventListener('visibilitychange', () => syncJobNotifications());
@@ -548,6 +550,8 @@ els.lbReuse.onclick = () => {
   reuse(rec);
 };
 els.lbDownload.onclick = downloadLightboxImage;
+const lbLineageBtn = $('lb-lineage');
+if (lbLineageBtn) lbLineageBtn.onclick = () => { const rec = lbList[lbIndex]; if (rec) void openLineage(rec.id, lbLineageBtn); };
 // Refine likewise: openRefine closes the lightbox for its dialog, and a close
 // that runs nothing gives it back (refineClosed). Where the checkpoint has no
 // such pass the lightbox stays open, since the note saying so is mirrored

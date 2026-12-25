@@ -36,6 +36,7 @@ WATCHED = {
     "smoke-swap", "smoke-then-refine", "smoke-download-progress", "smoke-idle-activity",
     "smoke-gallery-maintenance", "smoke-offline", "smoke-passcode", "smoke-prompt-assistant",
     "smoke-assistant-workflow", "smoke-assistant-draft-tags", "smoke-tiled-refine",
+    "smoke-prompt-diff", "smoke-lineage", "smoke-triage",
 }
 
 

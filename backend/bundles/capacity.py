@@ -67,7 +67,8 @@ def managed_capacity(
         payload += _size(size)
         files[name] = {"size": size, "sha256": "0" * 64}
         names.append(name)
-    if any(not isinstance(name, str) or not name or "\0" in name for name in names):
+    raw_names: list[object] = list(names)
+    if any(not isinstance(name, str) or not name or "\0" in name for name in raw_names):
         raise ValueError("managed capacity members need nonempty text names without NUL")
     manifest_bytes = len(json.dumps({**manifest_base, "files": files}, ensure_ascii=True).encode("utf-8"))
     if manifest_bytes > _MANIFEST_LIMIT:

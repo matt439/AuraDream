@@ -23,11 +23,12 @@ After the second pass 8 files were above 1,000 lines; the table of retained
 files says why each stayed whole. Its figures are as audited then.
 
 The 2026-10-28 saved gallery search addition follows the same boundary:
-`saved_searches.py`, `schemas_saved_searches.py` and `api_saved_searches.py`
-own definitions and cold CRUD outside gallery SQL readers; `saved-searches.js`
-and `styles/saved-searches.css` own the dialog. Its explicit filter transition
-uses the existing gallery epoch, sheet and bin paths. `saved-searches.js` owns
-the dialog's declarations and its wiring (`initSavedSearches`), and `app.js`
+`saved_searches.py`, `backend/schemas/saved_searches.py` and
+`backend/api/saved_searches.py` own definitions and cold CRUD outside gallery
+SQL readers; `web/scripts/saved-searches.js` and `styles/saved-searches.css`
+own the dialog. Its explicit filter transition uses the existing gallery
+epoch, sheet and bin paths. `web/scripts/saved-searches.js` owns the dialog's
+declarations and its wiring (`initSavedSearches`), and `web/scripts/app.js`
 calls that init once at boot - the convention every feature file with an
 init function follows.
 
@@ -100,7 +101,7 @@ as audited on their dates.
 | 2026-10-07 | `backend/critic.py` | 3,320 | Coordinator; `critic_runtime.py` installs/verifies the pinned runtime; `critic_server.py` owns processes and loopback requests; `critic_context.py` builds the question and budgets; `critic_reorder.py` checks pure permutations; `critic_validation.py` validates answers. |
 | 2026-10-07 | `backend/prompt_rules.py` | 2,422 | Rule context and dispatch; `prompt_text.py` parses text and lettering; `prompt_order.py` places tags and checks category coverage. |
 | 2026-10-07 | `backend/main.py` | 1,917 | App lifecycle and model/prompt/generation routes; `api_gallery.py` owns browsing, runs, the recycle bin and deletion; `api_jobs.py` owns status, cancel, pause and SSE. |
-| 2026-10-07 | `web/style.css` | 3,032 | Tokens/base layout plus seven consecutive component sections in `web/styles/`, linked in the original cascade order. Later: `bundles.css` (gallery bundles) and `model-picker.css` (the Models picker, moved 2026-10-09 from between the topbar and layout rules and linked right after `style.css`); `style.css` is now 390 lines. |
+| 2026-10-07 | `web/style.css` | 3,032 | Tokens/base layout plus seven consecutive component sections in `web/styles/`, linked in the original cascade order. Later: `bundles.css` (gallery bundles) and `model-picker.css` (the Models picker, moved 2026-10-09 from between the topbar and layout rules and linked right after `style.css`); `style.css` was 390 lines after the split. |
 | 2026-10-07 | `web/generation.js` | 2,209 | Submission/queue; `grid-preview.js`, `job-stream.js`, `job-results.js`. |
 | 2026-10-07 | `web/sheet.js` | 1,822 | Sheet model/axes; `sheet-render.js`, `sheet-export.js`. |
 | 2026-10-07 | `web/gallery.js` | 1,768 | Gallery layout/cards; `gallery-actions.js`, `reuse.js`. |
@@ -631,19 +632,30 @@ files along real role and state boundaries (each recorded as a `2026-12-20` row
 in [Implemented boundaries](#implemented-boundaries)), and decomposed `drawSheet`
 internally in `web/scripts/sheet-render.js`. Classic-script semantics are unchanged:
 top-level bindings remain top-level with no build step, `web/index.html` now
-loads 96 classic scripts, and only `web/scripts/app.js` executes at load.
+loads 99 classic scripts (Wave 1 added `web/scripts/prompt-diff.js`,
+`web/scripts/lineage.js`, and `web/scripts/triage.js`), and only
+`web/scripts/app.js` executes at load.
 
 ### Retained after sixth pass
 
 Wave 3a subsequently completed both structural splits: `docs/design-notes.md`
 is now a 181-line index over `docs/design-notes/*.md`, and `web/index.html` is
-now 1,439 lines assembling `web/partials/*.html` via `backend/page_html.py`.
+now 1,447 lines assembling `web/partials/*.html` via `backend/page_html.py`.
 Files intentionally kept whole (data-oriented or patch-coupled cores whose
-earlier audit reasons still hold): `backend/guides.py` (1,974),
-`backend/prompt_sources.py` (1,672), `backend/model_defaults.py` (1,835),
-`backend/storage.py` (1,911), `backend/backends/diffusers_backend.py` (1,452),
-`backend/main.py` (1,530), `backend/jobs.py` (1,326), `web/scripts/outpaint.js`
-(1,103) and `tests/backend/test_profiles.py` (1,112).
+earlier audit reasons still hold; counts refreshed 2026-12-25):
+`backend/guides.py` (1,975), `backend/prompt_sources.py` (1,672),
+`backend/model_defaults.py` (1,849), `backend/storage.py` (1,972),
+`backend/backends/diffusers_backend.py` (1,457), `backend/main.py` (1,598),
+`backend/jobs.py` (1,408), `web/scripts/outpaint.js` (1,051) and
+`tests/backend/test_profiles.py` (1,092).
+
+Note (2026-12-25): the `2026-12-20` rows in
+[Implemented boundaries](#implemented-boundaries) are historical snapshots as
+of Pass 6. Post-Pass-6 test additions include `tests/fuzz/` (10 files),
+`tests/mutation/` (5 files), and expanded `tests/frontend/` JS suites
+(`test_js_assistant.py`, `test_js_bundles_and_import.py`,
+`test_js_compare_and_sheet.py`, `test_js_gallery_and_jobs.py`,
+`test_js_phone_ui.py`, `test_js_tags_and_detailer.py`).
 
 ### Verification, 2026-12-20
 
@@ -654,8 +666,17 @@ earlier audit reasons still hold): `backend/guides.py` (1,974),
   `test_backend_cancel_cleanup.py`, `test_fake_server.py`,
   `test_tiled_refine_adapter.py`), and `smoke-flux` passed.
 - Frontend/CSS/test splits (Commit 5): verified with `ruff`, Pyright,
-  `test_classic_scripts.py`, `test_docs_maps.py`, `test_rules_sections.py`,
-  `tests/backend/test_refine.py` + `tests/backend/test_refine_gan.py`
-  preserving all 106 collected tests, affected test files, and browser smokes
-  (`smoke-model-switch`, `smoke-lightbox`, `smoke-refine`, `smoke-shortcuts`,
-  `smoke-phone`, `smoke-tablet`, `smoke-sheet`).
+  `tests/frontend/test_classic_scripts.py`, `tests/tools/test_docs_maps.py`,
+  `tests/tools/test_rules_sections.py`, `tests/backend/test_refine.py` +
+  `tests/backend/test_refine_gan.py` preserving all 106 collected tests,
+  affected test files, and browser smokes (`smoke-model-switch`,
+  `smoke-lightbox`, `smoke-refine`, `smoke-shortcuts`, `smoke-phone`,
+  `smoke-tablet`, `smoke-sheet`).
+- Follow-up (2026-12-25): the current Pyright scope covers 276 files across
+  `backend/` (234) and `tools/` (42), with tightened `pyrightconfig.json` rules
+  (`reportMissingParameterType`, `reportUnusedVariable`,
+  `reportUnnecessaryCast`, `reportUnnecessaryContains`,
+  `reportInvalidTypeVarUse`, `reportDuplicateImport`, and
+  `reportWildcardImportFromLibrary` at `error`; `reportMissingTypeArgument`,
+  `reportUnusedImport`, `reportUnusedClass`, `reportUnnecessaryIsInstance`,
+  and `reportUnnecessaryComparison` at `warning`).

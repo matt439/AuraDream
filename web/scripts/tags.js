@@ -244,7 +244,8 @@ function preselects(query, suggestion) {
 
 function selectTagSuggestion(index) {
   if (!tagSuggestions.length) return;
-  tagSuggestionIndex = (index + tagSuggestions.length) % tagSuggestions.length;
+  const n = tagSuggestions.length;
+  tagSuggestionIndex = ((index % n) + n) % n;
   [...els.tagSuggestions.children].forEach((item, i) => {
     const active = i === tagSuggestionIndex;
     item.classList.toggle('active', active);

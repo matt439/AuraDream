@@ -31,6 +31,8 @@
 <link rel="stylesheet" href="/static/styles/sheet.css">
 <link rel="stylesheet" href="/static/styles/lightbox.css">
 <link rel="stylesheet" href="/static/styles/blind-compare.css">
+<link rel="stylesheet" href="/static/styles/lineage.css">
+<link rel="stylesheet" href="/static/styles/triage.css">
 <link rel="stylesheet" href="/static/styles/refine.css">
 <link rel="stylesheet" href="/static/styles/inpaint.css">
 <link rel="stylesheet" href="/static/styles/outpaint.css">
@@ -1126,6 +1128,9 @@
         <button class="ghost small" id="btn-sheet" title="Arrange these images by their settings">
           Sheet
         </button>
+        <button type="button" class="ghost small" id="btn-triage" aria-haspopup="dialog" aria-controls="triage-dialog" aria-keyshortcuts="T" title="Review loaded images quickly with the keyboard (T)">
+          Triage
+        </button>
         <!-- From 2000 px: the gallery in a column of its own beside the viewer,
              scrolling by itself (syncBeside, gallery.js). Off by default and
              remembered per browser; the contact sheet still opens full width.
@@ -1377,6 +1382,9 @@
 <script src="/static/scripts/sheet-export.js"></script>
 <script src="/static/scripts/gallery-search.js"></script>
 <script src="/static/scripts/saved-searches.js"></script>
+<script src="/static/scripts/prompt-diff.js"></script>
+<script src="/static/scripts/lineage.js"></script>
+<script src="/static/scripts/triage.js"></script>
 <script src="/static/scripts/facts.js"></script>
 <script src="/static/scripts/lightbox.js"></script>
 <script src="/static/scripts/lightbox-gestures.js"></script>

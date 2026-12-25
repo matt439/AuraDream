@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import config as _config  # noqa: F401 - before any diffusers imports
+from .. import config as _config  # noqa: F401 - before any diffusers imports  # pyright: ignore[reportUnusedImport]
 
 import torch
 from torch import nn
@@ -37,6 +37,15 @@ from diffusers.models.transformers.transformer_lumina2 import (
 )
 from diffusers.utils.peft_utils import apply_lora_scale
 
+# Diffusers discovers the inherited load/save methods through ModelMixin
+# when the pipeline records this local component module.
+__all__ = [
+    "ModelMixin",
+    "NewbieTimestepCaptionEmbedding",
+    "NewbieTransformer2DModel",
+    "load_original_transformer",
+]
+
 
 class NewbieTimestepCaptionEmbedding(Lumina2CombinedTimestepCaptionEmbedding):
     def __init__(self, hidden_size: int, cap_feat_dim: int, pooled_projection_dim: int, norm_eps: float):
@@ -49,7 +58,13 @@ class NewbieTimestepCaptionEmbedding(Lumina2CombinedTimestepCaptionEmbedding):
         self.time_text_embed = nn.Sequential(nn.SiLU(), nn.Linear(time_dim + pooled_projection_dim, time_dim))
 
     # The author's embedder takes the pooled projection the base class lacks.
-    def forward(self, hidden_states, timestep, encoder_hidden_states, pooled_projections):  # pyright: ignore[reportIncompatibleMethodOverride]
+    def forward(  # pyright: ignore[reportIncompatibleMethodOverride]
+        self,
+        hidden_states: torch.Tensor,
+        timestep: torch.Tensor,
+        encoder_hidden_states: torch.Tensor,
+        pooled_projections: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         time_embed, caption_embed = super().forward(hidden_states, timestep, encoder_hidden_states)
         pooled_embed = self.clip_text_pooled_proj(pooled_projections)
         return self.time_text_embed(torch.cat([time_embed, pooled_embed], dim=-1)), caption_embed

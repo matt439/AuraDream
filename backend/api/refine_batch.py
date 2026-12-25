@@ -3,6 +3,7 @@ range) and its submission."""
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
@@ -159,7 +160,7 @@ def create_router(services: AppServices) -> APIRouter:
         # a shifted flow schedule, so a mixed selection is a range. Advisory,
         # never a refusal, and read only under a cap of distinct passes.
         low = high = None
-        applied: dict[tuple, GenerateRequest] = {}
+        applied: dict[tuple[Any, ...], GenerateRequest] = {}
         for cell in cells:
             ran = services.backend().applied(cell.request)
             applied.setdefault((ran.width, ran.height, ran.steps, ran.mu, ran.strength), ran)

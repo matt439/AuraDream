@@ -154,7 +154,7 @@ read artists, Anima's - and a tag or hybrid prompt, or, for the artist rule
 alone, a prose prompt's tag-shaped items (`prompt_rules.lookup_items`, below);
 without it the order check places only what the guide's own groups
 know and never guesses a slot, and any failure there - a truncated reply
-raised `IncompleteRead`, which `tags._request_json` now also treats as
+raised `IncompleteRead`, which `tags.request_json` now also treats as
 unavailable - costs the order check, never the answer, and says so
 (`categories_detail` and `order_detail`, below). `reorder_tags` moves
 the items and keeps their spelling and the text between them, a pure
@@ -637,7 +637,7 @@ move whole so no attribute changes owner, but the set-aside sentence now says
 what it did, where it used to say it changed words: it moved words inside an
 XML block or between blocks, it changed only punctuation or spacing ("happy,
 smile" to "happy smile", `<n> miku </n>`), or it changed the text outside the
-blocks (`critic_reorder._not_a_reorder`). The area review's optional `_xml` info
+blocks (`backend/critic/reorder.py` `_not_a_reorder`). The area review's optional `_xml` info
 finding for a scene block ahead of a character (newbie-5) was not built:
 Check's "order not checked" for XML is deliberate, and the note under the chain
 would contradict it.
@@ -866,7 +866,7 @@ could not stop.
 a script that does not `exec` - whose server is a grandchild. The 2026-09-28
 review found that stopping the child alone left such a server listening, and
 holding the card, after the gate opened, and that the log it still held turned
-a finished critique into a 500 (F19). So `critic_server._ServerProcess` stops a tree,
+a finished critique into a 500 (F19). So `backend/critic/server.py` (`_ServerProcess`) stops a tree,
 even when the child itself has already exited, since a wrapper's server
 outlives it. On Windows the tree is a job object with kill-on-close. The child
 is created suspended and resumed only once it is in the job (by ntdll's
@@ -891,7 +891,7 @@ kill-on-close takes the server down with an app killed outright (checked with
 a stand-in server on 2026-09-28, not with llama-server).
 
 The November 18 WSL run found the detached session still listening after
-the owning app was killed. Linux now starts `critic_linux.py` as the first
+the owning app was killed. Linux now starts `backend/critic/linux.py` as the first
 command in that session. The bootstrap uses a pidfd opened by the owning
 app, so a death during startup is observable too. It starts the guard in
 its own process group and reparents it before executing the requested
@@ -923,7 +923,7 @@ server's place (F43). Neither the bind failing (b11206 sets `SO_REUSEADDR`)
 nor the 401 probe (a stranger can answer 401 too) guards the gap between
 `_free_port()` and the server's bind. So, last before the key goes out (the
 count and the question both carry it), the port's listener must be the
-server's own process tree (`critic_server._listener_is_ours`, as
+server's own process tree (`backend/critic/server.py` `_listener_is_ours`, as
 `_wait_until_healthy`'s comment says): on Windows the TCP tables' owning pid
 is checked against the job's processes, and on Linux, WSL included, the
 listening socket's inode in /proc/net/tcp and tcp6 against the descriptors of
@@ -972,7 +972,7 @@ none, and the 2026-09-28 review found its first critique downloading about
 is False below glibc 2.38, as on Ubuntu 22.04 and Debian 12, unless a server
 of one's own is named; the version is `os.confstr`'s, a libc call cheap enough
 for the status poll. A direct call to the critique route then gets a 422
-saying so (`critic.pinned_build_refusal`, read by `api_prompt.critic_unsupported`),
+saying so (`critic.pinned_build_refusal`, read by `backend/api/prompt.py` `critic_unsupported`),
 not that no build is published for the platform. `critic.preflight`, called
 from `prepare()` ahead of both downloads, asks the dynamic loader for the
 three libraries in a child interpreter (`ctypes.CDLL` there, so no second
@@ -1849,7 +1849,7 @@ mark of the reason's own, so a question no longer ends in "?.".
 Expand and Unload were held while the server did not answer, and Unload while
 the image model loaded, but the critic was left live for both: a press got the
 offline sentence in its block for good, or the route's 409 about the load
-(`api_prompt.refuse_critique_now`; Expand, by contrast, waits for the load). It is now held (`criticHold`) while the server does not answer and
+(`backend/api/prompt.py` `refuse_critique_now`; Expand, by contrast, waits for the load). It is now held (`criticHold`) while the server does not answer and
 while the image model loads, then for a job (this page's or another tab's)
 and for Expand, aria-disabled with the reason as its title and on
 `#critic-cost`; `goOffline`, the poll that answers again and a change of the
@@ -1975,7 +1975,7 @@ fix; refer to those completed changes by name and date, not as open rows.
   day: the critic's rewrite lost tags the user wrote and nothing said so -
   8 of 19 SDXL rewrites lost or changed one (`docs/verified.md`, Prompt
   analyser, the defect row). `heuristic.rewrite_drops` (info) now names
-  them beside the rewrite (`critic_validation._dropped`): any tag the
+  them beside the rewrite (`backend/critic/validation.py` `_dropped`): any tag the
   rewrite has in no form, a changed one included, and on prose three or
   more lost content words, as the lighthouse rewrite's "a dramatic and
   melancholic mood" was. Tested in `tests/prompt/test_critic_lettering.py` on the
@@ -2000,7 +2000,7 @@ fix; refer to those completed changes by name and date, not as open rows.
   a chip whose typed tag differs from it only by escapes gets no
   "canonical:" note. Escapes stay unflagged (`prompt_weighting`), since the
   examples and pasted A1111 prompts carry them, and the critic still keeps a
-  tag's spelling as typed (`critic_validation._keep_tag_escapes`). The
+  tag's spelling as typed (`backend/critic/validation.py` `_keep_tag_escapes`). The
   reason is the 77-token window: a qualified tag costs two CLIP tokens fewer
   bare (NoobAI's example goes from 76 tokens to 70), diffusers never
   unescapes, and everything in the app already treats `\(` and `(` as the

@@ -9,9 +9,8 @@ the reasoning, under headings of the same subject. Read the part for an area
 before changing it: the Layout is headed by part of the tree, Frontend and
 CLI by component and Tests by test and smoke area (`grep -nE "^##+ "
 docs/rules.md` lists the headings, the title and fenced shell comments
-aside). A section stays under `tests/tools/test_rules_sections.py`'s length,
-or for the four Rules sections it names (Model and loader, Reproduction, Jobs,
-Prompt analyser) under the length each had when the limit was set; one that
+aside). A section stays under `tests/tools/test_rules_sections.py`'s limit of 350
+non-blank lines outside fenced code (`LONGER` is now empty, `{}`); one that
 outgrows it is split under headings of its own, moving whole bullets or
 paragraphs, never rewording.
 
@@ -163,11 +162,11 @@ entrypoints stay at `backend/` top level).
   both setup and snippet portable documents (via `portability_common.py`),
   without rerouting existing local sidecar readers
 - `backend/api/bounded_route.py` - `bounded_json_route` and `fixed_validation_route`, the `APIRoute` helpers
-- `backend/api/helpers.py` — shared non-route API helpers (`parse_content_length`, `read_capped_body`, `bundle_password`, `record_or_404`, `prompt_failure`, `critic_unsupported`, `refuse_critique_now`)
   `backend/api/presets.py` and `backend/api/snippets.py` build: their import POSTs read as bounded
   raw bytes (never trusting Content-Length) and parsed by the router's own
   strict parser before FastAPI's; each router passes its bound (read per
   request), its too-large words and its own error mapping
+- `backend/api/helpers.py` — shared non-route API helpers (`parse_content_length`, `read_capped_body`, `bundle_password`, `record_or_404`, `prompt_failure`, `critic_unsupported`, `refuse_critique_now`)
 - `backend/preset_validation.py` - cold Generate/Grid validation and effective
   summaries through ordinary schemas, grid helpers and `applied`; disposable
   random-grid examples never supply saved seeds
@@ -260,7 +259,8 @@ entrypoints stay at `backend/` top level).
   `backend/schemas/prompt.py`
 - `backend/schemas/gallery.py` — `ImageRecord`, run summaries, gallery pages,
   Delete unstarred's preview, the recycle bin's bodies and answers, the
-  picked cards' stars (`FavoritesBody`, `FavoritesResult`)
+  picked cards' stars (`FavoritesBody`, `FavoritesResult`), and lineage
+  models (`LineageNode`, `LineageEdge`, `LineageSibling`, `LineageResponse`)
 - `backend/schemas/rerun.py` — Re-render, Swap tags, Mass refine and More
   seeds: requests, statuses, results, previews, accepted answers
 - `backend/schemas/model.py` — the model status poll, the prompting guide and
@@ -582,7 +582,7 @@ entrypoints stay at `backend/` top level).
   paragraph, and `generation_error`, plain advice for typed GPU failures and
   a load's RAM/paging-file failures; standard library only, so `prompt_check` and `tag_lookup` need
   not import the queue for it (`jobs` re-exports it for every other caller)
-- `backend/storage.py` — SQLite index + PNGs with embedded metadata
+- `backend/storage.py` — SQLite index (including `_QUERY_INDEXES`, 13 partial and composite SQLite indexes) + PNGs with embedded metadata
 - `backend/gallery_source_proof.py` — shared single-handle PNG proof helper
   for live gallery source images (bare filename, symlink/junction refusal,
   PNG-only open, bomb/dimension/provenance/recorded-proof checks) used by
@@ -617,6 +617,11 @@ entrypoints stay at `backend/` top level).
   cost and size estimates and the cells' pricing arithmetic
   (`estimate_seconds`, `seeds_within_budget`), keep rates, runs, the
   picker's gallery timing (reads `storage` at call time)
+- `backend/lineage.py` — read-only derivation graph builder (`parent_edges`,
+  `build_lineage`): traverses ancestors and descendants across refine,
+  inpaint, outpaint, tiled refine, instruction edit, detailer, reference
+  and ControlNet edges with cycle protection, node cap, binned flags and
+  same-run batch-mate siblings
 - `backend/gallery_delete.py` — taking images out: the keep-favourites
   predicates, scoped delete and its preview, per-image delete, recycle bin,
   clear and VACUUM (under `storage._write_lock`, read at call time)
@@ -695,7 +700,8 @@ entrypoints stay at `backend/` top level).
   the model and adapter routes, the middlewares, and the `services`
   (`app_context.AppServices`) every router factory reads main's state
   through; `api/gallery.py` owns gallery browsing, runs, stars, the recycle
-  bin and deletion, and `api/jobs.py` job inspection, cancellation, pause and SSE
+  bin, deletion, `GET /api/images/{image_id}/lineage` (via `lineage.build_lineage`)
+  and `POST /api/gallery/import`, and `api/jobs.py` job inspection, cancellation, pause and SSE
 - `backend/page_html.py` — expands `<!-- @include partials/... -->`
   directives in `web/index.html` into cached UTF-8 bytes served at `/`
   (`tests/frontend/test_page_html.py`)
@@ -1072,7 +1078,7 @@ entrypoints stay at `backend/` top level).
 
 ### The page (`web/`)
 
-- `web/` - served as-is from `/static`; `index.html` loads 96 classic
+- `web/` - served as-is from `/static`; `index.html` loads 99 classic
   scripts from `web/scripts/` (served at `/static/scripts/*.js`; `web/sw.js`
   stays at `web/sw.js`) in order (with the SVG sprite and dialog markup included from
   `web/partials/*.html` — `icons-sprite.html`, `dialogs-mobile-and-review.html`,
@@ -1180,6 +1186,12 @@ entrypoints stay at `backend/` top level).
   (`renderImportRows`) - stateless, each file keeping its own state,
   preview, commit and uncertain-import flow.
   `saved-searches.js` owns named gallery filters and their native dialog;
+  `prompt-diff.js` the pure bounded prompt/tag diff engine and safe DOM renderer
+  used by lightbox comparison, blind review, contact sheet headers and triage;
+  `lineage.js` the derivation tree dialog (`openLineage`, `initLineage`) over
+  `GET /api/images/{id}/lineage`;
+  `triage.js` the keyboard triage dialog (`openTriage`, `initTriage`,
+  `syncTriageButton`) for Keep/Skip/Bin/Best/Compare/Undo over existing endpoints;
   `gallery.js` the single explicit filter transition out of sheets and the
   bin (`applyGalleryFilter`), which Apply, Show all, the Models picker's
   See all and a bundle's Show share. `touch.js`, just before `app.js`, the
@@ -1275,6 +1287,8 @@ entrypoints stay at `backend/` top level).
   region editor, `gallery.css` the stage and
   Gallery beside and image import, `sheet.css` the contact sheet,
   `lightbox.css` the lightbox, `blind-compare.css` the blind comparison review,
+  `lineage.css` the lineage derivation tree dialog,
+  `triage.css` the keyboard triage dialog,
   `refine.css` the Refine dialog and motion, `inpaint.css` and
   `outpaint.css` their dialogs, `instruction-edit.css` the Edit by
   instruction dialog and an edit's badge, `detailer.css` the face/hand region
@@ -1310,7 +1324,7 @@ entrypoints stay at `backend/` top level).
   its scratch cache fixtures, fake backend, detector, translator and planted
   gallery rows live in `fake_server_fixtures.py`)
   and `browser.mjs` (portable screenshot paths in `browser-output.mjs`) +
-  `smoke.json` and a `smoke-*.json` per checkpoint or
+  `tools/smokes/smoke.json` and the 132 `tools/smokes/smoke-*.json` files per checkpoint or
   feature (headless browser over DevTools; among the features
   `smoke-stage.json`, Gallery beside, and `smoke-narrow.json`, one column
   and narrow windows): the UI's stand-in for a test suite, and
@@ -1390,7 +1404,10 @@ entrypoints stay at `backend/` top level).
   gallery or loads diffusion, and writes its report under the work folder;
   `check_classic_scripts.py` with `check_classic_scripts.mjs` checks the
   page's ordered classic scripts in Node without running their bodies:
-  syntax, shared declarations and undefined names
+  syntax, shared declarations, undefined names, DOM ID lookups against
+  assembled `htmlIds` + `DYNAMIC_IDS`, unguarded `localStorage`/`sessionStorage`
+  outside `try/catch`, and direct `els.prompt.value`/`els.negative.value`
+  writes outside `writeBox`/`rewriteBox`/`replaceBoxText`
   (`tests/frontend/test_classic_scripts.py`); `fetch_tokenizers.py` caches the
   real-tokenizer tests' files before CI's pytest; `segoe-widths.json` the
   advance widths `smoke_fonts.py` gives its Segoe UI stand-in, measured
@@ -1416,8 +1433,9 @@ entrypoints stay at `backend/` top level).
   inactive/pending credential setup, local profile inspection and
   independent-password archive recovery verification; `trials/gallery_workflow_benchmark.py` (with `trials/gallery_workflow_fixture.py`, `trials/gallery_workflow_sql.py`) runs the 5,000-image synthetic gallery benchmark and SQL profiler; `trials/recovery_restart_probe.py` runs the CPU-only fake process-death/resume probe; see Tests
 - `tests/` — the pytest suite, no GPU and no weights, organized into
-  `api/`, `backend/`, `frontend/`, `prompt/`, `scripts/`, `storage/` and
-  `tools/`, with shared helpers in `helpers/` and JS/archive fixtures in
+  `api/`, `backend/`, `frontend/`, `fuzz/` (10 files), `mutation/` (5 files),
+  `prompt/`, `scripts/`, `storage/` and `tools/`, with shared helpers in
+  `helpers/` and JS/archive fixtures in
   `fixtures/` (`conftest.py`, `fakes.py`, `shard.py` and CI-hashed
   `test_prompt_encoding.py` stay at `tests/` root): `helpers/api_helpers.py` (the fake
   backend's fixtures),
@@ -5366,6 +5384,11 @@ measured on the card and when.
   button for pending-preview validity. Lightbox redraws preserve valid focus;
   when their owned control disappears or becomes hidden/disabled, Close receives
   focus without scrolling, unless another dialog is open. Comparison controls and S retain their existing behavior.
+  Unshifted T opens fast keyboard triage over the loaded gallery images
+  (`openTriage`, `web/scripts/shortcuts.js`), and the `Keyboard triage` group
+  documents its keys (`F`/`K` keep, `Space`/`Right` skip, `X`/`Delete` bin,
+  `B` pin Best, `C` compare, `Z` undo, `Left` back, `0`/`1` fit/1:1, `Escape`
+  close).
 - `shortcuts.js` and `aria-keyshortcuts` stay synchronized with live handlers:
   `Ctrl/Cmd+Enter` covers Edit by instruction and Detail faces/hands alongside
   Generate/Grid/Refine/batch dialogs; the Inpaint group documents `0`/`1` and
@@ -8501,7 +8524,8 @@ measured on the card and when.
   which `refuseInCard` says when chosen), More seeds of this batch…
   (the lightbox's `#lb-more-seeds` there, elsewhere `syncedItem` over
   `syncMoreSeedsFor` running `moreSeedsOfImage`), Show run as sheet
-  (`showRecordRun`, the card's ⊞), on a live card Pick this run after it
+  (`showRecordRun`, the card's ⊞), Lineage tree… (`openLineage`,
+  `web/scripts/context-menu.js`), on a live card Pick this run after it
   (`pickRun`, `UI#37`: the run's live ids from the server added to the
   picks up to the cap; held with `RUN_NONE` on a row of no run or job; not
   on a result, a sheet cell or the lightbox), Copy prompt, Copy seed, Copy image (the
@@ -10016,10 +10040,12 @@ that are expensive to get wrong: the schedule the scheduler ends up with, seeds
 surviving a JSON round trip, the search fallback keeping its filters, and the
 HTTP guards. `tests/tools/test_docs_maps.py` holds `CLAUDE.md` to the one
 `@AGENTS.md` import; every backend module, `tools/**/*.py`, `web/scripts/*.js`, `web/sw.js` and `web/styles/*.css`
-named in the Layout above (the stylesheets in `index.html`'s link order, and
+named in the Layout above (the stylesheets in `index.html`'s link order,
+`web/partials/*.html` included in `index.html` and named in the Layout, and
 its count of classic scripts); `AGENTS.md`'s short Layout to a link to every
 `###` part of the Layout above (a new part gets its line there) and to its
-bounded length in lines and bytes; and every `tools/smokes/smoke*.json` in `AGENTS.md`'s
+bounded length in lines and bytes; no retired flat-module references in either
+document; and every `tools/smokes/smoke*.json` in `AGENTS.md`'s
 port table, on the row whose port its first `navigate` uses, and named
 below; and every `/api/fake/...` route and command-line flag
 `tools/fake_server.py` registers (read as text, never imported), named in
@@ -10321,10 +10347,14 @@ for sizes, Resume/sheet axes, crop frames, metadata, Reuse and source views.
 ### Lint, CI and the type gate
 
 `uv run --group dev ruff check .` lints with `pyproject.toml`'s
-`[tool.ruff]`: correctness rules only (`E4`, `E7`, `E9`, `F`, `B`), with
-FastAPI's `Body()` defaults, unchecked `zip` lengths, the base backend's
-optional no-op hooks and the fixtures `tests/` imports from helper modules
-allowed; style is the code's own and no formatter runs.
+`[tool.ruff]`: correctness rules only (`select = ["E4", "E7", "E9", "F", "B", "RUF006"]`),
+ignoring `B008`, `B905`, `B027`, and `E731` (FastAPI's `Body()`/`Query()`
+defaults, unchecked `zip` lengths, the base backend's optional no-op hooks,
+and inline lambdas/callables), with per-file ignores for fixtures `tests/`
+imports from helper modules (`"tests/**" = ["F401", "F811"]`) and closures
+called inside the loop that defines them
+(`"tests/backend/test_newbie_text_encoder.py" = ["B023"]`); style is the
+code's own and no formatter runs.
 `.github/workflows/ci.yml` always runs a Linux lint job (Python 3.13,
 `uv sync --locked --only-group dev`, then `uv run --no-sync ruff check .`).
 It installs only development tools, not torch or the application. For a
@@ -10520,9 +10550,15 @@ explains why the workflow itself is never path-filtered away.
 `uv run --group dev python tools/typecheck.py` checks Pyright's standard
 mode over all Python in `backend/` and `tools/` (raised from basic on
 2026-11-04: a possibly unbound name and an incompatible override are now
-errors; the three model-port overrides that mirror their authors' calls
-carry a commented `reportIncompatibleMethodOverride` ignore), using
-`pyrightconfig.json` and the
+errors; 7 `reportIncompatibleMethodOverride` ignores across 5 files under
+`backend/` mark overrides that mirror their authors' calls), layering
+7 explicit `"error"` rules (`reportMissingParameterType`, `reportUnusedVariable`,
+`reportUnnecessaryCast`, `reportUnnecessaryContains`,
+`reportInvalidTypeVarUse`, `reportDuplicateImport`,
+`reportWildcardImportFromLibrary`) and 5 `"warning"` rules
+(`reportMissingTypeArgument`, `reportUnusedImport`, `reportUnusedClass`,
+`reportUnnecessaryIsInstance`, `reportUnnecessaryComparison`) in
+`pyrightconfig.json`, using the
 locked `pyright==1.1.407` Python package. Node must already be installed.
 The gate verifies the package and bundled JavaScript version, constrains
 the wrapper to that bundle/global Node and disables its update/provision
@@ -10737,12 +10773,17 @@ and its Node helper to parse every local classic script in HTML order,
 including `app.js`, and instantiate declarations without executing source
 bodies. It covers syntax, cross-file lexical collisions and permitted
 sharing, strict/sloppy block functions, unsupported script kinds, missing
-files and missing Node. A third pass is no-undef: every name a script reads
-or assigns must resolve to a declaration in its own scopes, a top-level
-binding of any script on the page, an ECMAScript built-in, or a browser
-global in the helper's `BROWSER_GLOBALS`. A browser global the page newly
-uses is added to that list by hand; `typeof name` is never a finding. The
-pass parses with Node's bundled acorn, an internal module, so the Python
+files and missing Node. Additional static checks cover no-undef (every name
+a script reads or assigns must resolve to a declaration in its own scopes, a
+top-level binding of any script on the page, an ECMAScript built-in, or a
+browser global in the helper's `BROWSER_GLOBALS`; a browser global the page
+newly uses is added to that list by hand and `typeof name` is never a
+finding), DOM ID lookups (`$`/`document.getElementById`) against assembled
+`htmlIds` + `DYNAMIC_IDS`, unguarded `localStorage`/`sessionStorage` access
+outside `try/catch` (or `GUARDED_STORAGE_THUNKS`), and direct
+`els.prompt.value`/`els.negative.value` writes outside
+`writeBox`/`rewriteBox`/`replaceBoxText`. The no-undef and AST
+passes parse with Node's bundled acorn, an internal module, so the Python
 wrapper starts Node with `--expose-internals`; the helper run without it
 fails rather than skipping the pass, and CI's weekly `node-latest` job is
 where a Node that moves the module would show first. Node is required
@@ -15236,3 +15277,26 @@ the sticky foot, and pressing it leaves the sign-in page with the status
 and `/outputs/` 401 again. Turned off, the address is the app. The real
 machines (Safari's autofill, the home-screen icon, a session across a
 restart, the scripts) are not a smoke's to say.
+
+### Workstation curation smokes
+
+`smoke-prompt-diff.json` uses a fresh FLUX.1 Krea [dev] fake on 7960: it
+generates two same-seed images with different prompts and negative prompts,
+verifies Lightbox picked-pair comparison renders accessible `<del>`/`<ins>`
+diffs, verifies Blind comparison hides prompts and diff before reveal and
+shows both diffs after reveal, and checks contact-sheet prompt-axis header
+`+added`/`−removed` diff badges with `a11y_audit.js`.
+
+`smoke-lineage.json` uses a fresh FLUX.1 Krea [dev] fake on 7960: it plants
+a 2-image batch plus a 2-step refine chain, opens the Lineage tree from the
+Lightbox `#lb-lineage` button, verifies all chain nodes, relation badge and
+same-run sibling, hands off Compare to the Lightbox picked-pair view with
+prompt diff, and opens the tree again from a gallery card's context menu,
+with `a11y_audit.js`.
+
+`smoke-triage.json` uses a fresh FLUX.1 Krea [dev] fake on 7960: it opens
+Keyboard triage with `T`, pins a Best anchor (`B`), keeps the first image
+(`F`), toggles Best comparison (`C`) with prompt diff, bins the second (`X`,
+no confirm) and undoes the bin (`Z`), bins again, skips the third (`Space`)
+to the summary screen, and confirms persisted gallery/bin counts after close,
+with `a11y_audit.js`.

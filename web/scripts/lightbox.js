@@ -450,12 +450,16 @@ function layoutCompare(rec, ports, pass, boxIn, rectOf) {
   // Side by side, the second half: beside the first, or under it.
   const secondSeen = swipe ? seen : seenIn(boxIn(ports.at(-1)), rectOf(ports.at(-1)));
   const [leftTag, rightTag] = swapped ? [els.lbTagPass, els.lbTagSrc] : [els.lbTagSrc, els.lbTagPass];
+  const tagMax = (box) => lbCompare.kind === 'picked'
+    ? `${Math.max(0, Math.round((swipe ? (box.right - box.left) / 2 : box.right - box.left) - 16))}px`
+    : '';
   leftTag.classList.remove('end');
-  Object.assign(leftTag.style, { left: `${seen.left + 8}px`, top: `${seen.top + 8}px` });
+  Object.assign(leftTag.style, { left: `${seen.left + 8}px`, top: `${seen.top + 8}px`, maxWidth: tagMax(seen) });
   // Swipe puts the right-hand name at the far side, where that picture is.
   rightTag.classList.toggle('end', swipe);
   Object.assign(rightTag.style, {
     left: `${swipe ? secondSeen.right - 8 : secondSeen.left + 8}px`, top: `${secondSeen.top + 8}px`,
+    maxWidth: tagMax(secondSeen),
   });
 }
 
@@ -921,6 +925,7 @@ function dismissLightbox() {
     : from === galleryRecords ? ['gallery', 'sheet', 'viewer', 'recent'] : ['sheet', 'gallery', 'viewer', 'recent'];
   const shown = (selector) => [...document.querySelectorAll(selector)].find(isShown);
   requestAnimationFrame(() => {
+    if (!els.contextMenu.hidden) return;
     for (const strip of order) {
       const img = shown(strips[strip]);
       if (img) { img.focus(); return; }

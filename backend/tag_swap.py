@@ -45,8 +45,9 @@ make another tag. What the user sees in the preview is what runs:
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Literal
+from typing import Any, Literal, Protocol
 
 from .prompt_text import _CJK, Item, _is_prose, _norm, _separator, comma_items, detect_style, rendered_spans
 
@@ -260,8 +261,12 @@ def swap(text: str | None, rows: list[Row]) -> Outcome:
     return _place(text, outcome, adds)
 
 
+class _Put(Protocol):
+    def __call__(self, piece: str, mark: bool = False) -> None: ...
+
+
 def _match_rows(
-    reads: list[_Read], rows: list[Row], lettered,
+    reads: list[_Read], rows: list[Row], lettered: Callable[[int, int], bool],
 ) -> tuple[list[list[int]], list[list[tuple[int, int, int]]], list[str], list[str]]:
     """Find whole-item and prose-phrase matches for each swap row."""
     missing: list[str] = []
@@ -487,7 +492,13 @@ def _applied_phrases(phrases: list[list[tuple[int, int, int]]]) -> set[int]:
     return applied
 
 
-def _put_phrases(text: str, item: Item, edits: list[tuple[int, int, str]], put, took) -> None:
+def _put_phrases(
+    text: str,
+    item: Item,
+    edits: list[tuple[int, int, str]],
+    put: _Put,
+    took: Callable[[tuple[str, str | None]], None],
+) -> None:
     """One prose item with its phrase matches replaced, in place, each phrase
     replaced by something else handed to `took` as (as written, None). Overlapping matches (two rows' finds in one
     phrase) keep the earlier one. A phrase removed takes one space beside it
@@ -545,7 +556,7 @@ def swap_record(
     finds = [row for row in rows if not row.add]
     if outcome.status == "changed" and new_vars and finds:
         for name, value in new_vars.items():
-            if name == "variant" or not isinstance(value, str) or not value or value not in original:
+            if name == "variant" or not value or value not in original:
                 continue
             rewritten = swap(value, finds)
             if rewritten.status == "changed":

@@ -26,13 +26,14 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = "black-forest-labs/FLUX.1-Krea-dev"
 FIXTURE_VERSION = 2
 
 
-def prepare(data: Path, port: int, variant: str) -> dict:
+def prepare(data: Path, port: int, variant: str) -> dict[str, Any]:
     data = data.resolve()
     if data.exists():
         raise ValueError(f"Refusing existing path: {data}. Choose a NEW scratch path; nothing was changed.")
@@ -46,7 +47,7 @@ def prepare(data: Path, port: int, variant: str) -> dict:
     data.mkdir()
     base = f"http://127.0.0.1:{port}"
 
-    def api(path: str, body: dict | None = None):
+    def api(path: str, body: dict[str, Any] | None = None) -> Any:
         request = urllib.request.Request(
             base + path,
             data=None if body is None else json.dumps(body).encode(),
@@ -55,7 +56,7 @@ def prepare(data: Path, port: int, variant: str) -> dict:
         with urllib.request.urlopen(request, timeout=20) as response:
             return json.load(response)
 
-    def wait_job(job_id: str, predicate=None, timeout: float = 90):
+    def wait_job(job_id: str, predicate: Callable[[dict[str, Any]], Any] | None = None, timeout: float = 90) -> dict[str, Any]:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             state = api("/api/jobs/" + job_id)
@@ -135,7 +136,7 @@ def prepare(data: Path, port: int, variant: str) -> dict:
                 "made": len(interrupted["images"]), "request": interrupted_request}
             api("/api/fake/step", {"seconds": 0})
 
-            def generate(body: dict) -> list[dict]:
+            def generate(body: dict[str, Any]) -> list[dict[str, Any]]:
                 result = wait_job(api("/api/generate", {"width": 256, "height": 256, "steps": 8,
                                                        "guidance_scale": 3, **body})["job_id"])
                 if result["status"] != "done":

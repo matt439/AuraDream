@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from typing import Any
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
@@ -30,7 +30,7 @@ def fixed_validation_route(
         def get_route_handler(self):
             handler = super().get_route_handler()
 
-            async def validated(request):
+            async def validated(request: Request):
                 try:
                     return await handler(request)
                 except RequestValidationError:
@@ -70,7 +70,7 @@ def bounded_json_route(
         def get_route_handler(self):
             handler = super().get_route_handler()
 
-            async def validated(request):
+            async def validated(request: Request):
                 try:
                     if request.method == "POST" and request.url.path in import_paths:
                         limit = max_bytes()

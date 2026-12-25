@@ -49,7 +49,7 @@ uv run python -m backend.main --menu       # optional terminal picker
 uv run python -m backend.main --open       # also open the browser once listening
 uv run --group dev pytest          # no GPU, no weights; add -n auto for parallel
 uv run --group dev ruff check .    # correctness lint
-uv run --group dev python tools/typecheck.py  # pinned Pyright standard; Node required
+uv run --group dev python tools/typecheck.py  # pinned Pyright standard (+7 error, 5 warning); Node required
 ```
 
 ```bash
@@ -364,11 +364,22 @@ in the HTTP layer or the UI needs to change.
 `AURADREAM_*` cleared by `tests/conftest.py`. The fake backend is
 `tests/fakes.py`; HTTP tests are `tests/api/test_api*.py`, one file per area.
 Node is required for the classic-script syntax/shared-scope guard; it
-checks HTML script order without executing the page's boot, and that every
+checks HTML script order without executing the page's boot, that every
 name a script uses is declared (a new browser global joins `BROWSER_GLOBALS`
-in `tools/check_classic_scripts.mjs`).
+in `tools/check_classic_scripts.mjs`), DOM ID lookups against assembled
+`htmlIds` + `DYNAMIC_IDS`, unguarded `localStorage`/`sessionStorage` access
+outside `try/catch` (or `GUARDED_STORAGE_THUNKS`), and direct
+`els.prompt.value`/`els.negative.value` writes outside
+`writeBox`/`rewriteBox`/`replaceBoxText`.
 The pinned Pyright gate checks every Python source in `backend/` and
-`tools/`; missing tools and empty scope fail. Its wrapper uses installed
+`tools/` using `pyrightconfig.json`, which layers 7 explicit `"error"`
+rules (`reportMissingParameterType`, `reportUnusedVariable`,
+`reportUnnecessaryCast`, `reportUnnecessaryContains`,
+`reportInvalidTypeVarUse`, `reportDuplicateImport`,
+`reportWildcardImportFromLibrary`) and 5 `"warning"` rules
+(`reportMissingTypeArgument`, `reportUnusedImport`, `reportUnusedClass`,
+`reportUnnecessaryIsInstance`, `reportUnnecessaryComparison`) over
+`standard`; missing tools and empty scope fail. Its wrapper uses installed
 Node and bundled checker files, without automatic updates or downloads.
 
 CI starts with Linux Ruff (`.github/workflows/ci.yml`, details under Tests
@@ -546,6 +557,9 @@ Register each new smoke in the table below. Add its cost to
 | 7960 | circlestone-labs/Anima, its own fresh scratch `--data` | `smoke-anima-refine` |
 | 7960 | FLUX.1-Krea-dev, its own fresh scratch `--data`, `--step 0.3` | `smoke-batch-strip-scrollbar` |
 | 7960 | animagine-xl-4.0, its own fresh scratch `--data`, `--step 0.1` | `smoke-tiled-refine` |
+| 7960 | FLUX.1-Krea-dev, its own fresh scratch `--data` | `smoke-prompt-diff` |
+| 7960 | FLUX.1-Krea-dev, its own fresh scratch `--data` | `smoke-lineage` |
+| 7960 | FLUX.1-Krea-dev, its own fresh scratch `--data` | `smoke-triage` |
 
 FLUX.1-Krea-dev is `black-forest-labs/FLUX.1-Krea-dev`; animagine is
 `cagliostrolab/animagine-xl-4.0`. The ports are full: `--jobs` puts each

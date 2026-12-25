@@ -339,7 +339,7 @@ def seeds_within_budget(
 
 def execution_estimates(
     cells: Sequence[Any], model_id: str, *, disk: bool = True,
-) -> tuple[dict, int | None]:
+) -> tuple[dict[tuple[int, int], Any], int | None]:
     """Matching history per concrete canvas, and the sum of its PNG samples.
 
     Callers pass execution units in their real order, including Then refine's
@@ -630,18 +630,24 @@ def runs(limit: int = 20, model_id: str | None = None) -> list[RunSummary]:
     scope_params = (model_id,) if model_id else ()
     with storage._session() as conn:
         groups = conn.execute(
-            f"""SELECT run_id, COUNT(*) AS images, SUM(favorite) AS favorites,
-                      COUNT(DISTINCT prompt) AS prompts, COUNT(DISTINCT job_id) AS jobs,
-                      COUNT(content_hash) AS hashed,
-                      COUNT(DISTINCT content_hash) AS distinct_hashes,
-                      MIN(id) AS first_id, MAX(id) AS last_id,
-                      MIN(created_at) AS started_at, MAX(created_at) AS finished_at,
-                      {_AXIS_COUNTS},
-                      COUNT(DISTINCT COALESCE(refine, -1)) AS n_sources, MIN(refine) AS refine,
-                      MIN(strength) AS strength_min, MAX(strength) AS strength_max
-               FROM images WHERE run_id IS NOT NULL AND binned_at IS NULL {scope}
-               GROUP BY run_id ORDER BY last_id DESC LIMIT ?""",
-            (*scope_params, limit),
+            f"""WITH top_runs AS (
+                    SELECT run_id FROM images
+                    WHERE run_id IS NOT NULL AND binned_at IS NULL {scope}
+                    GROUP BY run_id ORDER BY MAX(id) DESC LIMIT ?
+                )
+                SELECT run_id, COUNT(*) AS images, SUM(favorite) AS favorites,
+                       COUNT(DISTINCT prompt) AS prompts, COUNT(DISTINCT job_id) AS jobs,
+                       COUNT(content_hash) AS hashed,
+                       COUNT(DISTINCT content_hash) AS distinct_hashes,
+                       MIN(id) AS first_id, MAX(id) AS last_id,
+                       MIN(created_at) AS started_at, MAX(created_at) AS finished_at,
+                       {_AXIS_COUNTS},
+                       COUNT(DISTINCT COALESCE(refine, -1)) AS n_sources, MIN(refine) AS refine,
+                       MIN(strength) AS strength_min, MAX(strength) AS strength_max
+                FROM images
+                WHERE run_id IN (SELECT run_id FROM top_runs) AND binned_at IS NULL {scope}
+                GROUP BY run_id ORDER BY last_id DESC""",
+            (*scope_params, limit, *scope_params),
         ).fetchall()
         firsts: dict[int, sqlite3.Row] = {}
         if groups:

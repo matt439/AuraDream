@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from typing import Any
 
 from .grid import Cell, CellKey, cell_from_record, cell_key
 from .refine import scaled
@@ -118,7 +119,7 @@ def refusal(
     return None
 
 
-def plan_passes(records: list, spec: ThenRefine) -> list:
+def plan_passes(records: list[ImageRecord], spec: ThenRefine) -> list[Any]:
     """Each record's pass, as Mass refine plans it (`refine_batch.plan`) on
     the running checkpoint, a `Planned` each: the one place a Then refine
     pass is built - by the worker after a base's save, and by Finish run for
@@ -138,7 +139,7 @@ def plan_passes(records: list, spec: ThenRefine) -> list:
     ]
 
 
-def retained(metadata: dict) -> ThenRefine | None:
+def retained(metadata: dict[str, Any]) -> ThenRefine | None:
     """A retained job's Then refine (`storage.retained_run_metadata`), without
     the pass run id beside it, or None for a job that carried none: what
     Finish run and More seeds read a run's spec from."""
@@ -156,7 +157,7 @@ def matches_source(record: ImageRecord, intended: set[CellKey]) -> bool:
         return False
 
 
-def spec_key(spec: ThenRefine | None) -> tuple | None:
+def spec_key(spec: ThenRefine | None) -> tuple[tuple[str, Any], ...] | None:
     """`spec` as a hashable key: More seeds' jobs keep one spec each."""
     return None if spec is None else tuple(sorted(spec.model_dump().items()))
 
@@ -167,7 +168,7 @@ def words(spec: ThenRefine) -> str:
     return f"{spec.scale:g}× at {spec.strength:g}{steps}"
 
 
-def queued_cell(outcome) -> Cell:
+def queued_cell(outcome: Any) -> Cell:
     """Return a planned pass cell, raising its refusal words if it cannot run."""
     from .refine_batch import QUEUED
 

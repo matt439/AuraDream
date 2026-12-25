@@ -778,7 +778,7 @@ class KeepAwake:
         self._detail: str | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._wakeup: asyncio.Event | None = None
-        self._task: asyncio.Task | None = None
+        self._task: asyncio.Task[None] | None = None
 
     # -- inputs
 
@@ -889,7 +889,7 @@ class KeepAwake:
 
     # -- the task
 
-    def start(self) -> asyncio.Task:
+    def start(self) -> asyncio.Task[None]:
         """Start ticking on the running loop."""
         why = getattr(self.inhibitor, "detail", None)
         if why:

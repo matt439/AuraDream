@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 import backend.critic.context as critic_context
 import backend.critic.reorder as critic_reorder
+import backend.critic.runtime as critic_runtime
 from backend.critic.issues import _MEASURED, _clash, _described, _order_wants, _restated, _reversed
 from ..prompt_order import order_checked, reorder_problem, scene_ahead
 from ..prompt_rules import order_finding
@@ -267,7 +268,7 @@ def _unwrapped(text: str) -> str | None:
             continue
         before = inner[index - 1] if index else " "
         after = inner[index + 1] if index + 1 < len(inner) else " "
-        if before.isalnum() and after.isalnum():
+        if char in ("'", "’") and before.isalnum() and after.isalnum():
             continue  # an apostrophe inside a word
         # A straight mark opens after a space, a curly one by its shape.
         opening = (before.isspace() or before in "([{") if opener in closers else char == opener
@@ -584,7 +585,7 @@ def _validate_issues(
     rest = [index for index in wants if index not in against]
     clashing = [
         index for index in rest
-        if any(other != index and _clash(wants[index], wants[other]) for other in rest)
+        if any(_clash(wants[index], wants[other]) for other in rest)
     ]
     left_out = set(against) | set(clashing)
     issues = [issue for index, issue in enumerate(issues) if index not in left_out]
@@ -597,9 +598,11 @@ def _validate_issues(
         )
     if clashing:
         asked = dict.fromkeys(wish for index in clashing for wish in _described(wants[index]))
+        count = len(clashing)
         set_aside.append(
-            f"{len(clashing)} order issues left out: they asked for orders that cannot "
-            f"{'both' if len(clashing) == 2 else 'all'} hold ({', '.join(asked)})."
+            f"{count} order issue{'' if count == 1 else 's'} left out: "
+            f"{'it' if count == 1 else 'they'} asked for orders that cannot "
+            f"{'both' if count <= 2 else 'all'} hold ({', '.join(asked)})."
         )
     return issues, dropped, set_aside
 
@@ -680,6 +683,25 @@ def _validate_reordered(
     return moved, "allowed", []
 
 
+def _check_utf8(value: Any) -> None:
+    """Refuse lone UTF-16 surrogates anywhere in a decoded critic answer."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            try:
+                item.encode("utf-8", errors="strict")
+            except UnicodeEncodeError as exc:
+                raise critic_runtime.CriticError(
+                    "the critic's answer contained invalid Unicode characters"
+                ) from exc
+        elif isinstance(item, Mapping):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif isinstance(item, (list, tuple)):
+            stack.extend(item)
+
+
 def validate(
     answer: str | Mapping[str, Any],
     context: critic_context.CriticContext,
@@ -693,6 +715,7 @@ def validate(
     and said so (`dropped`, `set_aside`). The rewrite is still the model's
     suggestion; the route lints it with layer 1."""
     data = critic_context.restored(_answer_json(answer) if isinstance(answer, str) else dict(answer))
+    _check_utf8(data)
     targets = rendered_targets(prompt)
     raw_parts = data.get("parts") if isinstance(data.get("parts"), Mapping) else {}
     parts = {name: _part(name, raw_parts.get(name), prompt, targets) for name in critic_context.PARTS}

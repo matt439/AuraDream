@@ -159,7 +159,7 @@ reaches the row**: `GenerateRequest.applied()` is the one normalisation
 (negative prompt gone where unsupported or at/below the threshold, mu gone
 where the pipeline has no way to take one), `backend.applied()` answers it
 from the loaded parameter list or, unloaded, from the profile, and both save
-paths write `applied()` rather than the request. `api_generate.expand_grid` and the CLI
+paths write `applied()` rather than the request. `backend/api/generate.py` (`expand_grid`) and the CLI
 run the same normalisation over the cells before `prune_done`, so a resume
 whose negative prompt the pipeline never saw still matches the rows it
 wrote. The UI's `collect()` sends null for a greyed-out field, and the field
@@ -1022,12 +1022,16 @@ on a row (`:hover` follows none of them).
 
 Favourites moved from per-origin localStorage to the server on 2026-11-12
 (`UI#52`): the LAN address, the HTTPS route and the phone each had their own
-set. `backend/model_list.py` (which replaced `backend/model_favourites.py` and still carries over legacy `auradream.model-favourites-<db>.json`) keeps one set of canonical ids per gallery
-database, in `auradream.model-favourites-<db>.json` beside it, as saved
+set. `backend/model_list.py` (which replaced `backend/model_favourites.py`) keeps one set of canonical ids per gallery
+database, in `auradream.model-list-<db>.json` beside it (reading a legacy
+`auradream.model-favourites-<db>.json` read-only as a fallback until the first
+list write), as saved
 searches keep theirs: bounded (200 ids of at most 512 characters), atomic
 replace, its own cross-process reservation, independent of gallery
 maintenance, model admission and the GPU gate, and behind the passcode like
-every route. A press sends only its own star (`{model_id, favourite}`), a set
+every route. A press sends only its own entry (`{model_id, listed, seed}`,
+`ModelListChange` in `backend/schemas/model_list.py`, replacing the earlier
+`{model_id, favourite}` payload), a set
 operation, so it never undoes another device's star and needs no expected
 revision; the set's revision moves only when the set changes, and the page
 takes an answer only when it is not older than one it has read, so a late

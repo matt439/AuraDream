@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import json
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
@@ -15,16 +16,16 @@ from ..execution import require_configured_loader_available, resolve_execution
 from ..model_selection import current_settings
 from ..launch import catalogue_entry
 from ..refusals import refusal
-from ..schemas import MoreSeedsRequest, ThenRefine, error_detail
+from ..schemas import ImageRecord, MoreSeedsRequest, ThenRefine, error_detail
 from ..schemas.rerun import FinishRunAccepted, FinishRunPreview, FinishRunRequest, RunAction, RunDetails
 
 
 @dataclass
 class FinishPlan:
     preview: FinishRunPreview
-    definition: dict | None
+    definition: dict[str, Any] | None
     cells: list[grid.Cell]
-    records: list
+    records: list[ImageRecord]
     sizes: list[tuple[int, int]]
     refusal_code: int = 409
     # Then refine's missing passes, one per base saved without its own,
@@ -46,8 +47,8 @@ def _finish_key(services: AppServices, cell: grid.Cell) -> tuple[int, int, tuple
 
 def _held_finish_plan(
     run_id: str,
-    definition,
-    records: list,
+    definition: dict[str, Any] | None,
+    records: list[ImageRecord],
     saved_cells: list[grid.Cell],
     *,
     reason: str,
@@ -69,7 +70,7 @@ def _held_finish_plan(
 
 async def _validate_finish_cells(services: AppServices, cells: list[grid.Cell]) -> str | None:
     """Validate budgets, steps and input availability for each cell in a finish plan."""
-    checked: dict[tuple, tuple[str, str] | None] = {}
+    checked: dict[tuple[Any, ...], tuple[str, str] | None] = {}
     for cell in cells:
         request = cell.request
         try:
@@ -151,11 +152,11 @@ async def finish_plan(services: AppServices, run_id: str) -> FinishPlan:
         raise HTTPException(status_code=422, detail=error_detail(exc)) from exc
     saved_job_ids = {saved["job_id"] for saved in definitions}
     cells: list[grid.Cell] = []
-    keys: set[tuple] = set()
-    succeeded: set[tuple] = set()
+    keys: set[tuple[int, int, tuple[grid.CellKey, ...]]] = set()
+    succeeded: set[tuple[int, int, tuple[grid.CellKey, ...]]] = set()
     specs: list[ThenRefine] = []
     spec_jobs: dict[str, set[grid.CellKey] | None] = {}
-    inline_keys: set[tuple] = set()
+    inline_keys: set[tuple[int, int, tuple[grid.CellKey, ...]]] = set()
     # Bases whose pass a retained job saved: one missing now was
     # permanently deleted, and Finish says it redraws it, as for a cell.
     passes_made: set[int] = set()

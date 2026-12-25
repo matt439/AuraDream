@@ -738,7 +738,7 @@ starts at sigma 0.85, 0.2 at 0.67, 0.15 at 0.62, 0.1 at 0.47 and 0.05 at
 and match the formula. The face held at 0.05 and 0.1 and began to change at 0.15.
 So `refine_strength` is a profile key, where the Refine dialog's Strength
 box starts on the checkpoint, filled in by the schema for a
-request that names none (`schemas_generate.default_strength`), and what `applied()`
+request that names none (`backend/schemas/generate.py` `default_strength`), and what `applied()`
 puts a strength back to when there is no source. Each value starts the pass
 at about half noise for a 1.5x pass of a 1 MP image:
 
@@ -1428,7 +1428,7 @@ A request with a mask and no strength - the CLI's `--mask`, the API - starts
 at the same library default, read off the profile's `inpaint_family` (the
 text-to-image class it runs, held to the catalogue's by
 `tests/backend/test_inpaint.py`) so no load is needed
-(`schemas_generate.default_inpaint_strength`): it had run at the refine
+(`backend/schemas/generate.py` `default_inpaint_strength`): it had run at the refine
 strength, so the CLI and the dialog recorded different strengths for one
 operation.
 

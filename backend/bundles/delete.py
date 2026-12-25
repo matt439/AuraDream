@@ -17,7 +17,7 @@ import os
 from pathlib import Path
 import stat
 import threading
-from typing import Literal
+from typing import Literal, cast
 
 from ..backups import receipts
 import backend.bundles.file_lock as bundle_file_lock
@@ -84,9 +84,9 @@ class BoundArchive(AbstractContextManager["BoundArchive"]):
                  expected_identity: receipts.ManagedIdentity):
         # Reuse the strict receipt codec; these facts do not prove journal membership.
         self.receipt = receipts._decode(receipts._wire(receipt))
-        if not isinstance(expected_identity, receipts.ManagedIdentity) or self.receipt.identity != expected_identity:
+        if not isinstance(cast(object, expected_identity), receipts.ManagedIdentity) or self.receipt.identity != expected_identity:
             raise DeleteSafetyError("The managed archive does not match the caller's intended identity.")
-        if not isinstance(installed, bundle_mode.SharedMode):
+        if not isinstance(cast(object, installed), bundle_mode.SharedMode):
             raise bundle_mode.ModeError("A positive expected installed shared mode is required.")
         self.installed = installed
         self.path = Path(self.receipt.directory) / self.receipt.name

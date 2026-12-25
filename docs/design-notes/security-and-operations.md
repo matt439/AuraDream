@@ -164,9 +164,9 @@ so the Linux service is such an address for the whole network, and
 
 ### Every surface that answers today
 
-Read from the source on 2026-11-10 and from the app's own route table
-(`main.app.routes`): four documentation routes, two mounts, two page routes
-and 88 API operations on 77 paths. Nothing below asks who is calling.
+Read from the app's own route table (`main.app.routes`, updated after the
+2026-11-10 snapshot): four documentation routes, two mounts, three page
+routes and 117 API operations on 102 paths. Nothing below asks who is calling.
 
 What the server answers:
 
@@ -174,24 +174,25 @@ What the server answers:
 |---|---|---|
 | `GET /` | `main.index` | `index.html`, the page |
 | `GET /sw.js` | `main.service_worker` | the service worker, `no-cache` |
+| `GET /guide` | `backend/api/guide.py` | the rendered prompting guide page |
 | `/static/…` | `StaticFiles` mount on `settings.web_dir` | every page script and stylesheet, `offline.html`, `manifest.webmanifest`, `icons/` |
 | `/outputs/…` | `StaticFiles` mount on `settings.outputs_dir` | every PNG by its file name, binned ones too; the gallery routes give the names |
 | `/docs`, `/redoc`, `/docs/oauth2-redirect`, `/openapi.json` | FastAPI's defaults (`FastAPI(title=…)` sets no `docs_url`) | the whole API, described, with a form to call it |
 | `/api/status`, `/api/loras`, `/api/models`, `/api/model/load`, `/api/model/switch`, `/api/model/unload` | `main.py` | paths, the card, the running commit; loading, switching (a download with the machine's Hugging Face token) and unloading |
-| `/api/models/favourites`, `/api/models/favourites/import` | `api_model_favourites.py` | the gallery's model stars and the one-time import of a browser's earlier set |
-| `/api/models/storage` | `api_model_storage.py` | the read-only model-cache inventory (Models > On disk) |
-| `/api/generate`, `/api/grid`, `/api/grid/preview` | `backend/api/generate.py` | queueing work |
-| `/api/rerender`, `/api/swap-tags`, `/api/refine/batch`, `/api/more-seeds`, `/api/instruction-edit` and their previews | `backend/api/rerender.py`, `swap.py`, `refine_batch.py`, `more_seeds.py`, `instruction_edit.py` | queueing work from gallery rows |
+| `/api/models/list`, `/api/models/list/import` | `backend/api/model_list.py` | the gallery's curated model list and the one-time import of a browser's earlier favourites set |
+| `/api/models/storage`, `/api/models/storage/plan`, `/api/models/storage/delete` | `backend/api/model_storage.py`, `backend/main.py` | the model-cache inventory, delete plan and deletion (Models > On disk) |
+| `/api/generate`, `/api/grid`, `/api/grid/preview`, `/api/controlnet/preview`, `/api/tiled-refine/preview` | `backend/api/generate.py` | queueing work and ControlNet/tiled-refine previews |
+| `/api/rerender`, `/api/swap-tags`, `/api/refine/batch`, `/api/more-seeds`, `/api/instruction-edit`, `/api/detailer…` and their previews | `backend/api/rerender.py`, `swap.py`, `refine_batch.py`, `more_seeds.py`, `instruction_edit.py`, `detailer.py` | queueing work from gallery rows and face/hand detailing |
 | `/api/runs/{id}` and Finish run | `backend/api/runs.py` | run details, queueing the rest |
 | `/api/jobs…`: list, one job, cancel, pause, front, skip | `backend/api/jobs.py` | the queue and its controls |
 | `GET /api/jobs/{id}/stream` | `backend/api/jobs.py` | the SSE stream: progress, live previews, saved records |
-| `/api/gallery…`, `/api/runs`, `/api/images…`: records, thumbnails, favorite, bin, restore, purge, Empty bin, Delete unstarred | `backend/api/gallery.py` | reading and deleting the gallery |
-| `/api/gallery/bundles…`: list, preview, status, password, export, import, upload, `files/{name}` | `backend/api/bundles.py` | exporting, downloading, uploading and merging whole galleries |
+| `/api/gallery…`, `/api/runs`, `/api/images…`, `GET /api/images/{id}/lineage` | `backend/api/gallery.py` | reading, lineage traversal and deleting the gallery |
+| `/api/gallery/bundles…`: list, preview, status, password, export, import, upload, `files/{name}`, `browse…` | `backend/api/bundles.py`, `bundle_browse.py` | exporting, downloading, uploading, browsing and merging whole galleries |
 | `/api/gallery/automatic-backup` and its reload | `backend/api/backup.py` | backup configuration and status |
 | `/api/gallery/saved-searches…`, `/api/presets…`, `/api/snippets…` | `backend/api/saved_searches.py`, `presets.py`, `snippets.py` | the saved libraries, their export and import |
 | `/api/masks…`, `/api/images/{id}/outpaint-presets` | `backend/api/masks.py` | storing and reading masks |
 | `/api/png/settings` | `backend/api/png.py` | a PNG's text chunks read back |
-| `/api/prompt/…`, `/api/tags/…` | `backend/api/prompt.py` | Expand and the critic (GPU work), Check, tag lookup |
+| `/api/prompt/…`, `/api/prompt/assist…`, `/api/tags/…` | `backend/api/prompt.py`, `prompt_assistant.py` | Expand, the critic and prompt assistant (GPU work), Check, tag lookup |
 | `/api/fake/…` | `tools/fake_server.py` only | the fake's knobs; it adds them to `main.app` and serves it with its own `uvicorn.run` on 127.0.0.1, never through `main.run` |
 
 What calls the server without a browser, each over plain `urllib`, `curl`
@@ -886,7 +887,14 @@ Three parts, in the order they were built:
 - `tools/check_classic_scripts.mjs` resolves every identifier against its
   scopes, the page's shared top level, the ECMAScript built-ins (read from
   a fresh `vm` context, so Node's `process` and `require` are not among
-  them) and a hand-kept list of the browser globals the page uses.
+  them) and a hand-kept list of the browser globals the page uses. It also
+  runs three static checks: (1) DOM ID lookups (`$()` /
+  `document.getElementById()`) against assembled `web/index.html` + partials
+  (`htmlIds`, passed by `tools/check_classic_scripts.py`) and a minimal
+  `DYNAMIC_IDS` list, (2) unguarded `localStorage` / `sessionStorage` access
+  outside `try/catch` (allowing `GUARDED_STORAGE_THUNKS`), and (3) direct
+  assignments to `els.prompt.value` / `els.negative.value` outside
+  `writeBox` / `rewriteBox` / `replaceBoxText`.
 
 Choices, and why:
 
@@ -914,16 +922,34 @@ Choices, and why:
 
 What the first whole run found (2026-11-10, Windows, Edge,
 `run_smoke.py --all --jobs 2`, the listener printing every page error into
-each smoke's `browser.log`): no page error in any of the 111 smokes, so
-nothing in `web/` was changed for it and nothing is recorded as allowed.
-The no-undef pass found no undefined name in the 75 scripts either; every
-name it could not resolve at first was a browser global, and those are
+each smoke's `browser.log`): no page error in any of the 111 smokes at that
+time, so nothing in `web/` was changed for it and nothing is recorded as
+allowed. The no-undef pass found no undefined name in the 75 scripts then in
+`web/index.html` either (the repo has since grown to 99 classic scripts and
+132 `smoke-*.json` specs plus `smoke.json`, 133 total in `tools/smokes/`);
+every name it could not resolve at first was a browser global, and those are
 the list. `smoke-inpaint` and `smoke-outpaint` already kept an `error`
 listener of their own and expect it empty; they stay as they are.
 
-Not built: a Node test suite for the page's helpers (cut by the review),
-a step that expects a page error, and sending page errors to the server's
-log.
+Later test and static-check additions:
+
+- A 6-file JS unit test suite runs classic-script helpers in Node via pytest
+  (`tests/frontend/test_js_assistant.py`, `test_js_bundles_and_import.py`,
+  `test_js_compare_and_sheet.py`, `test_js_gallery_and_jobs.py`,
+  `test_js_phone_ui.py`, `test_js_tags_and_detailer.py`), alongside
+  `test_classic_scripts.py`, `test_contract_parity.py`, and
+  `test_css_tokens.py`.
+- `tests/fuzz/` adds 10 fuzz test modules and `tests/mutation/` adds 5
+  mutation test modules.
+- `pyrightconfig.json` keeps `typeCheckingMode: "standard"` on Python 3.13
+  with 7 explicit error rules (`reportMissingParameterType`,
+  `reportUnusedVariable`, `reportUnnecessaryCast`,
+  `reportUnnecessaryContains`, `reportInvalidTypeVarUse`,
+  `reportDuplicateImport`, `reportWildcardImportFromLibrary`) and 5 warning
+  rules.
+
+Not built: a step that expects a page error, and sending page errors to the
+server's log.
 
 ## An injected accessibility audit
 

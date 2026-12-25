@@ -29,6 +29,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 from . import grid
 from .config import settings
@@ -54,7 +55,7 @@ def lineage(record: ImageRecord) -> tuple[str, str | int]:
     return ("image", record.id)
 
 
-def settings_key(record: ImageRecord) -> tuple:
+def settings_key(record: ImageRecord) -> tuple[Any, ...]:
     """The resume key's elements but the seed, read off a record as
     `storage.completed_cells` reads them off a row: the prompt pair, steps,
     CFG, mu, true CFG, references, the adapter and its weight, the refine
@@ -86,7 +87,7 @@ def settings_key(record: ImageRecord) -> tuple:
     return grid.with_recipe_key(key, recipe)[:-1]
 
 
-def batch_key(record: ImageRecord) -> tuple:
+def batch_key(record: ImageRecord) -> tuple[Any, ...]:
     """The batch `record` is one image of."""
     return (
         lineage(record), record.model_id, record.quantization, record.width, record.height,
@@ -99,7 +100,7 @@ class Batch:
     """One batch of the selection: its picked images, every image the
     gallery holds of it, and what More seeds makes of it."""
 
-    key: tuple
+    key: tuple[Any, ...]
     # The selection's images of it, oldest first.
     picked: list[ImageRecord]
     # Every image the gallery holds of it, the picked ones among them.
@@ -140,7 +141,7 @@ class Batch:
 
 def group(records: Sequence[ImageRecord]) -> list[Batch]:
     """The selection as batches, in the order of their oldest picked image."""
-    batches: dict[tuple, Batch] = {}
+    batches: dict[tuple[Any, ...], Batch] = {}
     for record in records:
         key = batch_key(record)
         batches.setdefault(key, Batch(key=key, picked=[])).picked.append(record)

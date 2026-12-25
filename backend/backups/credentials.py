@@ -13,6 +13,7 @@ import ctypes
 from dataclasses import dataclass
 from functools import lru_cache
 import os
+from typing import Any
 import unicodedata
 
 from backend import sidecar_io
@@ -84,7 +85,8 @@ def new_reference(gallery_id: str, destination_id: str) -> CredentialReference:
     return CredentialReference(gallery, destination, _PREFIX + gallery + "/" + destination)
 
 
-def reference_wire(reference: CredentialReference) -> dict[str, str]:
+def reference_wire(reference: object) -> dict[str, str]:
+    # Keep runtime check for untyped callers.
     if not isinstance(reference, CredentialReference):
         raise CredentialError(_REFERENCE_ERROR)
     checked = new_reference(reference.gallery_id, reference.destination_id)
@@ -147,7 +149,7 @@ def _last_error() -> int:
     return ctypes.get_last_error()
 
 
-def _text(pointer, maximum: int) -> str:
+def _text(pointer: Any, maximum: int) -> str:
     if not pointer:
         raise CredentialError(_ERROR)
     characters: list[str] = []
@@ -247,7 +249,7 @@ def _read(reference: CredentialReference, *, preflight: bool) -> str | None:
             data = bytearray(item.CredentialBlobSize)
             ctypes.memmove((ctypes.c_ubyte * len(data)).from_buffer(data), item.CredentialBlob, len(data))
             prefix = _scope(reference)
-            if data[:len(prefix)] != prefix:
+            if bytes(data[:len(prefix)]) != prefix:
                 raise CredentialError(_ERROR)
             secret = checked_secret(data[len(prefix):].decode("utf-8"))
     except BaseException:

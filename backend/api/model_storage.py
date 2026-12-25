@@ -1,6 +1,7 @@
 """Explicit model-cache inspection, away from status polling: the read-only
 inventory and a checkpoint delete's dry-run plan."""
 from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
@@ -22,8 +23,8 @@ def create_plan_router(context: Callable[[], model_cache_delete.PlanContext]) ->
     plan_router = APIRouter()
 
     @plan_router.get("/api/models/storage")
-    async def storage_snapshot() -> dict:
-        def work() -> dict:
+    async def storage_snapshot() -> dict[str, Any]:
+        def work() -> dict[str, Any]:
             return model_cache_storage.snapshot(annotate=model_cache_delete.annotate_holds(context()))
 
         try:
@@ -34,8 +35,8 @@ def create_plan_router(context: Callable[[], model_cache_delete.PlanContext]) ->
             raise HTTPException(status_code=503, detail=_UNREADABLE) from None
 
     @plan_router.get("/api/models/storage/plan")
-    async def storage_plan(model_id: str) -> dict:
-        def work() -> dict:
+    async def storage_plan(model_id: str) -> dict[str, Any]:
+        def work() -> dict[str, Any]:
             planned = model_cache_delete.plan(model_id, context())
             answer = planned.answer()
             # The dialog's "N images used it" (null while the gallery is busy).

@@ -13,7 +13,7 @@ from PIL import Image
 from .. import storage
 
 
-def _rebuilt_member(work: Path, values: dict) -> Path | None:
+def _rebuilt_member(work: Path, values: dict[str, Any]) -> Path | None:
     """A new outpaint row's mask, built again from its spec and the row's
     size and written beside the unpacked members as one, where it hashes to
     the row's mask; None where it does not (the row then counts in
@@ -32,7 +32,7 @@ def _rebuilt_member(work: Path, values: dict) -> Path | None:
     return target
 
 
-def _recovered_outpaint(work: Path, values: dict, source: dict | None):
+def _recovered_outpaint(work: Path, values: dict[str, Any], source: dict[str, Any] | None):
     """An outpaint spec an older build's merge stripped from a new row,
     from its staged PNG's A1111 line (`storage.recovered_outpaint`), or None."""
     if source is None:
@@ -48,7 +48,7 @@ def _recovered_outpaint(work: Path, values: dict, source: dict | None):
     )
 
 
-def _staged_parameters(work: Path, values: dict) -> Any:
+def _staged_parameters(work: Path, values: dict[str, Any]) -> Any:
     """A new row's staged PNG's A1111 line, or None."""
     staged = work / "images" / values["filename"]
     try:
@@ -72,7 +72,7 @@ def _mask_picture(work: Path, digest: str, embedded: dict[str, Path], outputs: P
     return None
 
 
-def _mask_crop(work: Path, values: dict, embedded: dict[str, Path], outputs: Path) -> tuple[bool, bool]:
+def _mask_crop(work: Path, values: dict[str, Any], embedded: dict[str, Path], outputs: Path) -> tuple[bool, bool]:
     """A new row's masked area, settled in `values`: never without its source
     and mask; its region proved against the mask under the frozen rule where
     the mask is here (drawn again where none was recorded); recovered from
@@ -105,7 +105,7 @@ def _mask_crop(work: Path, values: dict, embedded: dict[str, Path], outputs: Pat
     return False, False
 
 
-def _embedded_member(work: Path, values: dict) -> Path | None:
+def _embedded_member(work: Path, values: dict[str, Any]) -> Path | None:
     """A new row's mask, from the copy its own staged PNG carries, written
     beside the unpacked members as one; None where the PNG holds no copy of
     the mask its row names, at the row's size. A whole-gallery or selection

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
 
@@ -36,7 +36,7 @@ class PresetChecked(PresetValidation):
     model_revision: int
 
 
-def _translate(request, exc: Exception) -> None:
+def _translate(request: Request, exc: Exception) -> None:
     """Portability and saved-setup errors in their own words; a validation
     error as each field's place and message."""
     if isinstance(exc, preset_portability.PortabilityError):

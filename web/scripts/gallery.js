@@ -109,21 +109,30 @@ function loadGallery() {
       // Keyset paging cannot repeat a row; the guard stays for a stream that
       // reattaches and a page that overlap through the viewer's records.
       const have = new Set(galleryRecords.map((r) => r.id));
+      const viewerIds = new Set(viewerRecords.map((r) => r.id));
+      const fragment = !sheetMode && page.items.length ? document.createDocumentFragment() : null;
+      const tail = !sheetMode ? els.gallery.lastElementChild : null;
+      let hasChild = !!tail;
+      let lastDay = tail ? cardDay(tail) : null;
       page.items.forEach((rec) => {
         if (have.has(rec.id)) return;
         galleryRecords.push(rec);
         if (sheetMode) return;
         // The day's line where it changes from the card before - a tombstone
         // keeps its day - and over the first card where that is not today's.
-        const before = els.gallery.lastElementChild;
-        if (before ? cardDay(before) !== localDay(rec) : !isToday(rec)) els.gallery.appendChild(dayBreak(rec));
-        els.gallery.appendChild(card(rec));
+        const day = localDay(rec);
+        if (hasChild ? lastDay !== day : !isToday(rec)) fragment.appendChild(dayBreak(rec));
+        fragment.appendChild(card(rec, viewerIds));
+        lastDay = day;
+        hasChild = true;
       });
+      if (fragment && fragment.childNodes.length) els.gallery.appendChild(fragment);
       if (!sheetMode) keepCurrentCard();
       // The selection's count of what this view does not show, and Select
       // held or not as the sheet is open (gallery-select.js).
       syncSelection();
       syncGalleryEmpty();
+      syncTriageButton();
       galleryMore = !!page.has_more;
       els.more.hidden = sheetMode || !galleryMore;
       watchMore();
@@ -521,7 +530,7 @@ const refineUnavailableReason = () => lastDefaults?.refine_reason || lastDefault
 const REFERENCES_NONE = "This checkpoint can't use reference images.";
 const referenceUnavailableReason = () => lastDefaults?.reference_unavailable || REFERENCES_NONE;
 
-function card(rec) {
+function card(rec, viewerIds = null) {
   const div = document.createElement('div');
   div.className = 'card';
   div.classList.toggle('fav', !!rec.favorite);
@@ -555,7 +564,7 @@ function card(rec) {
   // source with one thing changed.
   div.classList.toggle('edited', rec.edit != null);
   // One of the images the viewer shows now (viewer.js).
-  div.classList.toggle('this-run', viewerRecords.some((r) => r.id === rec.id));
+  div.classList.toggle('this-run', viewerIds ? viewerIds.has(rec.id) : viewerRecords.some((r) => r.id === rec.id));
 
   // Named "#N" and titled by thumb(), as every image of the page is.
   // Its click opens it; Ctrl/Cmd or Select picks it (cardPress,

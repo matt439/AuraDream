@@ -457,15 +457,26 @@ EDIT_PROMPT = re.compile(
 )
 
 
+def _safe_int(digits: str) -> int | None:
+    try:
+        return int(digits)
+    except ValueError:
+        return None
+
+
 def _named_images(text: str) -> set[int]:
     named: set[int] = set()
     for match in _IMAGE_MENTION.finditer(text):
         numbers = match.group(1)
-        for low, high in _IMAGE_RANGE.findall(numbers):
+        for low_s, high_s in _IMAGE_RANGE.findall(numbers):
+            low, high = _safe_int(low_s), _safe_int(high_s)
             # A range names every image in it; a backwards or huge one is a typo.
-            if int(low) <= int(high) <= int(low) + 16:
-                named.update(range(int(low), int(high) + 1))
-        named.update(int(number) for number in re.findall(r"\d+", numbers))
+            if low is not None and high is not None and low <= high <= low + 16:
+                named.update(range(low, high + 1))
+        for number in re.findall(r"\d+", numbers):
+            value = _safe_int(number)
+            if value is not None:
+                named.add(value)
     return named
 
 
@@ -1027,7 +1038,8 @@ def _repeated(ctx: _Context) -> Iterable[PromptFinding]:
         seen.add(key)
     if repeats:
         first = ctx.items[repeats[0]]
-        kept = [item.text for index, item in enumerate(ctx.items) if index not in repeats]
+        repeat_set = set(repeats)
+        kept = [item.text for index, item in enumerate(ctx.items) if index not in repeat_set]
         names = list(dict.fromkeys(ctx.items[index].text for index in repeats))
         yield _heuristic(
             "heuristic.repeated",

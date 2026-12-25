@@ -9,6 +9,7 @@ import asyncio
 import threading
 import time
 from dataclasses import dataclass, field
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Path
 
@@ -44,7 +45,7 @@ class _AssistantRun:
             self.downloaded_bytes = max(0, done) if done is not None else None
             self.total_bytes = max(0, total) if total is not None else None
 
-    def status(self, running: bool) -> dict:
+    def status(self, running: bool) -> dict[str, Any]:
         with self._lock:
             return {
                 "phase": self.phase, "running": running,
@@ -54,12 +55,12 @@ class _AssistantRun:
 
 def create_router(services: AppServices) -> APIRouter:
     router = APIRouter()
-    running: dict[str, tuple[_AssistantRun, asyncio.Task]] = {}
+    running: dict[str, tuple[_AssistantRun, asyncio.Task[PromptAssistantResponse]]] = {}
     stopped: dict[str, float] = {}
     finished: dict[str, tuple[_AssistantRun, float]] = {}
 
     @router.get("/api/prompt/assist/models")
-    async def list_assistant_models() -> dict:
+    async def list_assistant_models() -> dict[str, Any]:
         return {"models": services.critic().assistant_models()}
 
     def prune_stops() -> None:
@@ -84,7 +85,7 @@ def create_router(services: AppServices) -> APIRouter:
             finished.pop(oldest, None)
 
     @router.get("/api/prompt/assist/{ticket}/status")
-    async def assistant_status(ticket: str = Path(min_length=1, max_length=64)) -> dict:
+    async def assistant_status(ticket: str = Path(min_length=1, max_length=64)) -> dict[str, Any]:
         prune_stops()
         current = running.get(ticket)
         if current is not None:
@@ -97,7 +98,7 @@ def create_router(services: AppServices) -> APIRouter:
         raise HTTPException(status_code=404, detail="this assistant ticket has no recent status")
 
     @router.post("/api/prompt/assist/{ticket}/stop")
-    async def stop_assistant(ticket: str = Path(min_length=1, max_length=64)) -> dict:
+    async def stop_assistant(ticket: str = Path(min_length=1, max_length=64)) -> dict[str, bool]:
         # A Stop can arrive before the matching POST. A new ticket is needed
         # for every ask, so remembering it never stops a later conversation.
         prune_stops()

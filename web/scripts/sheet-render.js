@@ -571,7 +571,32 @@ function drawSheet() {
   const headTitle = (axis, v) => (axis.key === 'prompt' || axis.key === 'negative' ? v ?? 'none' : headText(axis, v));
   const versions = rowAxis?.key === VARIANT_AXIS ? versionPrompts([...sheetRecords, ...(whole ?? [])]) : null;
   const original = versions?.get('original');
-  const rowHead = (v) => {
+  const diffAxisBadge = (axis, base, value) => {
+    if (!axis || (axis.key !== 'prompt' && axis.key !== 'negative') || base == null || value === base) return null;
+    if (typeof promptDiffSummary !== 'function') return null;
+    const summary = promptDiffSummary(String(base ?? ''), String(value ?? ''));
+    if (!summary.changed) return null;
+    const badge = document.createElement('span');
+    badge.className = 'sheet-diff-badge';
+    if (summary.added) {
+      const ins = document.createElement('span');
+      ins.className = 'sheet-diff-add';
+      ins.textContent = `+${summary.added}`;
+      badge.append(ins);
+    }
+    if (summary.removed) {
+      const del = document.createElement('span');
+      del.className = 'sheet-diff-del';
+      del.textContent = `−${summary.removed}`;
+      badge.append(del);
+    }
+    const parts = [];
+    if (summary.addedText) parts.push(`+ ${summary.addedText}`);
+    if (summary.removedText) parts.push(`− ${summary.removedText}`);
+    if (parts.length) badge.title = `Diff vs first ${axis.label.toLowerCase()}: ${parts.join(' | ')}`;
+    return badge;
+  };
+  const rowHead = (v, index) => {
     if (!rowAxis) return headCell('', 'rowhead');
     const prompt = versions?.get(v);
     const head = headCell(headText(rowAxis, v), `rowhead${prose(rowAxis)}`, prompt ?? headTitle(rowAxis, v),
@@ -584,6 +609,11 @@ function drawSheet() {
       head.classList.add('has-edit');
       head.appendChild(line);
     }
+    const badge = index > 0 ? diffAxisBadge(rowAxis, rowValues[0], v) : null;
+    if (badge) {
+      head.classList.add('has-edit');
+      head.appendChild(badge);
+    }
     return head;
   };
 
@@ -594,16 +624,22 @@ function drawSheet() {
       add(headCell(`Source #${source.id}`, 'head',
         `#${source.id}, ${source.width}×${source.height}: the image every pass here was refined from`), 'columnheader');
     }
-    colValues.forEach((v) => {
-      add(colAxis
+    colValues.forEach((v, cIdx) => {
+      const cell = colAxis
         ? headCell(headText(colAxis, v), `head${prose(colAxis)}`, headTitle(colAxis, v), typeof v === 'number')
-        : headCell('', 'head'), 'columnheader');
+        : headCell('', 'head');
+      const badge = cIdx > 0 ? diffAxisBadge(colAxis, colValues[0], v) : null;
+      if (badge) {
+        cell.classList.add('has-edit');
+        cell.appendChild(badge);
+      }
+      add(cell, 'columnheader');
     });
   }
   rowValues.forEach((rowValue, r) => {
     if (!wrap) {
       startRow();
-      add(rowHead(rowValue), 'rowheader');
+      add(rowHead(rowValue, r), 'rowheader');
     }
     // The source spans every row: one image the passes are all set against.
     // Cropped as the passes were (styles/sheet.css): a 1:1 source letterboxed

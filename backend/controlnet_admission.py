@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PIL import Image
 
@@ -46,7 +46,7 @@ def require_loader(backend: GenerationBackend, selected: Settings, mode: Control
         raise ValueError(reason)
 
 
-def capabilities(backend: GenerationBackend, selected: Settings) -> dict:
+def capabilities(backend: GenerationBackend, selected: Settings) -> dict[ControlMode, dict[str, Any]]:
     facts = weight_info()
     return {
         mode: {**facts[mode], "reason": loader_refusal(backend, selected, mode=mode)}
@@ -67,7 +67,7 @@ def guide_matches_path(path: Path, proof: InstructionEditSource) -> bool:
 
 @contextmanager
 def _guide(source: int, expected: InstructionEditSource | None) -> Iterator[tuple[InstructionEditSource, Image.Image]]:
-    def _require_size(record, handle) -> None:
+    def _require_size(record: Any, handle: Image.Image) -> None:
         if handle.size != SIZE or (record.width, record.height) != SIZE:
             raise ValueError(f"ControlNet guide #{source} must be 1024 × 1024 pixels.")
 

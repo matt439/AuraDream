@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 import json
 import re
 from itertools import pairwise
@@ -74,8 +75,37 @@ def cjk_count(prompt: str) -> int:
     return len(_CJK.findall(prompt))
 
 
-_XML_ELEMENT = re.compile(r"<([A-Za-z_][\w.\-]*)>.*?</\1\s*>", re.S)
-_XML_START = re.compile(r"<[A-Za-z_][\w.\-]*>")
+_XML_START = re.compile(r"<([A-Za-z_][\w.\-]*)>")
+_XML_CLOSE = re.compile(r"</([A-Za-z_][\w.\-]*)\s*>")
+
+
+def _xml_elements(text: str) -> list[str]:
+    """Tag names of paired `<name>...</name>` elements, left to right, in O(n)."""
+    if "</" not in text:
+        return []
+    closes: dict[str, list[tuple[int, int]]] = {}
+    for match in _XML_CLOSE.finditer(text):
+        closes.setdefault(match.group(1), []).append(match.span())
+    if not closes:
+        return []
+    pointers = dict.fromkeys(closes, 0)
+    names: list[str] = []
+    cursor = 0
+    for match in _XML_START.finditer(text):
+        if match.start() < cursor:
+            continue
+        name = match.group(1)
+        spans = closes.get(name)
+        if not spans:
+            continue
+        idx = pointers[name]
+        while idx < len(spans) and spans[idx][0] < match.end():
+            idx += 1
+        pointers[name] = idx
+        if idx < len(spans):
+            names.append(name)
+            cursor = spans[idx][1]
+    return names
 # One sentence ending and another starting inside a comma item - "embroidery.
 # Impeccable makeup" - which no tag does. Only before a capital: "dr. stone"
 # and "love live! school idol project" are Danbooru series. A decimal point
@@ -211,7 +241,7 @@ def _detect_style(prompt: str, known: dict[str, str] | None) -> Style:
     text = prompt.strip()
     if is_json(text):
         return "json"
-    if _XML_ELEMENT.search(text) or _XML_START.match(text):
+    if _XML_START.match(text) or _xml_elements(text):
         return "xml"
     pieces = _pieces(text)
     if len(pieces) <= 1:
@@ -436,7 +466,17 @@ def _not_absence(text: str, match: re.Match[str]) -> bool:
     return not _opens_clause(text, match.start())
 
 
-def _absence(text: str, match: re.Match[str]) -> tuple[int, int, str] | None:
+_NegationIndex = tuple[list[re.Match[str]], list[int]]
+
+
+def _negation_index(text: str) -> _NegationIndex:
+    matches = list(_NEGATION.finditer(text))
+    return matches, [match.end() for match in matches]
+
+
+def _absence(
+    text: str, match: re.Match[str], negations: _NegationIndex | None = None
+) -> tuple[int, int, str] | None:
     """The absence a `_NEGATION` match asks for, as (start, end, its words
     lowercased), or None where it asks for none: a particle, a name, "avoid"
     as an action, an idiom, or a head with only trailing words after it."""
@@ -451,11 +491,13 @@ def _absence(text: str, match: re.Match[str]) -> tuple[int, int, str] | None:
         return None
     start, end = match.start(), match.start() + words[-1].end()
     if _capitalised(words[-1].group()):
-        end = _name_end(text, start, end)
+        end = _name_end(text, start, end, negations)
     return start, end, lowered
 
 
-def _name_end(text: str, head: int, end: int) -> int:
+def _name_end(
+    text: str, head: int, end: int, negations: _NegationIndex | None = None
+) -> int:
     """Where a name that ends the window of a negated phrase starting at
     `head` runs on to, from `end` (`_NAME_STEP`, `_NAME_ABBREVIATION`)."""
     while True:
@@ -470,20 +512,26 @@ def _name_end(text: str, head: int, end: int) -> int:
             step = _ABBREVIATION_STEP.match(text, end)
             # Nor into a word opening an absence of its own: "no boats in
             # St. No cars." is two, where "Avoid Dr. No" is the film.
-            if step is None or _absence_at(text, step.start(1)):
+            if step is None or _absence_at(text, step.start(1), negations):
                 return end
         end = step.end()
 
 
-def _absence_at(text: str, position: int) -> bool:
+def _absence_at(
+    text: str, position: int, negations: _NegationIndex | None = None
+) -> bool:
     """Whether the negation rule's own reading of `text` finds an absence
     starting at `position` - not inside a negation that starts earlier ("do
     not enter", "no pain no gain"), and not a head it reads nothing from
     ("now or never")."""
-    for match in _NEGATION.finditer(text):
-        if match.end() > position:
-            return match.start() == position and _absence(text, match) is not None
-    return False
+    if negations is None:
+        negations = _negation_index(text)
+    matches, ends = negations
+    index = bisect_right(ends, position)
+    if index >= len(matches):
+        return False
+    match = matches[index]
+    return match.start() == position and _absence(text, match, negations) is not None
 
 
 # `verb` triggers are ordinary verbs that only now and then introduce
@@ -755,7 +803,13 @@ def _cjk_stop(text: str, start: int, end: int) -> re.Match[str] | None:
 
 
 def _scan_unquoted_words(
-    text: str, position: int, match: re.Match[str], *, participle: bool, stop_at_negations: bool,
+    text: str,
+    position: int,
+    match: re.Match[str],
+    *,
+    participle: bool,
+    stop_at_negations: bool,
+    negations: _NegationIndex | None = None,
 ) -> tuple[list[re.Match[str]], bool, bool, bool, int | None]:
     """Scan candidate words following a text-to-render trigger."""
     words: list[re.Match[str]] = []
@@ -782,7 +836,7 @@ def _scan_unquoted_words(
             and token in _NEGATING
             and not _capitalised(words[0].group(1))
             and not _owns_negation(words)
-            and _absence_at(text, word.start(1))
+            and _absence_at(text, word.start(1), negations)
         ):
             if stop_at_negations:
                 negated = True
@@ -824,6 +878,7 @@ def _unquoted_targets(
     which is how far the lettering may reach (`rendered_targets`), and the
     target's `head` keeps where the rules stopped."""
     targets: list[_Target] = []
+    negations: _NegationIndex | None = None
     for match in _TEXT_TRIGGER.finditer(text):
         if _inside(quoted, match.start()):
             continue
@@ -842,8 +897,15 @@ def _unquoted_targets(
         if position >= len(text) or text[position] in _QUOTE_OPEN:
             continue
         participle = bool(verb and verb.lower().endswith("ing"))
+        if participle and negations is None:
+            negations = _negation_index(text)
         words, exact, negated, continued, head = _scan_unquoted_words(
-            text, position, match, participle=participle, stop_at_negations=stop_at_negations,
+            text,
+            position,
+            match,
+            participle=participle,
+            stop_at_negations=stop_at_negations,
+            negations=negations,
         )
         if not words or (noun and not words[0].group(1)[:1].isupper()):
             continue

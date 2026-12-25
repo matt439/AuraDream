@@ -18,6 +18,7 @@ import tempfile
 import time
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 from zipfile import ZipExtFile, ZipFile
 
 
@@ -45,7 +46,7 @@ def _integrity(database: Path) -> None:
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
-def _run(root: Path, encrypted: bool) -> dict:
+def _run(root: Path, encrypted: bool) -> dict[str, Any]:
     # Set paths before importing the application. A mistyped existing directory
     # refuses in main(), before any storage method can touch its contents.
     source = root / "source"
@@ -61,7 +62,7 @@ def _run(root: Path, encrypted: bool) -> dict:
     storage.init_db()
     pixel_hashes: dict[str, str] = {}
 
-    def save(seed: int, **changes):
+    def save(seed: int, **changes: Any) -> Any:
         pixels = random.Random(seed).randbytes(SIDE * SIDE * 3)
         with Image.frombytes("RGB", (SIDE, SIDE), pixels) as image:
             record = storage.save_image(
@@ -77,7 +78,7 @@ def _run(root: Path, encrypted: bool) -> dict:
         pixel_hashes[record.filename] = hashlib.sha256(pixels).hexdigest()
         return record
 
-    def mask(box):
+    def mask(box: tuple[int, int, int, int]) -> str:
         with Image.new("L", (SIDE, SIDE), 0) as image:
             image.paste(255, box)
             return storage.store_mask(image)[0]
@@ -163,7 +164,7 @@ def _run(root: Path, encrypted: bool) -> dict:
     mapped = {old_id: actual[name].id for old_id, name in original_ids.items()}
     assert all(old_id != new_id for old_id, new_id in mapped.items())
 
-    def provenance(old_id):
+    def provenance(old_id: int) -> dict[str, Any]:
         filename = original_ids[old_id]
         return {"filename": filename, "hash": pixel_hashes[filename][:16], "width": SIDE, "height": SIDE}
 
@@ -184,6 +185,7 @@ def _run(root: Path, encrypted: bool) -> dict:
                 assert before.reference is not None, "imported references require their source ids"
                 assert metadata["reference_sources"] == [provenance(i) for i in before.reference]
             if after.refine is not None:
+                assert before.refine is not None, "imported refine pass requires its source id"
                 assert metadata["refine_source"] == provenance(before.refine)
             if after.mask:
                 assert metadata["mask_blend"] == "overlay" and PNG_MASK_KEY in image.info

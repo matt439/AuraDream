@@ -18,6 +18,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timezone
 from pathlib import Path, PurePosixPath
+from typing import Any, cast
 
 from ..backups import receipts as backup_receipts
 import backend.bundles.capacity as bundle_capacity
@@ -65,16 +66,16 @@ class _ReadAhead:
     def __enter__(self):
         return self
 
-    def __exit__(self, *exc) -> None:
+    def __exit__(self, *exc: object) -> None:
         self._executor.shutdown(wait=True, cancel_futures=True)
         self._queue.clear()
 
 
-def _unchanged(path: Path, saved: dict) -> bool:
+def _unchanged(path: Path, saved: dict[str, Any]) -> bool:
     return path.stat().st_size == saved["size"] and _bundles()._hash(path) == saved["sha256"]
 
 
-def _chosen(ids: list[int]) -> tuple[list[dict], list[tuple[str, Path]]]:
+def _chosen(ids: list[int]) -> tuple[list[dict[str, Any]], list[tuple[str, Path]]]:
     """The rows of `ids` a bundle of a selection carries, and their files.
 
     Each row's PNG and its thumbnail where it has one (in thumbnails/, or an
@@ -162,7 +163,7 @@ def _restrict(snapshot: Path, keep: set[int]) -> None:
         conn.close()
 
 
-def _links_outside(rows: list[dict]) -> int:
+def _links_outside(rows: list[dict[str, Any]]) -> int:
     """References and refine sources naming an image the bundle does not hold.
 
     An import clears and counts each one (`unresolved_references`); export
@@ -173,7 +174,7 @@ def _links_outside(rows: list[dict]) -> int:
     return sum(source not in held for row in rows for _, source in bundle_images._image_links(row))
 
 
-def _check_export_space(settings, directory: Path, files, *, ids: list[int] | None, managed) -> None:
+def _check_export_space(settings: Any, directory: Path, files: Any, *, ids: list[int] | None, managed: Any) -> None:
     wal = settings.db_path.with_name(settings.db_path.name + "-wal")
     database = sum(p.stat().st_size for p in (settings.db_path, wal) if p.exists())
     with storage._session() as conn:
@@ -191,8 +192,8 @@ def _check_export_space(settings, directory: Path, files, *, ids: list[int] | No
 
 
 def _clear_gallery_after_export(
-    settings, work: Path, files, rows: list[dict], manifest: dict, result: dict, progress: Progress,
-) -> dict:
+    settings: Any, work: Path, files: Any, rows: list[dict[str, Any]], manifest: dict[str, Any], result: dict[str, Any], progress: Progress,
+) -> dict[str, Any]:
     try:
         current_files = _bundles()._inventory()
         if ({name for name, _ in current_files} != {name for name, _ in files}
@@ -269,7 +270,7 @@ def _clear_gallery_after_export(
 
 def export_bundle(expected: int | None = None, password: str | None = None, progress: Progress = _quiet, *,
                   keep_gallery: bool = False, ids: list[int] | None = None,
-                  managed: backup_receipts.ManagedIdentity | None = None) -> dict:
+                  managed: backup_receipts.ManagedIdentity | None = None) -> dict[str, Any]:
     """Write and verify a bundle; then, unless `keep_gallery`, clear the gallery.
 
     `expected` is the record count typed into the dialog, held to the
@@ -283,12 +284,12 @@ def export_bundle(expected: int | None = None, password: str | None = None, prog
     if managed is not None:
         if not keep_gallery or ids is not None:
             raise BundleError("managed exports must keep the whole gallery")
-        if not isinstance(managed, backup_receipts.ManagedIdentity):
+        if not isinstance(cast(object, managed), backup_receipts.ManagedIdentity):
             raise BundleError("invalid managed export identity")
         managed = backup_receipts.read_marker(managed.marker())
     settings = _bundles()._settings()
     with gallery_lock.hold(settings.db_path):
-        chosen: list[dict] = []
+        chosen: list[dict[str, Any]] = []
         if ids is None:
             before = _bundles().preview()  # which settles stale partials first
             if not keep_gallery and before["records"] != expected:

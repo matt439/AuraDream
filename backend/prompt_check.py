@@ -7,6 +7,7 @@ critic's rewrite. The routes (`api_prompt`) run these off the loop.
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from . import prompt_encoding, prompt_rules, tag_lookup
 from .error_text import short_error
@@ -26,7 +27,7 @@ log = logging.getLogger("auradream")
 
 def order_slots(
     model_id: str, prompt: str | None, reachable: bool, *, vocabulary: tag_lookup.TagVocabulary | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """The chips' order slots: each comma item of `prompt` in the step of the
     documented order Check's order rule places it in, with the categories a
     Check of this prompt places with (`tag_lookup.tag_categories`) - Check's reading,
@@ -141,7 +142,7 @@ def order_detail(
     return "; ".join(reasons)
 
 
-def finding_order(finding: PromptFinding) -> tuple:
+def finding_order(finding: PromptFinding) -> tuple[bool, bool, bool, int]:
     # Warnings first, the prompt's before the negative prompt's, then in
     # reading order - the rules' own sort, kept across the two layers.
     return (

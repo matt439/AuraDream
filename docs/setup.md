@@ -132,7 +132,7 @@ an 8 GB RTX 3070 on native Ubuntu has one SDXL checkpoint measured
     copies the packages into `.venv` instead of linking them, so they take
     the space twice;
   - the project's `.venv`: about 3 GB (an estimate, from one checkout);
-  - the optional prompt critic, on first use of **Ask the critic**: about
+  - the optional prompt critic, on first use of **Suggest improvements**: about
     4.5 GiB (4.9 GB), in the Hugging Face cache.
 
   For the default with the critic, plan on roughly 45-50 GB free (an
@@ -686,10 +686,12 @@ an update. For a security problem, use the private reporting route in
 ## Native Linux (a server on your network)
 
 A Linux PC with an NVIDIA card can run AuraDream as a service that other
-PCs on the network open in a browser, with nobody logged in at it. Three
-scripts in `linux/` do the work; each is safe to run again, never uses
-`sudo` (a command that needs it is printed for you to run) and takes
-`--dry-run` to print what it would do and change nothing. Measured on
+PCs on the network open in a browser, with nobody logged in at it. `linux/`
+holds four runnable scripts (`setup.sh`, `install-service.sh`, `update.sh` and
+`control.sh`) plus two sourced helper libraries (`common.sh` and
+`critic_libs.sh`). The first three runnable scripts are safe to run again,
+never use `sudo` (a command that needs it is printed for you to run) and take
+`--dry-run` to print what they would do and change nothing. Measured on
 Ubuntu 26.04 with an 8 GB RTX 3070
 ([what was measured](verified.md#rtx-3070-8-gb-native-ubuntu-2026-11-03));
 other distributions with systemd should work the same, untested.

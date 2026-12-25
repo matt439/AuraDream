@@ -10,11 +10,42 @@ import argparse
 import json
 import shutil
 import subprocess
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+class _HtmlIds(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.ids: set[str] = set()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        for name, value in attrs:
+            if name == "id" and value:
+                self.ids.add(value)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.handle_starttag(tag, attrs)
+
+
+def html_ids(index: Path) -> set[str]:
+    """All non-empty id attributes in the page (assembling partials for web/index.html)."""
+    resolved = index.resolve()
+    if resolved == (ROOT / "web" / "index.html").resolve():
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from backend.page_html import render_index
+        html = render_index(resolved.parent)
+    else:
+        html = resolved.read_text(encoding="utf-8")
+    parser = _HtmlIds()
+    parser.feed(html)
+    parser.close()
+    return parser.ids
 
 
 class _Scripts(HTMLParser):
@@ -90,14 +121,16 @@ def main() -> int:
     args = parser.parse_args()
     try:
         paths = script_paths(args.index)
+        ids = sorted(html_ids(args.index))
         node = shutil.which("node")
         if node is None:
             raise ValueError("Node is required for the classic-script check; install it and retry")
         scripts = [{"filename": str(path), "source": path.read_text(encoding="utf-8")} for path in paths]
+        payload = {"scripts": scripts, "htmlIds": ids}
         done = subprocess.run(
-            # The no-undef pass reads Node's bundled parser, an internal module.
+            # The AST passes read Node's bundled parser, an internal module.
             [node, "--expose-internals", str(ROOT / "tools" / "check_classic_scripts.mjs")],
-            input=json.dumps(scripts), text=True, encoding="utf-8", timeout=30,
+            input=json.dumps(payload), text=True, encoding="utf-8", timeout=30,
         )
         return done.returncode
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:

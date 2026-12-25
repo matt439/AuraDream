@@ -33,7 +33,7 @@ from .latent_preview import data_url
 from .more_seeds_intents import IntentLedger
 from .schemas import GenerateRequest, ThenRefine
 from .seeds import random_seed, wrap_seed
-from .then_refine import execution_units, pass_run_id, plan_passes, stand_in  # noqa: F401
+from .then_refine import execution_units, pass_run_id, plan_passes as plan_passes, stand_in
 from .tiled_refine_contract import HELD as TILED_REFINE_HELD, StoredTiledRefine
 
 log = logging.getLogger(__name__)
@@ -116,7 +116,7 @@ def _release_masks(job_id: str) -> None:
         log.warning("could not release the masks of job %s", job_id, exc_info=True)
 
 
-def _retain_outcome(job_id: str, outcome: dict[str, Any], database) -> None:
+def _retain_outcome(job_id: str, outcome: dict[str, Any], database: Any) -> None:
     try:
         storage.finish_run_job(job_id, outcome, database=database)
     except Exception:  # NULL falls back to held-versus-missing cells
@@ -229,16 +229,16 @@ class _EventSubscriber:
     """Bounded SSE subscriber: durable events in a deque, replaceable frames in slots."""
 
     def __init__(self, durable_limit: int = _SSE_DURABLE_LIMIT) -> None:
-        self._durable: deque[dict] = deque()
+        self._durable: deque[dict[str, Any]] = deque()
         self._durable_limit = durable_limit
-        self._progress: dict | None = None
-        self._preview: dict | None = None
+        self._progress: dict[str, Any] | None = None
+        self._preview: dict[str, Any] | None = None
         self._wake = asyncio.Event()
 
     def empty(self) -> bool:
         return not self._durable and self._progress is None and self._preview is None
 
-    def push(self, event: dict) -> None:
+    def push(self, event: dict[str, Any]) -> None:
         kind = event.get("type")
         if kind == "progress":
             self._progress = event
@@ -250,7 +250,7 @@ class _EventSubscriber:
             self._durable.append(event)
         self._wake.set()
 
-    async def get(self) -> dict:
+    async def get(self) -> dict[str, Any]:
         while True:
             if self._durable:
                 return self._durable.popleft()
@@ -278,7 +278,7 @@ class JobManager(_JobPassesMixin):
         # The event loop holds only a weak reference to a task: each job's
         # runner is kept here until it finishes, or it could be collected
         # mid-run.
-        self._runners: set[asyncio.Task] = set()
+        self._runners: set[asyncio.Task[Any]] = set()
         # Admission is ours, rather than asyncio.Lock's FIFO waiters. A moved
         # head is checked again inside the gate before it may generate.
         self._pending: list[str] = []
@@ -363,7 +363,7 @@ class JobManager(_JobPassesMixin):
         done = [job for job in self._jobs.values() if job.status in _TERMINAL]
         return sorted(done, key=lambda job: job.finished_at or 0.0, reverse=True)
 
-    def forget_images(self, ids, binned: bool = False) -> None:
+    def forget_images(self, ids: Iterable[int], binned: bool = False) -> None:
         """Note gallery images gone - deleted, or moved to the recycle bin
         (`binned`) - on every job that made one of them.
 
@@ -390,7 +390,7 @@ class JobManager(_JobPassesMixin):
                     image["refine_missing"] = True
                     image["refine_binned"] = binned
 
-    async def restore_images_async(self, ids) -> None:
+    async def restore_images_async(self, ids: Iterable[int]) -> None:
         """Undo `forget_images(binned=True)` without running PNG proofs on the event loop."""
         back = set(ids)
         if not back:
@@ -430,7 +430,7 @@ class JobManager(_JobPassesMixin):
                     image["tiled_refine_missing"] = record is None or record.tiled_refine_missing
                     image["tiled_refine_binned"] = record is not None and record.tiled_refine_binned
 
-    def restore_images(self, ids) -> None:
+    def restore_images(self, ids: Iterable[int]) -> None:
         """Undo `forget_images(binned=True)` for images restored from the
         recycle bin: replayed again, counted again, and a pass made from one
         of them usable again. Event-loop thread, like `forget_images`."""
@@ -1002,7 +1002,7 @@ class JobManager(_JobPassesMixin):
             self._emit(loop, job, {"type": "pause", "pause_requested": paused})
         return job
 
-    def _emit(self, loop: asyncio.AbstractEventLoop, job: Job, event: dict) -> None:
+    def _emit(self, loop: asyncio.AbstractEventLoop, job: Job, event: dict[str, Any]) -> None:
         loop.call_soon_threadsafe(job.publish, event)
 
     def _finish(

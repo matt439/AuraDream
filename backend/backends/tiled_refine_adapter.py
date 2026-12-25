@@ -95,7 +95,7 @@ def _invoke_tile(
 ) -> Any:
     import torch
 
-    def step_end(active, step, _timestep, values):
+    def step_end(active: Any, step: int, _timestep: Any, values: dict[str, Any]) -> dict[str, Any]:
         call.on_step(step + 1, active.num_timesteps)
         return values
 

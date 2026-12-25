@@ -371,3 +371,63 @@ class BinSummary(BaseModel):
     older_than_days: int | None = None
     before: str | None = None
     job_active: bool = False
+
+
+class LineageNode(BaseModel):
+    """One image in a derivation graph returned by `GET /api/images/{id}/lineage`."""
+
+    id: int
+    url: str
+    thumb_url: str | None = None
+    prompt: str
+    model_id: str
+    width: int
+    height: int
+    seed_decimal: str
+    steps: int
+    guidance_scale: float
+    strength: float | None = None
+    favorite: bool = False
+    binned: bool = False
+    binned_at: str | None = None
+    created_at: str
+    run_id: str | None = None
+    is_focus: bool = False
+
+
+class LineageEdge(BaseModel):
+    """A directed derivation edge from source image id to target image id."""
+
+    source: int
+    target: int
+    kind: str
+
+
+class LineageSibling(BaseModel):
+    """A same-run batch-mate shown beside the lineage tree."""
+
+    id: int
+    url: str
+    thumb_url: str | None = None
+    prompt: str
+    model_id: str
+    width: int
+    height: int
+    seed_decimal: str
+    strength: float | None = None
+    favorite: bool = False
+    binned: bool = False
+    binned_at: str | None = None
+    created_at: str
+
+
+class LineageResponse(BaseModel):
+    """The full connected lineage tree around one image, capped for safety."""
+
+    focus_id: int
+    nodes: list[LineageNode]
+    edges: list[LineageEdge]
+    missing_parents: list[int] = Field(default_factory=list)
+    truncated: bool = False
+    siblings: list[LineageSibling] = Field(default_factory=list)
+    siblings_total: int = 0

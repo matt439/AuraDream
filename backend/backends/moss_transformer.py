@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from typing import Any
 
 # Set remote-kernel policy before any diffusers import.
-from .. import config as _config  # noqa: F401
+from .. import config as _config  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 import torch
 from diffusers.configuration_utils import ConfigMixin, register_to_config
@@ -22,6 +22,10 @@ from diffusers.schedulers.scheduling_flow_match_euler_discrete import FlowMatchE
 from diffusers.schedulers.scheduling_utils import SchedulerMixin  # noqa: F401 - custom pipeline component loader
 from torch import nn
 from torch.nn import functional as F
+
+# Diffusers discovers the inherited load/save methods through SchedulerMixin
+# when the pipeline records this local component module.
+__all__ = ["MOSSImageScheduler", "MOSSImageTransformer", "SchedulerMixin"]
 
 
 class _RMSNorm(nn.Module):

@@ -11,6 +11,7 @@ and a save still serialise on the same lock.
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 import time
 from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime, timedelta, timezone
@@ -60,7 +61,7 @@ _UNKEPT = f"{_NOT_LIVE_STAR} AND NOT ({_STARRED_SOURCE})"
 InFlight = Callable[[], set[str]]
 
 
-def _edit_sources(conn, *, starred: bool = False) -> set[int]:
+def _edit_sources(conn: sqlite3.Connection, *, starred: bool = False) -> set[int]:
     """Only live children's complete, proven edit links protect source pixels.
 
     Source pixels may be in the bin, where Empty bin needs the same proof.
@@ -88,7 +89,7 @@ def _edit_sources(conn, *, starred: bool = False) -> set[int]:
     return sources
 
 
-def _controlnet_sources(conn, *, starred: bool = False, candidates: set[int] | None = None) -> set[int]:
+def _controlnet_sources(conn: sqlite3.Connection, *, starred: bool = False, candidates: set[int] | None = None) -> set[int]:
     """Find ControlNet guides backed by their recorded RGB proof and gallery row."""
     if candidates is not None and not candidates:
         return set()
@@ -116,7 +117,7 @@ def _controlnet_sources(conn, *, starred: bool = False, candidates: set[int] | N
     return kept
 
 
-def _tiled_refine_sources(conn, *, starred: bool = False, candidates: set[int] | None = None) -> set[int]:
+def _tiled_refine_sources(conn: sqlite3.Connection, *, starred: bool = False, candidates: set[int] | None = None) -> set[int]:
     """Find Tiled Refine root sources backed by their recorded RGB proof and gallery row."""
     if candidates is not None and not candidates:
         return set()
@@ -151,7 +152,7 @@ def _tiled_refine_sources(conn, *, starred: bool = False, candidates: set[int] |
     return kept
 
 
-def _prepare_proven_sources(conn) -> None:
+def _prepare_proven_sources(conn: sqlite3.Connection) -> None:
     # Per-connection immutable membership, computed in the same storage
     # reservation/write transaction as the predicate that consumes it.
     kept = (
@@ -541,7 +542,7 @@ def _binned_before(stamp: Any, cutoff: datetime) -> bool:
     return when < cutoff
 
 
-def _binned_rows(conn, before: str | None) -> list:
+def _binned_rows(conn: sqlite3.Connection, before: str | None) -> list[Any]:
     """The binned rows (`id`, `filename`), all of them or, with `before`,
     those binned earlier than it."""
     rows = conn.execute(
@@ -601,7 +602,7 @@ def bin_summary(before: str | None = None) -> dict[str, Any]:
             "pin": bin_pin(scoped), "bin_records": every, "before": before}
 
 
-def bin_pin(ids) -> str:
+def bin_pin(ids: Iterable[int]) -> str:
     """Which images are in the bin, in 16 hex digits: the set, not its size.
 
     A count alone let a Restore in another tab and a bin of a different image
@@ -689,7 +690,7 @@ def empty_bin(
     with storage._write_lock, storage._session() as conn:
         if expected is not None or pin is not None or before is not None:
             conn.execute("BEGIN IMMEDIATE")
-        rows: list = []
+        rows: list[Any] = []
         ids: list[int] = []
         if expected is not None or pin is not None or before is not None:
             rows = _binned_rows(conn, before)

@@ -7,7 +7,8 @@
 function selectEditorSuggestion(menu, index) {
   const suggestions = menu._suggestions || [];
   if (!suggestions.length) return;
-  menu._index = (index + suggestions.length) % suggestions.length;
+  const n = suggestions.length;
+  menu._index = ((index % n) + n) % n;
   [...menu.children].forEach((item, i) => {
     const active = i === menu._index;
     item.classList.toggle('active', active);
@@ -119,7 +120,10 @@ function editorListKeydown(event, menu, hide) {
   if (menu.hidden || keyboardEventHeld(event) || keyboardCommandModifier(event) || event.shiftKey) return;
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
-    selectEditorSuggestion(menu, menu._index + (event.key === 'ArrowDown' ? 1 : -1));
+    const next = menu._index < 0 && event.key === 'ArrowUp'
+      ? menu._suggestions.length - 1
+      : menu._index + (event.key === 'ArrowDown' ? 1 : -1);
+    selectEditorSuggestion(menu, next);
   } else if ((event.key === 'Enter' || event.key === 'Tab') && menu._index >= 0) {
     event.preventDefault();
     if (!event.repeat) menu._pick(menu._suggestions[menu._index]);

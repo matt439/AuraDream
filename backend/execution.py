@@ -88,7 +88,7 @@ def execution_key(value: object) -> str | None:
     return json.dumps(spec.model_dump(exclude_none=True), sort_keys=True, separators=(",", ":"))
 
 
-def execution_from_json(value: str | None) -> ExecutionSpec | None:
+def execution_from_json(value: object) -> ExecutionSpec | None:
     """Validate stored JSON independently of runtime availability; never drop it."""
     if value is None:
         return None

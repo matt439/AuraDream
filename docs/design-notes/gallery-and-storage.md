@@ -7,7 +7,7 @@
 Every image records the `job_id` that made it - a browser job's id, or one
 minted per CLI invocation - **and the `run_id` of the grid it belongs to**
 (`grid.run_id`: a hash of the checkpoint, quantization, size, batch and every
-cell key of the *full* grid, computed in `api_generate.expand_grid` and `generate.py`
+cell key of the *full* grid, computed in `backend/api/generate.py` (`expand_grid`) and `generate.py`
 before resume prunes anything). A resumed night therefore lands under a second
 job id but the same run id, and the gallery's `run:` filter - which is what
 the card's ⊞ button sets - shows the whole matrix where `job:` shows one
@@ -275,7 +275,7 @@ alone is not the bound: `ZipExtFile.read()` fetches the whole
 stream allocated gigabytes before the CRC passed. A member stored larger than
 deflate could make it (`file_size` + 0.1% + 1 KiB) is refused up front.
 
-`bundle_manager.BundleManager` reserves the idle server synchronously. ASGI
+`backend/bundles/manager.py` (`BundleManager`) reserves the idle server synchronously. ASGI
 admission counts existing gallery requests through the end of image streams,
 and blocks new generation and gallery operations while maintenance runs.
 Normal status, job inspection and bundle download continue to answer. The
@@ -438,7 +438,7 @@ in the server, and a CLI would have needed its own copies of both.
 archives, and the only scheme it reads, ZipCrypto, is broken. AES ZIP
 (WinZip AE-2, via `pyzipper`) would open in 7-Zip, but it leaves member names
 readable and relies on an old fork of `zipfile`. A password bundle is instead
-the ordinary bundle ZIP inside one authenticated layer (`bundle_crypto.py`).
+the ordinary bundle ZIP inside one authenticated layer (`backend/bundles/crypto.py`).
 The header is magic, version, scrypt parameters, salt, chunk size, nonce
 prefix and a password check. It is followed by 1 MiB AES-256-GCM chunks.
 Each chunk's associated data binds the header digest, its index and a final
@@ -451,7 +451,7 @@ the key does not use. A wrong password is reported as such, and the browser
 can test it against the file's first 64 bytes (`POST .../password`) before
 uploading gigabytes. Plain bundles stay plain ZIPs.
 
-A password is checked once for a UTF-8 form in `api_bundles._password`.
+A password is checked once for a UTF-8 form in `backend/api/bundles.py` (`_password`).
 JSON can carry a lone surrogate (a broken emoji pasted into the field); it
 used to reach `_secret`'s `.encode("utf-8")` and answer the password check
 with a 500, or put the codec's message, naming the character's position in
@@ -469,7 +469,7 @@ clauses ("the bundle password is incorrect"), which the password check
 already capitalised and stopped; Import on a saved bundle skips that check,
 so the same refusal reached the dialog in lowercase. `BundleManager.fail`
 now makes every stored error a sentence the same way
-(`bundle_common.sentence`). The preview and Import's name check refuse over
+(`backend/bundles/common.py` `sentence`). The preview and Import's name check refuse over
 HTTP through `main.invalid_bundle`, which says its detail the same way, so
 opening Bundles with a `.png.part` present and pressing Export show one
 sentence, not a lowercase clause and then a sentence.
@@ -488,7 +488,7 @@ import, unlike export's, which empties at the press; it is now cleared once
 an import is done and kept after a failure, so a mistyped one can be fixed.
 
 **No extra pass.** Export points `zipfile` at `EncryptingWriter`. Its seek
-fails, so zipfile writes data descriptors (flag bit 3, which `bundle_archive._verify_archive`
+fails, so zipfile writes data descriptors (flag bit 3, which `backend/bundles/archive.py` `_verify_archive`
 accepts). The archive is therefore written once, already encrypted.
 `_verify_archive` reads through the seekable `DecryptingReader`. The single
 existing read-back authenticates every chunk with the user's password
@@ -539,7 +539,7 @@ re-import:
 - Export reads its sources whole (up to 16 MiB each, `_ReadAhead`) and
   hashes them on a pool, a few files ahead of the writer. The writer now only
   does the CRC, the write and the encryption.
-- Import writes, fsyncs and closes staged files on `bundle_archive._Stager` (16 threads,
+- Import writes, fsyncs and closes staged files on `backend/bundles/archive.py` (`_Stager`, 16 threads,
   bounded by count and by 256 MiB of waiting bytes), not on the reader. Each
   tracked PNG is read whole and SHA-256 hashed on the decode pool before it
   is inspected. The metadata rewrites, each a full copy plus an fsync, run on
@@ -556,7 +556,7 @@ re-import:
   thumbnail, is no longer unpacked; it is compared in place with its verified
   manifest entry. If such a file disappears before installation, the import
   is refused.
-- `bundle_images._raw_digest` hashes the same bytes as `tobytes()`, block by block. The
+- `backend/bundles/images.py` (`_raw_digest`) hashes the same bytes as `tobytes()`, block by block. The
   whole-image copy and join had held the GIL, and with it the decode pool
   managed only about half the throughput it now gets.
 - `EncryptingWriter` encrypts whole chunks straight from the caller's buffer,
@@ -707,7 +707,7 @@ one.
 another checkpoint's records, it said "add model:Anima to the search", the
 id's tail. `model:` is a substring LIKE, so Animagine stayed in the selection
 and following the advice gave the same refusal - the trap the profiles avoid
-with exact ids. `api_rerender.foreign_refusal` offers `model:<the whole running id>`
+with exact ids. `backend/api/rerender.py` (`foreign_refusal`) offers `model:<the whole running id>`
 only where that id, lowercased, is contained in none of the foreign ids the
 selection reached and has no whitespace, which would split the term; then
 adding it leaves every one of them out. Otherwise it says only "Untick All
@@ -1323,8 +1323,8 @@ submission queues only cells neither the gallery nor a live job holds.
 This is independent of persisted runs and the proposed workstation layout.
 
 They use `submission.not_yet_planned` after the gallery subtraction in
-`api_generate.py`, `api_rerender.py` and `api_runs.py`, and through
-`submission.prune_held` in `api_swap.py` and `api_refine_batch.py`. Snapshot
+`backend/api/generate.py`, `backend/api/rerender.py` and `backend/api/runs.py`, and through
+`submission.prune_held` in `backend/api/swap.py` and `backend/api/refine_batch.py`. Snapshot
 `jobs.planned_keys()` on the event loop **before** the awaited gallery
 reads, as grid Resume does: taking it afterwards misses a cell that moved
 from the queue into the gallery during the scan. Keep each cell's applied
@@ -2506,4 +2506,31 @@ cells compare their integer schedule start, not the raw strength, only in
 this advisory; resume and run ids keep the requested strength. The
 cells are still rendered as spelled - dropping them would leave a `{avoid}`
 axis with one cell of three and a sheet unable to say why.
+
+## Query indexes and `top_runs` CTE
+
+`backend/storage.py` defines `_QUERY_INDEXES`, adding 13 partial and composite
+SQLite indexes (`idx_images_live_model_id`, `idx_images_live_fav_id`,
+`idx_images_binned_id`, `idx_images_binned_cover`, `idx_images_seed`,
+`idx_images_content_hash`, `idx_images_refine`, `idx_images_live_refine`,
+`idx_images_ref_sparse`, `idx_images_edit_sparse`, `idx_images_detailer_sparse`,
+`idx_images_tiled_sparse`, and `idx_images_spatial_sparse`) alongside the 6
+base `idx_images_*` indexes in `_SCHEMA` (19 total). Both `_SCHEMA` and
+`_migrate` apply them so existing databases gain them on open. In
+`backend/gallery_reports.py`, the runs listing uses a `WITH top_runs AS ...`
+CTE to select the newest runs before aggregating per-run statistics and
+joining the first row. `tests/storage/test_query_plans.py` locks those SQLite
+query plans against accidental full-table scans.
+
+## Image lineage graph
+
+`backend/lineage.py` traverses ancestors, descendants, and capped same-run
+siblings of one gallery row (live or binned) in a single `storage._session()`
+snapshot across `refine`, `inpaint`, `outpaint`, `tiled_refine`, `edit`,
+`detailer`, `reference`, and `controlnet` edges, bounded by
+`MAX_LINEAGE_NODES = 120` and `MAX_LINEAGE_SIBLINGS = 24`.
+`GET /api/images/{image_id}/lineage` in `backend/api/gallery.py` returns
+`LineageResponse` (from `backend/schemas/gallery.py`). The page renders it in
+the Lineage tree dialog via `web/scripts/lineage.js` and
+`web/styles/lineage.css` (covered by `tools/smokes/smoke-lineage.json`).
 

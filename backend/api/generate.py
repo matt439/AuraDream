@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
@@ -20,7 +21,7 @@ from ..tiled_refine_contract import RECIPE_NAME, TiledRefineCapability, TiledRef
 
 async def expand_grid(
     services: AppServices, request: GridRequest
-) -> tuple[list[grid.Cell], dict[str, list], int, int, str]:
+) -> tuple[list[grid.Cell], dict[str, list[Any]], int, int, str]:
     """The grid as cells, its resolved axes, the numbers resume dropped as
     held by the gallery and as queued in a live job, its run id.
 
@@ -128,8 +129,8 @@ def create_router(services: AppServices) -> APIRouter:
     router = APIRouter()
 
     @router.post("/api/controlnet/preview")
-    async def preview_controlnet(request: ControlNetPreview) -> dict:
-        def prepare() -> dict:
+    async def preview_controlnet(request: ControlNetPreview) -> dict[str, Any]:
+        def prepare() -> dict[str, Any]:
             controlnet_admission.require_loader(services.backend(), current_settings(services.settings()), request.mode)
             return {"spatial_conditioning": controlnet_admission.preview(request)}
 
@@ -139,7 +140,7 @@ def create_router(services: AppServices) -> APIRouter:
             raise refusal(422, error_detail(exc), exc) from exc
 
     @router.post("/api/tiled-refine/preview")
-    async def preview_tiled_refine(request: TiledRefinePreview) -> dict:
+    async def preview_tiled_refine(request: TiledRefinePreview) -> dict[str, Any]:
         """The fixed plan and its current hold, with proof for a reused source."""
         try:
             await asyncio.to_thread(

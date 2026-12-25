@@ -14,10 +14,11 @@ import secrets
 import shutil
 import stat
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from . import keep_awake, model_cache_storage, model_info
 from .model_cache_plan import (
@@ -92,7 +93,7 @@ class Outcome:
     planned_bytes: int
     changed: bool = False
     freed_bytes: int | None = None
-    remaining: list[dict] = field(default_factory=list)
+    remaining: list[dict[str, Any]] = field(default_factory=list)
 
     def stop(self, part: Part, code: str, detail: str, reason: str, size: int | None = None) -> None:
         """Before anything changed, refuse with `code`; after, record what
@@ -102,7 +103,7 @@ class Outcome:
             raise DeleteRefused(code, detail)
         self.remaining.append({"kind": part.kind, "bytes": part.bytes if size is None else size, "reason": reason})
 
-    def answer(self) -> dict:
+    def answer(self) -> dict[str, Any]:
         return {"label": self.label, "planned_bytes": self.planned_bytes,
                 "freed_bytes": self.freed_bytes, "remaining": self.remaining}
 
@@ -484,7 +485,9 @@ def _contents(folder: Path) -> tuple[int, int]:
     return entries, size
 
 
-def _sweep_work(root: Path, target: Path, part: Part, outcome: Outcome, label: str, is_work) -> None:
+def _sweep_work(
+    root: Path, target: Path, part: Part, outcome: Outcome, label: str, is_work: Callable[[Path, Path], bool],
+) -> None:
     """Remove every work directory of `target`, under its lock: each is
     stale, the renamed tree's included."""
     for work in _work_directories(root, target, is_work):

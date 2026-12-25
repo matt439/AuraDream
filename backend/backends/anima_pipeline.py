@@ -6,10 +6,10 @@ ordinary DiffusionPipeline owns component loading, quantization and offload.
 """
 from __future__ import annotations
 
-from typing import Callable
+from typing import Any, Callable
 
 # Set remote-kernel policy before importing Diffusers, including direct imports.
-from .. import config as _config  # noqa: F401
+from .. import config as _config  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 import torch
 from diffusers.guiders.classifier_free_guidance import ClassifierFreeGuidance
@@ -30,9 +30,9 @@ from transformers.models.t5.tokenization_t5 import T5Tokenizer as T5TokenizerFas
 class _CallbackDenoiseStep(AnimaDenoiseStep):
     """Report only completed scheduler steps, allowing Cancelled to unwind."""
 
-    callback: Callable | None = None
+    callback: Callable[..., Any] | None = None
 
-    def loop_step(self, components, state, *, i, t, **kwargs):
+    def loop_step(self, components: Any, state: Any, *, i: Any, t: Any, **kwargs: Any) -> Any:
         components, state = super().loop_step(components, state, i=i, t=t, **kwargs)
         if self.callback is not None:
             updates = self.callback(components, i, t, {"latents": state.latents})
@@ -93,12 +93,12 @@ class AnimaTurboPipeline(DiffusionPipeline):
         return self.default_height
 
     @staticmethod
-    def _unpack_latents(latents, height, width):
+    def _unpack_latents(latents: Any, height: int, width: int) -> Any:
         # Anima already stores Qwen-VAE latents as B,C,1,H,W. The shared
         # preview helper removes the singleton frame dimension.
         return latents
 
-    def set_progress_bar_config(self, **kwargs) -> None:
+    def set_progress_bar_config(self, **kwargs: Any) -> None:
         super().set_progress_bar_config(**kwargs)
         self._step.set_progress_bar_config(**kwargs)
 
@@ -113,7 +113,7 @@ class AnimaTurboPipeline(DiffusionPipeline):
         negative_prompt: str | list[str] | None = None,
         num_images_per_prompt: int = 1,
         generator: torch.Generator | list[torch.Generator] | None = None,
-        callback_on_step_end: Callable | None = None,
+        callback_on_step_end: Callable[..., Any] | None = None,
         output_type: str = "pil",
     ) -> ImagePipelineOutput:
         # The upstream guider guides at every value except exactly 1. Align
@@ -164,7 +164,7 @@ class AnimaAestheticPipeline(AnimaTurboPipeline):
         negative_prompt: str | list[str] | None = None,
         num_images_per_prompt: int = 1,
         generator: torch.Generator | list[torch.Generator] | None = None,
-        callback_on_step_end: Callable | None = None,
+        callback_on_step_end: Callable[..., Any] | None = None,
         output_type: str = "pil",
     ) -> ImagePipelineOutput:
         return super().__call__(

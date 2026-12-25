@@ -197,6 +197,7 @@ function syncBinControls() {
   syncRerender(true);
   syncEmptyBin();
   syncRestorePicked();
+  if (typeof syncTriageButton === 'function') syncTriageButton();
   // The Picked menu is the gallery's picks' (gallery-select.js).
   syncPickedButton();
 }

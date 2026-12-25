@@ -5,11 +5,11 @@ import asyncio
 import logging
 import os
 import time
-import webbrowser  # noqa: F401 - re-exported for server_start/server_transport tests
-from collections.abc import Mapping
+import webbrowser as webbrowser  # re-exported for server_start/server_transport tests
+from collections.abc import Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from typing import Literal, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import (
@@ -75,7 +75,7 @@ from . import server_transport  # noqa: E402
 from .error_text import download_failure, generation_error  # noqa: E402
 from . import download_progress  # noqa: E402
 from . import refusal_codes, refusals, refine_qualification  # noqa: E402
-from .model_defaults import DEFAULT_MODEL_ID, OPEN_DEFAULT_MODEL_ID, defaults_for, guide_for, hints_for  # noqa: E402, F401
+from .model_defaults import DEFAULT_MODEL_ID, OPEN_DEFAULT_MODEL_ID, defaults_for as defaults_for, guide_for, hints_for  # noqa: E402
 from .schemas import (  # noqa: E402
     KeepAwakeStatus,
     ModelDownloadStatus,
@@ -107,11 +107,11 @@ class _LoadState(TypedDict):
 _load_state: _LoadState = {"state": "unloaded", "detail": None}
 _load_lock = asyncio.Lock()
 _switching = False
-_switch_task: asyncio.Task | None = None
-_unload_task: asyncio.Task | None = None
+_switch_task: asyncio.Task[None] | None = None
+_unload_task: asyncio.Task[None] | None = None
 # A load started in the background, held until it finishes: the event loop
 # keeps only a weak reference to a task.
-_load_tasks: set[asyncio.Task] = set()
+_load_tasks: set[asyncio.Task[None]] = set()
 _model_requests = 0
 # The counted requests in flight by path, for a refusal that names them.
 _model_request_paths: dict[str, int] = {}
@@ -127,7 +127,7 @@ _switch_draining = False
 _deleting_model: str | None = None
 # That delete's owner task: it outlives a caller who leaves (awaited through
 # `asyncio.shield`) and the lifespan drains it, as it does `_unload_task`.
-_delete_task: asyncio.Task | None = None
+_delete_task: asyncio.Task[Any] | None = None
 # How long a switch waits for counted requests already in flight before it
 # refuses. The page's own cold reads - the adapter list, the token count and
 # the tag check it sends when a load lands or typing pauses - take a moment,
@@ -380,7 +380,7 @@ bundle_manager = api_bundles.BundleManager(
     lambda: _switching or _deleting_model is not None,
 )
 backup_service: BackupService | None = None
-_startup_task: asyncio.Task | None = None
+_startup_task: asyncio.Task[None] | None = None
 # Holding the PC awake while busy (`keep_awake`): the lifespan's, None outside
 # it or with AURADREAM_KEEP_AWAKE=false.
 _keep_awake: keep_awake.KeepAwake | None = None
@@ -597,7 +597,7 @@ app.add_middleware(keep_awake.ActivityMiddleware, get_controller=lambda: _keep_a
 # and a request that is not signed in is never a model reader, never keeps
 # the PC awake and never waits on the gallery.
 @app.middleware("http")
-async def hold_model_for_request(request: Request, call_next):
+async def hold_model_for_request(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     """Keep one checkpoint throughout model-dependent request validation/work.
 
     Pydantic fills sampling defaults before the route starts, and routes can
@@ -743,7 +743,7 @@ def _origin_allowed(origin: str) -> bool:
 
 
 @app.middleware("http")
-async def block_cross_site_writes(request: Request, call_next):
+async def block_cross_site_writes(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
     """Refuse a state-changing request that announces another origin.
 
     /api/model/unload and /api/images/{id}/favorite carry no body - `value` is a
@@ -767,7 +767,7 @@ app.add_middleware(response_headers.ResponseHeadersMiddleware)
 class _GuardedOutputs(StaticFiles):
     """StaticFiles mount refusing dotfiles (`.auradream-staging/`, `.part`) and `masks/`."""
 
-    async def __call__(self, scope, receive, send) -> None:
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope.get("type") == "http":
             path = scope.get("path", "")
             parts = [part for part in path.split("/") if part]
@@ -921,7 +921,7 @@ async def status() -> ModelStatus:
     )
 
 
-def _describe_with_newest() -> tuple[dict, int | None]:
+def _describe_with_newest() -> tuple[dict[str, Any], int | None]:
     """The backend's description and the gallery's newest id, for one status;
     the card's facts are read here too, off the event loop (`_read_card`)."""
     card_facts.card(current_settings(settings).device)
@@ -944,7 +944,7 @@ async def _read_card() -> None:
 
 
 @app.get("/api/loras")
-async def list_loras() -> dict:
+async def list_loras() -> dict[str, Any]:
     """The adapters on disk, and whether this server could apply one.
 
     Listed rather than uploaded: an adapter is a 200 MB file the user already
@@ -987,7 +987,7 @@ async def load_model() -> ModelStatus:
 async def list_models(
     quantization: str | None = None, format: str | None = None, offload: str | None = None,
     compilation: str | None = None, attention: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     await _read_card()
     options = model_selection.options(settings)
     if quantization is not None and quantization not in {o["value"] for o in options["quantizations"]}:
@@ -1040,7 +1040,7 @@ async def list_models(
     # Read above, off the event loop (`_read_card`); None without a card.
     card_memory = card_facts.total_memory(current.device)
 
-    def catalogue_details() -> dict:
+    def catalogue_details() -> dict[str, Any]:
         timing = _gallery_timing(quantization or current.quantization)
         return {model["model_id"]: {
             "download_bytes": download_reference_bytes(model["model_id"]),
@@ -1092,7 +1092,10 @@ def _model_name(model_id: str) -> str:
     return _catalogue_label(model_id) or model_id.rsplit("/", 1)[-1]
 
 
-async def _switch_model(target, *, load: bool, previous, previous_preload) -> None:
+async def _switch_model(
+    target: Any, *, load: bool,
+    previous: startup_preferences.PreferenceSnapshot, previous_preload: bool | None,
+) -> None:
     """Own the whole transition even if the requesting browser disconnects."""
     global _switching, _switch_error, _idle_unloaded
     revision = model_selection.revision()
@@ -1143,7 +1146,7 @@ async def _switch_model(target, *, load: bool, previous, previous_preload) -> No
         _switching = False
 
 
-def _restore_preferences(previous, previous_preload) -> None:
+def _restore_preferences(previous: startup_preferences.PreferenceSnapshot, previous_preload: bool | None) -> None:
     """Put back the startup choice a switch saved before it failed."""
     global _startup_preload
     _startup_preload = previous_preload
@@ -1314,7 +1317,7 @@ async def _unload_weights(*, idle: bool = False) -> None:
     await asyncio.shield(_unload_task)
 
 
-def _unload_finished(task: asyncio.Task) -> None:
+def _unload_finished(task: asyncio.Task[None]) -> None:
     global _unload_task
     if _unload_task is task:
         _unload_task = None
@@ -1465,7 +1468,7 @@ def _model_delete_failure(error: BaseException) -> HTTPException | None:
 
 
 @app.post("/api/models/storage/delete")
-async def delete_model_storage(body: ModelDeleteRequest) -> dict:
+async def delete_model_storage(body: ModelDeleteRequest) -> dict[str, Any]:
     """Delete one catalogue checkpoint's files from this server's caches, as
     the plan with `pin` said (docs/maintainer/plans/plan-model-delete.md). The plan
     is read again off the loop; every guard is then checked on the event
@@ -1520,7 +1523,7 @@ async def _run_model_delete(model_id: str, pin: str) -> model_cache_delete.Outco
         _deleting_model = None
 
 
-def _model_delete_finished(task: asyncio.Task) -> None:
+def _model_delete_finished(task: asyncio.Task[Any]) -> None:
     global _delete_task
     if _delete_task is task:
         _delete_task = None
@@ -1580,10 +1583,10 @@ app.include_router(api_gallery.create_router(
 ))
 
 
-from .server_run import (  # noqa: E402, F401
-    SETTINGS_REFUSED_STATUS,
-    Server,
-    _open_when_listening,
+from .server_run import (  # noqa: E402
+    SETTINGS_REFUSED_STATUS as SETTINGS_REFUSED_STATUS,
+    Server as Server,
+    _open_when_listening as _open_when_listening,
     run,
 )
 

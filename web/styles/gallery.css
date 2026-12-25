@@ -617,7 +617,7 @@
   outline-offset: -2px;
 }
 
-.gallery-head { display: flex; align-items: center; row-gap: var(--sp-3); column-gap: 6px; flex-wrap: wrap; }
+.gallery-head { display: flex; align-items: center; row-gap: var(--sp-3); column-gap: 4px; flex-wrap: wrap; }
 /* Only the gallery's available column determines when its footer wraps.
    Reserve the pick count and let secondary actions continue on a new row.
    The alert starts with zero basis so a message cannot add a row. A

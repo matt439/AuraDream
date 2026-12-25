@@ -417,10 +417,10 @@ def unplaced_items(model_id: str, prompt: str, categories: dict[str, str] | None
     "1girl, zzkx oc, masterpiece" would read as partly checked though their
     order was settled. Empty where the guide gives no slots.
     """
-    spec = _order_spec(_guide(model_id))
-    items, lettered, _ = _tag_items(prompt)
-    if spec is None or len(items) < 2:
+    reading = _order_reading(model_id, prompt)
+    if reading is None:
         return []
+    spec, items, lettered = reading
     places = _places(spec, items, lettered, prompt_text._category_lookup(categories))
     # A grid placeholder is left out, and so is a sentence the guide lets
     # stand anywhere: each takes every slot (`_anywhere`), so it would pair
@@ -698,7 +698,7 @@ def scene_ahead(model_id: str, text: str) -> str | None:
     entry = analysis.get("xml")
     if not isinstance(entry, dict) or not analysis.get("order"):
         return None
-    names = [match.group(1) for match in prompt_text._XML_ELEMENT.finditer(text)]
+    names = prompt_text._xml_elements(text)
     scene = entry["scene"]
     if scene not in names:
         return None

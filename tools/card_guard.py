@@ -285,22 +285,22 @@ if str(_Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
 
 from tools.card_counters import (  # noqa: E402, F401
-    KillOnCloseJob,
+    KillOnCloseJob as KillOnCloseJob,
     LineStream,
     PdhCounters,
     TYPEPERF_COUNTERS,
     _FIRST_READ_S,
-    _MIN_LOOP_MS,
+    _MIN_LOOP_MS as _MIN_LOOP_MS,
     _STALE_SLACK_S,
-    _guard_job,
+    _guard_job as _guard_job,
     _run,
-    _spawn_lines,
-    _stop,
+    _spawn_lines as _spawn_lines,
+    _stop as _stop,
     commit_headroom_gib,
     nvidia_smi_stream,
-    parse_nvidia_smi,
+    parse_nvidia_smi as parse_nvidia_smi,
     parse_typeperf,
-    pdh_item_type,
+    pdh_item_type as pdh_item_type,
     shared_usage,
 )
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from ..backups import settings as backup_settings
@@ -64,7 +65,7 @@ def create_router(get_service: Callable[[], BackupService]) -> APIRouter:
         service.manager.reserve("backup_settings")
         failure: list[Exception] = []
 
-        def save() -> dict:
+        def save() -> dict[str, Any]:
             try:
                 return service.configure(request)
             except Exception as exc:

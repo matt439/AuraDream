@@ -12,6 +12,7 @@ import os
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from . import receipts as backup_receipts, settings as backup_settings
@@ -191,7 +192,7 @@ class BackupService:
             pass  # The successful worker outcome survives a later damaged journal.
         return None
 
-    def configure(self, request: BackupSettingsRequest) -> dict:
+    def configure(self, request: BackupSettingsRequest) -> dict[str, Any]:
         """Owned manager worker: reserve before reading/writing the policy."""
         with gallery_lock.hold(self.db_path, wait=gallery_lock.MAINTENANCE_GRACE):
             # Turning protection off must remain possible even after an invalid

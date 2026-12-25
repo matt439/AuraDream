@@ -71,6 +71,7 @@ def test_migration_legacy_absence_and_corrupt_provenance_refuse(store):
     source = save_source()
     assert "detailer" not in png_metadata(store.settings.outputs_dir / source.filename)
     with closing(sqlite3.connect(store.settings.db_path)) as conn:
+        conn.execute("DROP INDEX IF EXISTS idx_images_detailer_sparse")
         conn.execute("ALTER TABLE images DROP COLUMN detailer")
         conn.commit()
     assert store.get_image(source.id).detailer is None

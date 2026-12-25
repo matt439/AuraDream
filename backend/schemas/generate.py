@@ -680,7 +680,7 @@ class _ValidationErrors(Protocol):
     def __call__(self) -> Iterable[_ErrorDetail]: ...
 
 
-def format_error_items(items: Iterable[Mapping[str, Any]], *, drop_first_loc: bool = False) -> str:
+def format_error_items(items: Iterable[object], *, drop_first_loc: bool = False) -> str:
     """Format Pydantic-style error dicts as one semicolon-delimited line."""
     formatted: list[str] = []
     for item in items:

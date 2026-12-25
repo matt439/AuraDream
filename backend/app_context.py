@@ -31,7 +31,7 @@ class AppServices:
     ensure_loaded: Callable[[], Awaitable[None]]
     # Whether a load holds the load lock or has entered the loading state.
     loading: Callable[[], bool]
-    merged_defaults: Callable[[dict], dict]
+    merged_defaults: Callable[[dict[str, Any]], dict[str, Any]]
 
     def model_id(self) -> str:
         """The selected checkpoint: `current_model_id(settings)`."""

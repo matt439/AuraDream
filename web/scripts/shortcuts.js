@@ -40,6 +40,23 @@ const SHORTCUT_GROUPS = [
       [['Ctrl/Cmd+A'], 'Add every loaded gallery card to the selection.'],
       [['Escape'], 'Clear the picks, then leave Select mode on the next press.'],
       [['F'], 'Star or unstar the focused card, except in the recycle bin.'],
+      [['T'], 'Open fast keyboard triage over the loaded gallery images.'],
+    ],
+  },
+  {
+    id: 'triage',
+    title: 'Keyboard triage',
+    scope: 'Inside the Triage dialog (opened with T or the gallery Triage button).',
+    rows: [
+      [['F', 'K'], 'Keep (star) the current image and advance.'],
+      [['Space', 'Right'], 'Skip the current image and advance.'],
+      [['X', 'Delete'], 'Move the current image to the recycle bin and advance (no confirmation).'],
+      [['B'], 'Pin the current image as the Best anchor.'],
+      [['C'], 'Toggle side-by-side comparison against the Best anchor (with prompt diff).'],
+      [['Z'], 'Undo the last triage action (including restoring a binned image or prior star state).'],
+      [['Left'], 'Go back to the previous image.'],
+      [['0', '1'], 'Fit the image; show one image pixel per screen pixel.'],
+      [['Escape'], 'Close Triage and return to the gallery.'],
     ],
   },
   {
@@ -418,6 +435,7 @@ function handleDocumentKeydown(e) {
   if (!e.repeat && !inMenu && !popup && !keyboardEditingTarget(e.target) && !keyboardCommandModifier(e)) {
     if (e.key === '/' && !modal) { e.preventDefault(); focusGallerySearch(); return; }
     if (!e.shiftKey && !modal && e.key.toLowerCase() === 'p') { e.preventDefault(); focusPromptBox(); return; }
+    if (!e.shiftKey && !modal && e.key.toLowerCase() === 't') { e.preventDefault(); openTriage(e.target); return; }
     if (!e.shiftKey && e.key.toLowerCase() === 'm' && openMoreSeedsFromKey(e.target)) {
       e.preventDefault();
       return;

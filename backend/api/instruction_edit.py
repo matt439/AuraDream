@@ -14,6 +14,7 @@ and Generate and Finish never queue one (`submission.unusable_input`).
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
@@ -35,7 +36,7 @@ def create_router(services: AppServices) -> APIRouter:
     router = APIRouter()
 
     @router.post("/api/instruction-edit/preview")
-    async def preview(request: edit.InstructionEditPreview) -> dict:
+    async def preview(request: edit.InstructionEditPreview) -> dict[str, Any]:
         try:
             bound, resolved = await asyncio.to_thread(instruction_edit_admission.bind_source, request.model_dump())
         except ValueError as exc:

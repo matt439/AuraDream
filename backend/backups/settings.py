@@ -14,6 +14,7 @@ import stat
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from . import credentials as backup_credentials, preferences as backup_preferences, receipts as backup_receipts
@@ -54,7 +55,7 @@ def mode_revision(mode: bundle_mode.SharedMode) -> str:
     return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
 
-def _retention_wire(permission: RetentionPermission) -> dict:
+def _retention_wire(permission: RetentionPermission) -> dict[str, Any]:
     return {"allow_managed_deletion": True, "gallery_id": permission.gallery_id,
             "destination_id": permission.destination_id, "directory": permission.directory,
             "keep_last": permission.keep_last, "protection": permission.protection,

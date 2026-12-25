@@ -199,7 +199,7 @@ def stored_json(value: object | None) -> str | None:
     return None if value is None else _canonical(StoredDetailer.model_validate(value).model_dump(mode="json"))
 
 
-def stored_from_json(value: str | None) -> StoredDetailer | None:
+def stored_from_json(value: object) -> StoredDetailer | None:
     if value is None:
         return None
     if not isinstance(value, str) or len(value.encode("utf-8")) > MAX_MANIFEST_BYTES:
@@ -253,7 +253,23 @@ def normalize_regions(
     for region in sorted(regions, key=lambda r: (-r.confidence, region_order(r))):
         if not any(region.kind == other.kind and overlap(region.box, other.box) > nms_iou for other in kept):
             kept.append(region)
-    return sorted(kept, key=region_order)
+    used_ids: set[str] = set()
+    unique_kept: list[Region] = []
+    for region in kept:
+        if region.id not in used_ids:
+            used_ids.add(region.id)
+            unique_kept.append(region)
+            continue
+        suffix_num = 2
+        while True:
+            suffix = f"-{suffix_num}"
+            candidate_id = f"{region.id[:128 - len(suffix)]}{suffix}"
+            if candidate_id not in used_ids:
+                break
+            suffix_num += 1
+        used_ids.add(candidate_id)
+        unique_kept.append(region.model_copy(update={"id": candidate_id}))
+    return sorted(unique_kept, key=region_order)
 
 
 def overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
@@ -276,7 +292,7 @@ def region_mask(width: int, height: int, region: ReviewRegion, padding: int, fea
     """
     if any(type(v) is not int or v < 0 for v in (width, height, padding, feather)) or not width or not height:
         raise ValueError("detailer mask dimensions, padding and feather must be nonnegative integers")
-    x1, y1, x2, y2 = region.box
+    _, _, x2, y2 = region.box
     if x2 > width or y2 > height:
         raise ValueError("the detail region is outside its mask")
     box = mask_box(width, height, region, padding)
@@ -286,7 +302,7 @@ def region_mask(width: int, height: int, region: ReviewRegion, padding: int, fea
     draw.rectangle((a, b, c - 1, d - 1), fill=255)
     ramp = min(feather, (c - a - 1) // 2, (d - b - 1) // 2)
     for inset in range(ramp):
-        level = (255 * (inset + 1) + (ramp + 1) // 2) // (ramp + 1)
+        level = max(1, (255 * (inset + 1) + (ramp + 1) // 2) // (ramp + 1))
         draw.rectangle((a + inset, b + inset, c - inset - 1, d - inset - 1), outline=level)
     return picture
 

@@ -13,7 +13,7 @@ import json
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
-from backend.metadata import embedded_metadata, require_header_metadata
+from backend.metadata import PNG_METADATA_KEYS, embedded_metadata, require_header_metadata
 from backend.execution import canonical_execution
 from backend.metadata import (
     canonical_detailer, canonical_edit, canonical_tiled_refine, validate_detailer_record, validate_tiled_refine_record,
@@ -56,9 +56,10 @@ def _parse_param_pairs(line: str) -> list[tuple[str, str]]:
         i += 1
         while i < n and _is_key_char(line[i]):
             i += 1
-        if i - key_start < 2 or i >= n or line[i] != ":":
+        if i >= n or line[i] != ":":
             break
         key = line[key_start:i]
+        keep = len(key) >= 2
         i += 1  # skip ':'
         while i < n and line[i].isspace():
             i += 1
@@ -79,15 +80,18 @@ def _parse_param_pairs(line: str) -> list[tuple[str, str]]:
                     break
                 j += 1
             if closed and j > val_start + 2 and (j == n or line[j] == ","):
-                pairs.append((key, line[val_start:j]))
+                if keep:
+                    pairs.append((key, line[val_start:j]))
                 i = j + 1 if j < n else j
                 continue
         val_start = i
         comma = line.find(",", i)
         if comma == -1:
-            pairs.append((key, line[val_start:]))
+            if keep:
+                pairs.append((key, line[val_start:]))
             break
-        pairs.append((key, line[val_start:comma]))
+        if keep:
+            pairs.append((key, line[val_start:comma]))
         i = comma + 1
     return pairs
 
@@ -113,7 +117,7 @@ def crop_anchor(value: Any, *, source: Any, mask: Any = None, outpaint: Any = No
     return value
 
 
-def record(chunks: Mapping[str, Any], name: str, *, for_cli: bool = False) -> dict | None:
+def record(chunks: Mapping[str, Any], name: str, *, for_cli: bool = False) -> dict[str, Any] | None:
     """This app's record in `chunks`, or None when it carries none.
 
     A record that is there but is not a JSON object is refused rather than
@@ -125,6 +129,12 @@ def record(chunks: Mapping[str, Any], name: str, *, for_cli: bool = False) -> di
     it crops, refusing there, by name, a spec or region this build cannot
     run - a later build's rule never refuses the whole file.
     """
+    for key in PNG_METADATA_KEYS:
+        value = chunks.get(key)
+        if value is not None and value != "":
+            if not isinstance(value, str):
+                raise PngSettingsError(f"the AuraDream metadata in {name} is not JSON")
+            break
     raw = embedded_metadata(chunks)
     if not raw:
         return None
@@ -167,7 +177,7 @@ def record(chunks: Mapping[str, Any], name: str, *, for_cli: bool = False) -> di
     return meta
 
 
-def image_settings(path: str) -> dict:
+def image_settings(path: str) -> dict[str, Any]:
     """The AuraDream record a gallery PNG on disk carries, as a dict.
 
     `Image.open(p).info` - not `.text`, which is a property that calls `load()`

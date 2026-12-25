@@ -10,7 +10,6 @@ import http.client
 import logging
 import os
 import secrets
-import subprocess
 import tempfile
 import threading
 import time
@@ -73,7 +72,7 @@ class PromptCritic:
         self._run_lock = threading.Lock()
         self._process_lock = threading.Lock()
         self._stop_lock = threading.Lock()
-        self._process: subprocess.Popen | None = None
+        self._process: critic_server._ServerProcess | None = None
         self._prepared: tuple[Path, Path] | None = None
 
     def supported(self) -> bool:

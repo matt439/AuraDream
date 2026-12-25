@@ -27,7 +27,39 @@ const BROWSER_GLOBALS = `
   structuredClone window
 `.trim().split(/\s+/).filter(Boolean);
 
-const scripts = JSON.parse(readFileSync(0, 'utf8'));
+// Accept either { scripts, htmlIds } (from check_classic_scripts.py) or a
+// bare scripts array (for direct invocations without HTML ID context).
+const input = JSON.parse(readFileSync(0, 'utf8'));
+const scripts = Array.isArray(input) ? input : input.scripts;
+const htmlIds = !Array.isArray(input) && Array.isArray(input.htmlIds) ? new Set(input.htmlIds) : null;
+
+// IDs created dynamically in JavaScript rather than declared in web/index.html
+// or its partials. Keep this list minimal: each entry names the file:line that
+// assigns element.id.
+const DYNAMIC_IDS = new Set([
+  'assistant-comparison-dialog',   // web/scripts/assistant-draft-tools.js:402
+  'assistant-comparison-generate', // web/scripts/assistant-draft-tools.js:406
+  'assistant-comparison-options',  // web/scripts/assistant-draft-tools.js:404
+  'assistant-comparison-settings', // web/scripts/assistant-draft-tools.js:403
+  'assistant-comparison-status',   // web/scripts/assistant-draft-tools.js:405
+  'assistant-draft-check-dialog',  // web/scripts/assistant-draft-tools.js:396
+  'assistant-draft-check-model',   // web/scripts/assistant-draft-tools.js:397
+  'assistant-draft-check-prompt',  // web/scripts/assistant-draft-tools.js:398
+  'assistant-draft-check-results', // web/scripts/assistant-draft-tools.js:400
+  'assistant-draft-check-status',  // web/scripts/assistant-draft-tools.js:399
+  'assistant-insert-tags',         // web/scripts/prompt-assistant.js:324
+  'assistant-scrim',               // web/scripts/assistant-phone.js:24
+  'blind-compare-result-head',     // web/scripts/blind-compare.js:281
+  'phone-loader-summary',          // web/scripts/phone-sheets.js:228
+  'sheet-controls-toggle',         // web/scripts/phone-runs.js:363
+]);
+
+const STORAGE_GLOBALS = new Set(['localStorage', 'sessionStorage']);
+// Thunk helpers whose own body invokes the callback inside try/catch.
+// Verified: carryLegacyStorage in web/scripts/state.js:501-510.
+const GUARDED_STORAGE_THUNKS = new Set(['carryLegacyStorage']);
+const PROTECTED_BOX_NAMES = new Set(['prompt', 'negative']);
+const BOX_WRITE_HELPERS = new Set(['writeBox', 'rewriteBox', 'replaceBoxText']);
 // An ordinary global object: from Node 26 a contextified sandbox no longer
 // records a function declaration as a var name, so a later const passed.
 // Before Node 22.8 there is no such constant and the sandbox still catches it.
@@ -229,6 +261,157 @@ for (const { filename, source } of scripts) {
   hoisted(program, globals, sloppy);
   programs.push({ filename, program, sloppy });
 }
+function staticString(node) {
+  if (!node) return null;
+  if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
+  if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
+    return node.quasis[0]?.value?.cooked ?? null;
+  }
+  return null;
+}
+
+function memberName(node) {
+  if (!node) return null;
+  if (!node.computed && node.property.type === 'Identifier') return node.property.name;
+  if (node.computed) return staticString(node.property);
+  return null;
+}
+
+function missingDomIds(program, knownIds) {
+  const found = [];
+  function visit(node) {
+    if (node.type === 'CallExpression' && node.arguments.length >= 1) {
+      const { callee } = node;
+      const isDollar = callee.type === 'Identifier' && callee.name === '$';
+      const isGetById = callee.type === 'MemberExpression'
+        && callee.object.type === 'Identifier'
+        && callee.object.name === 'document'
+        && memberName(callee) === 'getElementById';
+      if (isDollar || isGetById) {
+        const id = staticString(node.arguments[0]);
+        if (id !== null && !knownIds.has(id) && !DYNAMIC_IDS.has(id)) {
+          found.push({ id, line: node.arguments[0].loc.start.line, column: node.arguments[0].loc.start.column + 1 });
+        }
+      }
+    }
+    for (const child of children(node)) visit(child);
+  }
+  visit(program);
+  return found;
+}
+
+function isGuardedStorageThunk(node) {
+  return node.type === 'ArrowFunctionExpression'
+    && node.params.length === 0
+    && node.body.type === 'Identifier'
+    && STORAGE_GLOBALS.has(node.body.name);
+}
+
+function unguardedStorage(program) {
+  const found = [];
+  function visit(node, inTry) {
+    switch (node.type) {
+      case 'TryStatement':
+        // Only the try block is guarded, and only when a catch handler exists.
+        visit(node.block, inTry || node.handler !== null);
+        if (node.handler) visit(node.handler, inTry);
+        if (node.finalizer) visit(node.finalizer, inTry);
+        return;
+      case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': {
+        // A nested function may run after its enclosing try block has returned.
+        for (const param of node.params) visit(param, false);
+        visit(node.body, false);
+        return;
+      }
+      case 'CallExpression': {
+        const isThunkHelper = node.callee.type === 'Identifier'
+          && GUARDED_STORAGE_THUNKS.has(node.callee.name);
+        visit(node.callee, inTry);
+        for (const arg of node.arguments) {
+          if (isThunkHelper && isGuardedStorageThunk(arg)) continue;
+          visit(arg, inTry);
+        }
+        return;
+      }
+      case 'UnaryExpression':
+        if (node.operator === 'typeof' && node.argument.type === 'Identifier' && STORAGE_GLOBALS.has(node.argument.name)) {
+          return;
+        }
+        visit(node.argument, inTry);
+        return;
+      case 'Identifier':
+        if (!inTry && STORAGE_GLOBALS.has(node.name)) {
+          found.push({ name: node.name, line: node.loc.start.line, column: node.loc.start.column + 1 });
+        }
+        return;
+      case 'MemberExpression': {
+        const prop = memberName(node);
+        if (
+          !inTry
+          && node.object.type === 'Identifier'
+          && (node.object.name === 'window' || node.object.name === 'globalThis')
+          && prop !== null
+          && STORAGE_GLOBALS.has(prop)
+        ) {
+          found.push({ name: `${node.object.name}.${prop}`, line: node.loc.start.line, column: node.loc.start.column + 1 });
+          return;
+        }
+        visit(node.object, inTry);
+        if (node.computed) visit(node.property, inTry);
+        return;
+      }
+      case 'Property': case 'MethodDefinition': case 'PropertyDefinition':
+        if (node.computed) visit(node.key, inTry);
+        if (node.value) visit(node.value, inTry);
+        return;
+      case 'LabeledStatement':
+        visit(node.body, inTry);
+        return;
+      case 'BreakStatement': case 'ContinueStatement': case 'MetaProperty':
+        return;
+      case 'VariableDeclarator':
+        if (node.id.type !== 'Identifier') visit(node.id, inTry);
+        if (node.init) visit(node.init, inTry);
+        return;
+      default:
+        for (const child of children(node)) visit(child, inTry);
+    }
+  }
+  visit(program, false);
+  return found;
+}
+
+function directBoxWrites(program) {
+  const found = [];
+  function visit(node, inHelper) {
+    let nextInHelper = inHelper;
+    if (
+      (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression')
+      && node.id
+      && BOX_WRITE_HELPERS.has(node.id.name)
+    ) {
+      nextInHelper = true;
+    }
+    if (
+      !nextInHelper
+      && node.type === 'AssignmentExpression'
+      && node.left.type === 'MemberExpression'
+      && memberName(node.left) === 'value'
+      && node.left.object.type === 'MemberExpression'
+      && node.left.object.object.type === 'Identifier'
+      && node.left.object.object.name === 'els'
+    ) {
+      const box = memberName(node.left.object);
+      if (box !== null && PROTECTED_BOX_NAMES.has(box)) {
+        found.push({ box, line: node.loc.start.line, column: node.loc.start.column + 1 });
+      }
+    }
+    for (const child of children(node)) visit(child, nextInHelper);
+  }
+  visit(program, false);
+  return found;
+}
+
 const undefinedFound = programs.flatMap(({ filename, program, sloppy }) =>
   undefinedNames(program, globals, sloppy).map((u) => `${filename}:${u.line}:${u.column} '${u.name}' is not defined`));
 if (undefinedFound.length) {
@@ -237,4 +420,27 @@ if (undefinedFound.length) {
   console.error('A browser global the page newly uses joins BROWSER_GLOBALS in tools/check_classic_scripts.mjs.');
   process.exit(1);
 }
-console.log(`Checked syntax, shared declarations and undefined names in ${checked.length} classic scripts; no source bodies ran.`);
+
+if (htmlIds !== null) {
+  const missingIds = programs.flatMap(({ filename, program }) =>
+    missingDomIds(program, htmlIds).map((m) => `${filename}:${m.line}:${m.column} '#${m.id}' is not in the HTML`));
+  if (missingIds.length) {
+    console.error('Classic-script check failed: DOM ID lookup does not match any HTML id or DYNAMIC_IDS entry');
+    for (const line of missingIds) console.error('  ' + line);
+    console.error('If an element is created dynamically in JS, add its id (with file:line) to DYNAMIC_IDS in tools/check_classic_scripts.mjs.');
+    process.exit(1);
+  }
+}
+
+const storageFound = programs.flatMap(({ filename, program }) =>
+  unguardedStorage(program).map((s) => `${filename}:${s.line}:${s.column} unguarded ${s.name} access (wrap in try/catch)`));
+const boxWriteFound = programs.flatMap(({ filename, program }) =>
+  directBoxWrites(program).map((b) => `${filename}:${b.line}:${b.column} direct assignment to els.${b.box}.value (use writeBox/rewriteBox/replaceBoxText)`));
+if (storageFound.length || boxWriteFound.length) {
+  console.error('Classic-script check failed: AGENTS.md guardrail violation');
+  for (const line of storageFound) console.error('  ' + line);
+  for (const line of boxWriteFound) console.error('  ' + line);
+  process.exit(1);
+}
+
+console.log(`Checked syntax, shared declarations, DOM IDs, guardrails and undefined names in ${checked.length} classic scripts; no source bodies ran.`);

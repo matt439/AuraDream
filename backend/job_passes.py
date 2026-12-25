@@ -32,7 +32,7 @@ class _JobPassesMixin:
     if TYPE_CHECKING:
         backend: GenerationBackend
 
-        def _emit(self, loop: asyncio.AbstractEventLoop, job: Job, event: dict) -> None: ...
+        def _emit(self, loop: asyncio.AbstractEventLoop, job: Job, event: dict[str, Any]) -> None: ...
         def _relabel_queued(self, loop: asyncio.AbstractEventLoop) -> None: ...
         @staticmethod
         def _too_many_failures(consecutive: int, total: int, cells: int) -> bool: ...
@@ -67,7 +67,7 @@ class _JobPassesMixin:
             raise ValueError(reason)
 
     @staticmethod
-    def _prove_detailer_source(image_id: int, proof) -> None:
+    def _prove_detailer_source(image_id: int, proof: Any) -> None:
         """A live source must still be the full RGB pixels the plan names."""
         from .gallery_source_proof import prove_gallery_source
 
@@ -142,7 +142,10 @@ class _JobPassesMixin:
             raise exc
         return streak
 
-    def _source_pass(self, job, loop, source, streak, on_progress, should_cancel, on_preview):
+    def _source_pass(
+        self, job: Job, loop: asyncio.AbstractEventLoop, source: int, streak: int,
+        on_progress: Any, should_cancel: Any, on_preview: Any,
+    ) -> tuple[bool, int]:
         """One of Finish run's missing passes: its base re-read by id at its
         turn and passed through the stage every base's passes run through.
         A base binned or deleted since the check is a failed pass in those
@@ -170,7 +173,10 @@ class _JobPassesMixin:
         records = _jobs().storage.get_images(sources)
         return [p.cell for p in _jobs().plan_passes(records, spec) if p.status == QUEUED]
 
-    def _passes(self, job, loop, records, streak, on_progress, should_cancel, on_preview):
+    def _passes(
+        self, job: Job, loop: asyncio.AbstractEventLoop, records: list[Any], streak: int,
+        on_progress: Any, should_cancel: Any, on_preview: Any,
+    ) -> tuple[bool, int]:
         """Then refine's stage: a pass of each record a cell just saved, run
         before the next cell, so a base and its passes are one unit - pause
         and the budget wait for both; a cancel stops inside a pass, the base
@@ -182,6 +188,7 @@ class _JobPassesMixin:
         `failed_indices` as cells. (cancelled, streak)."""
         from .then_refine import queued_cell
 
+        assert job.then_refine is not None
         planned = _jobs().plan_passes(records, job.then_refine)
         job.pending_passes = [p.cell for p in planned if p.status == "queued"]
         try:
@@ -274,12 +281,12 @@ class _JobPassesMixin:
         job: Job,
         loop: asyncio.AbstractEventLoop,
         cell: Cell,
-        images: list,
+        images: list[Any],
         elapsed_ms: int,
         peak: tuple[int, int] | None = None,
         run_id: str | None = None,
         mask_region: Any = None,
-    ) -> list:
+    ) -> list[Any]:
         """Write a cell's images and publish each one as it lands; the
         records written. `run_id` is the run they join, the job's by default
         (Then refine's passes join theirs).

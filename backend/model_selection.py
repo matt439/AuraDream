@@ -27,12 +27,12 @@ from .model_defaults import OFFLOAD_MODES, QUANT_MODES
 # initial two-field form remains useful to reset the selection in tests. The
 # revision starts at this process's start in milliseconds (below 2**53), so a
 # page still holding the last process's revision is refused after a restart.
-_selection: tuple = (None, int(time.time() * 1000))
+_selection: tuple[Any, ...] = (None, int(time.time() * 1000))
 # Omission keeps the current intent; an explicitly empty recipe selects Eager.
 UNSET_EXECUTION = object()
 
 
-def current_settings(settings):
+def current_settings(settings: Any) -> Any:
     """Read one immutable snapshot without modifying the launch configuration."""
     selected = _selection
     if len(selected) < 2:
@@ -48,7 +48,7 @@ def current_settings(settings):
     )
 
 
-def current_model_id(settings) -> str:
+def current_model_id(settings: Any) -> str:
     return _selection[0] or settings.model_id
 
 
@@ -74,7 +74,7 @@ def select(
 
 
 def execution_configuration_reason(
-    selected, *, execution: object = UNSET_EXECUTION, model_id: str | None = None,
+    selected: Any, *, execution: object = UNSET_EXECUTION, model_id: str | None = None,
     quantization: str | None = None, offload: str | None = None,
 ) -> str | None:
     """A cold finding from one frozen selection, never a later global read."""
@@ -89,7 +89,7 @@ def execution_configuration_reason(
     )
 
 
-def execution_status(selected, *, execution: object = UNSET_EXECUTION) -> dict:
+def execution_status(selected: Any, *, execution: object = UNSET_EXECUTION) -> dict[str, Any]:
     actual = canonical_loader_execution(selected.loader_execution)
     draft = actual if execution is UNSET_EXECUTION else canonical_loader_execution(execution)
     configuration_reason = execution_configuration_reason(selected, execution=execution)
@@ -103,9 +103,9 @@ def execution_status(selected, *, execution: object = UNSET_EXECUTION) -> dict:
 
 
 def execution_options(
-    selected, *, execution: object = UNSET_EXECUTION, model_id: str | None = None,
+    selected: Any, *, execution: object = UNSET_EXECUTION, model_id: str | None = None,
     quantization: str | None = None, offload: str | None = None,
-) -> dict[str, list[dict]]:
+) -> dict[str, list[dict[str, Any]]]:
     """Keep every named choice visible, including incompatible combinations."""
     draft = canonical_loader_execution(selected.loader_execution if execution is UNSET_EXECUTION else execution)
     values = draft.model_dump(exclude_none=True) if draft is not None else {}
@@ -142,7 +142,7 @@ def execution_options(
     return result
 
 
-def card_format(settings) -> str:
+def card_format(settings: Any) -> str:
     """The Nunchaku format for this server's card when none is chosen: int4
     below compute capability 10.0, nvfp4 on Blackwell or an unknown card.
     The card is read once (`card_facts`); the routes read it off the event
@@ -150,20 +150,20 @@ def card_format(settings) -> str:
     return default_format(card_facts.capability(_device(settings)))
 
 
-def _device(settings) -> str:
+def _device(settings: Any) -> str:
     # A switch never changes the device, so the startup settings' is the
     # selection's; "cuda" for a settings stand-in without one.
     return getattr(settings, "device", "cuda")
 
 
-def format_for(settings) -> str:
+def format_for(settings: Any) -> str:
     """The selected Nunchaku weight format, or the card's (`card_format`)."""
     model_id = current_model_id(settings)
     entry = catalogue_entry(model_id)
     return (entry.lite_format(model_id) if entry else None) or card_format(settings)
 
 
-def options(settings) -> dict[str, list[dict[str, str]]]:
+def options(settings: Any) -> dict[str, list[dict[str, str]]]:
     """Cold browser choices; Nunchaku's kernels are Linux-only."""
     known = card_facts.capability(_device(settings)) is not None
     suited = card_format(settings) if known else None
@@ -186,7 +186,7 @@ def options(settings) -> dict[str, list[dict[str, str]]]:
     }
 
 
-def available(settings, quantization: str | None = None, format: str | None = None) -> list[dict[str, str]]:
+def available(settings: Any, quantization: str | None = None, format: str | None = None) -> list[dict[str, str]]:
     """The catalogue for a requested quantization and optional Nunchaku format.
 
     Keep the startup's explicit off-catalogue selection available for switching
@@ -219,10 +219,10 @@ def available(settings, quantization: str | None = None, format: str | None = No
 
 
 def validate(
-    settings, model_id: str, *, quantization: str | None = None,
+    settings: Any, model_id: str, *, quantization: str | None = None,
     offload: str | None = None, format: str | None = None,
     execution: object = UNSET_EXECUTION, load: bool = True, backend: Any = None,
-):
+) -> Any:
     """Resolve browser options and refuse incompatible choices before unload.
 
     ``backend`` is the running instance whose gate and host decide an

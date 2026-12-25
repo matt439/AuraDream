@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 from ..backups import receipts as backup_receipts
 import backend.bundles.crypto as bundle_crypto
@@ -64,7 +65,7 @@ class ArchiveSelection:
     image_id: int
     image_ids: frozenset[int]
     members: frozenset[str]
-    verified_manifest: dict
+    verified_manifest: dict[str, Any]
 
 
 def _valid_member(name: str) -> bool:
@@ -111,7 +112,7 @@ class _Pool:
         self._pending = 0
         self.futures = {}
 
-    def submit(self, key, weight: int, fn, *args) -> None:
+    def submit(self, key: Any, weight: int, fn: Callable[..., Any], *args: Any) -> None:
         weight = min(weight, _DECODE_BUDGET)
         with self._room:
             self._room.wait_for(lambda: self._pending < 2 * _WORKERS and self._used + weight <= _DECODE_BUDGET)
@@ -128,13 +129,13 @@ class _Pool:
                     self._room.notify_all()
         self.futures[key] = self._executor.submit(run)
 
-    def results(self, keys) -> dict:
+    def results(self, keys: list[Any]) -> dict[Any, Any]:
         return {key: self.futures[key].result() for key in keys}
 
     def __enter__(self):
         return self
 
-    def __exit__(self, *exc) -> None:
+    def __exit__(self, *exc: object) -> None:
         for future in self.futures.values():
             future.cancel()
         self._executor.shutdown(wait=True)
@@ -168,16 +169,16 @@ class ArchiveVerifyOptions:
     """Optional verification settings bundled for `_verify_archive`."""
 
     password: str | None = None
-    rows: list[dict] | None = None
-    inspect: Callable = lambda row, data: _inspect_source(row, data)
+    rows: list[dict[str, Any]] | None = None
+    inspect: Callable[[dict[str, Any], bytes], Any] = lambda row, data: _inspect_source(row, data)
     extract: Callable[[str], bool] | None = None
     merge: tuple[Path, int] | None = None
     derived: tuple[bytes, bytes] | None = None
-    masks: dict[str, dict] | None = None
+    masks: dict[str, dict[str, Any]] | None = None
     managed: backup_receipts.ManagedIdentity | None = None
     read_owner: bundle_leases.ArchiveRead | None = None
     opened: zipfile.ZipFile | None = None
-    catalogue: Callable[[bytes], tuple[list[dict], dict[str, dict]]] | None = None
+    catalogue: Callable[[bytes], tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]] | None = None
     selection: ArchiveSelection | None = None
     progress: Progress = _quiet
 
@@ -189,7 +190,7 @@ def _validate_archive_entries(
     *,
     managed: backup_receipts.ManagedIdentity | None,
     selection: ArchiveSelection | None,
-) -> tuple[dict, dict, set[str]]:
+) -> tuple[dict[str, Any], dict[str, Any], set[str]]:
     if len(names) != len(set(n.casefold() for n in names)):
         raise BundleError("the bundle contains duplicate filenames")
     if _MANIFEST not in names or archive.getinfo(_MANIFEST).file_size > _MANIFEST_MAX:
@@ -226,7 +227,7 @@ def _validate_archive_entries(
     return manifest, files, active
 
 
-def _track_archive_rows(found: list[dict], manifest: dict, files: dict) -> dict[str, dict]:
+def _track_archive_rows(found: list[dict[str, Any]], manifest: dict[str, Any], files: dict[str, Any]) -> dict[str, dict[str, Any]]:
     if len(found) != manifest.get("records"):
         raise BundleError("the manifest's record count does not match its database")
     needed_sources = set()
@@ -286,7 +287,7 @@ def _read_archive_member(
     stager: _Stager,
     *,
     whole: bool,
-    row: dict | None,
+    row: dict[str, Any] | None,
     mask: bool,
 ) -> tuple[bytes | None, "hashlib._Hash"]:
     digest = hashlib.sha256()
@@ -315,18 +316,18 @@ def _read_archive_member(
 
 
 def _verify_archive(path: Path, destination: Path | None = None, *, password: str | None = None,
-                    rows: list[dict] | None = None, inspect=_inspect_source,
+                    rows: list[dict[str, Any]] | None = None, inspect: Callable[[dict[str, Any], bytes], Any] = _inspect_source,
                     extract: Callable[[str], bool] | None = None,
                     merge: tuple[Path, int] | None = None,
                     derived: tuple[bytes, bytes] | None = None,
-                    masks: dict[str, dict] | None = None,
+                    masks: dict[str, dict[str, Any]] | None = None,
                     managed: backup_receipts.ManagedIdentity | None = None,
                     read_owner: bundle_leases.ArchiveRead | None = None,
                     opened: zipfile.ZipFile | None = None,
-                    catalogue: Callable[[bytes], tuple[list[dict], dict[str, dict]]] | None = None,
+                    catalogue: Callable[[bytes], tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]] | None = None,
                     selection: ArchiveSelection | None = None,
                     progress: Progress = _quiet,
-                    options: ArchiveVerifyOptions | None = None) -> tuple[dict, list[dict] | None, dict]:
+                    options: ArchiveVerifyOptions | None = None) -> tuple[dict[str, Any], list[dict[str, Any]] | None, dict[str, Any]]:
     """Read every member once, verifying ZIP CRC, the manifest SHA-256 and, for
     a password-protected bundle, every chunk's tag."""
     opts = options if options is not None else ArchiveVerifyOptions(
@@ -413,17 +414,17 @@ def _verify_archive(path: Path, destination: Path | None = None, *, password: st
             if opts.selection is not None:
                 manifest = {**manifest, "files": {name: files[name] for name in order}}
             return manifest, rows, results
-    except (zipfile.BadZipFile, json.JSONDecodeError, UnicodeError, EOFError) as exc:
+    except (zipfile.BadZipFile, json.JSONDecodeError, RecursionError, UnicodeError, EOFError) as exc:
         raise BundleError(f"the bundle is damaged: {exc}") from exc
     except bundle_crypto.CryptoError as exc:
         raise BundleError(str(exc)) from exc
 
 
-def _mask_check(member: tuple[str, dict | None], data: bytes) -> tuple[int, int]:
+def _mask_check(member: tuple[str, dict[str, Any] | None], data: bytes) -> tuple[int, int]:
     return _inspect_mask(member[0], data, member[1])
 
 
-def _checked(name: str, sha256: str, inspect, row: dict, data: bytes):
+def _checked(name: str, sha256: str, inspect: Callable[[dict[str, Any], bytes], Any], row: dict[str, Any], data: bytes):
     if hashlib.sha256(data).hexdigest() != sha256:
         raise BundleError(f"the bundle checksum failed for {name}")
     return inspect(row, data)
@@ -451,7 +452,7 @@ class _Stager:
             path.mkdir(parents=True, exist_ok=True)
             self._made.add(path)
 
-    def _submit(self, weight: int, fn, *args) -> None:
+    def _submit(self, weight: int, fn: Callable[..., Any], *args: Any) -> None:
         weight = min(weight, _STAGE_BUDGET)
         with self._room:
             self._room.wait_for(lambda: self._pending < 2 * _STAGE_THREADS
@@ -472,7 +473,7 @@ class _Stager:
     def write(self, target: Path, data: bytes, *, sync: bool) -> None:
         self._submit(len(data), _write_staged, target, data, sync)
 
-    def close(self, output) -> None:
+    def close(self, output: Any) -> None:
         """Sync and close a file the reading thread wrote."""
         self._submit(0, _sync_close, output)
 
@@ -483,7 +484,7 @@ class _Stager:
     def __enter__(self):
         return self
 
-    def __exit__(self, *exc) -> None:
+    def __exit__(self, *exc: object) -> None:
         self._executor.shutdown(wait=True)
 
 
@@ -495,7 +496,7 @@ def _write_staged(target: Path, data: bytes, sync: bool) -> None:
             os.fsync(output.fileno())
 
 
-def _sync_close(output) -> None:
+def _sync_close(output: Any) -> None:
     try:
         os.fsync(output.fileno())
     finally:
@@ -504,7 +505,7 @@ def _sync_close(output) -> None:
 
 def _check_space(needs: list[tuple[Path, int, str]]) -> None:
     """Refuse unless each volume has room for everything written to it."""
-    volumes: dict[int, list] = {}
+    volumes: dict[int, list[Any]] = {}
     for where, size, purpose in needs:
         volume = volumes.setdefault(os.stat(where).st_dev, [where, 0, purpose])
         volume[1] += size

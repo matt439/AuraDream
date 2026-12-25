@@ -199,13 +199,22 @@ class RegionalRegistration:
         if (self._transformer is None or self._transformer is not transformer
                 or type(facts) is not RegionFacts or facts.recipe != "regional-v1"):
             raise RuntimeError("the regional registration does not own this live transformer and recipe")
-        counts = facts.block_counts
-        if (not isinstance(counts, tuple) or len(counts) != len(_BLOCK_NAMES)
-                or any(not isinstance(entry, tuple) or len(entry) != 2 or entry[0] != name
-                       or type(entry[1]) is not int or entry[1] < 1
-                       for name, entry in zip(_BLOCK_NAMES, counts))):
-            raise RuntimeError("the regional registration has invalid discovery facts")
+        _require_block_counts(facts.block_counts)
         return facts
+
+
+def _require_block_counts(counts: object) -> None:
+    if (not isinstance(counts, tuple) or len(counts) != len(_BLOCK_NAMES)
+            or any(not isinstance(entry, tuple) or len(entry) != 2 or entry[0] != name
+                   or type(entry[1]) is not int or entry[1] < 1
+                   for name, entry in zip(_BLOCK_NAMES, counts))):
+        raise RuntimeError("the regional registration has invalid discovery facts")
+
+
+def _require_context_manager(patch: object) -> AbstractContextManager[object]:
+    if not isinstance(patch, AbstractContextManager):
+        raise RuntimeError("the installed Dynamo patch API is not a context manager")
+    return patch
 
 
 def _flux_types() -> tuple[
@@ -264,10 +273,7 @@ def _dynamo_patch() -> AbstractContextManager[object]:
     config = import_module("torch._dynamo.config")
     if not isinstance(config, ConfigModule):
         raise RuntimeError("the installed Dynamo configuration has no scoped patch API")
-    patch = config.patch({"suppress_errors": False, "fail_on_recompile_limit_hit": True})
-    if not isinstance(patch, AbstractContextManager):
-        raise RuntimeError("the installed Dynamo patch API is not a context manager")
-    return patch
+    return _require_context_manager(config.patch({"suppress_errors": False, "fail_on_recompile_limit_hit": True}))
 
 
 @contextmanager

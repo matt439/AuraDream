@@ -13,6 +13,7 @@ import threading
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
 
 from starlette.responses import FileResponse, JSONResponse
 from starlette.types import Receive, Scope, Send
@@ -224,7 +225,7 @@ class ModeExclusive(AbstractContextManager["ModeExclusive"]):
             raise RuntimeError("This exclusive mode capability has already been entered.")
         with downloads._lock:
             mode = bundle_mode.discover(self.path.parent)
-            if mode is None or not isinstance(self.expected, bundle_mode.SharedMode) or mode != self.expected:
+            if mode is None or not isinstance(cast(object, self.expected), bundle_mode.SharedMode) or mode != self.expected:
                 raise bundle_mode.ModeError("The expected installed shared mode is required for archive mutation.")
             canonical = bundle_file_lock.archive_path(self.path)
             if _directory_key(canonical.parent) != _directory_key(mode.directory):

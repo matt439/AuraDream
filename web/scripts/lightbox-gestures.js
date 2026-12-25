@@ -93,14 +93,19 @@ function lbTouchMove(e) {
 function lbTouchUp(e) {
   lbTouches.delete(e.pointerId);
   if (lbPinch) {
-    if (lbTouches.size < 2) lbPinch = null;
+    if (lbTouches.size < 2) {
+      lbPinch = null;
+      // Announce the final zoom once the two-finger pinch ends, even when
+      // fingers lift one at a time (2 -> 1 -> 0).
+      sayZoom();
+    }
     // The finger still down pans on, as a photo viewer's does - a drag that
     // has moved already, so its lift is no tap.
     if (lbTouches.size === 1) {
       const [rest] = lbTouches.values();
       lbDrag = { x: rest.x, y: rest.y, moved: true, onStage: false, split: false };
     }
-    if (!lbTouches.size) { lbDrag = null; els.lbStage.classList.remove('dragging'); sayZoom(); }
+    if (!lbTouches.size) { lbDrag = null; els.lbStage.classList.remove('dragging'); }
     return;
   }
   const swipe = lbSwipe;
