@@ -105,21 +105,21 @@
   left: calc(-1 * var(--sp-4));
   top: calc(-1 * var(--sp-2));
   bottom: calc(-1 * var(--sp-2));
-  border-left: 1px solid var(--line-strong);
+  border-left: 2px solid var(--line-strong);
 }
 
 .lineage-children > .lineage-item:last-child::before {
   bottom: auto;
-  height: calc(34px + var(--sp-2));
+  height: calc(41px + var(--sp-2));
 }
 
 .lineage-children > .lineage-item::after {
   content: "";
   position: absolute;
   left: calc(-1 * var(--sp-4));
-  top: 34px;
+  top: 41px;
   width: var(--sp-3);
-  border-top: 1px solid var(--line-strong);
+  border-top: 2px solid var(--line-strong);
 }
 
 /* --------------------------------------------------------- node card */
@@ -386,11 +386,11 @@
   }
 
   .lineage-children > .lineage-item:last-child::before {
-    height: calc(42px + var(--sp-2));
+    height: calc(53px + var(--sp-2));
   }
 
   .lineage-children > .lineage-item::after {
-    top: 42px;
+    top: 53px;
   }
 
   #lineage-siblings {

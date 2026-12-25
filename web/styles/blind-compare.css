@@ -61,4 +61,5 @@
 }
 .blind-compare-diff .pdiff-heading { margin: 0 0 var(--sp-1); font-weight: 600; color: var(--text-2); }
 .blind-compare-diff .pdiff-del, .blind-compare-diff .pdiff-add { padding: 0 3px; border-radius: var(--r-xs); text-decoration: none; }
-.blind-compare-diff .pdiff-del { text-decoration: line-through; }
+.blind-compare-diff .pdiff-mark { text-decoration: none; }
+.blind-compare-diff .pdiff-del .pdiff-text { text-decoration: line-through; }

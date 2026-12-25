@@ -616,7 +616,8 @@
   .gallery-head > #btn-sheet { order: 8; flex: none; padding-inline: var(--sp-3); }
   .gallery-head > #btn-select { order: 9; flex: none; padding-inline: var(--sp-3); }
   .gallery-head[data-bin] > :is(label:has(> #fav-only), .runs, #btn-sheet),
-  .gallery-head > .bin-age-label { display: none; }
+  .gallery-head > .bin-age-label,
+  .gallery-head > #btn-triage { display: none; }
   .gallery-head[data-bin]::before { display: none; }
   .gallery-head > .gallery-footer {
     order: 10; gap: var(--sp-2); row-gap: var(--sp-1); min-height: 0;

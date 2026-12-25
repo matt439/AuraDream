@@ -213,8 +213,8 @@ function syncCompare(rec) {
     els.lbSplit.setAttribute('aria-label', `Divider: the source left of it, the ${rec.edit ? 'edit' : 'pass'} right`);
   } else if (source && kind === 'picked') {
     els.lbSrcImg.alt = pickedTag(source, pair);
-    els.lbTagSrc.textContent = clip(pickedTag(source, pair));
-    els.lbTagPass.textContent = clip(pickedTag(rec, pair));
+    els.lbTagSrc.textContent = pickedTag(source, pair);
+    els.lbTagPass.textContent = pickedTag(rec, pair);
     const [left, right] = pair;
     els.lbSplit.setAttribute('aria-label', `Divider: #${left.id} left of it, #${right.id} right`);
   } else if (source && axis) {
@@ -232,24 +232,25 @@ function syncCompare(rec) {
   const diffEl = $('lb-compare-diff');
   if (diffEl) {
     if (on && source) {
-      const promptDiffers = (source.prompt ?? '') !== (rec.prompt ?? '');
-      const negDiffers = (source.negative_prompt ?? '') !== (rec.negative_prompt ?? '');
+      const [from, to] = kind === 'picked' ? pair : (axis && lbSwapped(rec) ? [rec, source] : [source, rec]);
+      const promptDiffers = (from.prompt ?? '') !== (to.prompt ?? '');
+      const negDiffers = (from.negative_prompt ?? '') !== (to.negative_prompt ?? '');
       if (promptDiffers || negDiffers) {
         diffEl.replaceChildren();
         diffEl.hidden = false;
         if (promptDiffers) {
           const box = document.createElement('div');
           diffEl.appendChild(box);
-          renderPromptDiff(box, source.prompt ?? '', rec.prompt ?? '', {
-            heading: `Prompt diff (#${source.id} → #${rec.id})`,
+          renderPromptDiff(box, from.prompt ?? '', to.prompt ?? '', {
+            heading: `Prompt diff (#${from.id} → #${to.id})`,
             maxLines: 5,
           });
         }
         if (negDiffers) {
           const box = document.createElement('div');
           diffEl.appendChild(box);
-          renderPromptDiff(box, source.negative_prompt ?? '', rec.negative_prompt ?? '', {
-            heading: `Negative diff (#${source.id} → #${rec.id})`,
+          renderPromptDiff(box, from.negative_prompt ?? '', to.negative_prompt ?? '', {
+            heading: `Negative diff (#${from.id} → #${to.id})`,
             maxLines: 4,
           });
         }

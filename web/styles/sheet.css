@@ -15,6 +15,11 @@
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md);
   font-size: var(--fs-label); color: var(--text-2);
 }
+@media (min-width: 1800px) {
+  .sheet-controls { gap: 6px; padding-inline: var(--sp-2); }
+  .sheet-controls .sheet-pick { gap: 4px; }
+  .sheet-controls .sheet-pick select { max-width: 16ch; padding-inline: 5px; }
+}
 .sheet-pick { display: flex; align-items: center; gap: 6px; }
 .sheet-pick select {
   background: var(--surface-well); border: 1px solid var(--line); color: var(--text);
@@ -150,6 +155,9 @@
 }
 /* A comparison's version, named, with what it changed against the original
    under the name. */
+.sheet-grid .head.has-edit {
+  flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px;
+}
 .sheet-grid .rowhead.has-edit {
   display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px;
 }

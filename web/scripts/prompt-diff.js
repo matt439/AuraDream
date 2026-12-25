@@ -201,7 +201,7 @@ function renderPromptDiff(container, a, b, { heading, labelA, labelB, maxLines }
       const isDel = tok.kind === 'del';
       const el = _promptDiffEl(isDel ? 'del' : 'ins', isDel ? 'pdiff-del' : 'pdiff-add', null, tok.kind);
       el.appendChild(_promptDiffEl('span', 'pdiff-mark', isDel ? '− ' : '+ '));
-      el.appendChild(document.createTextNode(tok.text));
+      el.appendChild(_promptDiffEl('span', 'pdiff-text', tok.text));
       body.appendChild(el);
     } else {
       body.appendChild(_promptDiffEl('span', 'pdiff-same', tok.text));
