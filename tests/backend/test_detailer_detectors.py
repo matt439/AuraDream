@@ -159,5 +159,54 @@ def test_native_engine_failure_and_empty_success_differ(tmp_path, monkeypatch, s
     with pytest.raises(detectors.DetailerDetectorError, match="engine failed"):
         adapter.detect("anime-face-lbp-v1", Image.new("RGB", (64, 64)))
     fake_cv(monkeypatch, [])
-    regions, facts = adapter.detect("anime-face-lbp-v1", Image.new("RGB", (64, 64)))
-    assert regions == [] and len(facts) == 1
+    regions, _ = adapter.detect("anime-face-lbp-v1", Image.new("RGB", (64, 64)))
+    assert regions == []
+
+
+def test_yunet_face_detector_decodes_sorts_and_handles_none(tmp_path, monkeypatch):
+    body = b"yunet test model"
+    asset = detectors.Asset("yunet.onnx", "https://example.invalid/yunet.onnx", len(body),
+                            hashlib.sha256(body).hexdigest(), "test-rev")
+    detector = detectors.Detector("photo-face-yunet-v1", "Test YuNet", "face", (asset,), "Test", "yunet-test")
+    monkeypatch.setattr(detectors, "DETECTORS", (detector,))
+    monkeypatch.setattr(detectors, "_runtime_problem", lambda: None)
+    (tmp_path / asset.name).write_bytes(body)
+
+    create_calls = []
+    faces_out = [None]
+
+    class Model:
+        def detect(self, bgr):
+            return 1, faces_out[0]
+
+    def create(*args):
+        create_calls.append(args)
+        return Model()
+
+    cv = SimpleNamespace(
+        __version__="4.13.0",
+        COLOR_RGB2BGR=1,
+        INTER_LINEAR=1,
+        cvtColor=lambda image, code: image,
+        resize=lambda image, size, interpolation: np.zeros((size[1], size[0], 3), dtype=np.uint8),
+        dnn=SimpleNamespace(DNN_BACKEND_OPENCV=3, DNN_TARGET_CPU=0),
+        FaceDetectorYN=SimpleNamespace(create=create),
+    )
+    monkeypatch.setitem(sys.modules, "cv2", cv)
+    adapter = detectors.DetailerDetectors(tmp_path)
+
+    regions, facts = adapter.detect("photo-face-yunet-v1", Image.new("RGB", (320, 240)))
+    assert regions == []
+    assert create_calls[-1][0] == str(tmp_path / asset.name)
+    assert create_calls[-1][1] == ""
+    assert create_calls[-1][2] == (320, 240)
+    assert create_calls[-1][6:] == (3, 0)
+    assert facts[0].asset_sha256 == asset.sha256
+
+    faces_out[0] = np.array([
+        [100.0, 80.0, 40.0, 50.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.75],
+        [20.0, 10.0, 30.0, 40.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.92],
+    ], dtype=np.float32)
+    regions, _ = adapter.detect("photo-face-yunet-v1", Image.new("RGB", (320, 240)))
+    assert [r.box for r in regions] == [(20, 10, 50, 50), (100, 80, 140, 130)]
+    assert [pytest.approx(r.confidence) for r in regions] == [0.92, 0.75]

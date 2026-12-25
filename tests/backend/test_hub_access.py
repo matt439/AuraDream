@@ -228,12 +228,24 @@ def test_an_allowed_switch_goes_on(client, fake, hub):
 
 
 def test_a_check_that_outlasts_its_wait_lets_the_switch_go_on(client, fake, monkeypatch):
+    import threading
+
+    entered, release = threading.Event(), threading.Event()
+
+    def slow(model_id):
+        entered.set()
+        release.wait(30)
+        return None
+
     monkeypatch.setattr(hub_access, "CHECK_SECONDS", 0.1)
-    monkeypatch.setattr(hub_access, "check", lambda model_id: time.sleep(1) or None)
-    started = time.monotonic()
-    reply = client.post("/api/model/switch", json={"model_id": ANIMAGINE})
-    assert reply.status_code == 200, reply.text
-    assert time.monotonic() - started < 1
+    monkeypatch.setattr(hub_access, "check", slow)
+    try:
+        reply = client.post("/api/model/switch", json={"model_id": ANIMAGINE})
+        assert reply.status_code == 200, reply.text
+        assert entered.wait(30)
+        assert not release.is_set()
+    finally:
+        release.set()
 
 
 def test_loading_options_alone_ask_nothing(client, fake, monkeypatch):
@@ -257,7 +269,7 @@ def test_a_busy_server_refuses_before_asking(client, fake, monkeypatch):
 
 def test_a_switch_that_lands_during_the_check_is_refused_after_it(client, fake, monkeypatch):
     def meanwhile(model_id):
-        main._switching = True  # another tab's switch, reserved while this one asked
+        monkeypatch.setattr(main, "_switching", True)  # another tab's switch, reserved while this one asked
 
     monkeypatch.setattr(hub_access, "check", meanwhile)
     reply = client.post("/api/model/switch", json={"model_id": ANIMAGINE})

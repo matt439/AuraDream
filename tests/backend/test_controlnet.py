@@ -167,3 +167,204 @@ def test_controlnet_admission_refuses_low_windows_commit_with_available_ram(monk
         controlnet_runner._require_headroom(torch)
     monkeypatch.setattr(controlnet_runner, "windows_memory_status", lambda: (64 * gib, 24 * gib, 13 * gib))
     controlnet_runner._require_headroom(torch)
+
+
+def test_controlnet_verified_snapshot_checks_digests_parent_and_size(tmp_path, monkeypatch):
+    import hashlib
+    import huggingface_hub
+    from backend.controlnet_contract import ControlWeights
+
+    config_bytes = b'{"config": true}'
+    weight_bytes = b"controlnet-weights"
+    other_dir = tmp_path / "other"
+    other_dir.mkdir()
+    config_file = tmp_path / "config.json"
+    weight_file = tmp_path / "model.safetensors"
+    config_file.write_bytes(config_bytes)
+    weight_file.write_bytes(weight_bytes)
+    (other_dir / "model.safetensors").write_bytes(weight_bytes)
+
+    weights = ControlWeights(
+        repo_id="example/cn",
+        revision="a" * 40,
+        filename="model.safetensors",
+        variant=None,
+        size=len(weight_bytes),
+        sha256=hashlib.sha256(weight_bytes).hexdigest(),
+        config_sha256=hashlib.sha256(config_bytes).hexdigest(),
+    )
+    paths = {"config.json": config_file, "model.safetensors": weight_file}
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda repo, name, revision: str(paths[name]))
+    assert controlnet_runner._verified_snapshot(weights) == tmp_path
+
+    config_file.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="config does not match"):
+        controlnet_runner._verified_snapshot(weights)
+    config_file.write_bytes(config_bytes)
+
+    paths["model.safetensors"] = other_dir / "model.safetensors"
+    with pytest.raises(ValueError, match="unexpected location or size"):
+        controlnet_runner._verified_snapshot(weights)
+
+    paths["model.safetensors"] = weight_file
+    weight_file.write_bytes(b"short")
+    with pytest.raises(ValueError, match="unexpected location or size"):
+        controlnet_runner._verified_snapshot(weights)
+
+    weight_file.write_bytes(b"x" * len(weight_bytes))
+    with pytest.raises(ValueError, match="weights do not match"):
+        controlnet_runner._verified_snapshot(weights)
+
+
+def test_controlnet_require_headroom_covers_gpu_none_and_ram(monkeypatch):
+    gib = 1024**3
+    cuda_low = SimpleNamespace(empty_cache=lambda: None, mem_get_info=lambda _: (9 * gib, 16 * gib))
+    with pytest.raises(ValueError, match="10 GiB of free GPU memory"):
+        controlnet_runner._require_headroom(SimpleNamespace(cuda=cuda_low))
+
+    cuda_ok = SimpleNamespace(empty_cache=lambda: None, mem_get_info=lambda _: (12 * gib, 16 * gib))
+    monkeypatch.setattr(controlnet_runner, "windows_memory_status", lambda: None)
+    with pytest.raises(ValueError, match="12 GiB of available RAM"):
+        controlnet_runner._require_headroom(SimpleNamespace(cuda=cuda_ok))
+
+    monkeypatch.setattr(controlnet_runner, "windows_memory_status", lambda: (64 * gib, 11 * gib, 20 * gib))
+    with pytest.raises(ValueError, match="12 GiB of available RAM"):
+        controlnet_runner._require_headroom(SimpleNamespace(cuda=cuda_ok))
+
+
+def test_controlnet_cleanup_reports_errors_and_still_runs_all_actions():
+    events = []
+
+    def boom_hook():
+        events.append("remove")
+        raise RuntimeError("hook failed")
+
+    def boom_meta(_device):
+        events.append("meta")
+        raise RuntimeError("meta failed")
+
+    owner = SimpleNamespace(maybe_free_model_hooks=lambda: events.append("base offload"))
+    hook = SimpleNamespace(remove=boom_hook)
+    controlnet = SimpleNamespace(to=boom_meta)
+
+    with pytest.raises(ExceptionGroup) as grouped:
+        controlnet_runner._cleanup(owner, controlnet, hook, None)
+    assert events == ["remove", "meta", "base offload"]
+    assert [str(e) for e in grouped.value.exceptions] == ["hook failed", "meta failed"]
+
+    events.clear()
+    original = RuntimeError("render failed")
+    controlnet_runner._cleanup(owner, controlnet, hook, original)
+    assert events == ["remove", "meta", "base offload"]
+    assert len(original.__notes__) == 2
+    assert "hook failed" in original.__notes__[0] and "meta failed" in original.__notes__[1]
+
+
+def test_controlnet_prepared_covers_refusals_cancellations_offload_and_cleanup(store, monkeypatch, tmp_path):
+    import sys
+    from contextlib import contextmanager
+    from backend import model_selection
+    from backend.backends.base import Cancelled
+    from backend.config import settings
+    from dataclasses import replace
+
+    selected = replace(settings, model_id=MODEL_ID, quantization=QUANTIZATION, offload=OFFLOAD, device="cuda:0")
+    monkeypatch.setattr(controlnet_runner, "current_settings", lambda _s: selected)
+    model_selection.select(MODEL_ID, quantization=QUANTIZATION, offload=OFFLOAD)
+    guide = save_guide(store)
+    spec = controlnet_admission.preview(ControlNetPreview(source=guide.id, mode="pose"))
+    request = GenerateRequest(**generate_payload(), spatial_conditioning=spec)
+    pipe = SimpleNamespace(_progress_bar_config={"disable": True}, maybe_free_model_hooks=lambda: events.append("base_offload"))
+    events = []
+
+    backend = SimpleNamespace(
+        controlnet_qualified=lambda mode: mode == "pose",
+        refine_host=lambda: ("win32", "0.42.1", "NVIDIA GeForce RTX 5080", True),
+        controlnet_owner_refusal=lambda: None,
+        _tiled_refine_owner_refusal=lambda _pipe: "reload required",
+    )
+    with pytest.raises(ValueError, match="Reload the pinned Animagine"):
+        with controlnet_runner.prepared(backend, pipe, request, None):
+            pass
+
+    backend._tiled_refine_owner_refusal = lambda _pipe: None
+    with pytest.raises(Cancelled):
+        with controlnet_runner.prepared(backend, pipe, request, lambda: True):
+            pass
+
+    gib = 1024**3
+    fake_torch = SimpleNamespace(
+        bfloat16="bf16",
+        cuda=SimpleNamespace(empty_cache=lambda: None, mem_get_info=lambda _: (12 * gib, 16 * gib)),
+    )
+    monkeypatch.setattr(controlnet_runner, "windows_memory_status", lambda: (64 * gib, 24 * gib, 20 * gib))
+    monkeypatch.setattr(controlnet_runner, "_verified_snapshot", lambda _w: (events.append("snapshot") or tmp_path))
+    fake_hook = SimpleNamespace(remove=lambda: events.append("hook_remove"))
+    fake_cn = SimpleNamespace(to=lambda dev: events.append(f"cn_to_{dev}"))
+
+    @contextmanager
+    def fake_weights_loading():
+        events.append("weights_loading_enter")
+        yield
+        events.append("weights_loading_exit")
+
+    monkeypatch.setattr(controlnet_runner.loading, "weights_loading", fake_weights_loading)
+
+    class FakeControlNetModel:
+        @staticmethod
+        def from_pretrained(snapshot, **kwargs):
+            events.append("from_pretrained")
+            assert snapshot == tmp_path and kwargs["local_files_only"] is True
+            return fake_cn
+
+    class FakeRunner:
+        def set_progress_bar_config(self, **kwargs):
+            events.append(("pbar", kwargs))
+
+        def __call__(self, image, controlnet_conditioning_scale, generator, callback_on_step_end):
+            return None
+
+    class BadRunner:
+        def set_progress_bar_config(self, **kwargs):
+            pass
+
+        def __call__(self, image):
+            return None
+
+    runner_cls = [BadRunner]
+    monkeypatch.setattr(controlnet_runner.refine, "build", lambda _pipe, _cls, controlnet: runner_cls[0]())
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    monkeypatch.setitem(sys.modules, "accelerate", SimpleNamespace(
+        cpu_offload_with_hook=lambda cn, execution_device: (events.append(("offload", execution_device)) or (cn, fake_hook)),
+    ))
+    monkeypatch.setitem(sys.modules, "diffusers.models.controlnets.controlnet", SimpleNamespace(ControlNetModel=FakeControlNetModel))
+    monkeypatch.setitem(sys.modules, "diffusers.pipelines.controlnet.pipeline_controlnet_sd_xl", SimpleNamespace(StableDiffusionXLControlNetPipeline=object))
+
+    # Checkpoint 2 (after snapshot verification)
+    checks = iter([False, True])
+    with pytest.raises(Cancelled):
+        with controlnet_runner.prepared(backend, pipe, request, lambda: next(checks)):
+            pass
+
+    # Missing required __call__ parameter refusal
+    with pytest.raises(ValueError, match="lacks required guide"):
+        with controlnet_runner.prepared(backend, pipe, request, None):
+            pass
+
+    # Checkpoint 3 (right before yield)
+    runner_cls[0] = FakeRunner
+    events.clear()
+    checks = iter([False, False, True])
+    with pytest.raises(Cancelled):
+        with controlnet_runner.prepared(backend, pipe, request, lambda: next(checks)):
+            pass
+    assert events[-3:] == ["hook_remove", "cn_to_meta", "base_offload"]
+
+    # Exception inside yield triggers cleanup while preserving original exception
+    events.clear()
+    with pytest.raises(RuntimeError, match="inside yield"):
+        with controlnet_runner.prepared(backend, pipe, request, None):
+            assert "weights_loading_enter" in events and "weights_loading_exit" in events
+            assert ("offload", "cuda:0") in events
+            raise RuntimeError("inside yield")
+    assert events[-3:] == ["hook_remove", "cn_to_meta", "base_offload"]

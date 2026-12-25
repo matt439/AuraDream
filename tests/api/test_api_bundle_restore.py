@@ -126,3 +126,154 @@ def test_accepted_restore_keeps_its_pinned_input_after_view_closes(client, store
     assert result["image_binned"] is True and store.get_image(result["image_id"]) is None
     assert store.get_image(result["image_id"], include_binned=True).filename == keeper.filename
     assert not bundle_leases.downloads.leased(archive)
+
+
+def test_restore_edit_detailer_and_controlnet_selective_dependencies(client, store, tmp_path, monkeypatch):
+    from PIL import Image
+    from backend import controlnet_admission
+    from backend.controlnet_contract import SIZE as CN_SIZE, ControlNetPreview
+    from backend.instruction_edit import KONTEXT_V1, StoredInstructionEdit, descriptor_from_image
+    from backend.schemas import GenerateRequest
+    from backend.tiled_refine_contract import MODEL_ID, QUANTIZATION
+    from tests.helpers.detailer_helpers import plan_for, save_detail
+
+    # 1) Edit record with full RGB source proof
+    with Image.new("RGB", (1024, 1024), (11, 32, 47)) as src_img:
+        edit_src = store.save_image(
+            src_img, GenerateRequest(prompt="edit source", width=1024, height=1024),
+            seed=3, duration_ms=1, model_id="source/checkpoint", quantization="fp8",
+        )
+        proof = descriptor_from_image(edit_src.filename, src_img)
+    bound = StoredInstructionEdit(source=edit_src.id, recipe="kontext-v1", edit_source=proof)
+    with Image.new("RGB", (512, 512), (50, 30, 10)) as child_img:
+        edited = store.save_image(
+            child_img, GenerateRequest(prompt="make it night", edit=bound, width=512, height=512, seed=7),
+            seed=7, duration_ms=1, model_id=KONTEXT_V1.model_id, quantization="fp8",
+        )
+
+    # 2) Detailer record with frozen plan masks
+    det_src = save_source("detailer source", seed=11)
+    plan = plan_for(det_src, regions=2)
+    detailed = save_detail(det_src, plan, pass_index=0)
+
+    # 3) ControlNet record with guide link
+    with Image.new("RGB", CN_SIZE, (32, 8, 128)) as guide_img:
+        guide = store.save_image(
+            guide_img, GenerateRequest(prompt="cn guide", width=1024, height=1024),
+            seed=4, duration_ms=1, model_id=MODEL_ID, quantization=QUANTIZATION,
+        )
+    cn_spec = controlnet_admission.preview(ControlNetPreview(source=guide.id, mode="pose"))
+    with Image.new("RGB", CN_SIZE, (12, 34, 56)) as cn_out:
+        conditioned = store.save_image(
+            cn_out,
+            GenerateRequest(prompt="cn out", width=1024, height=1024, steps=28,
+                            guidance_scale=5, num_images=1, seed=42, spatial_conditioning=cn_spec),
+            seed=42, duration_ms=1, model_id=MODEL_ID, quantization=QUANTIZATION,
+        )
+
+    archive = Path(bundles.export_bundle(keep_gallery=True)["path"])
+    use_destination(store, monkeypatch, tmp_path)
+    headers = _open(client, archive)
+
+    # Edit: omitted source keeps intent unresolved; included source restores and remaps.
+    edit_preview = client.post(RESTORE_PATH + "/preview", headers=headers, json={"image_id": edited.id}).json()
+    assert [(d["kind"], d["role"], d["id"], d["status"]) for d in edit_preview["dependencies"]] == [
+        ("image", "edit", edit_src.id, "available"),
+    ]
+    omitted_edit = _finish(client, _selected(client, headers, edited.id))["result"]
+    assert omitted_edit["replay_unavailable"] and store.get_image(omitted_edit["image_id"]).edit.source is None
+
+    # Detailer: mask dependency comes from plan.masks even without selecting refine source.
+    det_preview = client.post(RESTORE_PATH + "/preview", headers=headers, json={"image_id": detailed.id}).json()
+    mask_deps = [d for d in det_preview["dependencies"] if d["kind"] == "mask"]
+    assert {d["id"] for d in mask_deps} == set(plan.masks)
+    assert all(d["status"] == "available" for d in mask_deps)
+    # Restore detailer alone (refine source omitted): masks from detailer plan are still included.
+    det_alone = _finish(client, _selected(client, headers, detailed.id))["result"]
+    assert det_alone["imported"] == 1
+    assert all(store.mask_path(digest).is_file() for digest in plan.masks)
+
+    # ControlNet: colliding live ID never hijacks an omitted guide.
+    save_source("colliding cn id", seed=99)
+    cn_preview = client.post(RESTORE_PATH + "/preview", headers=headers, json={"image_id": conditioned.id}).json()
+    assert [(d["kind"], d["role"], d["id"], d["status"]) for d in cn_preview["dependencies"]] == [
+        ("image", "controlnet", guide.id, "available"),
+    ]
+    cn_omitted = _finish(client, _selected(client, headers, conditioned.id))["result"]
+    assert cn_omitted["replay_unavailable"]
+    assert store.get_image(cn_omitted["image_id"]).spatial_conditioning.source is None
+
+    # Fresh destination: restoring with sources resolves and remaps edit and ControlNet links.
+    use_destination(store, monkeypatch, tmp_path / "with-sources")
+    save_source("unrelated colliding id", seed=77)
+    included_edit = _finish(client, _selected(client, headers, edited.id, [edit_src.id]))["result"]
+    assert not included_edit["replay_unavailable"]
+    assert store.get_image(included_edit["image_id"]).edit.source is not None
+
+    cn_included = _finish(client, _selected(client, headers, conditioned.id, [guide.id]))["result"]
+    assert not cn_included["replay_unavailable"]
+    restored_cn = store.get_image(cn_included["image_id"]).spatial_conditioning
+    assert restored_cn.source is not None and store.get_image(restored_cn.source).filename == guide.filename
+
+
+def test_restore_catalogue_archived_mask_fallbacks_and_source_proven_negatives(store, tmp_path):
+    import json
+    import zipfile
+    from PIL import Image
+    from backend import outpaint
+    from backend.bundles.restore import RestoreCatalogue
+    from backend.bundles.common import _rows
+    from backend.bundles import images as bundle_images
+    from backend.schemas import Outpaint
+
+    # Embedded-mask fallback and rebuilt-outpaint fallback without standalone masks/<digest>.png
+    source, keeper, digest, _ = _inpaint_gallery()
+    spec = Outpaint(left=32, right=16)
+    with outpaint.mask(304, 256, spec) as built:
+        op_digest = storage.store_mask(built)[0]
+    from backend.schemas import GenerateRequest
+    op_req = GenerateRequest(
+        prompt="outpainted", width=304, height=256, steps=28,
+        refine=source.id, strength=0.6, outpaint=spec,
+    ).model_copy(update={"mask": op_digest})
+    op_keeper = storage.save_image(
+        Image.new("RGB", (304, 256), (20, 40, 60)), op_req,
+        seed=5, duration_ms=1, model_id="test/model", job_id="job-op", run_id="run-op",
+    )
+    archive = Path(bundles.export_bundle(keep_gallery=True)["path"])
+    with zipfile.ZipFile(archive) as zf:
+        manifest = json.loads(zf.read("manifest.json"))
+        # Drop standalone mask files to force PNG-embedded and outpaint-rebuild fallbacks.
+        stripped_files = {k: v for k, v in manifest["files"].items() if not k.startswith("masks/")}
+        rows = _rows(store.settings.db_path)
+        cat = RestoreCatalogue(archive, zf, rows, {**manifest, "files": stripped_files}, {})
+        keeper_row = next(r for r in rows if r["id"] == keeper.id)
+        op_row = next(r for r in rows if r["id"] == op_keeper.id)
+        assert cat._archived_mask(keeper_row, digest) is True
+        assert cat._archived_mask(op_row, op_digest) is True
+
+        # Direct _source_proven negative cases: self-reference, mismatched filename, mismatched hash.
+        from backend.instruction_edit import StoredInstructionEdit, descriptor_from_image
+        with Image.new("RGB", (1024, 1024), (1, 2, 3)) as img:
+            src_rec = store.save_image(
+                img, GenerateRequest(prompt="s", width=1024, height=1024),
+                seed=1, duration_ms=1, model_id="test/model",
+            )
+            good_proof = descriptor_from_image(src_rec.filename, img)
+        edit_spec = StoredInstructionEdit(source=src_rec.id, recipe="kontext-v1", edit_source=good_proof)
+        fake_row = {
+            "id": 999, "edit": edit_spec.model_dump_json(),
+        }
+        src_entry = {"id": src_rec.id, "filename": src_rec.filename}
+        cat.inspected[f"images/{src_rec.filename}"] = bundle_images._Pixels(
+            hash="f" * 16, width=1024, height=1024, identity="x", rgb=True,
+            rgb_hash="f" * 64, prepared_rgb_hash="f" * 64,
+        )
+        # Self-referencing source ID is always refused.
+        assert cat._source_proven({**fake_row, "id": src_rec.id}, "edit", src_entry) is False
+        cat.inspected["images/other.png"] = cat.inspected[f"images/{src_rec.filename}"]
+        # Mismatched filename is refused.
+        assert cat._source_proven(fake_row, "edit", {"id": src_rec.id, "filename": "other.png"}) is False
+        # Mismatched hash is refused.
+        bad_edit = edit_spec.model_copy(update={"edit_source": good_proof.model_copy(update={"hash": "0" * 64})})
+        assert cat._source_proven({"id": 999, "edit": bad_edit.model_dump_json()}, "edit", src_entry) is False

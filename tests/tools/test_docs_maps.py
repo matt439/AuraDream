@@ -181,3 +181,28 @@ def test_every_fake_route_and_flag_is_in_agents_and_rules():
         if not re.search(rf"(?<![\w/-]){re.escape(name)}(?![\w/-])", text)
     ]
     assert missing == []
+
+
+def test_no_retired_flat_module_references_in_agents_and_rules():
+    retired = (
+        "backup_settings", "backup_retention", "backup_receipts",
+        "api_presets", "api_snippets", "api_bundles", "api_prompt",
+        "api_rerender", "api_png", "api_swap", "api_refine_batch", "api_more_seeds",
+        "schemas_generate", "schemas_prompt",
+        "bundle_images", "bundle_recovery", "bundle_archive", "bundle_crypto",
+        "bundle_leases", "bundle_delete", "bundle_common",
+    )
+    allowed = {"api_helpers", "backup_credential"}
+    pattern = re.compile(
+        r"(?<![\w/-])(" + "|".join(sorted(retired, key=len, reverse=True)) + r")(\.py|\.[A-Za-z_]\w*)?(?![\w/-])"
+    )
+    stale: list[str] = []
+    for doc in ("AGENTS.md", "docs/rules.md"):
+        text = (ROOT / doc).read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for match in pattern.finditer(line):
+                stem = match.group(1)
+                if stem in allowed:
+                    continue
+                stale.append(f"{doc}:{lineno}: {match.group(0)}")
+    assert stale == []

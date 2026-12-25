@@ -77,7 +77,8 @@ def prove_gallery_source(
                     raise ValueError(decode_message) from exc
                 if not record.content_hash or actual_hash != record.content_hash:
                     raise (
-                        recorded_error if recorded is not None and recorded_error is not None
+                        ValueError(provenance_message) if provenance_message
+                        else recorded_error if recorded is not None and recorded_error is not None
                         else ValueError(provenance_message)
                     )
             try:
@@ -88,7 +89,8 @@ def prove_gallery_source(
         if check_provenance == "rgb":
             if not record.content_hash or proof.hash[:16] != record.content_hash:
                 raise (
-                    recorded_error if recorded is not None and recorded_error is not None
+                    ValueError(provenance_message) if provenance_message
+                    else recorded_error if recorded is not None and recorded_error is not None
                     else ValueError(provenance_message)
                 )
         if recorded is not None and proof != recorded:

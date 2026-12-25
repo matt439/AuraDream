@@ -329,7 +329,9 @@ def test_a_job_pauses_between_cells_and_hands_the_card_back(client, fake):
     release.set()
     held = wait_for(client, job_id, lambda s: s["paused"])
     started = len(fake.requests)
-    time.sleep(0.15)
+    # Wait past backend/job_passes.py's 0.25 s _hold poll interval to confirm
+    # no new cell starts while paused.
+    time.sleep(0.35)
     assert len(fake.requests) == started  # nothing new starts while held
     assert held["status"] == "running" and fake.cache_freed == 1
     assert client.get("/api/jobs").json()[0]["paused"] is True

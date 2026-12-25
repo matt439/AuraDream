@@ -267,3 +267,70 @@ def test_prepare_filesystem_failure_is_a_worded_refusal(client, detectors, monke
     monkeypatch.setattr(detectors, "prepare", refused)
     response = client.post("/api/detailer/prepare", json={"detector": "test"})
     assert response.status_code == 422 and "cache cannot be written" in response.text
+
+
+def test_preview_sweeps_expired_entries_and_evicts_oldest(client, detectors, monkeypatch):
+    record = source(client)
+    now = [100.0]
+    monkeypatch.setattr(api_detailer, "monotonic", lambda: now[0])
+    expired = preview(client, record)
+    now[0] += api_detailer.PREVIEW_TTL + 1.0
+    first = preview(client, record)
+    # Expired entry is swept once a new preview arrives.
+    assert queue(client, expired).status_code == 409
+    receipts = [first]
+    for _ in range(api_detailer.MAX_PREVIEWS):
+        receipts.append(preview(client, record))
+    # Oldest entry evicted at MAX_PREVIEWS.
+    assert queue(client, first).status_code == 409
+    # Latest entry remains valid.
+    assert queue(client, receipts[-1]).status_code == 200
+
+
+def test_detailer_idle_disconnect_cancels_and_retains_gate_until_unwind(fake, store, detectors, monkeypatch):
+    import asyncio
+    import httpx
+    from backend import main
+    from tests.helpers.api_helpers import ORIGIN
+
+    model_selection.select("cagliostrolab/animagine-xl-4.0")
+    main.jobs = main.JobManager(fake, main.ensure_loaded)
+    started, released = threading.Event(), threading.Event()
+    cancelled = threading.Event()
+
+    def blocking_detect(detector_id, image, should_cancel):
+        started.set()
+        while not released.wait(0.01):
+            if should_cancel():
+                cancelled.set()
+        return [], []
+
+    monkeypatch.setattr(detectors, "detect", blocking_detect)
+    with Image.new("RGB", (256, 256), "blue") as img:
+        rec = store.save_imported_source(img, "src.png")
+
+    async def scenario():
+        transport = httpx.ASGITransport(app=main.app)
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url=ORIGIN) as ac:
+                task = asyncio.create_task(ac.post("/api/detailer/preview", json={"source": rec.id, "detector": "test"}))
+                assert await asyncio.to_thread(started.wait, 30)
+                task.cancel()
+                # Verify cancel event fires and gate stays held while daemon is still running.
+                assert await asyncio.to_thread(cancelled.wait, 30)
+                assert main.jobs._gate.locked()
+                released.set()
+                try:
+                    await asyncio.wait_for(task, 30)
+                except (asyncio.CancelledError, httpx.ReadError):
+                    pass
+                for _ in range(100):
+                    if not main.jobs._gate.locked():
+                        break
+                    await asyncio.sleep(0.02)
+                assert not main.jobs._gate.locked()
+        finally:
+            released.set()
+            await main.jobs.shutdown()
+
+    asyncio.run(scenario())

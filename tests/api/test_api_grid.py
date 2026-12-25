@@ -311,29 +311,45 @@ def test_a_grid_stops_at_its_time_budget_and_says_so(client, fake):
     assert preview["cells"] == 4 - len(done["images"])
 
 
-def test_a_pause_stops_the_time_budgets_clock(client, fake):
+def test_a_pause_stops_the_time_budgets_clock(client, fake, monkeypatch):
     # The budget is working time. Its deadline was fixed at submission, so a
     # grid paused past it ended at the Resume with no cell run - "Time
     # budget reached" - however little of the budget it had used.
+    from types import SimpleNamespace
+    from backend import jobs as jobs_mod
+
+    now = [time.time()]
+    mono = [time.monotonic()]
+    clock = SimpleNamespace(
+        time=lambda: now[0],
+        monotonic=lambda: mono[0],
+        perf_counter=time.perf_counter,
+        sleep=time.sleep,
+    )
+    monkeypatch.setattr(jobs_mod, "time", clock)
+    release = threading.Event()
+    fake.hold = release
+    fake.hold_when = lambda _: len(fake.requests) == 2
     fake.step_seconds = 0.01
     job_id = client.post("/api/grid", json={
         "prompt": "x", "width": 256, "height": 256, "steps": 4, "steps_axis": "4,5,6,7,8,9",
-        # 8 s; the six cells take about 0.4 s locally, but a Windows CI
-        # runner spent 1.5 s of a 1.5 s budget on three of them.
         "seed": 1, "budget_minutes": 8 / 60,
     }).json()["job_id"]
     wait_for(client, job_id, lambda s: len(s["images"]) >= 1)
+    assert fake.holding.wait(30)
     client.post(f"/api/jobs/{job_id}/pause")
+    release.set()
     held = wait_for(client, job_id, lambda s: s["paused"])
-    # Paused until past the deadline fixed at submission.
-    slept = max(0.0, held["deadline"] - time.time()) + 0.5
-    time.sleep(slept)
-    assert time.time() > held["deadline"]
+    # Advance both wall and monotonic clocks past the deadline fixed at submission.
+    jumped = max(0.0, held["deadline"] - now[0]) + 0.5
+    now[0] += jumped
+    mono[0] += jumped
+    assert now[0] > held["deadline"]
     client.post(f"/api/jobs/{job_id}/pause?value=false")
     done = stream_job(client, job_id)[-1]
     assert done["status"] == "done" and done["stopped_by"] is None and len(done["images"]) == 6
     # Moved on by the pause, which the page's "left (budget)" reads.
-    assert done["deadline"] - held["deadline"] >= slept
+    assert done["deadline"] - held["deadline"] >= jumped
 
 
 def test_the_preview_shows_the_prompts_it_would_render(client):
