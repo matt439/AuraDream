@@ -46,13 +46,17 @@ from .png_settings import crop_anchor as _crop_anchor
 from .refusal_codes import IMAGE_BINNED, IMAGE_UNKNOWN, MASK_MISSING, CodedError
 # The pure codecs, imported back by name: storage uses most of them, and the
 # reindex, the bundle layer and the CLI reach all of them as `storage.<name>`.
-from .record_fields import (  # noqa: F401 - re-exported for storage.<name>
-    _MASK_HASH, _batch, _canonical_mask_crop, _canonical_outpaint, _mask, _peak, _upscaler, chunk_mask_crop,
-    chunk_outpaint, embedded_mask_picture, malformed_mask_crop, malformed_outpaint, mask_crop_box, mask_crop_chunk,
-    mask_crop_parameters, mask_hash, mask_provenance, open_mask, outpaint_chunk, outpaint_mask_hash,
-    outpaint_parameters, parameters_mask_crop, parse_mask_crop_box, peak_chunk, proven_mask_crop,
-    rebuilt_outpaint_mask, recovered_mask_crop, recovered_outpaint, stored_mask_crop, stored_mask_crop_box,
-    without_mask_crop_parameters,
+from .record_fields import (  # re-exported for storage.<name>
+    _MASK_HASH as _MASK_HASH, _batch, _canonical_mask_crop, _canonical_outpaint, _mask, _peak, _upscaler,
+    chunk_mask_crop, chunk_outpaint, embedded_mask_picture as embedded_mask_picture,
+    malformed_mask_crop as malformed_mask_crop, malformed_outpaint as malformed_outpaint,
+    mask_crop_box, mask_crop_chunk, mask_crop_parameters, mask_hash, mask_provenance,
+    open_mask as open_mask, outpaint_chunk, outpaint_mask_hash as outpaint_mask_hash,
+    outpaint_parameters, parameters_mask_crop as parameters_mask_crop, parse_mask_crop_box,
+    peak_chunk, proven_mask_crop, rebuilt_outpaint_mask as rebuilt_outpaint_mask,
+    recovered_mask_crop as recovered_mask_crop, recovered_outpaint as recovered_outpaint,
+    stored_mask_crop, stored_mask_crop_box as stored_mask_crop_box,
+    without_mask_crop_parameters as without_mask_crop_parameters,
 )
 from .search import fts_prefix_match, parse_search, word_match
 from .schemas import ImageRecord, OutpaintSpec, effective_true_cfg
@@ -90,11 +94,11 @@ THUMB_SIDE = 384
 PARTIAL_SETTLE_SECONDS = 3600
 
 
-def _thumb_path(path):
+def _thumb_path(path: Path) -> Path:
     return path.parent / "thumbnails" / path.with_suffix(".webp").name
 
 
-def _thumb_files() -> list:
+def _thumb_files() -> list[Path]:
     """New thumbnails and any old siblings a migration could not move."""
     return [
         *settings.outputs_dir.glob("*.webp"),
@@ -102,7 +106,7 @@ def _thumb_files() -> list:
     ]
 
 
-def _move_thumbnail(png) -> None:
+def _move_thumbnail(png: Path) -> None:
     """Move a known PNG's legacy thumbnail, without replacing a destination."""
     old = png.with_suffix(".webp")
     target = _thumb_path(png)
@@ -126,7 +130,7 @@ def _migrate_thumbnails() -> None:
             _move_thumbnail(png)
 
 
-def _encode_thumb(image: Image.Image, path):
+def _encode_thumb(image: Image.Image, path: Path) -> Path | None:
     """A small WEBP for the cards and the sheet, encoded to `<path>.part`.
 
     Returns the partial for `_place_thumb`, or None when encoding failed. It
@@ -152,7 +156,7 @@ def _encode_thumb(image: Image.Image, path):
     return partial
 
 
-def _place_thumb(partial, path) -> None:
+def _place_thumb(partial: Path, path: Path) -> None:
     """Rename an encoded thumbnail into place; called under the reservation."""
     try:
         partial.replace(path)
@@ -514,7 +518,7 @@ def _box_within(text: Any, width: int, height: int) -> str | None:
         crop = parse_mask_crop_box(text)
     except ValueError:
         return None
-    x1, y1, x2, y2 = crop.box
+    _x1, _y1, x2, y2 = crop.box
     return mask_crop_box(crop) if x2 <= width and y2 <= height else None
 
 
@@ -974,7 +978,7 @@ def _save_png(
     return _row_to_record(row, row["refine"] in missing, row["refine"] in binned, *lineage_states[row["id"]])
 
 
-def _rename_with_retry(src, dst, attempts: int = 5) -> None:
+def _rename_with_retry(src: Path, dst: Path, attempts: int = 5) -> None:
     """`src.replace(dst)`, retried over a few hundred milliseconds.
 
     On Windows a just-closed multi-megabyte file is exactly what an antivirus
@@ -995,7 +999,7 @@ def _rename_with_retry(src, dst, attempts: int = 5) -> None:
 def _page(
     conn: sqlite3.Connection,
     clause: str,
-    params: list,
+    params: list[Any],
     limit: int,
     offset: int,
     before: int | None = None,
@@ -1064,7 +1068,7 @@ def list_images(
     if scope and include_unscoped_sources and include_imported:
         scope = GALLERY_CHECKPOINT_SCOPE
     where: list[str] = []
-    params: list = []
+    params: list[Any] = []
     if not include_imported:
         where.append("imported_name IS NULL")
     if favorites_only:
@@ -1085,7 +1089,8 @@ def list_images(
     # replaces them together, so a word and an excluded word are never
     # matched two different ways.
     text_at, text_params_at = len(where), len(params)
-    if words:
+    use_like_fallback = any(('"' in t or "\x00" in t) for t in (*words, *excluded))
+    if words and not use_like_fallback:
         # Each free word is a quoted phrase with FTS5's prefix star (GAL#25):
         # the box searches as you type, and `drag` finds dragon before the
         # word is finished. The quotes keep AND, OR, NOT and NEAR words and
@@ -1093,14 +1098,14 @@ def list_images(
         # (`blue-ey`) is a phrase whose last token is the prefix.
         where.append("id IN (SELECT rowid FROM images_fts WHERE images_fts MATCH ?)")
         params.append(fts_prefix_match(words))
-    if excluded:
+    if excluded and not use_like_fallback:
         # One NOT IN for every excluded word: `prompt` is NOT NULL, so no row
         # is lost to a NULL here, and an exclusion-only search needs no MATCH.
         # No star: `-blonde` leaves out the word, never every word it starts.
         where.append("id NOT IN (SELECT rowid FROM images_fts WHERE images_fts MATCH ?)")
         params.append(" OR ".join('"' + t.replace('"', '""') + '"' for t in excluded))
 
-    def clause_for(head: str) -> tuple[str, list]:
+    def clause_for(head: str) -> tuple[str, list[Any]]:
         parts = [head, *where] if head else where
         return (f"WHERE {' AND '.join(parts)}" if parts else ""), (
             [model_id, *params] if head else list(params)
@@ -1108,6 +1113,8 @@ def list_images(
 
     with _session() as conn:
         try:
+            if use_like_fallback:
+                raise sqlite3.OperationalError("literal quote fallback")
             total, rows = _page(conn, *clause_for(scope), limit, offset, before)
         except sqlite3.OperationalError:
             if not words and not excluded:
@@ -1557,7 +1564,7 @@ def thumbnail_for(image: Image.Image, filename: str) -> None:
             _unlink(partial)
 
 
-def reference_paths(ids: Sequence[int], noun: str = "reference image") -> list:
+def reference_paths(ids: Sequence[int], noun: str = "reference image") -> list[Path]:
     """The PNGs behind a request's reference ids, in the order they were given.
 
     The whole reason references are ids: a path taken from the request and
@@ -1906,7 +1913,7 @@ def set_favorites(image_ids: Sequence[int], favorite: bool) -> dict[str, list[in
     }
 
 
-def _unlink(path) -> bool:
+def _unlink(path: Path) -> bool:
     """Delete a file, tolerating both "already gone" and "someone has it open"."""
     try:
         path.unlink(missing_ok=True)

@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from collections.abc import Callable, Mapping
 from types import SimpleNamespace
+from typing import Any
 
 from backend.generate_args import _grid_flags
 
@@ -23,7 +25,10 @@ class _ServerError(Exception):
         self.status = status
 
 
-def _server_json(base: str, path: str, *, body=None, data=None, headers=None, timeout=30.0) -> dict:
+def _server_json(
+    base: str, path: str, *, body: Any = None, data: bytes | None = None,
+    headers: Mapping[str, str] | None = None, timeout: float = 30.0,
+) -> dict[str, Any]:
     """One HTTP call, never retried: a lost submission may already be queued.
 
     With `AURADREAM_PASSCODE` set in this environment every call carries it
@@ -79,7 +84,7 @@ def _server_json(base: str, path: str, *, body=None, data=None, headers=None, ti
     return answer
 
 
-def _check_server_selection(args, status: dict) -> None:
+def _check_server_selection(args: argparse.Namespace, status: dict[str, Any]) -> None:
     """Refuse flags or environment naming loading settings the server is not
     using; --via-server asserts the selection, never switches it."""
     import os
@@ -106,7 +111,7 @@ def _check_server_selection(args, status: dict) -> None:
             )
 
 
-def _server_spatial_conditioning(value: dict | None, status: dict) -> dict:
+def _server_spatial_conditioning(value: dict[str, Any] | None, status: dict[str, Any]) -> dict[str, Any]:
     """Send the recorded recipe once the selected server says it can run it."""
     if value is None:
         return {}
@@ -124,8 +129,12 @@ def _server_spatial_conditioning(value: dict | None, status: dict) -> dict:
     return {"spatial_conditioning": value}
 
 
-def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_image, width, height, sized, outpaint_sides, *,
-                check_carried_source, mask_from_record, resolved_execution) -> int:
+def _via_server(
+    args: argparse.Namespace, parser: argparse.ArgumentParser, source: dict[str, Any] | None,
+    carried: Any, mask_image: Any, width: int, height: int, sized: bool, outpaint_sides: Any, *,
+    check_carried_source: Callable[..., Any], mask_from_record: Callable[..., Any],
+    resolved_execution: Callable[..., Any],
+) -> int:
     """Script the public API; all model defaults and admission stay server-owned.
 
     The three helpers it shares with the local run are `generate`'s
@@ -190,7 +199,7 @@ def _via_server(args, parser: argparse.ArgumentParser, source, carried, mask_ima
             print(f"note: the PNG was made with quant={made_with}; the server uses {status['quantization']}, so the pixels will differ", file=sys.stderr)
         records = {}
 
-        def record(image_id, include_binned=False):
+        def record(image_id: int, include_binned: bool = False) -> SimpleNamespace:
             if image_id not in records:
                 records[image_id] = _server_json(base, f"/api/images/{image_id}")
             return SimpleNamespace(**records[image_id])

@@ -36,6 +36,7 @@ part of `guide_for`: the page shows findings, not the rules behind them.
 from __future__ import annotations
 
 from collections.abc import Collection
+from typing import Any
 
 # The primary sources the `analysis` entries point at, as design-notes keeps
 # them. BFL's unified guide covers the whole FLUX family (FLUX.1, Kontext,
@@ -1435,7 +1436,7 @@ _ANIMA_TAGS = (
 )
 
 
-def _anima_helper(*, score: bool) -> dict:
+def _anima_helper(*, score: bool) -> dict[str, Any]:
     """The card's named tags, by its own sections: the quality tags (and,
     where the variant's advice allows them, the score tags), the time
     period and meta tags, the safety tags and the person count its order
@@ -1473,7 +1474,7 @@ def _anima_helper(*, score: bool) -> dict:
     }
 
 
-def _anima_order(groups: Collection[str]) -> dict:
+def _anima_order(groups: Collection[str]) -> dict[str, Any]:
     """`analysis.order` over a variant's helper groups. Danbooru's meta
     category goes with the general tags: the card's full tag example writes
     twitter username, a Danbooru meta tag, among them, and the meta tags it

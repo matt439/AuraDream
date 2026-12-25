@@ -70,16 +70,16 @@ def _peak(value: Any) -> int | None:
     return value if type(value) is int and value >= 0 else None
 
 
-def peak_chunk(row: Mapping[str, Any]) -> dict:
+def peak_chunk(row: Mapping[str, Any]) -> dict[str, int]:
     """The peak keys as `save_image` writes them: absent where unmeasured."""
     return {
-        key: _peak(row.get(key))
+        key: value
         for key in ("vram_peak_allocated", "vram_peak_reserved")
-        if _peak(row.get(key)) is not None
+        if (value := _peak(row.get(key))) is not None
     }
 
 
-def open_mask(source, digest: str) -> Image.Image | None:
+def open_mask(source: Any, digest: str) -> Image.Image | None:
     """The mask `source` (a path, or a PNG's bytes) holds, where it is the
     mask `digest` names: one `L` channel whose `mask_hash` - its size
     and its levels - is that hash. None for anything else, a file that is

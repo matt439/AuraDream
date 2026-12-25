@@ -58,7 +58,7 @@ class Job:
     total_runs: int = 1
     # What the current cell varies, for a grid; None for an ordinary sweep.
     label: str | None = None
-    images: list[dict] = field(default_factory=list)
+    images: list[dict[str, Any]] = field(default_factory=list)
     # The ids of those images gone from the gallery since - deleted, or in
     # the recycle bin until a restore (`JobManager.forget_images`,
     # `restore_images`). `images` keeps them - `image_count` is how much the job produced, which
@@ -71,14 +71,14 @@ class Job:
     failures: int = 0
     # Which cells those were - each one's label, seed and error - so the page
     # can name the hole in the sheet rather than count it.
-    failed_cells: list[dict] = field(default_factory=list)
+    failed_cells: list[dict[str, Any]] = field(default_factory=list)
     # Zero-based positions, independent of a label or seed that can repeat.
     # Retained outcomes use these to identify failed calls after a restart.
     failed_indices: list[int] = field(default_factory=list)
     completed_indices: list[int] = field(default_factory=list)
     # Intentional skips are missing cells, not backend failures. Keep their
     # indices in the terminal outcome without invoking the failure stop rule.
-    skipped_cells: list[dict] = field(default_factory=list)
+    skipped_cells: list[dict[str, Any]] = field(default_factory=list)
     skipped_indices: list[int] = field(default_factory=list)
     # Submitted as cells (a grid, a sweep, a re-render) rather than as one
     # request's repeats: what the page calls each one, a cell or an image.
@@ -313,7 +313,7 @@ class Job:
             return f"1 {self.unit}"
         return f"{count} {'batches' if self.unit == 'batch' else self.unit + 's'}"
 
-    def publish(self, event: dict) -> None:
+    def publish(self, event: dict[str, Any]) -> None:
         """Hand an event to every attached stream. Event-loop thread only."""
         for sub in list(self.subscribers):
             if hasattr(sub, "push"):

@@ -13,7 +13,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Path, Query
 
@@ -44,14 +44,14 @@ class _Expansion:
             raise Cancelled("prompt expansion stopped")
 
 
-def tag_helper_config(model_id: str) -> dict:
+def tag_helper_config(model_id: str) -> dict[str, Any]:
     helper = guide_for(model_id).get("tag_helper")
     if not helper or helper.get("vocabulary") != "danbooru":
         raise HTTPException(status_code=404, detail="this checkpoint has no tag vocabulary")
     return helper
 
 
-def chip_verdicts(model_id: str, helper: dict, request: TagValidationRequest) -> TagValidationResponse:
+def chip_verdicts(model_id: str, helper: dict[str, Any], request: TagValidationRequest) -> TagValidationResponse:
     """The tag index's verdict on the chips and, given the prompt, their
     order slots. Blocking: the lookup reaches the network."""
     vocabulary = tag_lookup.active_vocabulary()
@@ -101,7 +101,7 @@ def expand_detail(exc: Exception) -> str:
 def create_router(services: AppServices) -> APIRouter:
     """The routes, reading the app's state through `services` per request."""
     router = APIRouter()
-    expansions: dict[str, tuple[_Expansion, asyncio.Task]] = {}
+    expansions: dict[str, tuple[_Expansion, asyncio.Task[PromptExpansion]]] = {}
     # A Stop can overtake its POST on the network. Remember a bounded set of
     # abandoned tickets so that late arrival cannot start another expansion.
     stopped_tickets: dict[str, float] = {}
@@ -115,7 +115,7 @@ def create_router(services: AppServices) -> APIRouter:
             del stopped_tickets[next(iter(stopped_tickets))]
 
     @router.post("/api/prompt/expand/{ticket}/stop")
-    async def stop_expansion(ticket: str = Path(min_length=1, max_length=64)) -> dict:
+    async def stop_expansion(ticket: str = Path(min_length=1, max_length=64)) -> dict[str, bool]:
         prune_stops()
         stopped_tickets[ticket] = time.monotonic()
         prune_stops()
@@ -142,7 +142,7 @@ def create_router(services: AppServices) -> APIRouter:
         # no author sentence asks for.
         avoid = set() if box == "negative" else tag_lookup.negative_tags(helper)
 
-        def find_matches() -> tuple[list[dict], str | None]:
+        def find_matches() -> tuple[list[dict[str, Any]], str | None]:
             vocabulary = tag_lookup.active_vocabulary()
             cutoff = helper.get("vocabulary_cutoff")
             if isinstance(vocabulary, tag_snapshot.OfflineTagVocabulary):
@@ -328,7 +328,7 @@ def create_router(services: AppServices) -> APIRouter:
         worker = asyncio.create_task(run_expansion(request, run))
         expansions[ticket] = (run, worker)
 
-        def finished(task: asyncio.Task) -> None:
+        def finished(task: asyncio.Task[PromptExpansion]) -> None:
             if expansions.get(ticket) == (run, task):
                 del expansions[ticket]
             if not task.cancelled():

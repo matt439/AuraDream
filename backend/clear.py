@@ -153,7 +153,7 @@ def _clear_where(args: argparse.Namespace) -> int:
     return 0
 
 
-def _masks(result: dict) -> str:
+def _masks(result: dict[str, int]) -> str:
     """The end of a "Deleted" line: the inpaint masks no image names any more."""
     return f", {result['masks']} unused inpaint mask(s)" if result.get("masks") else ""
 

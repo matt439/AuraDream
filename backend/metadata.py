@@ -121,7 +121,7 @@ def text_keyword(kind: bytes, data: bytes) -> bytes | None:
     return data.split(b"\0", 1)[0]
 
 
-def metadata_chunk(meta: dict) -> bytes:
+def metadata_chunk(meta: dict[str, Any]) -> bytes:
     """The whole `auradream` tEXt chunk for ``meta``: length, type, payload and CRC.
 
     The one encoding the reindex's copy-in and a bundle import's streaming
@@ -143,7 +143,7 @@ def text_chunk(keyword: str, text: str) -> bytes:
 def rewrite_png_metadata(
     source: IO[bytes],
     target: IO[bytes],
-    meta: dict,
+    meta: dict[str, Any],
     *,
     extra_text: Sequence[tuple[str, str]] = (),
     chunk_size: int = 1 << 20,
@@ -406,7 +406,7 @@ def edit_from_info(row: Mapping[str, Any], info: Mapping[str, Any] | None) -> St
     return edit_from_sources(row, meta)
 
 
-def execution_from_sources(row: dict, meta: dict | None) -> ExecutionSpec | None:
+def execution_from_sources(row: Mapping[str, Any], meta: Mapping[str, Any] | None) -> ExecutionSpec | None:
     """Read stored recipes without granting generation availability.
 
     An older SQL schema or PNG may omit execution entirely: recover the
@@ -429,7 +429,7 @@ def conditioning_from_info(row: Mapping[str, Any], info: Mapping[str, Any]) -> S
     return conditioning_from_sources(row, metadata)
 
 
-def execution_from_info(row: dict, info: dict | None) -> ExecutionSpec | None:
+def execution_from_info(row: Mapping[str, Any], info: Mapping[str, Any] | None) -> ExecutionSpec | None:
     """Strict recipe reconciliation from PNG header metadata, without decoding pixels."""
     raw = embedded_metadata(info) if info is not None else None
     metadata = json.loads(raw) if raw else None

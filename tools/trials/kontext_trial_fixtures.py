@@ -34,7 +34,7 @@ CASES = {
 }
 
 
-def _check_fields(where: str, actual: dict, expected: dict) -> None:
+def _check_fields(where: str, actual: dict[str, Any], expected: dict[str, Any]) -> None:
     for key, value in expected.items():
         if key not in actual or actual[key] != value:
             raise ValueError(f"{where}: {key} expected {value!r}, got {actual.get(key)!r}")
@@ -45,7 +45,7 @@ def _pixels(image: Image.Image) -> str:
         return hashlib.sha256(rgb.tobytes()).hexdigest()
 
 
-def plant_fixtures(data: Path, source: Path | None = None) -> dict[str, dict]:
+def plant_fixtures(data: Path, source: Path | None = None) -> dict[str, dict[str, Any]]:
     """Create a new scratch gallery in a separate process with isolated settings."""
     data = data.resolve()
     source = (source or SOURCE).resolve(strict=True)
@@ -88,7 +88,7 @@ def _plant(data: Path, source: Path) -> None:
                                             indent=2) + "\n", encoding="utf-8")
 
 
-def _gallery_png(data: Path, name: str) -> Path:
+def _gallery_png(data: Path, name: object) -> Path:
     outputs = (data / "outputs").resolve(strict=True)
     if not isinstance(name, str) or Path(name).name != name or Path(name).suffix != ".png":
         raise ValueError("Invalid scratch gallery PNG basename")
@@ -98,7 +98,7 @@ def _gallery_png(data: Path, name: str) -> Path:
     return path
 
 
-def verify_result(data: Path, fixture: dict, recipe: str, seed: int, job: dict, record: dict,
+def verify_result(data: Path, fixture: dict[str, Any], recipe: str, seed: int, job: dict[str, Any], record: dict[str, Any],
                   *, real: bool) -> dict[str, Any]:
     """Require the job, gallery GET, raw row and PNG to prove this exact edit."""
     source_size = (fixture["width"], fixture["height"])

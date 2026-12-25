@@ -4,5 +4,17 @@
   "pythonVersion": "3.13",
   "pythonPlatform": "All",
   "venvPath": ".",
-  "venv": ".venv"
+  "venv": ".venv",
+  "reportMissingParameterType": "error",
+  "reportUnusedVariable": "error",
+  "reportUnnecessaryCast": "error",
+  "reportUnnecessaryContains": "error",
+  "reportInvalidTypeVarUse": "error",
+  "reportDuplicateImport": "error",
+  "reportWildcardImportFromLibrary": "error",
+  "reportMissingTypeArgument": "warning",
+  "reportUnusedImport": "warning",
+  "reportUnusedClass": "warning",
+  "reportUnnecessaryIsInstance": "warning",
+  "reportUnnecessaryComparison": "warning"
 }

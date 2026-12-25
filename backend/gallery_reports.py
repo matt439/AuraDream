@@ -339,7 +339,7 @@ def seeds_within_budget(
 
 def execution_estimates(
     cells: Sequence[Any], model_id: str, *, disk: bool = True,
-) -> tuple[dict, int | None]:
+) -> tuple[dict[tuple[int, int], Any], int | None]:
     """Matching history per concrete canvas, and the sum of its PNG samples.
 
     Callers pass execution units in their real order, including Then refine's

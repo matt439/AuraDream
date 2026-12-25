@@ -230,10 +230,10 @@ def _not_a_reorder(candidate: str, prompt: str, style: str) -> str:
         _words(candidate) == _words(prompt)
     ):
 
-        def pieces(text: str, ordered: bool) -> Counter[tuple]:
+        def pieces(text: str, ordered: bool) -> Counter[tuple[str | None, tuple[str, ...]]]:
             # Each piece as its block's name, or None outside a block, and
             # its words: in their order, or in any.
-            found: Counter[tuple] = Counter()
+            found: Counter[tuple[str | None, tuple[str, ...]]] = Counter()
             for start, end, _ in _piece_spans(text, style):
                 block = _XML_BLOCK.fullmatch(text[start:end])
                 words = _WORDS.findall(text[start:end].translate(_FOLD).casefold())
@@ -243,7 +243,7 @@ def _not_a_reorder(candidate: str, prompt: str, style: str) -> str:
                 )] += 1
             return found
 
-        def blocks(text: str, ordered: bool) -> Counter[tuple]:
+        def blocks(text: str, ordered: bool) -> Counter[tuple[str | None, tuple[str, ...]]]:
             return Counter({
                 key: count for key, count in pieces(text, ordered).items() if key[0] is not None
             })

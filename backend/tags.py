@@ -15,6 +15,7 @@ import re
 import threading
 from collections.abc import Callable, Iterable
 from http.client import HTTPException
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -55,7 +56,7 @@ def wiki_definition(body: str) -> str | None:
     cut after its first sentence or at `DEFINITION_MAX`; None where the page
     opens with nothing but headings, lists and post embeds."""
 
-    def link(match: re.Match) -> str:
+    def link(match: re.Match[str]) -> str:
         target, shown = match.group(1), match.group(2)
         if shown is None:
             return target
@@ -87,7 +88,7 @@ class TagLookupUnavailable(RuntimeError):
     """The external vocabulary could not be reached or returned bad data."""
 
 
-def model_tag_result(tag: str) -> dict:
+def model_tag_result(tag: str) -> dict[str, Any]:
     """A name from the checkpoint author's own guide."""
     return {
         "tag": tag,
@@ -105,11 +106,11 @@ def model_tag_result(tag: str) -> dict:
 _ALIASABLE = frozenset({"not_found", "empty"})
 
 
-def _needs_alias(row: dict | None) -> bool:
+def _needs_alias(row: dict[str, Any] | None) -> bool:
     return row is None or (not row.get("is_deprecated") and int(row.get("post_count", 0)) <= 0)
 
 
-def alias_verdict(tag: str, canonical: dict) -> dict:
+def alias_verdict(tag: str, canonical: dict[str, Any]) -> dict[str, Any]:
     """`tag`'s verdict as an alias of the valid tag `canonical` describes.
 
     Danbooru's own redirect: posts tagged with the name are tagged with the
@@ -123,7 +124,7 @@ def alias_verdict(tag: str, canonical: dict) -> dict:
     }
 
 
-def special_tags(helper: dict) -> set[str]:
+def special_tags(helper: dict[str, Any]) -> set[str]:
     """Lowercase model-specific tags listed in a guide's tag helper."""
     names = {
         tag.lower()
@@ -167,7 +168,7 @@ def too_long(tag: str) -> bool:
     return len(tag.strip()) > TAG_NAME_MAX
 
 
-def grid_variable_result(tag: str) -> dict:
+def grid_variable_result(tag: str) -> dict[str, Any]:
     """A chip's answer for a grid placeholder (`{hair}`): no verdict, and the
     index never asked - it stands for the grid's values, not for a tag."""
     return {
@@ -182,7 +183,7 @@ def grid_variable_result(tag: str) -> dict:
     }
 
 
-def too_long_result(tag: str) -> dict:
+def too_long_result(tag: str) -> dict[str, Any]:
     return {
         "tag": tag,
         "valid": False,
@@ -197,7 +198,7 @@ def too_long_result(tag: str) -> dict:
 
 def unchecked_results(
     tags: list[str], special_tags: set[str], allow_year_tag: bool = True
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Preserve locally known model tags while the remote index is offline -
     and what needs no index at all: an item longer than any tag."""
     results = []
@@ -224,8 +225,8 @@ def unchecked_results(
 
 
 def rank_suggestions(
-    query: str, local: list[dict], remote: list[dict], avoid: set[str], limit: int = SUGGESTION_LIMIT
-) -> list[dict]:
+    query: str, local: list[dict[str, Any]], remote: list[dict[str, Any]], avoid: set[str], limit: int = SUGGESTION_LIMIT
+) -> list[dict[str, Any]]:
     """The guide's own tags and the index's, as one list for the box.
 
     An exact match first; then a name with the query at the start of any of
@@ -248,7 +249,7 @@ def rank_suggestions(
         (item, False) for item in remote if item["canonical"] not in names
     ]
 
-    def key(entry: tuple[int, tuple[dict, bool]]) -> tuple:
+    def key(entry: tuple[int, tuple[dict[str, Any], bool]]) -> tuple[int, bool, bool, int]:
         index, (item, guide) = entry
         name = normalize_tag(item["canonical"])
         match = (
@@ -259,7 +260,7 @@ def rank_suggestions(
         ahead = guide and 2 * len(wanted) >= len(name)
         return (match, not ahead, guide, index)
 
-    def avoided(item: dict) -> bool:
+    def avoided(item: dict[str, Any]) -> bool:
         name = normalize_tag(item["canonical"])
         return name in avoid and name != wanted
 
@@ -275,17 +276,17 @@ class DanbooruTagVocabulary:
     """Small cached client for the official Danbooru tag index."""
 
     def __init__(
-        self, fetch_json: Callable[[str, dict[str, str]], list[dict]] | None = None
+        self, fetch_json: Callable[[str, dict[str, str]], list[dict[str, Any]]] | None = None
     ):
         self._fetch_json = fetch_json or request_json
         self._lock = threading.Lock()
-        self._suggestions: dict[tuple[str, str | None], list[dict]] = {}
-        self._descriptions: dict[tuple[str, str | None], list[dict]] = {}
-        self._records: dict[str, dict | None] = {}
+        self._suggestions: dict[tuple[str, str | None], list[dict[str, Any]]] = {}
+        self._descriptions: dict[tuple[str, str | None], list[dict[str, Any]]] = {}
+        self._records: dict[str, dict[str, Any] | None] = {}
         # Antecedent -> active consequent, or None where the table has none.
         self._aliases: dict[str, str | None] = {}
 
-    def suggest(self, query: str, cutoff: str | None, limit: int = SUGGESTION_LIMIT) -> list[dict]:
+    def suggest(self, query: str, cutoff: str | None, limit: int = SUGGESTION_LIMIT) -> list[dict[str, Any]]:
         normalized = normalize_tag(query).replace("*", "").replace("?", "")
         if not normalized:
             return []
@@ -317,7 +318,7 @@ class DanbooruTagVocabulary:
             self._put(self._suggestions, key, suggestions, 256)
         return [dict(item) for item in suggestions]
 
-    def describe(self, query: str, cutoff: str | None, limit: int = 12) -> list[dict]:
+    def describe(self, query: str, cutoff: str | None, limit: int = 12) -> list[dict[str, Any]]:
         """General tags whose Danbooru wiki page mentions `query`, by post
         count, each with its page's first sentence: "cowlick" or "stupid
         hair" finds `ahoge`, whose name says neither. A page that only
@@ -394,7 +395,7 @@ class DanbooruTagVocabulary:
         special_tags: set[str],
         cutoff: str | None,
         allow_year_tag: bool = True,
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         normalized = {
             normalize_tag(tag)
             for tag in tags
@@ -481,13 +482,13 @@ class DanbooruTagVocabulary:
             yield chunk
 
     @staticmethod
-    def _put(cache: dict, key, value, maximum: int) -> None:
+    def _put[K, V](cache: dict[K, V], key: K, value: V, maximum: int) -> None:
         if key not in cache and len(cache) >= maximum:
             cache.pop(next(iter(cache)))
         cache[key] = value
 
 
-def _int_field(row: dict, key: str, default: int = 0) -> int:
+def _int_field(row: dict[str, Any], key: str, default: int = 0) -> int:
     value = row.get(key, default)
     if isinstance(value, bool) or not isinstance(value, (int, str)):
         raise TagLookupUnavailable(f"Danbooru returned an invalid {key} field")
@@ -497,7 +498,7 @@ def _int_field(row: dict, key: str, default: int = 0) -> int:
         raise TagLookupUnavailable(f"Danbooru returned an invalid {key} field") from exc
 
 
-def tag_eligible(row: dict, cutoff: str | None) -> bool:
+def tag_eligible(row: dict[str, Any], cutoff: str | None) -> bool:
     created = str(row.get("created_at") or "")[:10]
     return (
         not bool(row.get("is_deprecated"))
@@ -505,7 +506,7 @@ def tag_eligible(row: dict, cutoff: str | None) -> bool:
         and (cutoff is None or (bool(created) and created <= cutoff))
     )
 
-def tag_suggestion(row: dict) -> dict:
+def tag_suggestion(row: dict[str, Any]) -> dict[str, Any]:
     name = row.get("name")
     if not isinstance(name, str) or not name:
         raise TagLookupUnavailable("Danbooru returned an invalid tag name")
@@ -516,7 +517,7 @@ def tag_suggestion(row: dict) -> dict:
         "post_count": _int_field(row, "post_count", 0),
     }
 
-def _tag_validation(tag: str, row: dict | None, cutoff: str | None) -> dict:
+def _tag_validation(tag: str, row: dict[str, Any] | None, cutoff: str | None) -> dict[str, Any]:
     # `code` names the reason for the page, which marks a tag too new for
     # the checkpoint apart from one the index has never heard of: the
     # fixes differ, and matching on the sentence would break with its
@@ -558,7 +559,7 @@ def _tag_validation(tag: str, row: dict | None, cutoff: str | None) -> dict:
         "code": None,
     }
 
-def request_json(path: str, params: dict[str, str]) -> list[dict]:
+def request_json(path: str, params: dict[str, str]) -> list[dict[str, Any]]:
     url = f"{_API_BASE}{path}?{urlencode(params)}"
     request = Request(url, headers={"User-Agent": "AuraDream/0.1 tag-helper"})
     try:
@@ -582,7 +583,9 @@ def request_json(path: str, params: dict[str, str]) -> list[dict]:
     return data
 
 
-def tag_verdict(tag: str, row: dict | None, target: dict | None, cutoff: str | None) -> dict:
+def tag_verdict(
+    tag: str, row: dict[str, Any] | None, target: dict[str, Any] | None, cutoff: str | None
+) -> dict[str, Any]:
     verdict = _tag_validation(tag, row, cutoff)
     if verdict["code"] in _ALIASABLE and target is not None:
         canonical = _tag_validation(display_tag(target["name"]), target, cutoff)

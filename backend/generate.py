@@ -28,6 +28,8 @@ import argparse
 import contextlib
 import math
 import os
+from collections.abc import Callable
+from typing import Any
 import sys
 import time
 from pathlib import Path
@@ -226,7 +228,10 @@ def _server_holds_gpu(host: str, port: int, timeout: float = 5.0) -> str | None:
 DISK_FULL_POLL = 5.0
 
 
-def _save_held(p, should_cancel, what: str, image, ran, **fields):
+def _save_held(
+    p: SimpleNamespace, should_cancel: Callable[[], bool], what: str,
+    image: Any, ran: Any, **fields: Any,
+) -> Any:
     """`storage.save_image`'s record, the rendered image held in memory for
     as long as the gallery is busy in another process or the disk has no
     room (`jobs.disk_full`, the server worker's own reading). None when a Ctrl-C
@@ -273,8 +278,11 @@ def _save_held(p, should_cancel, what: str, image, ran, **fields):
                 return None
 
 
-def _then_refine_passes(p, backend, records, spec, pass_run, job_id, on_progress, should_cancel, streak,
-                        *, quiet: bool, live: bool, total_failed: int = 0, total_units: int | None = None):
+def _then_refine_passes(
+    p: SimpleNamespace, backend: Any, records: list[Any], spec: Any, pass_run: Any,
+    job_id: str, on_progress: Any, should_cancel: Callable[[], bool], streak: int,
+    *, quiet: bool, live: bool, total_failed: int = 0, total_units: int | None = None,
+) -> tuple[list[Any], int, int]:
     """A pass of each record a cell just saved, as the server's worker runs
     them (`JobManager._passes`): Mass refine's of that record, saved under
     the pass run; a failure keeps its base, and three in a row end the run.
@@ -383,7 +391,7 @@ def _project() -> SimpleNamespace:
     )
 
 
-def _mask_unusable(p: SimpleNamespace, request, mask_image, *, store: bool) -> str | None:
+def _mask_unusable(p: SimpleNamespace, request: Any, mask_image: Any, *, store: bool) -> str | None:
     """Why the inpaint's mask cannot run over its source, or None - the
     server's submit check (`submission_rules.mask_unusable`), after keeping the
     mask where this run has its picture (--mask, or the PNG's own copy) and
@@ -424,7 +432,7 @@ def _duration(seconds: float) -> str:
     return f"{minutes}m{secs:02d}s" if minutes else f"{secs}s"
 
 
-def _resolved_cli_execution(args, selected_loader: object, source: dict | None):
+def _resolved_cli_execution(args: argparse.Namespace, selected_loader: object, source: dict[str, Any] | None) -> Any:
     """Bind composer/replay identity before sources or grid identities."""
     from backend.execution import resolve_execution
 

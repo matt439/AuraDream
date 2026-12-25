@@ -46,6 +46,7 @@ import sys
 import time
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -59,9 +60,9 @@ try:
     from backend.controlnet_contract import ControlNetSpec
     from backend.execution import canonical_execution, execution_chunk, execution_from_json, execution_key
     from backend.instruction_edit import StoredInstructionEdit, descriptor_from_image, edit_key
-    from backend.detailer import StoredDetailer, region_mask, stored_json as detailer_json  # noqa: F401
+    from backend.detailer import StoredDetailer, region_mask as region_mask, stored_json as detailer_json
     from backend.metadata import (
-        PNG_METADATA_KEY,  # noqa: F401 - re-exported; tests read reindex.PNG_METADATA_KEY
+        PNG_METADATA_KEY as PNG_METADATA_KEY,  # re-exported; tests read reindex.PNG_METADATA_KEY
         PNG_METADATA_KEYS, PNG_SIGNATURE, canonical_edit, edit_chunk, edit_from_info,
         edit_from_json, edit_from_sources, execution_from_info,
         execution_from_sources, require_header_metadata, text_keyword,
@@ -128,13 +129,14 @@ from backend.reindex_helpers import (  # noqa: E402
     _same_tiled,
     _source_rows,
     _verify_retained_pixels,
-    _with_auradream_metadata,  # noqa: F401 - re-exported for tests
+    _with_auradream_metadata as _with_auradream_metadata,  # re-exported for tests
 )
 
 
 def _verify_merge_retained(
-    target: Path, image: Image.Image, known: dict, row: dict, *,
-    in_place: bool, execution, stored_edit, stored_detailer, stored_tiled, stored_spatial,
+    target: Path, image: Image.Image, known: dict[str, Any], row: dict[str, Any], *,
+    in_place: bool, execution: Any, stored_edit: Any, stored_detailer: Any,
+    stored_tiled: Any, stored_spatial: Any,
 ) -> None:
     """Confirm a retained file and row agree with the incoming database row."""
     with target.open("rb") as stream:
@@ -179,7 +181,7 @@ def _new_merge_counts() -> dict[str, int]:
 
 @gallery_lock.protected(lambda: settings.db_path)
 def merge_database(
-    source: Path, database: Path, dry_run: bool = False, out=sys.stdout
+    source: Path, database: Path, dry_run: bool = False, out: Any = sys.stdout
 ) -> dict[str, int]:
     """Merge the files and rows of another gallery into the configured one."""
     counts = _new_merge_counts()
@@ -495,7 +497,7 @@ def merge_database(
 
 @gallery_lock.protected(lambda: settings.db_path)
 def reindex(
-    source: Path, dry_run: bool = False, out=sys.stdout, database: Path | None = None
+    source: Path, dry_run: bool = False, out: Any = sys.stdout, database: Path | None = None
 ) -> dict[str, int]:
     if database is not None:
         return merge_database(source, database, dry_run=dry_run, out=out)
@@ -521,7 +523,7 @@ def reindex(
     _preflight_retained_passes({name: row for name, row in destination.retained.items() if name in paths}, outputs)
     visited: set[str] = set()
     visiting: set[str] = set()
-    identities: dict[str, dict] = {}
+    identities: dict[str, dict[str, Any]] = {}
     edit_cycles: set[str] = set()
     edit_identities: dict[str, object] = {}
     prepared_proof = cache(_prepared_proof)
@@ -573,7 +575,7 @@ def reindex(
             return None
         return existing[filename]
 
-    def resolve_source(provenance) -> int | None:
+    def resolve_source(provenance: Any) -> int | None:
         if not isinstance(provenance, dict):
             return None
         filename = provenance.get("filename")

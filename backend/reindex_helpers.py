@@ -17,6 +17,7 @@ from functools import partial
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from typing import Any
 
 from PIL import Image
 
@@ -67,7 +68,7 @@ def _created_at(path: Path) -> datetime:
     return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
 
 
-def _read(path: Path, *, require_metadata: bool = True) -> tuple[dict | None, tuple[int, int], Image.Image | None]:
+def _read(path: Path, *, require_metadata: bool = True) -> tuple[dict[str, Any] | None, tuple[int, int], Image.Image | None]:
     """The embedded record, the size and a copy of the image for its thumbnail.
 
     `.info`, not `.text`: the latter is a property that decodes every pixel to
@@ -89,7 +90,7 @@ def _read(path: Path, *, require_metadata: bool = True) -> tuple[dict | None, tu
             return meta, size, image.copy()
 
 
-def _edit_metadata(path: Path) -> dict | None:
+def _edit_metadata(path: Path) -> dict[str, Any] | None:
     """Read the app header without decoding pixels, before recovery mutation."""
     try:
         with path.open("rb") as stream:
@@ -104,7 +105,7 @@ def _edit_metadata(path: Path) -> dict | None:
         return None
 
 
-def _preflight_passes(source: Path, rows: list[dict] | None = None) -> set[str]:
+def _preflight_passes(source: Path, rows: list[dict[str, Any]] | None = None) -> set[str]:
     """Check durable intent and collect retained roots needed by PNG recovery."""
     tiled_roots: set[str] = set()
     if rows is None:
@@ -145,7 +146,7 @@ def _preflight_passes(source: Path, rows: list[dict] | None = None) -> set[str]:
     return tiled_roots
 
 
-def _preflight_retained_passes(retained: dict[str, dict], outputs: Path) -> None:
+def _preflight_retained_passes(retained: dict[str, dict[str, Any]], outputs: Path) -> None:
     for filename, row in retained.items():
         path = outputs / filename
         # A missing ordinary destination retains its normal conflict behavior;
@@ -240,14 +241,14 @@ def _remapped_tiled(
     return stored.model_copy(update={"source": source})
 
 
-def _matches_tiled_root_row(row: dict, root: InstructionEditSource) -> bool:
+def _matches_tiled_root_row(row: dict[str, Any], root: InstructionEditSource) -> bool:
     """A destination row must also pass the live gallery provenance check."""
     return (row["width"], row["height"]) == (root.width, root.height) and row.get("content_hash") == root.hash[:16]
 
 
 def _same_tiled(
     retained: tiled.StoredTiledRefine | None, stored: tiled.StoredTiledRefine | None,
-    known: dict, incoming: dict,
+    known: dict[str, Any], incoming: dict[str, Any],
 ) -> bool:
     if retained is None or stored is None:
         return retained is stored
@@ -256,7 +257,7 @@ def _same_tiled(
     )
 
 
-def _verify_retained_pixels(incoming: Image.Image, kept: Image.Image, row: dict, *, in_place: bool) -> None:
+def _verify_retained_pixels(incoming: Image.Image, kept: Image.Image, row: dict[str, Any], *, in_place: bool) -> None:
     """Prove same-name adoption independently of the PNG's metadata."""
     if kept.size != (row["width"], row["height"]):
         raise ValueError("the retained PNG dimensions disagree with its gallery row")
@@ -277,7 +278,7 @@ def _verify_retained_pixels(incoming: Image.Image, kept: Image.Image, row: dict,
         raise ValueError("different PNG pixels already use that filename")
 
 
-def _dependency_order(rows: list[dict], cycles: set[int]) -> list[dict]:
+def _dependency_order(rows: list[dict[str, Any]], cycles: set[int]) -> list[dict[str, Any]]:
     """Make a complete id map for forward edit sources as well as old links.
 
     Cycles cannot prove a link: the missing map entry stays unresolved. Visit
@@ -285,11 +286,11 @@ def _dependency_order(rows: list[dict], cycles: set[int]) -> list[dict]:
     cannot break an otherwise earlier ordinary dependency.
     """
     by_id = {row["id"]: row for row in rows}
-    ordered: list[dict] = []
+    ordered: list[dict[str, Any]] = []
     visited: set[int] = set()
     visiting: set[int] = set()
 
-    def visit(row: dict) -> None:
+    def visit(row: dict[str, Any]) -> None:
         identifier = row["id"]
         if identifier in visiting:
             cycles.update(visiting)
@@ -317,7 +318,7 @@ def _dependency_order(rows: list[dict], cycles: set[int]) -> list[dict]:
     return ordered
 
 
-def _with_auradream_metadata(data: bytes, meta: dict, parameters: str | None = None) -> bytes:
+def _with_auradream_metadata(data: bytes, meta: dict[str, Any], parameters: str | None = None) -> bytes:
     """Replace app metadata without recompressing or changing pixels; with
     `parameters`, the A1111 block too (`png_settings.PARAMETERS_KEY`)."""
     out = io.BytesIO()
@@ -329,7 +330,7 @@ def _with_auradream_metadata(data: bytes, meta: dict, parameters: str | None = N
     return out.getvalue()
 
 
-def _copy_in(source: Path, target: Path, meta: dict | None = None, parameters: str | None = None) -> None:
+def _copy_in(source: Path, target: Path, meta: dict[str, Any] | None = None, parameters: str | None = None) -> None:
     """Copy into outputs under a temporary name, optionally replacing app
     metadata (and, with it, the A1111 block)."""
     partial = target.with_name(target.name + ".part")
@@ -365,7 +366,7 @@ class _Masks:
     """
 
     def __init__(
-        self, counts: dict[str, int], dry_run: bool, out,
+        self, counts: dict[str, int], dry_run: bool, out: Any,
         mask_path: Callable[[str], Path | None],
     ):
         self.counts = counts
@@ -457,7 +458,7 @@ class _Masks:
             self._restore(digest, mask, read_again)
 
     def crop(
-        self, digest: str | None, recorded, malformed: bool, directory: Path,
+        self, digest: str | None, recorded: Any, malformed: bool, directory: Path,
         image: Image.Image | None, outpaint: storage.OutpaintSpec | None, size: tuple[int, int],
     ):
         painted = (
@@ -499,7 +500,7 @@ class _Destination:
     def __init__(self, database: Path, outputs: Path, filenames: Iterable[str]):
         self.outputs = outputs
         self.existing: dict[str, int] = {}
-        self.retained: dict[str, dict] = {}
+        self.retained: dict[str, dict[str, Any]] = {}
         self.mask_hashes: set[str] = set()
         if not database.exists():
             return
@@ -522,7 +523,7 @@ class _Destination:
         return path if path.is_file() else None
 
 
-def _source_rows(database: Path) -> list[dict]:
+def _source_rows(database: Path) -> list[dict[str, Any]]:
     """Read another app database without migrating or otherwise changing it."""
     try:
         with _connect_read(database) as conn:
@@ -535,7 +536,7 @@ def _source_rows(database: Path) -> list[dict]:
         raise ValueError(f"cannot read source database: {exc}") from exc
 
 
-def _json_list(value) -> list:
+def _json_list(value: Any) -> list[Any]:
     if value is None:
         return []
     try:
@@ -545,8 +546,8 @@ def _json_list(value) -> list:
     return decoded if isinstance(decoded, list) else []
 
 
-def _outpaint(mask: str | None, spec, image: Image.Image | None, width: int, height: int,
-              source_size: tuple[int, int] | None, counts: dict[str, int]):
+def _outpaint(mask: str | None, spec: Any, image: Image.Image | None, width: int, height: int,
+              source_size: tuple[int, int] | None, counts: dict[str, int]) -> Any:
     """A result's outpaint as this reindex records it: its spec only beside
     a mask (and so a source); where none came with it, one an older build's
     import stripped, from the A1111 line, where the rebuilt mask is the
@@ -562,8 +563,8 @@ def _outpaint(mask: str | None, spec, image: Image.Image | None, width: int, hei
     return recovered
 
 
-def _mask_crop(mask: str | None, recorded, malformed: bool, painted, image: Image.Image | None,
-               counts: dict[str, int]):
+def _mask_crop(mask: str | None, recorded: Any, malformed: bool, painted: Any, image: Image.Image | None,
+               counts: dict[str, int]) -> tuple[Any, Any, Any]:
     """A result's masked area as this reindex records it, `(spec, region,
     parameters)`, `(None, None, ...)` for none: only beside a mask; its
     recorded region proved against the mask under the frozen rule
@@ -602,7 +603,7 @@ def _mask_crop(mask: str | None, recorded, malformed: bool, painted, image: Imag
     return (*recovered, None)
 
 
-def _names_a_mask_crop(recorded, image: Image.Image | None) -> bool:
+def _names_a_mask_crop(recorded: Any, image: Image.Image | None) -> bool:
     """Whether a row has a masked area to prove or recover, so its mask is
     worth reading as a picture."""
     if recorded is not None:
@@ -611,7 +612,7 @@ def _names_a_mask_crop(recorded, image: Image.Image | None) -> bool:
     return storage.parameters_mask_crop(parameters) is not None
 
 
-def _provenance_size(provenance) -> tuple[int, int] | None:
+def _provenance_size(provenance: Any) -> tuple[int, int] | None:
     if not isinstance(provenance, dict):
         return None
     width, height = provenance.get("width"), provenance.get("height")
@@ -619,9 +620,9 @@ def _provenance_size(provenance) -> tuple[int, int] | None:
 
 
 def _database_meta(
-    row: dict, width: int, height: int, digest: str, references: list[int], refine: int | None,
-    mask: str | None = None, outpaint=None, mask_crop=None,
-) -> dict:
+    row: dict[str, Any], width: int, height: int, digest: str, references: list[int], refine: int | None,
+    mask: str | None = None, outpaint: Any = None, mask_crop: Any = None,
+) -> dict[str, Any]:
     try:
         variables = json.loads(row["variables"]) if row.get("variables") else None
     except (TypeError, ValueError):

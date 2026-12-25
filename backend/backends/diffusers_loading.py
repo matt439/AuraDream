@@ -38,6 +38,9 @@ def _db():
     return diffusers_backend
 
 
+__all__ = ["_DiffusersLoadingMixin"]
+
+
 class _DiffusersLoadingMixin:
     """Loading, invocation and prompt-expansion methods of `DiffusersBackend`."""
 
@@ -812,7 +815,7 @@ class _DiffusersLoadingMixin:
             return _db().flux3_upsampler.refusal(_db().current_settings(_db().settings))
         return None
 
-    def prompt_expander_status(self) -> dict | None:
+    def prompt_expander_status(self) -> dict[str, Any] | None:
         """Whether the expander is registered on the live pipeline, and what a
         first Expand downloads where its weights are not on disk: ERNIE's 7.7
         GB rewriter or FLUX 3's 18.8 GB upsampler, which the page should name

@@ -14,6 +14,7 @@ the fake server replace it on this module.
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from . import prompt_rules, prompt_text, storage, tag_snapshot
 from .error_text import short_error
@@ -43,7 +44,7 @@ def active_vocabulary() -> TagVocabulary:
         # A damaged offline index should never silently send names to the web.
         unavailable = str(exc)
 
-        def refused(_path: str, _params: dict[str, str]) -> list[dict]:
+        def refused(_path: str, _params: dict[str, str]) -> list[dict[str, Any]]:
             raise TagLookupUnavailable(unavailable)
 
         return DanbooruTagVocabulary(refused)
@@ -53,7 +54,7 @@ def snapshot_date(index: TagVocabulary) -> str | None:
     return index.snapshot_date if isinstance(index, tag_snapshot.OfflineTagVocabulary) else None
 
 
-def model_tag_suggestions(helper: dict, query: str) -> list[dict]:
+def model_tag_suggestions(helper: dict[str, Any], query: str) -> list[dict[str, Any]]:
     wanted = normalize_tag(query)
     if not wanted:
         return []
@@ -69,7 +70,7 @@ def model_tag_suggestions(helper: dict, query: str) -> list[dict]:
     ]
 
 
-def negative_tags(helper: dict) -> set[str]:
+def negative_tags(helper: dict[str, Any]) -> set[str]:
     """The guide's recommended negative prompt as tag names: what the
     suggestion list never puts first for the positive prompt."""
     return {
@@ -79,14 +80,16 @@ def negative_tags(helper: dict) -> set[str]:
     }
 
 
-def artist_tag_name(helper: dict, tag: str) -> str | None:
+def artist_tag_name(helper: dict[str, Any], tag: str) -> str | None:
     prefix = helper.get("artist_prefix")
     if prefix and tag.lower().startswith(prefix.lower()):
         return tag[len(prefix):].strip()
     return None
 
 
-def lookup_tags(helper: dict, tags: list[str], *, vocabulary: TagVocabulary | None = None) -> list[dict]:
+def lookup_tags(
+    helper: dict[str, Any], tags: list[str], *, vocabulary: TagVocabulary | None = None
+) -> list[dict[str, Any]]:
     """The tag index's verdict on `tags` under this helper's cutoff, special
     tags and year form. Blocking; raises `TagLookupUnavailable`.
 

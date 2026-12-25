@@ -27,7 +27,7 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
 from tools.trials.gallery_workflow_fixture import MODEL, ROOT, copy_database, plant  # noqa: E402
 
 
-def request(url: str, body: dict | None = None) -> Any:
+def request(url: str, body: dict[str, Any] | None = None) -> Any:
     target = urlsplit(url)
     if target.scheme != "http" or target.hostname != "127.0.0.1" or target.port is None:
         raise ValueError(f"Expected a loopback scratch URL: {url}")
@@ -41,8 +41,8 @@ def request(url: str, body: dict | None = None) -> Any:
             return json.load(response)
 
 
-def browser_steps(url: str, repeats: int) -> list[dict]:
-    steps: list[dict] = [
+def browser_steps(url: str, repeats: int) -> list[dict[str, Any]]:
+    steps: list[dict[str, Any]] = [
         {"navigate": url}, {"inject": "gallery_workflow_browser.js"},
         {"expect": "flow.ready()", "fatal": True},
         {"eval": "(async () => {window.bg = await (await fetch('/api/generate', {method: 'POST', "
@@ -51,7 +51,7 @@ def browser_steps(url: str, repeats: int) -> list[dict]:
     ]
     steps.append({"expect": "flow.waitFor(() => total >= 5000 && bg.job_id, 'background accepted')", "fatal": True})
 
-    def bring(selector: str) -> dict:
+    def bring(selector: str) -> dict[str, Any]:
         return {"eval": f"document.querySelector('{selector}').scrollIntoView({{block:'center',behavior:'instant'}})"}
 
     def action(name: str, selector: str, event: str = "click", typed: str = "") -> None:
@@ -99,7 +99,7 @@ def validate_source(directory: Path) -> None:
         raise ValueError(f"Unexpected seed gallery: {rows}")
 
 
-def cohort(base: Path, out: Path, repeats: int) -> dict:
+def cohort(base: Path, out: Path, repeats: int) -> dict[str, Any]:
     # Separate fake, database, thumbnails, Edge profile and output directory per cohort.
     # The planted PNGs are immutable; normal job appends write new files here.
     data = out / "data"
@@ -196,13 +196,13 @@ def cohort(base: Path, out: Path, repeats: int) -> dict:
                 time.sleep(0.1)
 
 
-def quantiles(values: list[float]) -> dict:
+def quantiles(values: list[float]) -> dict[str, float]:
     ordered = sorted(values)
     return {k: round(ordered[math.ceil(len(values)*q)-1], 1) for k, q in (("p50", .5), ("p95", .95))}
 
 
-def summarize(results: list[dict]) -> dict:
-    groups: dict[str, dict[str, list[dict]]] = {"cold": {}, "warm": {}}
+def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
+    groups: dict[str, dict[str, list[dict[str, Any]]]] = {"cold": {}, "warm": {}}
     for result in results:
         seen = set()
         for sample in result["samples"]:
@@ -210,11 +210,11 @@ def summarize(results: list[dict]) -> dict:
             group = "warm" if name in seen else "cold"
             groups[group].setdefault(name, []).append(sample)
             seen.add(name)
-    report: dict = {}
+    report: dict[str, Any] = {}
     for group, actions in groups.items():
         report[group] = {}
         for name, samples in actions.items():
-            api: dict[str, list[dict]] = {}
+            api: dict[str, list[dict[str, Any]]] = {}
             for sample in samples:
                 for r in sample["api"]:
                     if r["path"] in {"/api/gallery", "/api/more-seeds/preview", "/api/more-seeds"} or r["path"].startswith("/api/runs/"):

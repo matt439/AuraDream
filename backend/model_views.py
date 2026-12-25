@@ -7,6 +7,7 @@ Globals that tests rebind on `backend.main` (`backend`, `settings`,
 from __future__ import annotations
 
 import sqlite3
+from typing import Any
 
 from . import gallery_lock, gallery_reports, hub_access, loras
 from .instruction_edit import INSTRUCTION_EDIT_UNAVAILABLE
@@ -87,7 +88,7 @@ def _expander_status() -> ExpanderStatus | None:
     )
 
 
-def _merged_defaults(info: dict) -> dict:
+def _merged_defaults(info: dict[str, Any]) -> dict[str, Any]:
     """The checkpoint's profile, with what a loaded pipeline actually exposes
     replacing each guess.
 
@@ -156,7 +157,7 @@ def _merged_defaults(info: dict) -> dict:
     return defaults
 
 
-def _listed_loras() -> list[dict]:
+def _listed_loras() -> list[dict[str, Any]]:
     """The directory, each adapter carrying why it does not fit, if it does not.
 
     A `detail` is what the page hides an entry on and shows in the tooltip;
@@ -182,7 +183,7 @@ def _disk_free_mb() -> int | None:
 
 
 
-def _gallery_timing(quantization: str) -> dict:
+def _gallery_timing(quantization: str) -> dict[str, Any]:
     """`gallery_reports.gallery_timing`, or nothing while the gallery is
     busy or unreadable: the picker's catalogue waits no longer than
     `gallery_reports.TIMING_WAIT` on, and never fails for, a line it can

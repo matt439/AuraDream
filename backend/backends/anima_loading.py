@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
 # Resolve the app's remote-kernel policy even for direct converter imports.
-from .. import config as _config  # noqa: F401
+from .. import config as _config  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from ..model_defaults import (
     ANIMA_TURBO_V12_MODEL_ID as TURBO_V12_MODEL_ID,
     NOVA_MODEL_ID as NOVA_MODEL_ID,

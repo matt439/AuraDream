@@ -9,7 +9,7 @@ own checks without importing FastAPI or `AppServices`.
 """
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -127,7 +127,7 @@ def check_cli_upscaler(
         refine.check_upscaler_size(*source_size)
 
 
-def missing_masks(records) -> list[int]:
+def missing_masks(records: Sequence[ImageRecord]) -> list[int]:
     """The ids of the inpaints among `records` whose mask this gallery cannot
     find - imported without it (a bundle's `masks_missing`), or its file lost.
     The row keeps the hash, which says what ran; running it again needs the
@@ -145,7 +145,7 @@ def missing_masks(records) -> list[int]:
     return lost
 
 
-def mismatched_outpaints(records) -> list[int]:
+def mismatched_outpaints(records: Sequence[ImageRecord]) -> list[int]:
     """The ids of the outpaints among `records` whose spec does not build the
     mask the row was made under - a bundle's `masks_missing` row, a reindexed
     chunk, another build's mask code. Run again, such a row would paint
@@ -180,7 +180,7 @@ def _pass_name(outpainting: bool) -> str:
     return "outpaint" if outpainting else "inpaint"
 
 
-def mask_crop_no_gain(spec, width: int, height: int, outpainting: bool = False) -> str:
+def mask_crop_no_gain(spec: MaskCropSpec, width: int, height: int, outpainting: bool = False) -> str:
     """Only the masked area's refusal where cropping gains nothing: the box
     is the whole picture, no larger than the working size (`mask_crop.no_gain`)."""
     return (
@@ -199,7 +199,7 @@ def mask_crop_mismatch(rule: str, outpainting: bool = False) -> str:
     )
 
 
-def mask_crop_unusable(request: GenerateRequest, painted=None) -> str | None:
+def mask_crop_unusable(request: GenerateRequest, painted: Any = None) -> str | None:
     """Why a request's masked-area crop cannot run, or None: its region
     (`mask_crop.region`, over `painted` where the caller holds the mask's
     picture, else `mask_crop.request_region` - the stored mask, or an
@@ -218,7 +218,7 @@ def mask_crop_unusable(request: GenerateRequest, painted=None) -> str | None:
     return None
 
 
-def mismatched_mask_crops(records) -> list[int]:
+def mismatched_mask_crops(records: Sequence[ImageRecord]) -> list[int]:
     """The ids of the cropped inpaints and outpaints among `records` whose
     recorded region is not the one their mask decides under their rule now:
     run again, the crop would denoise another box under the same key. A row
@@ -226,7 +226,7 @@ def mismatched_mask_crops(records) -> list[int]:
     `missing_masks` row, said apart), is not one; an outpaint's mask is
     built again from its spec where its file is gone, as its submit builds
     it. One region per distinct mask, size and spec. Blocking: reads masks."""
-    found: dict[tuple, tuple | None] = {}
+    found: dict[tuple[Any, ...], tuple[Any, ...] | None] = {}
     mismatched = []
     for record in records:
         spec = record.mask_crop
@@ -241,7 +241,7 @@ def mismatched_mask_crops(records) -> list[int]:
     return mismatched
 
 
-def _recorded_region(record) -> tuple | None:
+def _recorded_region(record: ImageRecord) -> tuple[Any, ...] | None:
     """The region `record`'s crop decides over its mask now, as (box,
     working); () where it decides none, None where the mask cannot be read."""
     painted = None
@@ -255,7 +255,7 @@ def _recorded_region(record) -> tuple | None:
             painted = outpaint.mask(record.width, record.height, record.outpaint)
         except ValueError:
             return None
-    if painted is None:
+    if painted is None or record.mask_crop is None:
         return None
     try:
         crop = mask_crop.region(painted, record.mask_crop)
@@ -289,7 +289,7 @@ def unusable_detail(kind: str, why: str, image_id: int) -> str:
     return missing_mask_detail([image_id]) if kind == "mask_missing" else why
 
 
-def resized_inpaints(records, width: int, height: int) -> list[ImageRecord]:
+def resized_inpaints(records: Sequence[ImageRecord], width: int, height: int) -> list[ImageRecord]:
     """The inpaints among `records` that are not `width`x`height`: an inpaint
     runs at its source's size, so none of them can be re-rendered at it."""
     return [

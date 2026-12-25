@@ -62,6 +62,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = "krea/Krea-2-Turbo"
@@ -196,7 +197,7 @@ def _say(*lines: str) -> None:
             print(line, flush=True)
 
 
-def _wait_ready(fake: subprocess.Popen, port: int) -> bool:
+def _wait_ready(fake: subprocess.Popen[bytes], port: int) -> bool:
     deadline = time.monotonic() + READY_SECONDS
     while time.monotonic() < deadline:
         if fake.poll() is not None:
@@ -256,10 +257,10 @@ def run_row(row: Row, smokes: list[str], offset: int, stream: bool, artifacts: P
     for smoke, output_dir in outputs.items():
         _say(f"artifacts  {smoke}: {output_dir}")
     results: dict[str, int] = {}
-    reports: dict[str, dict] = {}
+    reports: dict[str, dict[str, Any]] = {}
     data: Path | None = None
     log_path: Path | None = None
-    fake: subprocess.Popen | None = None
+    fake: subprocess.Popen[bytes] | None = None
 
     def record(smoke: str, code: int, phase: str, started: float, output: str) -> None:
         results[smoke] = code
@@ -338,7 +339,7 @@ def run_row(row: Row, smokes: list[str], offset: int, stream: bool, artifacts: P
                 shutil.copyfile(log_path, outputs[smoke] / "fake-server.log")
                 report["fake_log"] = "fake-server.log"
             (outputs[smoke] / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    if results and all(code == 0 for code in results.values()) and data is not None:
+    if results and all(code == 0 for code in results.values()):
         # Windows can hold the log a moment after the fake has exited.
         for _ in range(20):
             shutil.rmtree(data, ignore_errors=True)
@@ -351,7 +352,7 @@ def run_row(row: Row, smokes: list[str], offset: int, stream: bool, artifacts: P
 RERUN_DIR = "rerun"
 
 
-def _receipts(artifacts: Path, pattern: str) -> list[dict]:
+def _receipts(artifacts: Path, pattern: str) -> list[dict[str, Any]]:
     """Each smoke's result.json under `artifacts`, with its directory relative to it."""
     return [
         {**json.loads(path.read_text(encoding="utf-8")),
@@ -491,7 +492,7 @@ def main() -> int:
     took = time.monotonic() - started
     # The first pass's summary is written before any rerun, so an interrupted
     # rerun still leaves it; `duration_seconds` stays the first pass's.
-    summary: dict = {
+    summary: dict[str, Any] = {
         "duration_seconds": round(took, 6),
         "results": _receipts(artifacts, "*/result.json"),
         "jobs": jobs, "offset": args.offset,

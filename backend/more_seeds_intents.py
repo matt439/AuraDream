@@ -27,12 +27,12 @@ class IntentProblem(ValueError):
 @dataclass
 class _Intent:
     payload: str
-    context: tuple
+    context: tuple[Any, ...]
     expires: float
     task: asyncio.Task[dict[str, Any]] | None = None
 
 
-def _canonical(payload: dict) -> str:
+def _canonical(payload: dict[str, Any]) -> str:
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -62,7 +62,7 @@ class IntentLedger:
             if not running and entry.expires <= now:
                 del self._entries[token]
 
-    def issue(self, payload: dict, context: tuple) -> str:
+    def issue(self, payload: dict[str, Any], context: tuple[Any, ...]) -> str:
         if self._closed:
             raise IntentProblem(503, "the server is stopping; no More seeds request was issued")
         self._prune()
@@ -81,7 +81,7 @@ class IntentLedger:
         return token
 
     async def execute(
-        self, token: str, payload: dict, context: tuple,
+        self, token: str, payload: dict[str, Any], context: tuple[Any, ...],
         operation: Callable[[], Awaitable[dict[str, Any]]],
     ) -> dict[str, Any]:
         self._prune()
@@ -105,7 +105,7 @@ class IntentLedger:
 
             entry.task = asyncio.create_task(run(), name="more-seeds-intent")
 
-            def settled(task: asyncio.Task) -> None:
+            def settled(task: asyncio.Task[dict[str, Any]]) -> None:
                 if not task.cancelled():
                     task.exception()  # A disconnected caller must not orphan an exception.
 
@@ -113,7 +113,7 @@ class IntentLedger:
         return copy.deepcopy(await self._settled(entry.task))
 
     @staticmethod
-    async def _settled(task: asyncio.Task) -> Any:
+    async def _settled(task: asyncio.Task[dict[str, Any]]) -> Any:
         """A cancelled waiter keeps its reservations until admission settles.
 
         Shield alone would release the request's model/gallery accounting

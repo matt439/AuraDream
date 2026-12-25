@@ -13,7 +13,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import urllib.error
 import urllib.request
 import zipfile
 from collections.abc import Callable, Iterator
@@ -21,7 +20,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TypedDict
+from typing import Any, TypedDict
 
 from .. import sidecar_io, work_dirs
 
@@ -56,7 +55,7 @@ def progress(callback: Progress) -> Iterator[None]:
         _progress.reset(token)
 
 
-def _hub_progress() -> dict:
+def _hub_progress() -> dict[str, Any]:
     """Let the installed Hub downloader report its actual transfer counters."""
     callback = _progress.get()
     if callback is None:
@@ -64,7 +63,7 @@ def _hub_progress() -> dict:
     from huggingface_hub.utils.tqdm import tqdm
 
     class DownloadProgress(tqdm):
-        def __init__(self, *args, **kwargs) -> None:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
             super().__init__(*args, **kwargs)
             self._downloaded = int(self.n)
             self._report()
@@ -73,7 +72,7 @@ def _hub_progress() -> dict:
             total = int(self.total) if self.total is not None else None
             _notify_progress(callback, "downloading", self._downloaded, total)
 
-        def update(self, n=1):
+        def update(self, n: float | None = 1) -> bool | None:
             result = super().update(n)
             self._downloaded += int(n or 0)
             self._report()

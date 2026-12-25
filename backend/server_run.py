@@ -10,6 +10,7 @@ import logging
 import sys
 import threading
 import time
+from typing import Any
 
 import uvicorn
 
@@ -44,7 +45,7 @@ class Server(uvicorn.Server):
     `handle_exit`.
     """
 
-    def handle_exit(self, sig, frame) -> None:
+    def handle_exit(self, sig: int, frame: Any) -> None:
         _main().jobs.stop_all("shutdown")
         threading.Thread(target=_main()._stop_critic, daemon=True, name="critic-stop").start()
         super().handle_exit(sig, frame)

@@ -45,6 +45,7 @@ def altered_archive(archive, tmp_path, *, version=1, remove_sql=False, remove_pn
     with closing(sqlite3.connect(database)) as conn:
         name, = conn.execute("SELECT filename FROM images WHERE edit IS NOT NULL").fetchone()
         if remove_sql:
+            conn.execute("DROP INDEX IF EXISTS idx_images_edit_sparse")
             conn.execute("ALTER TABLE images DROP COLUMN edit")
             conn.commit()
     members["database.sqlite3"] = database.read_bytes()

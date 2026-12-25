@@ -164,7 +164,7 @@ def main() -> int:
 
 
     # Match the tests' factory boundary before app startup can create workers.
-    from PIL import Image, ImageDraw  # noqa: F401 - check Pillow before app imports
+    from PIL import Image as Image, ImageDraw as ImageDraw  # noqa: F401 - check Pillow before app imports
 
     _install_credential_refusal()
     from backend import main as app_main
@@ -184,7 +184,7 @@ def main() -> int:
     async def fake_detailer(
         empty: bool = Body(False), fail: bool = Body(False), prepared: bool = Body(True),
         seconds: float = Body(0.0), fail_pass: int | None = Body(None),
-    ) -> dict:
+    ) -> dict[str, Any]:
         detailer_fixture.update({
             "empty": empty, "fail": fail, "prepared": prepared,
             "seconds": min(5.0, max(0.0, seconds)) if math.isfinite(seconds) else 0.0,
@@ -199,7 +199,7 @@ def main() -> int:
     @app_main.app.post("/api/fake/load", include_in_schema=False)
     async def fake_load(
         seconds: float = Body(0.0), fail: str | None = Body(None), hold: bool = Body(False)
-    ) -> dict:
+    ) -> dict[str, Any]:
         fake.load_seconds, fake.load_failure = seconds, fail
         if hold:
             load_gate.clear()
@@ -212,7 +212,7 @@ def main() -> int:
     # attaching before the pass is done - at any speed the server was started
     # with. Answers the pace it replaces, for the step to put back.
     @app_main.app.post("/api/fake/step", include_in_schema=False)
-    async def fake_step(seconds: float = Body(0.0, embed=True)) -> dict:
+    async def fake_step(seconds: float = Body(0.0, embed=True)) -> dict[str, Any]:
         previous, fake.step_seconds = fake.step_seconds, max(0.0, seconds)
         return {"seconds": fake.step_seconds, "previous": previous}
 
@@ -234,7 +234,7 @@ def main() -> int:
         fail: str | None = Body(None),
         hold: bool = Body(False),
         fresh: bool = Body(False),
-    ) -> dict:
+    ) -> dict[str, Any]:
         fake.expand_seconds = max(0.0, seconds)
         fake.expand_error = RuntimeError(fail) if fail else None
         if hold:
@@ -279,7 +279,7 @@ def main() -> int:
     async def fake_model(
         overrides: dict[str, str] = Body({}), stuck_critic: bool = Body(False),
         access: str | None = Body(None),
-    ) -> dict:
+    ) -> dict[str, Any]:
         app_main._startup_overrides = overrides
         critic.unload = stuck_unload if stuck_critic else critic_unload
         fake_access["kind"] = access if access in ("gated", "not_found") else None
@@ -298,7 +298,7 @@ def main() -> int:
     app_main._model_unsourced = False
 
     @app_main.app.post("/api/fake/sign-in", include_in_schema=False)
-    async def fake_sign_in_route(token: bool = Body(True), unsourced: bool = Body(False)) -> dict:
+    async def fake_sign_in_route(token: bool = Body(True), unsourced: bool = Body(False)) -> dict[str, Any]:
         fake_sign_in["token"] = token is True
         app_main._model_unsourced = unsourced is True
         if app_main._model_unsourced:
@@ -309,7 +309,7 @@ def main() -> int:
     # back (`present`): moved aside under a name the listing skips, as a
     # rename or a delete by hand would leave it. Answers whether it is there.
     @app_main.app.post("/api/fake/lora", include_in_schema=False)
-    async def fake_lora(name: str = Body(...), present: bool = Body(True)) -> dict:
+    async def fake_lora(name: str = Body(...), present: bool = Body(True)) -> dict[str, Any]:
         path = loras / Path(name).name
         aside = path.with_name(path.name + ".aside")
         if present and aside.exists():
@@ -323,17 +323,17 @@ def main() -> int:
     # FLUX.1 Kontext [dev] is selected), false closes it with the real
     # server's reason. Answers what it set and what it replaced.
     @app_main.app.post("/api/fake/instruction-edit", include_in_schema=False)
-    async def fake_instruction_edit(available: bool = Body(..., embed=True)) -> dict:
+    async def fake_instruction_edit(available: bool = Body(..., embed=True)) -> dict[str, Any]:
         previous, fake.edit_qualified = fake.edit_qualified is True, available is True
         return {"available": fake.edit_qualified, "previous": previous}
 
     @app_main.app.post("/api/fake/regional-prompts", include_in_schema=False)
-    async def fake_regional_prompts(available: bool = Body(..., embed=True)) -> dict:
+    async def fake_regional_prompts(available: bool = Body(..., embed=True)) -> dict[str, Any]:
         fake.regional_prompts_qualified = available is True
         return {"available": fake.regional_prompts_qualified}
 
     @app_main.app.post("/api/fake/controlnet", include_in_schema=False)
-    async def fake_controlnet(available: bool = Body(..., embed=True)) -> dict:
+    async def fake_controlnet(available: bool = Body(..., embed=True)) -> dict[str, Any]:
         fake.controlnet_available = available is True
         return {"available": fake.controlnet_available}
 
@@ -343,21 +343,21 @@ def main() -> int:
     # checkpoint has no pass (More seeds' held tick and its bases-only
     # note); true gives it back. Answers what it set and what it replaced.
     @app_main.app.post("/api/fake/refine", include_in_schema=False)
-    async def fake_refine(supported: bool = Body(..., embed=True)) -> dict:
+    async def fake_refine(supported: bool = Body(..., embed=True)) -> dict[str, Any]:
         previous, fake.refine_supported = fake.refine_supported, supported is True
         return {"supported": fake.refine_supported, "previous": previous}
 
     # A measured peak, which a fake never has: the (allocated, reserved)
     # bytes the jobs after it save, or null for none again. Answers it.
     @app_main.app.post("/api/fake/peak", include_in_schema=False)
-    async def fake_peak(allocated: int | None = Body(None), reserved: int | None = Body(None)) -> dict:
+    async def fake_peak(allocated: int | None = Body(None), reserved: int | None = Body(None)) -> dict[str, Any]:
         fake.peak = (allocated, reserved) if allocated is not None and reserved is not None else None
         return {"peak": fake.peak}
 
     # A card of this size and capability for the server's card facts (the
     # Models panel's fit badge, the Nunchaku format); an empty body is no card.
     @app_main.app.post("/api/fake/card", include_in_schema=False)
-    async def fake_card(total_memory: int | None = Body(None), capability: list[int] | None = Body(None)) -> dict:
+    async def fake_card(total_memory: int | None = Body(None), capability: list[int] | None = Body(None)) -> dict[str, Any]:
         claimed_card[0] = (
             app_main.card_facts.Card(total_memory, (capability[0], capability[1]))
             if total_memory is not None and capability is not None and len(capability) == 2 else None
@@ -368,7 +368,7 @@ def main() -> int:
     # backdated to `days` ago, for Empty recycle bin's age scope. Live rows
     # are left live. Answers the ids it moved.
     @app_main.app.post("/api/fake/bin-age", include_in_schema=False)
-    async def fake_bin_age(ids: list[int] = Body(...), days: float = Body(...)) -> dict:
+    async def fake_bin_age(ids: list[int] = Body(...), days: float = Body(...)) -> dict[str, Any]:
         from datetime import datetime, timedelta, timezone
 
         stamp = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
@@ -403,7 +403,7 @@ def main() -> int:
     app_main.app.add_middleware(HoldWhileUnreachable)
 
     @app_main.app.post("/api/fake/unreachable", include_in_schema=False)
-    async def fake_unreachable(on: bool = Body(..., embed=True)) -> dict:
+    async def fake_unreachable(on: bool = Body(..., embed=True)) -> dict[str, Any]:
         silent["on"] = on
         return {"on": on}
 
@@ -417,7 +417,7 @@ def main() -> int:
     from backend import keep_awake as keep_awake_rules
 
     record_limit = 5000
-    activity: list[dict] = []
+    activity: list[dict[str, Any]] = []
 
     class RecordActivity:
         def __init__(self, app: Any) -> None:
@@ -433,7 +433,7 @@ def main() -> int:
     app_main.app.add_middleware(RecordActivity)
 
     @app_main.app.post("/api/fake/activity", include_in_schema=False)
-    async def fake_activity(reset: bool = Body(False, embed=True)) -> dict:
+    async def fake_activity(reset: bool = Body(False, embed=True)) -> dict[str, Any]:
         seen = list(activity)
         if reset:
             activity.clear()
@@ -454,7 +454,7 @@ def main() -> int:
     app_main._passcode_gate = None
 
     @app_main.app.post("/api/fake/passcode", include_in_schema=False)
-    async def fake_passcode(body: dict = Body(...)) -> dict:
+    async def fake_passcode(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         if "passcode" in body:
             value = body["passcode"]
             if value is not None and not (isinstance(value, str) and value.strip()):
@@ -512,7 +512,7 @@ def main() -> int:
     @app_main.app.post("/api/fake/model-cache", include_in_schema=False)
     async def fake_model_cache(plant: bool = Body(False), touch: str | None = Body(None),
                                hold_open: str | None = Body(None), after: int = Body(1),
-                               close: bool = Body(False)) -> dict:
+                               close: bool = Body(False)) -> dict[str, Any]:
         from huggingface_hub.constants import HF_HUB_CACHE
 
         if close:
@@ -532,7 +532,7 @@ def main() -> int:
         return {"planted": planted, "touched": touched, "open": opened["repo"]}
 
     @app_main.app.post("/api/fake/disk-full", include_in_schema=False)
-    async def fake_disk_full(on: bool = Body(..., embed=True)) -> dict:
+    async def fake_disk_full(on: bool = Body(..., embed=True)) -> dict[str, Any]:
         full["on"] = on
         return {"on": on}
 
@@ -572,7 +572,7 @@ def main() -> int:
     ]
 
     @app_main.app.post("/api/fake/bundle", include_in_schema=False)
-    async def fake_bundle(hold: bool = Body(..., embed=True)) -> dict:
+    async def fake_bundle(hold: bool = Body(..., embed=True)) -> dict[str, Any]:
         if hold:
             bundle_gate.clear()
         else:

@@ -11,6 +11,7 @@ import shutil
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, Protocol
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -47,7 +48,11 @@ def _check_upload_space(directory: Path, extra_bytes: int = 0) -> None:
         raise bundles.BundleError("not enough free space to receive the uploaded bundle")
 
 
-async def _receive_upload(request: Request, stream, manager: BundleManager, directory: Path) -> None:
+class _ByteWriter(Protocol):
+    def write(self, data: bytearray, /) -> int: ...
+
+
+async def _receive_upload(request: Request, stream: _ByteWriter, manager: BundleManager, directory: Path) -> None:
     """Stream an uploaded bundle body to `stream` using shielded chunk writes."""
     total = parse_content_length(request.headers.get("content-length")) or 0
     received = 0
@@ -175,7 +180,7 @@ def create_router(get_manager: Callable[[], BundleManager], services: AppService
         # its running and finished words are not a clear's.
         manager.reserve("backup" if request.keep_gallery else "export")
 
-        def run() -> dict:
+        def run() -> dict[str, Any]:
             result = bundles.export_bundle(request.expected, password, manager.report,
                                            keep_gallery=request.keep_gallery, ids=ids)
             return {**result, "scope": request.scope, "left_out": sorted({*gone, *result.get("left_out", [])})}

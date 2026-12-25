@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from contextlib import nullcontext
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import HTTPException
 
@@ -121,7 +121,7 @@ class BackupCoordinator:
             self._outcome = BackupOutcome("failed", "worker_start_failed", identity.operation_id)
         return self._outcome
 
-    def _complete(self, outcome: BackupOutcome) -> dict:
+    def _complete(self, outcome: BackupOutcome) -> dict[str, Any]:
         self._outcome = outcome
         return asdict(outcome)
 
@@ -130,7 +130,7 @@ class BackupCoordinator:
         clock: Callable[[], datetime], password: str | None,
         retention: RetentionPermission | None = None,
         credential: backup_credentials.CredentialReference | None = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         try:
             # Bind the explicit source before creating a reservation anywhere.
             if self.db_path.resolve() != storage.settings.db_path.resolve():

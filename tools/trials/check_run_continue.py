@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import Any, Callable
 import urllib.error
 import urllib.request
 
@@ -30,11 +31,11 @@ class Check:
         self.port = port
         self.url = f"http://127.0.0.1:{port}"
         self.directory = directory
-        self.process: subprocess.Popen | None = None
+        self.process: subprocess.Popen[bytes] | None = None
         self.log = None
         self.starts = 0
 
-    def api(self, path: str, body=None):
+    def api(self, path: str, body: dict[str, Any] | None = None) -> Any:
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(
             self.url + path, data=data,
@@ -43,7 +44,7 @@ class Check:
         with urllib.request.urlopen(request, timeout=15) as response:
             return json.load(response)
 
-    def until(self, predicate, *, timeout=30):
+    def until(self, predicate: Callable[[], Any], *, timeout: float = 30) -> Any:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             value = predicate()
@@ -100,22 +101,22 @@ class Check:
             self.log.close()
             self.log = None
 
-    def job(self, job_id):
+    def job(self, job_id: str) -> Any:
         return self.api(f"/api/jobs/{job_id}")
 
-    def done(self, accepted):
+    def done(self, accepted: dict[str, Any]) -> Any:
         return self.until(lambda: (job if (job := self.job(accepted["job_id"]))["status"]
                                   not in ("queued", "running") else None))
 
-    def history(self, run: str, zero: str, missing: int, *, phone: bool = False):
+    def history(self, run: str, zero: str, missing: int, *, phone: bool = False) -> None:
         """Find older partial and never-started runs without eager replay reads."""
-        def expect(code):
+        def expect(code: str) -> dict[str, Any]:
             return {"expect": code, "fatal": True}
 
-        def click(selector):
+        def click(selector: str) -> list[dict[str, Any]]:
             return [{"eval": "document.querySelector(" + json.dumps(selector) + ").scrollIntoView({block:'center'});"}, {"click": selector}]
 
-        def search(text):
+        def search(text: str) -> list[dict[str, Any]]:
             return click('#review-runs-find') + [{"keycombo": ["Control", "a"]}, {"type": text}]
 
         steps = [{"touch": phone}, {"viewport": [393, 852, 3] if phone else [1400, 900], "mobile": phone},
@@ -162,10 +163,10 @@ class Check:
                 env=env, stdout=log, stderr=subprocess.STDOUT, timeout=240)
         assert result.returncode == 0, 'History browser failed; inspect history-review.log'
 
-    def review(self, run: str, missing: int, *, phone: bool = False):
+    def review(self, run: str, missing: int, *, phone: bool = False) -> None:
         """Visible recovery entry and Finish over this owned server's run."""
         row = f'#review-runs-list [data-run="{run}"]'
-        def expect(code):
+        def expect(code: str) -> dict[str, Any]:
             return {"expect": code, "fatal": True}
         steps = [
             {"touch": phone},
@@ -258,7 +259,7 @@ class Check:
         if result.returncode:
             raise AssertionError("Review work browser failed; inspect review-work.log")
 
-    def browser(self, name: str, runs: list[tuple[str, int, bool]], *, budget=None):
+    def browser(self, name: str, runs: list[tuple[str, int, bool]], *, budget: float | None = None) -> None:
         steps = [
             {"navigate": self.url + "/"}, {"wait": 1000},
             {"eval": "window.__until = async (fn, ms=20000) => {const end=Date.now()+ms;while(Date.now()<end){if(fn())return true;await new Promise(r=>setTimeout(r,40));}return false;};"},

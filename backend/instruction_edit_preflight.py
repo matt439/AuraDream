@@ -87,7 +87,7 @@ def _json_value(value: object, depth: int = 0) -> bool:
     return False
 
 
-def _integer(config: dict, key: str, expected: int, path: str) -> None:
+def _integer(config: dict[str, object], key: str, expected: int, path: str) -> None:
     if type(config.get(key)) is not int or config[key] != expected:
         raise _refuse(path)
 
@@ -105,7 +105,7 @@ def validate_configs(model_id: str, revision: str, supplied: Mapping[str, object
         raise _refuse("recipe identity")
     if not isinstance(supplied, Mapping) or set(supplied) != set(CONFIG_PATHS):
         raise _refuse("config inventory")
-    configs: dict[str, dict] = {}
+    configs: dict[str, dict[str, object]] = {}
     hashes = []
     for path in CONFIG_PATHS:
         value = supplied[path]

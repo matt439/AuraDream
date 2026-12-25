@@ -16,7 +16,7 @@ def _source(request: GenerateRequest, model_id: str) -> Image:
 
     assert request.refine is not None
 
-    def _check_size(_record, handle) -> None:
+    def _check_size(_record: object, handle: Image) -> None:
         reason = refine_qualification.source_refusal(model_id, handle.size)
         if reason is not None:
             raise ValueError(reason)

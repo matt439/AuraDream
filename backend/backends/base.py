@@ -11,7 +11,8 @@ from __future__ import annotations
 import abc
 import os
 import sys
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from ..execution import require_default_execution
 from ..instruction_edit import (
@@ -46,7 +47,8 @@ def _refine_native_observed() -> bool:
     for name in ("diffusers.utils.constants", "diffusers.models.attention_dispatch"):
         if name not in sys.modules:
             continue
-        module = sys.modules[name]
+        # Use .get() so Pyright keeps the None branch for blocked imports (`sys.modules[name] = None`).
+        module = sys.modules.get(name)
         if module is None or getattr(module, "DIFFUSERS_ATTN_BACKEND", None) != "native":
             return False
     if dispatch is None:
@@ -117,7 +119,7 @@ class GenerationBackend(abc.ABC):
         """
 
     @abc.abstractmethod
-    def describe(self) -> dict:
+    def describe(self) -> dict[str, Any]:
         """Metadata for `/api/status`.
 
         Required keys, which `main.status()` indexes directly: `model_id`,
@@ -351,7 +353,7 @@ class GenerationBackend(abc.ABC):
         the default refuses nothing."""
         return None
 
-    def prompt_expander_status(self) -> dict | None:
+    def prompt_expander_status(self) -> dict[str, Any] | None:
         """What an expansion would wait on before it runs, for `/api/status`:
         ``{"loaded": bool, "fetch": [(name, bytes), ...], "name": str,
         "translate": bool}`` - whether the expander is in memory already,

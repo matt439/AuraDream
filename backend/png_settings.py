@@ -117,7 +117,7 @@ def crop_anchor(value: Any, *, source: Any, mask: Any = None, outpaint: Any = No
     return value
 
 
-def record(chunks: Mapping[str, Any], name: str, *, for_cli: bool = False) -> dict | None:
+def record(chunks: Mapping[str, Any], name: str, *, for_cli: bool = False) -> dict[str, Any] | None:
     """This app's record in `chunks`, or None when it carries none.
 
     A record that is there but is not a JSON object is refused rather than
@@ -177,7 +177,7 @@ def record(chunks: Mapping[str, Any], name: str, *, for_cli: bool = False) -> di
     return meta
 
 
-def image_settings(path: str) -> dict:
+def image_settings(path: str) -> dict[str, Any]:
     """The AuraDream record a gallery PNG on disk carries, as a dict.
 
     `Image.open(p).info` - not `.text`, which is a property that calls `load()`

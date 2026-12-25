@@ -26,7 +26,7 @@ class SnippetFields(BaseModel):
 
     @field_validator("name", mode="before")
     @classmethod
-    def trim_name(cls, value):
+    def trim_name(cls, value: object) -> object:
         return value.strip() if isinstance(value, str) else value
 
     @field_validator("name")

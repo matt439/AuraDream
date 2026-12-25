@@ -44,7 +44,7 @@ class MaskCropSpec(BaseModel):
         return f"{self.rule}:{self.pad}@{self.tier}"
 
     @classmethod
-    def parse_key(cls, text: str) -> "MaskCropSpec":
+    def parse_key(cls, text: object) -> "MaskCropSpec":
         """`key()`'s inverse; ValueError for text that is no key, or names a
         rule, padding or tier this build refuses."""
         match = _MASK_CROP_KEY.fullmatch(text) if isinstance(text, str) else None

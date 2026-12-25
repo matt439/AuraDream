@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 # Set remote-kernel policy before any diffusers import.
-from .. import config as _config  # noqa: F401
+from .. import config as _config  # noqa: F401  # pyright: ignore[reportUnusedImport]
 from ..model_defaults import MOSSYUME_MODEL_ID
 from .single_file import HubFile, HubRepo, cache_root, conversion_target, is_converted, resolve_converted
 

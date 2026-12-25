@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Collection
+from typing import Any
 
 from . import prompt_text
 from .tags import is_model_tag, special_tags
@@ -21,7 +22,7 @@ REORDER_PROSE_DETAIL = (
 
 
 def _prose_ranges(
-    helper: dict, prompt: str, results: list[dict], placed: Collection[str] = (),
+    helper: dict[str, Any], prompt: str, results: list[dict[str, Any]], placed: Collection[str] = (),
 ) -> list[tuple[int, int]]:
     """Inclusive comma-item ranges whose context reads as natural language.
 
@@ -79,8 +80,8 @@ def _prose_ranges(
 
 
 def contextual_parts(
-    helper: dict, prompt: str | None, tags: list[str], results: list[dict],
-) -> list[dict] | None:
+    helper: dict[str, Any], prompt: str | None, tags: list[str], results: list[dict[str, Any]],
+) -> list[dict[str, Any]] | None:
     """Whole-prompt parts alongside unchanged strict results.
 
     ``tags`` must match the prompt's comma-item prefix. The request may cap
@@ -111,7 +112,7 @@ def contextual_parts(
 
 
 def reorder_problem(
-    helper: dict, prompt: str, reordered: str | None, categories: dict[str, str] | None,
+    helper: dict[str, Any], prompt: str, reordered: str | None, categories: dict[str, str] | None,
     placed: Collection[str] = (),
 ) -> str | None:
     """Refuse only a candidate that breaks a comma-containing prose passage.

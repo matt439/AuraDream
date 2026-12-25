@@ -20,10 +20,10 @@ every module and hook with it.
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import Callable
+from typing import Any, Callable
 
 # Set remote-kernel policy before importing Diffusers, including direct imports.
-from .. import config as _config  # noqa: F401
+from .. import config as _config  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 import torch
 from diffusers.guiders.classifier_free_guidance import ClassifierFreeGuidance
@@ -145,7 +145,7 @@ class AnimaTurboImg2ImgPipeline(AnimaTurboPipeline):
         negative_prompt: str | list[str] | None = None,
         num_images_per_prompt: int = 1,
         generator: torch.Generator | list[torch.Generator] | None = None,
-        callback_on_step_end: Callable | None = None,
+        callback_on_step_end: Callable[..., Any] | None = None,
         output_type: str = "pil",
     ) -> ImagePipelineOutput:
         # Refused before any component runs: strength 0 slices the schedule
@@ -196,7 +196,7 @@ class AnimaAestheticImg2ImgPipeline(AnimaTurboImg2ImgPipeline):
         negative_prompt: str | list[str] | None = None,
         num_images_per_prompt: int = 1,
         generator: torch.Generator | list[torch.Generator] | None = None,
-        callback_on_step_end: Callable | None = None,
+        callback_on_step_end: Callable[..., Any] | None = None,
         output_type: str = "pil",
     ) -> ImagePipelineOutput:
         return super().__call__(

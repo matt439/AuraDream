@@ -24,8 +24,8 @@ class Refused(HTTPException):
         self.code = code
         self.ids = tuple(ids)
 
-    def body(self) -> dict:
-        body: dict = {"detail": self.detail, "code": self.code}
+    def body(self) -> dict[str, object]:
+        body: dict[str, object] = {"detail": self.detail, "code": self.code}
         if self.ids:
             body["ids"] = list(self.ids)
         return body

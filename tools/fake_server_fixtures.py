@@ -231,13 +231,20 @@ class _DrawingBackendMixin:
             raise gated
         super().load()  # type: ignore[misc]
 
-    def expand_prompt(self, prompt, width, height, should_cancel=None):
+    def expand_prompt(self, prompt: str, width: int, height: int, should_cancel: Callable[[], bool] | None = None) -> Any:
         time.sleep(self.expand_seconds)
         if self.expand_gate is not None:
             self.expand_gate.wait(timeout=30)
         return super().expand_prompt(prompt, width, height, should_cancel)  # type: ignore[misc]
 
-    def generate(self, request, seed, on_progress=None, should_cancel=None, on_preview=None):
+    def generate(
+        self,
+        request: Any,
+        seed: int,
+        on_progress: Callable[[int, int], Any] | None = None,
+        should_cancel: Callable[[], bool] | None = None,
+        on_preview: Callable[[bytes, int, int], Any] | None = None,
+    ) -> list[Any]:
         self._last_peak = None
         # Check readiness and admission before synthetic failures or drawing.
         self._preflight_generate(request)  # type: ignore[attr-defined]
@@ -247,7 +254,7 @@ class _DrawingBackendMixin:
             raise RuntimeError("the requested fake detailer pass failed")
         out = self._draw(request, seed)
 
-        def progress(step, total):
+        def progress(step: int, total: int) -> None:
             if on_progress is not None:
                 on_progress(step, total)
             if step == total and "[fail-after-preview]" in request.prompt:
@@ -275,11 +282,11 @@ class _DrawingBackendMixin:
                 image.close()
         return out
 
-    def describe(self) -> dict:
+    def describe(self) -> dict[str, Any]:
         base = super().describe()  # type: ignore[misc]
         return {**base, "inpaint_strength": self._inpaint_strength if getattr(self, "inpaint_supported", False) else None}
 
-    def _draw(self, request, seed):
+    def _draw(self, request: Any, seed: int) -> list[Any]:
         from PIL import Image, ImageDraw
 
         if request.edit is not None:
@@ -325,7 +332,7 @@ class _DrawingBackendMixin:
             out.append(image)
         return out
 
-    def _edit_image(self, request, seed):
+    def _edit_image(self, request: Any, seed: int) -> Any:
         from PIL import Image, ImageDraw
 
         from backend.instruction_edit import require_execution_available
@@ -351,7 +358,7 @@ class FakeTranslator:
 
     downloaded = False
 
-    def translate(self, text: str, should_cancel=None) -> str:
+    def translate(self, text: str, should_cancel: Callable[[], bool] | None = None) -> str:
         if should_cancel is not None and should_cancel():
             from backend.backends.base import Cancelled
 
@@ -390,7 +397,7 @@ class FakeTagVocabulary:
         "flipped_hair": ("general", 43_000, None, "See also: ahoge, cowlick, hair flaps."),
     }
 
-    def suggest(self, query, cutoff, limit=20):
+    def suggest(self, query: str, cutoff: Any, limit: int = 20) -> list[dict[str, Any]]:
         from backend.tags import display_tag, normalize_tag
 
         wanted = normalize_tag(query)
@@ -405,7 +412,7 @@ class FakeTagVocabulary:
             if wanted in name
         ][:limit]
 
-    def describe(self, query, cutoff, limit=12):
+    def describe(self, query: str, cutoff: Any, limit: int = 12) -> list[dict[str, Any]]:
         from backend.tags import TagLookupUnavailable, display_tag, normalize_tag
 
         wanted = " ".join(query.split()).lower()
@@ -428,7 +435,7 @@ class FakeTagVocabulary:
             for name, category, count, definition in found
         ][:limit]
 
-    def validate(self, tags, special_tags, cutoff, allow_year_tag=True):
+    def validate(self, tags: Any, special_tags: Any, cutoff: Any, allow_year_tag: bool = True) -> list[dict[str, Any]]:
         from backend.tags import alias_verdict, display_tag, is_model_tag, normalize_tag
 
         results = []
@@ -463,7 +470,7 @@ def install_fake_environment(app_main: Any, data: Path, args: Any, stranger_name
     # No card, whatever this machine has: a smoke sees an unknown card's
     # defaults (nvfp4 for Nunchaku) on a 3070 as on CI, until it claims one
     # (`/api/fake/card`).
-    claimed_card: list = [None]
+    claimed_card: list[Any] = [None]
 
     def no_card(device: str = "cuda"):
         return claimed_card[0]
@@ -564,12 +571,12 @@ def install_fake_environment(app_main: Any, data: Path, args: Any, stranger_name
                 for name, label, classes in self._ids
             ]
 
-        def prepare(self, detector_id, should_cancel: Callable[[], bool] = lambda: False):
+        def prepare(self, detector_id: str, should_cancel: Callable[[], bool] = lambda: False) -> None:
             self._check(detector_id, should_cancel)
             detailer_fixture["prepared"] = True
 
         @staticmethod
-        def _check(detector, should_cancel):
+        def _check(detector: str, should_cancel: Callable[[], bool] | None) -> None:
             if detector not in {row[0] for row in FakeDetailerDetectors._ids}:
                 raise ValueError("Unknown fake detailer detector.")
             if should_cancel and should_cancel():
@@ -577,7 +584,7 @@ def install_fake_environment(app_main: Any, data: Path, args: Any, stranger_name
 
                 raise Cancelled()
 
-        def detect(self, detector_id, image, should_cancel: Callable[[], bool] = lambda: False):
+        def detect(self, detector_id: str, image: Any, should_cancel: Callable[[], bool] = lambda: False) -> tuple[list[Region], list[DetectorFacts]]:
             self._check(detector_id, should_cancel)
             end = time.monotonic() + float(detailer_fixture["seconds"])
             while time.monotonic() < end:
@@ -623,7 +630,7 @@ def install_fake_environment(app_main: Any, data: Path, args: Any, stranger_name
 
     tag_lookup.tag_vocabulary = FakeTagVocabulary()
 
-    def snapshot_page(path, params):
+    def snapshot_page(path: str, params: dict[str, Any]) -> list[dict[str, Any]]:
         assert path == "/tags.json" and params["page"] == "1"
         return [
             {

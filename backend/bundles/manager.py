@@ -16,10 +16,11 @@ import threading
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .common import BundleError, sentence
 from ..refusal_codes import GALLERY_MAINTENANCE
@@ -62,16 +63,16 @@ class BundleManager:
         self.get_jobs = get_jobs
         self.unavailable = unavailable
         self.readers = 0
-        self.task: asyncio.Task | None = None
+        self.task: asyncio.Task[None] | None = None
         self._settle_start: Callable[[], bool] | None = None
         self.state = {"id": None, "state": "idle", "operation": None, "result": None, "error": None}
-        self.progress: dict | None = None
+        self.progress: dict[str, Any] | None = None
 
     def report(self, phase: str, done: int, total: int) -> None:
         # Called from the worker thread; one assignment replaces the whole dict.
         self.progress = {"phase": phase, "done": done, "total": total}
 
-    def status(self) -> dict:
+    def status(self) -> dict[str, Any]:
         return {**self.state, "progress": self.progress if self.running else None}
 
     @property
@@ -99,8 +100,8 @@ class BundleManager:
         error = sentence(str(exc)) or f"The gallery bundle operation stopped unexpectedly ({type(exc).__name__})."
         self.state = {**self.state, "state": "failed", "error": error}
 
-    def start(self, fn: Callable[[], dict], cleanup: Path | None = None, *,
-              on_not_started: Callable[[StartFailure], None] | None = None) -> dict:
+    def start(self, fn: Callable[[], dict[str, Any]], cleanup: Path | None = None, *,
+              on_not_started: Callable[[StartFailure], None] | None = None) -> dict[str, Any]:
         started = False
         settled = False
         operation_id = self.state["id"]
@@ -137,7 +138,7 @@ class BundleManager:
         task.add_done_callback(lambda _task: settle_cancelled_start())
         return self.status()
 
-    async def _run(self, fn: Callable[[], dict], cleanup: Path | None,
+    async def _run(self, fn: Callable[[], dict[str, Any]], cleanup: Path | None,
                    on_not_started: Callable[[StartFailure], None] | None = None) -> None:
         try:
             # A cancelled asyncio task cannot stop a file-writing thread. Keep
@@ -146,7 +147,7 @@ class BundleManager:
             submission = threading.Lock()
             permitted = False
 
-            def owned() -> dict:
+            def owned() -> dict[str, Any]:
                 with submission:
                     allowed = permitted
                 if not allowed:
@@ -207,11 +208,11 @@ class BundleManager:
 class GalleryAdmission:
     """ASGI admission so an image download stays counted until its body ends."""
 
-    def __init__(self, app, get_manager: Callable[[], BundleManager]):
+    def __init__(self, app: ASGIApp, get_manager: Callable[[], BundleManager]):
         self.app = app
         self.get_manager = get_manager
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         path = scope["path"]

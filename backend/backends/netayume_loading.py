@@ -10,7 +10,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from .. import config as _config  # noqa: F401 - before any diffusers imports
+from .. import config as _config  # noqa: F401 - before any diffusers imports  # pyright: ignore[reportUnusedImport]
 from .single_file import HubFile, HubRepo, cache_root, conversion_target, is_converted, resolve_converted
 
 log = logging.getLogger(__name__)

@@ -1,7 +1,7 @@
 """Model-independent personal prompt snippets; no gallery or GPU work."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, Request
 from fastapi.responses import Response
 from fastapi.exceptions import RequestValidationError
 
@@ -16,7 +16,7 @@ MAX_IMPORT_REQUEST_BYTES = MAX_PORTABLE_BYTES + 64 * 1024
 _IMPORT_PATHS = {"/api/snippets/import", "/api/snippets/import/preview"}
 
 
-def _translate(request, exc: Exception) -> None:
+def _translate(request: Request, exc: Exception) -> None:
     """Snippet and portability errors in their own words; a validation
     error as its messages alone."""
     if isinstance(exc, (snippets.SnippetsError, snippet_portability.PortabilityError)):
@@ -41,9 +41,18 @@ _SnippetRoute = bounded_json_route(
 def create_router(services: AppServices) -> APIRouter:
     router = APIRouter(route_class=_SnippetRoute)
 
-    def read_or_change(values=None, **kwargs) -> SnippetCollection:
+    def read_or_change(
+        values: SnippetFields | SnippetUpdate | None = None,
+        *,
+        item_id: str | None = None,
+        revision: int | None = None,
+    ) -> SnippetCollection:
         database = services.settings().db_path
-        items = snippets.change(database, values, **kwargs) if kwargs or values is not None else snippets.read(database)
+        items = (
+            snippets.change(database, values, item_id=item_id, revision=revision)
+            if item_id is not None or revision is not None or values is not None
+            else snippets.read(database)
+        )
         return SnippetCollection(items=items)
 
     @router.get("/api/snippets", response_model=SnippetCollection)

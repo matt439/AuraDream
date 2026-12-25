@@ -10,6 +10,7 @@ import tempfile
 import time
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 if str(Path(__file__).resolve().parents[2]) not in sys.path:
@@ -19,7 +20,7 @@ from tools.trials.gallery_workflow_benchmark import quantiles, validate_source  
 from tools.trials.gallery_workflow_fixture import MODEL, copy_database  # noqa: E402
 
 
-def inspect(base: Path) -> dict:
+def inspect(base: Path) -> dict[str, Any]:
     validate_source(base)
     with tempfile.TemporaryDirectory(prefix="auradream-workflow-sql-") as scratch:
         database = Path(scratch) / "auradream.db"

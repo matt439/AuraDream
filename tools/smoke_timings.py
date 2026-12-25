@@ -28,6 +28,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 TOP = 25
@@ -63,7 +64,7 @@ def find_summary(path: Path) -> Path:
     return found[0]
 
 
-def _receipts(summary: dict, key: str, path: Path) -> list[dict]:
+def _receipts(summary: dict[str, Any], key: str, path: Path) -> list[dict[str, Any]]:
     receipts = summary.get(key, [])
     if not isinstance(receipts, list):
         raise Refused(f"{path}: `{key}` is not a list")
@@ -75,7 +76,7 @@ def _receipts(summary: dict, key: str, path: Path) -> list[dict]:
     return receipts
 
 
-def _verdicts(summary: dict, path: Path) -> dict[str, str]:
+def _verdicts(summary: dict[str, Any], path: Path) -> dict[str, str]:
     verdicts = summary.get("verdicts") or {}
     if not (isinstance(verdicts, dict)
             and all(isinstance(name, str) and isinstance(value, str) for name, value in verdicts.items())):
@@ -95,7 +96,7 @@ def verdict_annotations(verdicts: dict[str, str]) -> list[str]:
     return lines
 
 
-def load(path: Path) -> dict:
+def load(path: Path) -> dict[str, Any]:
     """The summary, its first-pass and rerun receipts checked for what is read."""
     try:
         summary = json.loads(path.read_text(encoding="utf-8"))
@@ -114,11 +115,11 @@ def load(path: Path) -> dict:
     }
 
 
-def row_totals(results: list[dict], rows: list) -> list[dict]:
+def row_totals(results: list[dict[str, Any]], rows: list[Any]) -> list[dict[str, Any]]:
     """Each row's smoke count and seconds, slowest first; a smoke the table
     no longer lists is a row of its own by the receipt's port and model."""
     owner = {smoke: index for index, row in enumerate(rows) for smoke in row.smokes}
-    totals: dict[object, dict] = {}
+    totals: dict[object, dict[str, Any]] = {}
     for receipt in results:
         index = owner.get(receipt["smoke"])
         if index is None:
@@ -135,12 +136,12 @@ def row_totals(results: list[dict], rows: list) -> list[dict]:
     return sorted(totals.values(), key=lambda entry: (-entry["seconds"], str(entry["port"]), entry["first"]))
 
 
-def slowest(results: list[dict], top: int) -> list[dict]:
+def slowest(results: list[dict[str, Any]], top: int) -> list[dict[str, Any]]:
     """The `top` slowest receipts, ties by smoke name."""
     return sorted(results, key=lambda receipt: (-float(receipt["duration_seconds"]), receipt["smoke"]))[:top]
 
 
-def report(path: Path, summary: dict, rows: list, top: int) -> str:
+def report(path: Path, summary: dict[str, Any], rows: list[Any], top: int) -> str:
     results = summary["results"]
     smoke_time = sum(float(receipt["duration_seconds"]) for receipt in results)
     settings = ", ".join(f"{name} {summary[name]}" for name in ("jobs", "offset") if summary[name] is not None)
@@ -167,7 +168,7 @@ def report(path: Path, summary: dict, rows: list, top: int) -> str:
     return "\n".join(lines)
 
 
-def merged_costs(current: dict, results: list[dict], rows: list) -> dict:
+def merged_costs(current: dict[str, Any], results: list[dict[str, Any]], rows: list[Any]) -> dict[str, Any]:
     """`current` (run_smoke_costs.json's document) with each passed receipt's
     whole seconds in place; smokes no longer in the table leave."""
     listed = {smoke for row in rows for smoke in row.smokes}

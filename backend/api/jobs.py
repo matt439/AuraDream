@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -18,7 +19,7 @@ def create_router(get_jobs: Callable[[], JobManager]) -> APIRouter:
     router = APIRouter()
 
     @router.get("/api/jobs")
-    async def active_jobs(include_finished: bool = False) -> list[dict]:
+    async def active_jobs(include_finished: bool = False) -> list[dict[str, Any]]:
         """Jobs that have not finished yet - and, on request, the ones that have.
 
         A job id is otherwise reachable only from the response that minted it, so a
@@ -36,14 +37,14 @@ def create_router(get_jobs: Callable[[], JobManager]) -> APIRouter:
 
 
     @router.get("/api/jobs/{job_id}")
-    async def job_status(job_id: str) -> dict:
+    async def job_status(job_id: str) -> dict[str, Any]:
         job = get_jobs().get(job_id)
         if job is None:
             raise HTTPException(status_code=404, detail="unknown job")
         return job.snapshot()
 
     @router.get("/api/jobs/{job_id}/settings")
-    async def queued_settings(job_id: str, cell: int = Query(default=1, ge=1)) -> dict:
+    async def queued_settings(job_id: str, cell: int = Query(default=1, ge=1)) -> dict[str, Any]:
         """Inspect one admitted cell without sending an entire grid in queue polls."""
         job = get_jobs().get(job_id)
         if job is None:
@@ -67,7 +68,7 @@ def create_router(get_jobs: Callable[[], JobManager]) -> APIRouter:
 
 
     @router.post("/api/jobs/{job_id}/cancel")
-    async def cancel_job(job_id: str) -> dict:
+    async def cancel_job(job_id: str) -> dict[str, Any]:
         """Stop a job. Already-finished jobs answer with their final state, not 404."""
         job = get_jobs().cancel(job_id)
         if job is None:
@@ -76,7 +77,7 @@ def create_router(get_jobs: Callable[[], JobManager]) -> APIRouter:
 
 
     @router.post("/api/jobs/{job_id}/pause")
-    async def pause_job(job_id: str, value: bool = True) -> dict:
+    async def pause_job(job_id: str, value: bool = True) -> dict[str, Any]:
         """Hold a running job at its next cell boundary (`value=false` resumes).
 
         Between cells the card holds little but allocator reserve, which the
@@ -92,7 +93,7 @@ def create_router(get_jobs: Callable[[], JobManager]) -> APIRouter:
 
 
     @router.post("/api/jobs/{job_id}/front")
-    async def front_job(job_id: str) -> dict:
+    async def front_job(job_id: str) -> dict[str, Any]:
         """Move a queued job next without preempting the current holder."""
         manager = get_jobs()
         try:
@@ -105,7 +106,7 @@ def create_router(get_jobs: Callable[[], JobManager]) -> APIRouter:
 
 
     @router.post("/api/jobs/{job_id}/skip")
-    async def skip_cell(job_id: str, call: int = Query(ge=1)) -> dict:
+    async def skip_cell(job_id: str, call: int = Query(ge=1)) -> dict[str, Any]:
         """Skip the exact active cell named by its snapshot's current_call."""
         try:
             job = get_jobs().skip(job_id, call)

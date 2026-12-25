@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Literal
+from typing import Literal, cast
 
 Protection = Literal["unencrypted", "encrypted"]
 CopyState = Literal["managed", "manual", "missing", "replaced", "unknown"]
@@ -18,7 +18,8 @@ CopyState = Literal["managed", "manual", "missing", "replaced", "unknown"]
 MAX_KEEP_LAST = 10_000
 
 
-def _utc(value: datetime) -> datetime:
+def _utc(value: object) -> datetime:
+    # Keep runtime check for untyped callers.
     if not isinstance(value, datetime) or value.utcoffset() is None:
         raise ValueError("backup clocks and verification times must be timezone-aware")
     return value.astimezone(timezone.utc)
@@ -35,7 +36,7 @@ class BackupPolicy:
         if type(self.enabled) is not bool:
             raise ValueError("backup enabled must be a boolean")
         if self.minimum_age is not None and (
-            not isinstance(self.minimum_age, timedelta) or self.minimum_age <= timedelta(0)
+            not isinstance(cast(object, self.minimum_age), timedelta) or self.minimum_age <= timedelta(0)
         ):
             raise ValueError("backup minimum age must be a positive timedelta")
         if self.keep_last is not None and (
@@ -67,7 +68,7 @@ class CopyFacts:
     download_leased: bool
 
     def __post_init__(self) -> None:
-        if not isinstance(self.archive_id, str) or not self.archive_id.strip():
+        if not isinstance(cast(object, self.archive_id), str) or not self.archive_id.strip():
             raise ValueError("a backup copy needs an opaque archive identity")
         if self.state not in {"managed", "manual", "missing", "replaced", "unknown"}:
             raise ValueError("unknown backup copy state")
@@ -76,7 +77,7 @@ class CopyFacts:
         if self.protection is not None and self.protection not in {"unencrypted", "encrypted"}:
             raise ValueError("unknown backup copy protection")
         for value in (self.gallery_id, self.destination_id):
-            if value is not None and (not isinstance(value, str) or not value.strip()):
+            if value is not None and (not isinstance(cast(object, value), str) or not value.strip()):
                 raise ValueError("backup scope identities must be nonempty")
         if self.verified_at is not None:
             object.__setattr__(self, "verified_at", _utc(self.verified_at))
@@ -114,7 +115,7 @@ def _managed(
     return [copy for copy in found if copy.state == "managed"]
 
 
-def _scope(gallery_id: str, destination_id: str, ownership_trusted: bool) -> None:
+def _scope(gallery_id: object, destination_id: object, ownership_trusted: object) -> None:
     if any(not isinstance(value, str) or not value.strip() for value in (gallery_id, destination_id)):
         raise ValueError("backup planning needs explicit gallery and destination identities")
     if type(ownership_trusted) is not bool:

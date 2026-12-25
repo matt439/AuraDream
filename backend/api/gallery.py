@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -274,7 +275,7 @@ def create_router(
         expected: int = Query(ge=0),
         pin: str | None = Query(default=None, max_length=64),
         before: str | None = Query(default=None, max_length=64),
-    ) -> dict:
+    ) -> dict[str, Any]:
         """Empty recycle bin: every binned image deleted from disk, for good.
 
         `expected` is the count the confirmation showed and `pin` the summary's
@@ -332,7 +333,7 @@ def create_router(
 
 
     @router.delete("/api/images/{image_id}")
-    async def delete(image_id: int) -> dict:
+    async def delete(image_id: int) -> dict[str, Any]:
         """Delete one image and its PNG for good, live or binned: the bin
         view's Delete permanently. The page's ordinary delete bins."""
         if not await asyncio.to_thread(gallery_delete.delete_image, image_id, get_jobs().masks_in_flight):
@@ -383,7 +384,7 @@ def create_router(
         expected: int = Query(ge=0),
         all_models: bool = False,
         pin: str | None = Query(default=None, max_length=64),
-    ) -> dict:
+    ) -> dict[str, Any]:
         """The gallery's Delete unstarred: `clear --where <search> --keep-favorites`
         over HTTP, into the recycle bin rather than off the disk.
 

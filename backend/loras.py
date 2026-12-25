@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
 SUFFIXES = (".safetensors",)
 
 
-def available() -> list[dict]:
+def available() -> list[dict[str, Any]]:
     """Every adapter in the directory, by name and size, in name order.
 
     A missing directory is the ordinary state - most installs have no adapters

@@ -48,7 +48,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 # config before anything that could import diffusers (AGENTS.md).
-from backend import config as _config  # noqa: E402,F401
+from backend import config as config  # noqa: E402,F401
 from backend.backends import flux3_loading, krea2_anime_loading  # noqa: E402
 from backend.launch import CHECKPOINTS, FORMATS  # noqa: E402
 
@@ -98,7 +98,7 @@ def krea2_anime_base_selection(filenames: list[str]) -> list[str]:
     return sorted(name for name in filenames if any(fnmatch.fnmatch(name, p) for p in patterns))
 
 
-def diffusers_selection(repo_id: str, filenames: list[str], index: dict) -> list[str]:
+def diffusers_selection(repo_id: str, filenames: list[str], index: dict[str, Any]) -> list[str]:
     """The files `DiffusionPipeline.download` fetches for a plain load (no
     variant, safetensors, no components passed), from the installed diffusers'
     own helpers, as its `download` computes `expected_files`."""
@@ -192,7 +192,7 @@ def _source_problems(key: str, source: Any) -> list[str]:
     return problems
 
 
-def _recipe_problems(model_id: str, recipe: Any, sources: dict, used: set[str]) -> list[str]:
+def _recipe_problems(model_id: str, recipe: Any, sources: dict[str, Any], used: set[str]) -> list[str]:
     if not isinstance(recipe, dict) or recipe.get("kind") not in KINDS:
         return [f"kind must be one of {sorted(KINDS)}"]
     allowed = {"kind", "sources", "observed_at", "unknown", "converted"}
@@ -247,7 +247,7 @@ def _recipe_problems(model_id: str, recipe: Any, sources: dict, used: set[str]) 
     return problems
 
 
-def unknown_sizes(data: dict) -> list[str]:
+def unknown_sizes(data: dict[str, Any]) -> list[str]:
     """The ids Models shows an unknown download size for."""
     return sorted(model_id for model_id, recipe in data["models"].items()
                   if any(item["files"] is None for item in recipe["sources"]))
@@ -293,7 +293,7 @@ def _source_url(repo_id: str, revision: str) -> str:
     return f"{API}{repo_id}/revision/{revision}?blobs=true"
 
 
-def _select(model_id: str, key: str, source: dict, read: Callable[[str], Any]) -> list[str]:
+def _select(model_id: str, key: str, source: dict[str, Any], read: Callable[[str], Any]) -> list[str]:
     files = list(source["files"])
     if flux3_loading.matches(model_id):
         return flux3_selection(files)
@@ -306,8 +306,8 @@ def _select(model_id: str, key: str, source: dict, read: Callable[[str], Any]) -
     return diffusers_selection(source["repo_id"], files, read("model_index.json"))
 
 
-def refresh(data: dict, hub: Any, *, only: list[str] | None = None,
-            today: str | None = None) -> tuple[dict, list[str]]:
+def refresh(data: dict[str, Any], hub: Any, *, only: list[str] | None = None,
+            today: str | None = None) -> tuple[dict[str, Any], list[str]]:
     """A refreshed copy of `data` and what changed. `hub` answers `listing`
     and `descriptor` (`Hub`, or a test's stand-in)."""
     from huggingface_hub.errors import HfHubHTTPError
@@ -413,7 +413,7 @@ def refresh(data: dict, hub: Any, *, only: list[str] | None = None,
     return data, report
 
 
-def dumps(data: dict) -> str:
+def dumps(data: dict[str, Any]) -> str:
     """The file's own layout: sorted keys, two-space indent, no final newline."""
     return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False)
 

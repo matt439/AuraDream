@@ -55,13 +55,21 @@ class NewbieJinaTextEncoder(JinaEmbeddingsV3Model):
         super().__init__(config, add_pooling_layer=False)
 
     # The author encoder's narrower call, not the base model's full signature.
-    def forward(self, input_ids=None, attention_mask=None, **kwargs):  # pyright: ignore[reportIncompatibleMethodOverride]
+    def forward(  # pyright: ignore[reportIncompatibleMethodOverride]
+        self,
+        input_ids: torch.Tensor | None = None,
+        attention_mask: torch.Tensor | None = None,
+        **kwargs: Any,
+    ) -> Any:
         # Author HFTextEncoder derives the mask from pad ids, including when
         # the caller only passes input_ids to get_text_features().
         if attention_mask is None:
             if input_ids is None:
                 raise ValueError("NewBie Jina requires input_ids or an explicit attention_mask")
-            attention_mask = input_ids.ne(self.config.pad_token_id)
+            pad_token_id = self.config.pad_token_id
+            if pad_token_id is None:
+                raise ValueError("NewBie Jina config has no pad_token_id")
+            attention_mask = input_ids.ne(pad_token_id)
         return_dict = kwargs.pop("return_dict", True)
         # Transformers' capture_outputs decorator consumes return_dict before
         # invoking the typed body; its TransformersKwargs omits that wrapper option.

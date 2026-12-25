@@ -20,7 +20,7 @@ import sys
 import time
 from collections.abc import Callable
 
-from backend import config  # noqa: F401 - before diffusers, as everywhere
+from backend import config as config  # noqa: F401 - before diffusers, as everywhere
 from backend import prompt_encoding as pe
 from tests.test_prompt_encoding import REAL
 

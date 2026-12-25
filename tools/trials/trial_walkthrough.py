@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 FIXTURE_VERSION = 2
 
@@ -38,18 +39,18 @@ _INSTRUMENT = (
 )
 
 
-def steps_for(manifest: dict) -> list[dict]:
+def steps_for(manifest: dict[str, Any]) -> list[dict[str, Any]]:
     """The browser steps for a version 2 manifest; raises ValueError on any other."""
     if manifest.get("fixture_version") != FIXTURE_VERSION:
         raise ValueError(f"unsupported fixture version {manifest.get('fixture_version')!r}; "
                          f"prepare a fresh version {FIXTURE_VERSION} fixture")
-    steps: list[dict] = []
+    steps: list[dict[str, Any]] = []
     roles = manifest["roles"]
     variant = manifest["variant"]
     port = manifest["port"]
     base = 4101 if variant == "A" else 6101
 
-    def add(kind: str, value):
+    def add(kind: str, value: Any) -> None:
         steps.append({kind: value})
 
     def click(selector: str):
@@ -67,7 +68,7 @@ def steps_for(manifest: dict) -> list[dict]:
         if fatal:
             steps[-1]["fatal"] = True
 
-    def fill(selector: str, value):
+    def fill(selector: str, value: Any) -> None:
         click(selector)
         # A click that misses (a field inside a closed disclosure has no box)
         # would type into whatever kept focus: refuse that rather than go on.

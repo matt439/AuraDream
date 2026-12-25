@@ -31,17 +31,17 @@ from .. import card_facts  # noqa: F401 - re-exported for tests
 from .. import compiler_cache, latent_preview, loras, mask_crop, refine, refine_admission, refine_qualification
 from .. import tiled_refine_contract
 from ..model_selection import current_model_id, current_settings  # noqa: F401
-from ..config import ATTENTION_ENVIRONMENT_WARNING, settings  # noqa: F401
+from ..config import ATTENTION_ENVIRONMENT_WARNING as ATTENTION_ENVIRONMENT_WARNING, settings
 from ..execution import (
     ExecutionSpec,
-    attention_candidate_reason,  # noqa: F401
-    cache_candidate_reason,  # noqa: F401
+    attention_candidate_reason as attention_candidate_reason,
+    cache_candidate_reason as cache_candidate_reason,
     canonical_execution,
     canonical_loader_execution,
-    compiler_metadata,  # noqa: F401
-    regional_candidate_reason,  # noqa: F401
+    compiler_metadata as compiler_metadata,
+    regional_candidate_reason as regional_candidate_reason,
     require_configured_loader_available,
-    require_default_execution,  # noqa: F401
+    require_default_execution as require_default_execution,
 )
 from ..instruction_edit import KONTEXT_V1
 from ..model_defaults import INPAINT_DEFERRED, defaults_for, inpaint_family, inpaint_start
@@ -50,13 +50,13 @@ from . import (
     anima_loading,
     attention_selection,
     fbc_cache,
-    flux3_loading,  # noqa: F401
-    flux3_upsampler,  # noqa: F401
+    flux3_loading as flux3_loading,
+    flux3_upsampler as flux3_upsampler,
     loading,
     moss_loading,
     netayume_loading,
     newbie_loading,
-    regional_compile,  # noqa: F401
+    regional_compile as regional_compile,
     schedule,
     single_file,
     z_anime_loading,
@@ -794,7 +794,9 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
             selected = current_settings(settings)
             device = torch.device(selected.device)
             if torch.cuda.is_available() and (device.type == "cuda" or selected.offload != "none"):
-                return device.index if device.type == "cuda" and device.index is not None else 0
+                # PyTorch stubs type `device.index` as `int`, though `torch.device("cuda").index` is `None`.
+                index: int | None = getattr(device, "index", None)
+                return index if device.type == "cuda" and index is not None else 0
         except Exception as exc:  # a measurement never fails a cell
             log.debug("peak device lookup failed: %s", exc)
         return None
@@ -908,7 +910,7 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
         # working size once its region is read below (`denoise_size`).
         denoise = {"size": request.denoise_size() if request.mask_crop is None else None}
 
-        def _step_end(_pipe, step: int, _timestep, cb_kwargs):
+        def _step_end(_pipe: Any, step: int, _timestep: Any, cb_kwargs: dict[str, Any]) -> dict[str, Any]:
             # A refine pass runs the part of the schedule its strength leaves,
             # and how that rounds is the pipeline's own - SDXL and the flow
             # pipelines disagree by a step - so the count is read off the call.
@@ -1225,7 +1227,7 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
                 "callback_on_step_end": step_end,
                 **resolved.pipeline_kwargs(),
             }
-            if set(kwargs) != _EDIT_PARAMS:
+            if frozenset(kwargs) != _EDIT_PARAMS:
                 raise RuntimeError("the instruction-edit call does not match its recipe's parameters")
             if should_cancel is not None and should_cancel():
                 raise Cancelled
@@ -1391,7 +1393,7 @@ class DiffusersBackend(_DiffusersLoadingMixin, GenerationBackend):
             return 0.0
         return 1.0
 
-    def describe(self) -> dict:
+    def describe(self) -> dict[str, Any]:
         selected = current_settings(settings)
         refine_reason = self.refine_refusal(selected)
         info: dict[str, Any] = {

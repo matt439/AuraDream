@@ -12,6 +12,7 @@ import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 
 from .file_lock import safe_basename
 
@@ -105,14 +106,14 @@ def _connect_read(path: Path):
         raise
 
 
-def _rows(path: Path) -> list[dict]:
+def _rows(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
     with closing(_connect_read(path)) as conn:
         return _image_rows(conn)
 
 
-def _image_rows(conn: sqlite3.Connection) -> list[dict]:
+def _image_rows(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     from .. import storage
 
     try:
@@ -138,7 +139,7 @@ def _image_rows(conn: sqlite3.Connection) -> list[dict]:
 MASK_HASH = re.compile(r"[0-9a-f]{64}")
 
 
-def _mask_rows(path: Path) -> dict[str, dict]:
+def _mask_rows(path: Path) -> dict[str, dict[str, Any]]:
     """A gallery database's `masks` table by hash, read-only: empty for a
     database from before inpainting, which has none. A row that is not one
     this app writes - a hash of another shape, a size that is no size -
@@ -149,7 +150,7 @@ def _mask_rows(path: Path) -> dict[str, dict]:
         return _read_masks(conn)
 
 
-def _read_masks(conn: sqlite3.Connection) -> dict[str, dict]:
+def _read_masks(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     try:
         if not _require_plain_table(conn, "masks", required=False):
             return {}

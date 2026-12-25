@@ -13,7 +13,9 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = "black-forest-labs/FLUX.1-Kontext-dev"
@@ -60,7 +62,7 @@ def build_candidate(target: Path) -> str:
     return digest.hexdigest()
 
 
-def configure(mode: str, data: Path, port: int) -> dict[int, dict]:
+def configure(mode: str, data: Path, port: int) -> dict[int, dict[str, Any]]:
     if not 1 <= port <= 65535:
         raise ValueError("Choose a specific TCP port from 1 through 65535.")
     marker = data / "kontext-fixtures.json"
@@ -134,7 +136,7 @@ def serve(args: argparse.Namespace) -> None:
         return trial.status(digest)
 
     @main.app.middleware("http")
-    async def trial_requests(request: Request, call_next):
+    async def trial_requests(request: Request, call_next: Callable[[Request], Awaitable[Any]]) -> Any:
         if not permitted(request.method, request.url.path):
             return JSONResponse({"detail": "This action is outside the one-load Kontext trial."}, status_code=403)
         return await call_next(request)

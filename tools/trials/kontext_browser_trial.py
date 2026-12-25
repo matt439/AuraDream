@@ -47,7 +47,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def read_json(path: Path) -> dict:
+def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -147,19 +147,19 @@ class Trial:
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
         self.server: OwnedProcess | None = None
         self.pid = 0
-        self.fixtures: dict[str, dict] = {}
+        self.fixtures: dict[str, dict[str, Any]] = {}
         self.env = {k: v for k, v in os.environ.items() if not k.upper().startswith("AURADREAM_")}
         if os.environ.get("AURADREAM_BROWSER"):
             self.env["AURADREAM_BROWSER"] = os.environ["AURADREAM_BROWSER"]
         self.env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_DATASETS_OFFLINE="1",
                         HF_HUB_DISABLE_TELEMETRY="1", PYTHONUNBUFFERED="1")
-        self.cases: dict[str, dict] = {name: {"status": "unrun"} for name in (REPLAY if prior else FULL)}
+        self.cases: dict[str, dict[str, Any]] = {name: {"status": "unrun"} for name in (REPLAY if prior else FULL)}
         self.receipt: dict[str, Any] = {
             "protocol": "inp13-kontext-browser-v1", "mode": mode, "kind": "fresh-replay" if prior else "full",
             "status": "running", "cases": self.cases, "port": port, "started": time.time(),
             "candidate": None, "model_loads": 0, "cleanup": {"server_started": False},
         }
-        self.previous: dict = {}
+        self.previous: dict[str, Any] = {}
         self.active = ""
 
     def save(self) -> None:
@@ -169,7 +169,7 @@ class Trial:
         with self.opener.open(Request(self.url + path), timeout=5) as response:
             return json.load(response)
 
-    def identify(self) -> dict:
+    def identify(self) -> dict[str, Any]:
         status = self.get("/api/kontext-trial")
         if status["pid"] != self.pid or status["mode"] != self.mode or not status["build_digest"]:
             raise RuntimeError("Listening endpoint does not match the launched candidate")
@@ -204,7 +204,7 @@ class Trial:
         self.receipt["model_loads"] = state["loads"]
         self.save()
 
-    def phase(self, name: str, sequence: list[steps.Step], actions: list[dict] | None = None) -> dict:
+    def phase(self, name: str, sequence: list[steps.Step], actions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         self.active = name
         case = self.cases[name]
         case.update(status="running", started=time.time())
@@ -233,7 +233,7 @@ class Trial:
         return case
 
     def call(self, name: str, aspect: str, recipe: str = "kontext-v1", *,
-             seeds: tuple[int, ...] = (12345,), more_of: int | None = None, cancel: bool = False) -> list[dict]:
+             seeds: tuple[int, ...] = (12345,), more_of: int | None = None, cancel: bool = False) -> list[dict[str, Any]]:
         fixture = self.fixtures[aspect]
         width, height = (1024, 1024) if recipe == "kontext-1024-v1" else CASES[aspect][1]
         actions = [{"action": "edit", "seed": seed, "recipe": recipe, "source": fixture["id"],

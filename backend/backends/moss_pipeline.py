@@ -9,10 +9,11 @@ recipe), and mandatory `callback_on_step_end` for progress and cancellation.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from typing import Any, Callable
 
 # Set remote-kernel policy before any diffusers import.
-from .. import config as _config  # noqa: F401
+from .. import config as _config  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 import torch
 from diffusers.image_processor import VaeImageProcessor
@@ -22,6 +23,11 @@ from diffusers.utils.torch_utils import randn_tensor
 from .moss_transformer import MOSSImageScheduler, MOSSImageTransformer
 
 MOSS_SEQUENCE = 4096
+
+
+def _require_str_prompts(prompts: Sequence[object]) -> None:
+    if not prompts or not all(isinstance(item, str) for item in prompts):
+        raise ValueError("prompt must be a string or a nonempty list of strings.")
 
 
 class MossYumePipeline(DiffusionPipeline):
@@ -51,8 +57,7 @@ class MossYumePipeline(DiffusionPipeline):
     @torch.no_grad()
     def encode_prompt(self, prompt: str | list[str], max_sequence_length: int = 4096) -> tuple[torch.Tensor, torch.Tensor]:
         prompts = [prompt] if isinstance(prompt, str) else list(prompt)
-        if not prompts or not all(isinstance(item, str) for item in prompts):
-            raise ValueError("prompt must be a string or a nonempty list of strings.")
+        _require_str_prompts(prompts)
         rows: list[torch.Tensor] = []
         # Unpadded individual forwards avoid padding effects in Qwen3.5 GDN layers.
         for value in prompts:

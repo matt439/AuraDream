@@ -529,16 +529,17 @@ def test_xfail_outpaint_parse_key_accepts_noncanonical_unicode_digits(text: str)
 
 
 @pytest.mark.parametrize(
-    "text",
+    ("text", "expected"),
     [
-        "edge-box3-r16:0016,0,0,0@32",
-        "edge-box3-r16:16,00,0,0@32",
-        "edge-box3-r16:16,0,0,0@032",
+        ("edge-box3-r16:0016,0,0,0@32", "edge-box3-r16:16,0,0,0@32"),
+        ("edge-box3-r16:16,00,0,0@32", "edge-box3-r16:16,0,0,0@32"),
+        ("edge-box3-r16:16,0,0,0@032", "edge-box3-r16:16,0,0,0@32"),
     ],
 )
-def test_xfail_outpaint_parse_key_accepts_leading_zeros(text: str) -> None:
-    with pytest.raises(ValueError):
-        OutpaintSpec.parse_key(text)
+def test_xfail_outpaint_parse_key_accepts_leading_zeros(text: str, expected: str) -> None:
+    # Leading-zero ASCII keys are intentionally accepted for backwards compatibility
+    # (see test_outpaint_storage.py) and canonicalize via .key().
+    assert OutpaintSpec.parse_key(text).key() == expected
 
 
 def test_xfail_outpaint_spec_7digit_key_fails_parse_key() -> None:

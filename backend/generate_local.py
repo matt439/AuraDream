@@ -8,12 +8,16 @@ Patchable helpers and constants (`_project`, `_check_carried_source`,
 """
 from __future__ import annotations
 
+import argparse
 import contextlib
 import dataclasses
 import os
 import signal
 import sys
 import uuid
+from collections.abc import Callable
+from types import SimpleNamespace
+from typing import Any
 
 from backend import keep_awake
 from backend.generate_args import _grid_flags
@@ -26,7 +30,9 @@ def _gen():
     return generate
 
 
-def _prepare_execution_and_tiled(args, p, source):
+def _prepare_execution_and_tiled(
+    args: argparse.Namespace, p: SimpleNamespace, source: dict[str, Any] | None,
+) -> tuple[Any, Any, Any, int | None]:
     """Validate configured loader, execution flags, and optional Tiled Refine binding."""
     from backend.execution import require_configured_loader_available
 
@@ -56,8 +62,9 @@ def _prepare_execution_and_tiled(args, p, source):
 
 
 def _resolve_refine_and_outpaint(
-    args, parser, p, width, height, sized, outpaint_sides, inpainting, mask_image,
-):
+    args: argparse.Namespace, parser: argparse.ArgumentParser, p: SimpleNamespace,
+    width: int, height: int, sized: bool, outpaint_sides: Any, inpainting: bool, mask_image: Any,
+) -> tuple[Any, int | None]:
     """Check refine/inpaint capability, upscaler, outpaint spec, mask, and mask crop."""
     outpainting = outpaint_sides is not None
     # A checkpoint with no refine pass is refused first, by the profile and
@@ -178,8 +185,10 @@ def _resolve_refine_and_outpaint(
 
 
 def _build_and_expand_cells(
-    args, parser, p, request_values, carried, tiled_refine, prompt_axis, gridding,
-):
+    args: argparse.Namespace, parser: argparse.ArgumentParser, p: SimpleNamespace,
+    request_values: dict[str, Any], carried: Any, tiled_refine: Any,
+    prompt_axis: str, gridding: bool,
+) -> tuple[Any, int | None]:
     """Build the base GenerateRequest, check budget, expand the grid, and compute run_id."""
     try:
         request = p.GenerateRequest(**request_values)
@@ -247,8 +256,10 @@ def _build_and_expand_cells(
 
 
 def _validate_local_inputs(
-    args, p, backend, request, cells, profile, references, mask, mask_image,
-):
+    args: argparse.Namespace, p: SimpleNamespace, backend: Any, request: Any,
+    cells: list[Any], profile: dict[str, Any], references: list[int],
+    mask: str | None, mask_image: Any,
+) -> tuple[Any, int | None]:
     """Validate spatial conditioning, Anima Refine, refine source, masks, outpaint, references, and LoRA."""
     from . import refine_admission, refine_qualification
 
@@ -384,7 +395,9 @@ def _validate_local_inputs(
     return mask_crop_region, None
 
 
-def _apply_resume_and_then_refine(args, p, backend, cells, run_id):
+def _apply_resume_and_then_refine(
+    args: argparse.Namespace, p: SimpleNamespace, backend: Any, cells: list[Any], run_id: str,
+) -> tuple[Any, int | None]:
     """Apply --resume pruning and validate optional --then-refine settings."""
     from . import refine_qualification
     from backend import then_refine
@@ -444,9 +457,11 @@ def _apply_resume_and_then_refine(args, p, backend, cells, run_id):
 
 
 def _print_run_summary(
-    args, p, backend, source, request, profile, cells, axis_cells, references,
-    tiled_refine, refined_from, mask_crop_region, seed, seed_list, run_id,
-    prompt_axis, variants, gridding, skipped, total_images, spec,
+    args: argparse.Namespace, p: SimpleNamespace, backend: Any, source: dict[str, Any] | None,
+    request: Any, profile: dict[str, Any], cells: list[Any], axis_cells: list[Any],
+    references: list[int], tiled_refine: Any, refined_from: Any, mask_crop_region: Any,
+    seed: int, seed_list: list[int], run_id: str, prompt_axis: str, variants: Any,
+    gridding: bool, skipped: int, total_images: int, spec: Any,
 ) -> None:
     """Print the terminal plan summary before loading or executing."""
     from backend import then_refine
@@ -636,7 +651,9 @@ def _print_run_summary(
     print()
 
 
-def _check_server_and_stamp(args, p, cells):
+def _check_server_and_stamp(
+    args: argparse.Namespace, p: SimpleNamespace, cells: list[Any],
+) -> tuple[Any, int | None]:
     """Probe any running server for GPU occupancy, init the DB, and stamp outpaints."""
     if not args.ignore_server:
         from backend.server_probe import PasscodeRefused
@@ -677,7 +694,9 @@ def _check_server_and_stamp(args, p, cells):
 
 
 def _execute_local_cells(
-    args, p, backend, cells, run_id, job_id, spec, pass_run, total_images, load_started, should_cancel,
+    args: argparse.Namespace, p: SimpleNamespace, backend: Any, cells: list[Any],
+    run_id: str, job_id: str, spec: Any, pass_run: str | None, total_images: int,
+    load_started: float, should_cancel: Callable[[], bool],
 ) -> int:
     """Render each cell, save results (closing tiled_refine images), and run Then refine."""
     run_index = 0
@@ -812,16 +831,16 @@ def _execute_local_cells(
 
 
 def run_local(
-    args,
-    parser,
-    source,
-    carried,
-    mask_image,
-    width,
-    height,
-    sized,
-    outpaint_sides,
-    inpainting,
+    args: argparse.Namespace,
+    parser: argparse.ArgumentParser,
+    source: dict[str, Any] | None,
+    carried: Any,
+    mask_image: Any,
+    width: int,
+    height: int,
+    sized: bool,
+    outpaint_sides: Any,
+    inpainting: bool,
     awake: contextlib.ExitStack,
 ) -> int:
     # Before the project, the backend or the gallery: this command renders
@@ -936,7 +955,7 @@ def run_local(
     stop = False
     loading = True
 
-    def _on_sigint(_signum, _frame) -> None:
+    def _on_sigint(_signum: int, _frame: Any) -> None:
         nonlocal stop
         if stop or loading:
             raise KeyboardInterrupt

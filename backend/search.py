@@ -82,7 +82,7 @@ SQLITE_INT = (-(2**63), 2**63 - 1)
 _MAX_AREA_MP = Decimal((0, tuple(int(digit) for digit in str(SQLITE_INT[1])), -6))
 
 
-def date_clause(raw: str) -> tuple[str, list]:
+def date_clause(raw: str) -> tuple[str, list[Any]]:
     """One local day or an inclusive `date:YYYY-MM-DD..YYYY-MM-DD` range.
 
     Single days also accept `today` and `yesterday`; ranges use two ordered
@@ -132,7 +132,7 @@ def date_clause(raw: str) -> tuple[str, list]:
     return "created_at >= ? AND created_at < ?", [start.isoformat(), end.isoformat()]
 
 
-def _area_clause(raw: str, operator: str, number: str) -> tuple[str, list]:
+def _area_clause(raw: str, operator: str, number: str) -> tuple[str, list[Any]]:
     """An exact actual-MP comparison, without multiplying stored dimensions."""
     context = Context(
         prec=len(str(SQLITE_INT[1])), rounding=ROUND_FLOOR, Emin=MIN_EMIN, Emax=MAX_EMAX,
@@ -167,7 +167,7 @@ def _area_clause(raw: str, operator: str, number: str) -> tuple[str, list]:
     )
 
 
-def size_clause(raw: str) -> tuple[str, list]:
+def size_clause(raw: str) -> tuple[str, list[Any]]:
     """Exact dimensions, orientation or a comparison against actual MP area."""
     orientation = {
         "portrait": "width < height",
@@ -188,7 +188,7 @@ def size_clause(raw: str) -> tuple[str, list]:
     return "(width = ? AND height = ?)", [_in_range("size", raw, int(width)), _in_range("size", raw, int(height))]
 
 
-def _yes_no_clause(key: str, column: str, raw: str) -> tuple[str, list]:
+def _yes_no_clause(key: str, column: str, raw: str) -> tuple[str, list[Any]]:
     lowered = raw.lower()
     if lowered in {"yes", "true", "1"}:
         return f"{column} IS NOT NULL", []
@@ -197,20 +197,20 @@ def _yes_no_clause(key: str, column: str, raw: str) -> tuple[str, list]:
     raise ValueError(f"{key}: {raw!r} is not yes or no")
 
 
-def outpaint_clause(raw: str) -> tuple[str, list]:
+def outpaint_clause(raw: str) -> tuple[str, list[Any]]:
     """`outpaint:yes` and `outpaint:no`: an outpaint's spec on the row or
     none. Every outpaint is an inpaint too (`inpaint:yes`), mechanically."""
     return _yes_no_clause("outpaint", "outpaint", raw)
 
 
-def maskcrop_clause(raw: str) -> tuple[str, list]:
+def maskcrop_clause(raw: str) -> tuple[str, list[Any]]:
     """`maskcrop:yes` and `maskcrop:no`: a pass that denoised only the
     masked area (its spec on the row), or none. Only ever an inpaint or an
     outpaint, so `maskcrop:no inpaint:yes` is the whole-picture inpaints."""
     return _yes_no_clause("maskcrop", "mask_crop", raw)
 
 
-def inpaint_clause(raw: str) -> tuple[str, list]:
+def inpaint_clause(raw: str) -> tuple[str, list[Any]]:
     """`inpaint:yes` (or `true`, `1`) and `inpaint:no` (`false`, `0`, `none`):
     a mask on the row or none. The mask is only ever set beside a source, so
     `inpaint:no refine:>0` is the ordinary and tiled Refine passes."""
@@ -222,7 +222,7 @@ def inpaint_clause(raw: str) -> tuple[str, list]:
     raise ValueError(f"inpaint: {raw!r} is not yes or no")
 
 
-def filter_clause(key: str, raw: str) -> tuple[str, list]:
+def filter_clause(key: str, raw: str) -> tuple[str, list[Any]]:
     """One `key:value` term as SQL. Raises ValueError on a value that is not one.
 
     Exact (`cfg:0.5`), comparison (`steps:>=8`), range (`cfg:0-1`) or `none`,
@@ -283,12 +283,12 @@ def filter_clause(key: str, raw: str) -> tuple[str, list]:
     return f"{column} = ?", [_cast(cast, key, raw)]
 
 
-def _cast(cast, key: str, raw: str):
+def _cast(cast: type[int] | type[float], key: str, raw: str) -> int | float:
     try:
         value = cast(raw)
     except ValueError:
         raise ValueError(f"{key}: {raw!r} is not a number") from None
-    return _in_range(key, raw, value) if cast is int else value
+    return _in_range(key, raw, value) if isinstance(value, int) else value
 
 
 def _in_range(key: str, raw: str, value: int) -> int:
@@ -302,7 +302,7 @@ class SearchTerms(NamedTuple):
     left for the full-text index, and the words excluded from it."""
 
     clauses: list[str]
-    params: list
+    params: list[Any]
     words: list[str]
     excluded: list[str]
 
@@ -319,7 +319,7 @@ def exclusion(token: str) -> str | None:
     return None
 
 
-def _filter_term(token: str) -> tuple[str, list] | None:
+def _filter_term(token: str) -> tuple[str, list[Any]] | None:
     key, sep, raw = token.partition(":")
     if sep and raw and key.lower() in FILTERS:
         return filter_clause(key.lower(), raw)
@@ -338,7 +338,7 @@ def parse_search(search: str) -> SearchTerms:
     is an excluded word for the full-text index.
     """
     clauses: list[str] = []
-    params: list = []
+    params: list[Any] = []
     words: list[str] = []
     excluded: list[str] = []
     for token in search.split():
@@ -355,7 +355,7 @@ def parse_search(search: str) -> SearchTerms:
     return SearchTerms(clauses, params, words, excluded)
 
 
-def split_search(search: str) -> tuple[list[str], list, str]:
+def split_search(search: str) -> tuple[list[str], list[Any], str]:
     """`parse_search`'s predicates and its free words as one string; the
     excluded words are left out, so read the box through `parse_search`
     wherever they matter."""
@@ -398,7 +398,7 @@ def like_escape(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def strict_scope(search: str | None) -> tuple[list[str], list]:
+def strict_scope(search: str | None) -> tuple[list[str], list[Any]]:
     """The search box's `key:value` terms and their exclusions as predicates,
     and nothing else.
 
@@ -420,7 +420,7 @@ def fts_prefix_match(words: list[str]) -> str:
     return " ".join('"' + t.replace('"', '""') + '"*' for t in words)
 
 
-def unstarred_scope(search: str | None) -> tuple[list[str], list]:
+def unstarred_scope(search: str | None) -> tuple[list[str], list[Any]]:
     """The page's Delete unstarred scope (GAL#31, Matt 2026-11-13):
     `strict_scope`'s terms and exclusions plus positive free words, matched
     as the gallery matches them (`fts_prefix_match`), so the count the dialog
@@ -431,7 +431,7 @@ def unstarred_scope(search: str | None) -> tuple[list[str], list]:
     return _strict_terms(search, free_words=True)
 
 
-def _strict_terms(search: str | None, *, free_words: bool) -> tuple[list[str], list]:
+def _strict_terms(search: str | None, *, free_words: bool) -> tuple[list[str], list[Any]]:
     if not search or not search.strip():
         return [], []
     if "\x00" in search:

@@ -76,7 +76,7 @@ def bundle_staging_dir() -> Path:
     return staging
 
 
-def _bundle_leftovers() -> list:
+def _bundle_leftovers() -> list[Path]:
     """Everything a bundle operation writes outside the gallery proper.
 
     A finished or failed operation removes its own; a killed one (power cut,
@@ -96,7 +96,7 @@ def _bundle_leftovers() -> list:
     ]
 
 
-def _stale_partials() -> list:
+def _stale_partials() -> list[Path]:
     """Partials nothing can still be writing - see PARTIAL_SETTLE_SECONDS.
 
     Bundle leftovers too: an hour is as safe for them. Every bundle operation
@@ -120,7 +120,7 @@ def _stale_partials() -> list:
     return stale
 
 
-def _discard(path) -> bool:
+def _discard(path: Path) -> bool:
     """Remove a stale partial: a file, or a bundle's work directory."""
     if path.is_dir() and not path.is_symlink() and not path.is_junction():
         shutil.rmtree(path, ignore_errors=True)
@@ -128,7 +128,7 @@ def _discard(path) -> bool:
     return storage._unlink(path)
 
 
-def _settle_plan(stale: Sequence, tracked: set[str] | None = None) -> list:
+def _settle_plan(stale: Sequence[Path], tracked: set[str] | None = None) -> list[tuple[Path, Path | None]]:
     """Each stale partial with the name it should be renamed to, or None.
 
     `save_image` commits the row and then renames, so a `<name>.png.part`
@@ -175,7 +175,7 @@ def _whole_mask(path: Path, digest: str) -> bool:
         return False
 
 
-def _settle(stale: Sequence) -> tuple[int, int]:
+def _settle(stale: Sequence[Path]) -> tuple[int, int]:
     """Finish or discard stale partials, under the reservation the caller holds.
 
     Returns (recovered, discarded). A recovery that fails leaves the partial

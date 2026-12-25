@@ -4,7 +4,7 @@ prompting guide and its tag helper, the critic's and Expand's cold status,
 """
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
@@ -234,13 +234,13 @@ class ModelStatus(BaseModel):
     execution_available: bool = True
     execution_unavailable_reason: str | None = None
     execution_configuration_reason: str | None = None
-    execution_options: dict[str, list[dict]] = Field(default_factory=dict)
+    execution_options: dict[str, list[dict[str, str | None]]] = Field(default_factory=dict)
     # Observations for one actual published load, separate from chosen intent.
     # Returned does not establish warm kernels, disk-cache hits or qualification.
     execution_diagnostics: RegionalDiagnostics | None = None
 
     @field_serializer("execution")
-    def _compact_execution(self, value: ExecutionSpec | None) -> dict | None:
+    def _compact_execution(self, value: ExecutionSpec | None) -> dict[str, Any] | None:
         return value.model_dump(exclude_none=True) if value is not None else None
 
     format: str = "nvfp4"

@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -45,7 +46,7 @@ except ModuleNotFoundError as exc:  # pragma: no cover - startup guard
     )
 
 
-def _cell(value) -> str:
+def _cell(value: Any) -> str:
     if value is None:
         return "-"
     if isinstance(value, float):
@@ -55,7 +56,7 @@ def _cell(value) -> str:
     return text if len(text) <= 40 else text[:37] + "..."
 
 
-def _table(rows: list[dict], columns: list[str]) -> str:
+def _table(rows: list[dict[str, Any]], columns: list[str]) -> str:
     headers = [*columns, "made", "starred", "rate"]
     body = [
         [*(_cell(row[c]) for c in columns), str(row["made"]), str(row["starred"]),

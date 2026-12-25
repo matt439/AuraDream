@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import HTTPException
 
@@ -355,10 +355,10 @@ async def prune_held(services: AppServices, cells: list[grid.Cell]) -> tuple[set
 
 
 # What `input_spec` answers for a request that names no input to check.
-NO_INPUTS: tuple = (None, (), None, None, None, None, None, None)
+NO_INPUTS: tuple[Any, ...] = (None, (), None, None, None, None, None, None)
 
 
-def input_spec(request: GenerateRequest, *, model_id: str | None = None) -> tuple:
+def input_spec(request: GenerateRequest, *, model_id: str | None = None) -> tuple[Any, ...]:
     """The inputs `unusable_input` checks, as one hashable key: adapter,
     references, refine source, mask, outpaint, upscaler, edit and the
     masked-area crop. Producers
@@ -387,7 +387,7 @@ def refine_request_refusal(services: AppServices, request: GenerateRequest) -> s
     return services.backend().refine_refusal(current_settings(services.settings()), request)
 
 
-def status_counts(results) -> dict[str, int]:
+def status_counts(results: Sequence[Any]) -> dict[str, int]:
     """How many of a rerun preview's `results` carry each status, in the
     order each status first appears."""
     counts: dict[str, int] = {}

@@ -13,8 +13,12 @@ from pathlib import Path
 import stat
 import sys
 import tempfile
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 import warnings
+
+if TYPE_CHECKING:
+    from backend.backups.settings import LoadedSettings
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -39,12 +43,12 @@ def _hidden(prompt: str) -> str:
         return getpass.getpass(prompt)
 
 
-def _readable_profile(loaded) -> bool:
+def _readable_profile(loaded: LoadedSettings) -> bool:
     unreadable = (bool(loaded.warning) or bool(loaded.requires_confirmation)) and not loaded.legacy
     return loaded.revision is not None and not unreadable
 
 
-def _check_generation(loaded, new_generation: bool) -> None:
+def _check_generation(loaded: LoadedSettings, new_generation: bool) -> None:
     state = loaded.settings.credential_state
     reference = loaded.settings.credential_reference
     if not _readable_profile(loaded) or state == "pending":
@@ -53,7 +57,7 @@ def _check_generation(loaded, new_generation: bool) -> None:
         raise SetupError("An existing generation requires explicit --new-generation; old credentials are kept.")
 
 
-def _setup(args) -> dict:
+def _setup(args: argparse.Namespace) -> dict[str, Any]:
     from backend.backups import settings as backup_settings
     from backend import gallery_lock
 
@@ -104,7 +108,7 @@ def _setup(args) -> dict:
         password = repeated = None
 
 
-def _inspect(args) -> dict:
+def _inspect(args: argparse.Namespace) -> dict[str, Any]:
     from backend.backups import settings as backup_settings
 
     loaded = backup_settings.load(args.database)
@@ -117,14 +121,16 @@ def _inspect(args) -> dict:
             "vault_contents_confirmed": False}
 
 
-def _recovery(args) -> dict:
+def _recovery(args: argparse.Namespace) -> dict[str, Any]:
     from backend.bundles import archive as bundle_archive, crypto as bundle_crypto, leases as bundle_leases
 
     password: str | None = None
     try:
-        password = _hidden("Independent recovery password for this archive (hidden): ")
-        if not isinstance(password, str) or not password or len(password) > 1024:
+        # Keep the runtime check in case tests substitute _hidden with a non-string.
+        raw: Any = _hidden("Independent recovery password for this archive (hidden): ")
+        if not isinstance(raw, str) or not raw or len(raw) > 1024:
             raise SetupError(_RECOVERY_ERROR)
+        password = raw
         # Manual archives do not have the credential blob's byte limit. Reuse
         # their existing UTF-8/NFC codec instead of the vault-specific validator.
         bundle_crypto._secret(password)

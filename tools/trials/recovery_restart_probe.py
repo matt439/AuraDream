@@ -10,6 +10,7 @@ import socket
 import subprocess
 import sys
 import time
+from typing import Any, Callable
 import urllib.error
 import urllib.request
 import uuid
@@ -17,7 +18,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def open_tab_steps(port: int) -> list[dict]:
+def open_tab_steps(port: int) -> list[dict[str, Any]]:
     """No state injection for outage/recovery: the owned server really stops."""
     return [
         {"navigate": f"http://127.0.0.1:{port}/"},
@@ -35,7 +36,7 @@ def open_tab_steps(port: int) -> list[dict]:
     ]
 
 
-def run(data: Path, port: int, *, browser_finish: bool = False, open_tab: bool = False, review_finish: str | None = None, history_review: str | None = None) -> dict:
+def run(data: Path, port: int, *, browser_finish: bool = False, open_tab: bool = False, review_finish: str | None = None, history_review: str | None = None) -> dict[str, Any]:
     data = data.resolve()
     if data.exists() or not data.parent.is_dir() or not 1024 <= port <= 65535:
         raise ValueError("Use a new scratch path with existing parent and a loopback port 1024..65535")
@@ -55,14 +56,14 @@ def run(data: Path, port: int, *, browser_finish: bool = False, open_tab: bool =
     token = None
     log = (data / "server.log").open("ab")
 
-    def api(path, body=None):
+    def api(path: str, body: dict[str, Any] | None = None) -> Any:
         request = urllib.request.Request(f"http://127.0.0.1:{port}" + path,
             data=None if body is None else json.dumps(body).encode(),
             headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=10) as response:
             return json.load(response)
 
-    def wait(fn, timeout=45):
+    def wait(fn: Callable[[], Any], timeout: float = 45) -> Any:
         end = time.monotonic() + timeout
         while time.monotonic() < end:
             value = fn()
@@ -144,7 +145,7 @@ def run(data: Path, port: int, *, browser_finish: bool = False, open_tab: bool =
             browser_process = subprocess.Popen(["node", str(ROOT / "tools/browser.mjs"), str(steps_path)],
                 cwd=ROOT, env=env, stdout=browser_log, stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            def browser_mark(marker):
+            def browser_mark(marker: str) -> bool:
                 if browser_process.poll() is not None:
                     raise RuntimeError("Open-tab browser ended before " + marker)
                 return (' => "' + marker + '"') in (data / "open-tab.log").read_text(encoding="utf-8")

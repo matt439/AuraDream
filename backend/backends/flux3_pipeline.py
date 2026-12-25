@@ -18,7 +18,7 @@ import os
 from typing import Any, Callable
 
 # Set remote-kernel policy before importing Diffusers, including direct imports.
-from .. import config as _config  # noqa: F401
+from .. import config as _config  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
 import torch
 from diffusers.guiders.classifier_free_guidance import ClassifierFreeGuidance
@@ -50,9 +50,9 @@ def _with_callback(base: type) -> type:
     class CallbackDenoiseStep(base):
         """Report only completed scheduler steps, allowing Cancelled to unwind."""
 
-        callback: Callable | None = None
+        callback: Callable[..., Any] | None = None
 
-        def loop_step(self, components, state, **kwargs):
+        def loop_step(self, components: Any, state: Any, **kwargs: Any) -> Any:
             components, state = super().loop_step(components, state, **kwargs)
             if self.callback is not None:
                 # The loop passes `i` and `t` as keywords (Flux3DenoiseLoopWrapper).
@@ -127,7 +127,7 @@ class Flux3KleinPipeline(DiffusionPipeline):
         self._conditioned.sub_blocks["denoise"] = self._step
 
     @classmethod
-    def from_pretrained(cls, pretrained_model_name_or_path: str | os.PathLike, **kwargs: Any) -> Any:
+    def from_pretrained(cls, pretrained_model_name_or_path: str | os.PathLike[str], **kwargs: Any) -> Any:
         """Build from the pinned snapshot's own subfolders (`flux3_loading`).
 
         The repositories publish no `model_index.json`, so DiffusionPipeline's
@@ -166,12 +166,12 @@ class Flux3KleinPipeline(DiffusionPipeline):
             raise RuntimeError("FLUX 3's prompt upsampler is not loaded")
         return flux3_upsampler.upsample(model, processor, prompt, self._execution_device, should_cancel)
 
-    def set_progress_bar_config(self, **kwargs) -> None:
+    def set_progress_bar_config(self, **kwargs: Any) -> None:
         super().set_progress_bar_config(**kwargs)
         self._step.set_progress_bar_config(**kwargs)
 
     def _run(
-        self, state: PipelineState, image: Any, callback_on_step_end: Callable | None,
+        self, state: PipelineState, image: Any, callback_on_step_end: Callable[..., Any] | None,
     ) -> ImagePipelineOutput:
         self._step.callback = callback_on_step_end
         try:
@@ -210,7 +210,7 @@ class Flux3KleinPipeline(DiffusionPipeline):
         guidance_scale: float = 1.0,
         num_images_per_prompt: int = 1,
         generator: torch.Generator | list[torch.Generator] | None = None,
-        callback_on_step_end: Callable | None = None,
+        callback_on_step_end: Callable[..., Any] | None = None,
         sigmas: list[float] | None = None,
         output_type: str = "pil",
     ) -> ImagePipelineOutput:
@@ -246,7 +246,7 @@ class Flux3KleinBasePipeline(Flux3KleinPipeline):
         negative_prompt: str | None = None,
         num_images_per_prompt: int = 1,
         generator: torch.Generator | list[torch.Generator] | None = None,
-        callback_on_step_end: Callable | None = None,
+        callback_on_step_end: Callable[..., Any] | None = None,
         sigmas: list[float] | None = None,
         output_type: str = "pil",
     ) -> ImagePipelineOutput:

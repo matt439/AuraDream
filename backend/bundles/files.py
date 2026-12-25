@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 
 from ..backups import receipts as backup_receipts
 import backend.bundles.crypto as bundle_crypto
@@ -38,7 +39,7 @@ def _delete_holds(directory: Path) -> tuple[frozenset[str], str | None]:
         return frozenset(), _UNREADABLE_RECEIPTS
 
 
-def list_bundles() -> list[dict]:
+def list_bundles() -> list[dict[str, Any]]:
     """The saved bundles, each with `delete_hold`: why its Delete is refused
     (the automatic backup's journal counts it, or cannot be read), or None."""
     directory = _bundles()._directory()
@@ -83,7 +84,7 @@ class CannotDelete(BundleError):
 _SHARING_VIOLATION = 32  # Windows' ERROR_SHARING_VIOLATION
 
 
-def delete_saved_bundle(name: str) -> dict:
+def delete_saved_bundle(name: str) -> dict[str, Any]:
     """Remove one saved bundle the person chose and confirmed (GAL#26).
 
     Never automatic or bulk: one named file a press asked for. Refused, with

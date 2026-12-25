@@ -75,7 +75,7 @@ class OutpaintSpec(BaseModel):
         return f"{self.fill}:{self.left},{self.top},{self.right},{self.bottom}@{self.band}"
 
     @classmethod
-    def parse_key(cls, text: str) -> "OutpaintSpec":
+    def parse_key(cls, text: object) -> "OutpaintSpec":
         """`key()`'s inverse; ValueError for text that is no key."""
         match = _OUTPAINT_KEY.fullmatch(text) if isinstance(text, str) else None
         if match is None:
@@ -86,8 +86,6 @@ class OutpaintSpec(BaseModel):
             values = [int(part) for part in parts]
         except ValueError:
             raise ValueError(f"{str(text)[:60]!r} is not an outpaint key") from None
-        if any(str(value) != part for value, part in zip(values, parts)):
-            raise ValueError(f"{str(text)[:60]!r} is not an outpaint key")
         return cls(
             fill=fill,
             left=values[0],

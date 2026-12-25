@@ -10,6 +10,7 @@ import zipfile
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
+from typing import Any
 
 from PIL import Image
 
@@ -28,7 +29,7 @@ PAGE_SIZE = 24
 _THUMB_SOURCE_PIXELS = 32 * 1024 * 1024
 
 
-def _catalogue(data: bytes) -> tuple[list[dict], dict[str, dict]]:
+def _catalogue(data: bytes) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     with closing(sqlite3.connect(":memory:")) as conn:
         try:
             conn.deserialize(data)
@@ -53,7 +54,7 @@ class BrowseArchive:
     are retained between requests.
     """
 
-    def __init__(self, path: Path, archive: zipfile.ZipFile, rows: list[dict], manifest: dict, inspected: dict):
+    def __init__(self, path: Path, archive: zipfile.ZipFile, rows: list[dict[str, Any]], manifest: dict[str, Any], inspected: dict[str, Any]):
         self._archive = archive
         self.restoration = RestoreCatalogue(path, archive, rows, manifest, inspected)
         self._records = {}
@@ -81,7 +82,7 @@ class BrowseArchive:
                                        "favorite": record.favorite, "settings": settings}
             self._sources[image_id] = (member, manifest["files"][member]["sha256"])
 
-    def images(self, prompt: str, run: str, starred: bool, offset: int) -> dict:
+    def images(self, prompt: str, run: str, starred: bool, offset: int) -> dict[str, Any]:
         prompt, run = prompt.casefold(), run.casefold()
         total = 0
         page = []
@@ -123,7 +124,7 @@ def open_view(name: str, password: str | None, *,
         if cancelled():
             raise BrowseUnavailable("the bundle view was closed")
 
-    def inspect(row: dict, data: bytes):
+    def inspect(row: dict[str, Any], data: bytes):
         if data.startswith(PNG_SIGNATURE) and data[12:16] == b"IHDR" and len(data) >= 24:
             width, height = struct.unpack(">II", data[16:24])
             if width * height > _THUMB_SOURCE_PIXELS:

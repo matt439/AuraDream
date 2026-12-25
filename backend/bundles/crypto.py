@@ -31,6 +31,7 @@ import threading
 import unicodedata
 from contextlib import ExitStack
 from pathlib import Path
+from typing import Any, NoReturn
 
 import backend.bundles.leases as bundle_leases
 from .failure_state import retained_failure
@@ -66,7 +67,7 @@ class WrongPassword(CryptoError):
     pass
 
 
-def _secret(password: str) -> bytes:
+def _secret(password: object) -> bytes:
     if not isinstance(password, str) or not password:
         raise WrongPassword("enter the bundle password")
     try:
@@ -110,10 +111,10 @@ def _is_encrypted(path: Path, read_owner: bundle_leases.ArchiveRead | None = Non
         return stream.read(len(MAGIC)) == MAGIC
 
 
-def _parse(header: bytes) -> tuple:
+def _parse(header: bytes) -> tuple[int, int, int, bytes, int, bytes, bytes]:
     if len(header) < HEADER_SIZE or not header.startswith(MAGIC):
         raise CryptoError("this is not a password-protected AuraDream bundle")
-    magic, version, log2_n, r, p, salt, chunk, prefix, check = _HEADER.unpack(header[:HEADER_SIZE])
+    _magic, version, log2_n, r, p, salt, chunk, prefix, check = _HEADER.unpack(header[:HEADER_SIZE])
     # Untrusted parameters: bound scrypt's memory (128 * r * n) and the chunk size.
     if version != _VERSION:
         raise CryptoError("this password-protected bundle uses an unsupported version")
@@ -132,7 +133,7 @@ def check_password(header: bytes, password: str) -> None:
 class EncryptingWriter(io.RawIOBase):
     """A forward-only sink: zipfile writes data descriptors because seek fails."""
 
-    def __init__(self, stream, password: str, *, chunk: int = _CHUNK):
+    def __init__(self, stream: Any, password: str, *, chunk: int = _CHUNK):
         super().__init__()
         salt, prefix = os.urandom(16), os.urandom(8)
         key, check = _derive(password, _LOG2_N, _R, _P, salt)
@@ -163,17 +164,17 @@ class EncryptingWriter(io.RawIOBase):
     def tell(self) -> int:
         return self._position
 
-    def seek(self, *args):
+    def seek(self, *args: Any) -> NoReturn:
         raise io.UnsupportedOperation("an encrypted bundle is written forward only")
 
-    def _emit(self, data, final: bool) -> None:
+    def _emit(self, data: Any, final: bool) -> None:
         if self._aead is None:
             raise ValueError("the encrypted writer is closed")
         self._stream.write(self._aead.encrypt(
             _nonce(self._prefix, self._index), data, _aad(self._digest, self._index, final)))
         self._index += 1
 
-    def write(self, data) -> int:
+    def write(self, data: Any) -> int:
         if self._finished:
             raise ValueError("write to a finished encrypted bundle")
         view = memoryview(data).cast("B")
@@ -324,7 +325,7 @@ class _DecryptingReader(io.RawIOBase):
         self._position = base + offset
         return self._position
 
-    def read(self, size: int = -1) -> bytes:
+    def read(self, size: int | None = -1) -> bytes:
         # Slices of the authenticated blocks, joined once: RawIOBase.read
         # would copy each read twice more through readinto.
         if size is None or size < 0:
@@ -339,7 +340,7 @@ class _DecryptingReader(io.RawIOBase):
             self._position += take
         return b"".join(parts)
 
-    def readinto(self, buffer) -> int:
+    def readinto(self, buffer: Any) -> int:
         view = memoryview(buffer).cast("B")
         done = 0
         while done < len(view) and self._position < self._size:

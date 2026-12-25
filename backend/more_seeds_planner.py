@@ -7,6 +7,7 @@ cells themselves are `more_seeds.py`'s, pure.
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 
 from . import grid, more_seeds, storage, submission, then_refine
 from .app_context import AppServices
@@ -77,7 +78,7 @@ async def more_seeds_plan(
         [name for kind, name in lineages if kind == "run"],
         [name for kind, name in lineages if kind == "job"],
     )
-    by_key: dict[tuple, list[ImageRecord]] = {}
+    by_key: dict[tuple[Any, ...], list[ImageRecord]] = {}
     for record in gallery:
         by_key.setdefault(more_seeds.batch_key(record), []).append(record)
     for batch in mine:
@@ -93,7 +94,7 @@ async def more_seeds_plan(
             width, height, running, quantization,
         )
         held[(width, height)] = done | planned.get((width, height), set())
-    checked: dict[tuple, tuple[str, str] | None] = {}
+    checked: dict[tuple[Any, ...], tuple[str, str] | None] = {}
     # A batch whose outpaint spec does not build its row's mask would paint
     # its new seeds under another mask, held as the same set.
     mismatched = set(await asyncio.to_thread(

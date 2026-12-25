@@ -4,8 +4,9 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
-from .. import config as _config  # noqa: F401 - before Diffusers
+from .. import config as _config  # noqa: F401 - before Diffusers  # pyright: ignore[reportUnusedImport]
 from .single_file import HubRepo, cache_root, conversion_target, is_converted, resolve_converted
 
 log = logging.getLogger(__name__)
@@ -28,7 +29,7 @@ RECIPE = {
 }
 
 
-def _load_gemma(checkpoint, config):
+def _load_gemma(checkpoint: dict[str, Any], config: dict[str, Any]) -> Any:
     from accelerate import init_empty_weights
     from transformers import Gemma3TextConfig, Gemma3TextModel
 

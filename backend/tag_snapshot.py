@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -87,7 +87,7 @@ class OfflineTagVocabulary:
 
     def suggest(
         self, query: str, cutoff: str | None, limit: int = tags.SUGGESTION_LIMIT, *, artist_only: bool = False,
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         wanted = tags.normalize_tag(query).replace("*", "").replace("?", "")
         if not wanted:
             return []
@@ -109,7 +109,7 @@ class OfflineTagVocabulary:
 
     def validate(
         self, requested: list[str], special: set[str], cutoff: str | None, allow_year_tag: bool = True,
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         verdicts = []
         for tag in requested:
             if tags.is_model_tag(tag, special, allow_year_tag):
@@ -179,7 +179,7 @@ def status(database: Path) -> SnapshotStatus:
     return snapshot.status() if snapshot is not None else SnapshotStatus()
 
 
-def _download(fetch: Callable[[str, dict[str, str]], list[dict]]) -> _SnapshotData:
+def _download(fetch: Callable[[str, dict[str, str]], list[dict[str, Any]]]) -> _SnapshotData:
     rows: dict[str, _Tag] = {}
     for page in range(1, PAGES + 1):
         if page > 1:

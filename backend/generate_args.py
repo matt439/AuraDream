@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import math
+from typing import Any
 
 # launch.py owns --model/--quant/--offload for the server and this CLI alike;
 # sizes.py owns the preset table the browser's copy is asserted against.
@@ -308,7 +309,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _image_settings(path: str, parser: argparse.ArgumentParser) -> dict:
+def _image_settings(path: str, parser: argparse.ArgumentParser) -> dict[str, Any]:
     """The AuraDream record a gallery PNG carries, as a dict.
 
     `png_settings.image_settings`, shared with the page's Load settings from
@@ -327,7 +328,7 @@ def _image_settings(path: str, parser: argparse.ArgumentParser) -> dict:
         parser.error(f"--from-image: {exc}")
 
 
-def _apply_image_settings(args: argparse.Namespace, meta: dict) -> None:
+def _apply_image_settings(args: argparse.Namespace, meta: dict[str, Any]) -> None:
     """Fill the arguments the flags left unset from the PNG's own record.
 
     Before `apply_env`, so the checkpoint the image was made on can reach
@@ -439,7 +440,7 @@ def _apply_image_settings(args: argparse.Namespace, meta: dict) -> None:
             args.width, args.height = int(width), int(height)
 
 
-def _carried_mask_crop(meta: dict) -> tuple[dict, tuple | None] | None:
+def _carried_mask_crop(meta: dict[str, Any]) -> tuple[dict[str, Any], tuple[tuple[int, ...], tuple[int, ...]] | None] | None:
     """A PNG record's masked area as its spec's fields (`rule`, `pad`,
     `tier`) and its recorded region as (box, working), None where it records
     none; None where it carries no well-formed one. The rule and tier are
@@ -461,7 +462,7 @@ def _carried_mask_crop(meta: dict) -> tuple[dict, tuple | None] | None:
     return {"rule": rule, "pad": pad, "tier": tier}, (tuple(box), tuple(working))
 
 
-def _carried_outpaint(meta: dict) -> tuple[int, int, int, int, int, str] | None:
+def _carried_outpaint(meta: dict[str, Any]) -> tuple[int, int, int, int, int, str] | None:
     """A PNG record's outpaint as (left, top, right, bottom, band, fill),
     where it carries a well-formed one beside its mask, else None. The fill
     is kept whatever it is: an unknown one is refused by name below."""
@@ -530,7 +531,7 @@ def _mask_file(path: str, parser: argparse.ArgumentParser):
     return mask
 
 
-def _image_variables(args: argparse.Namespace, meta: dict) -> dict[str, str] | None:
+def _image_variables(args: argparse.Namespace, meta: dict[str, Any]) -> dict[str, str] | None:
     """The PNG's variables, while they still describe what this run renders.
 
     What the placeholders were set to, or which version of a comparison the
@@ -563,7 +564,7 @@ def _resolve_size(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
 
 
 def _tiled_refine_flags(
-    args: argparse.Namespace, parser: argparse.ArgumentParser, source: dict | None,
+    args: argparse.Namespace, parser: argparse.ArgumentParser, source: dict[str, Any] | None,
 ) -> tiled.TiledRefineSpec | tiled.StoredTiledRefine | None:
     """The frozen recipe from an explicit gallery id or a replay PNG."""
     carried = (source or {}).get("tiled_refine")
@@ -601,7 +602,7 @@ def _tiled_refine_flags(
     return spec
 
 
-def _then_refine_flags(args, parser) -> dict | None:
+def _then_refine_flags(args: argparse.Namespace, parser: argparse.ArgumentParser) -> dict[str, Any] | None:
     """--then-refine-*, as the request's `then_refine`, or None."""
     if args.then_refine_scale is None:
         if args.then_refine_strength is not None or args.then_refine_steps is not None:
@@ -664,7 +665,7 @@ def _grid_flags(
     return prompt_axis, gridding
 
 
-def _cli_execution_intent(args) -> bool:
+def _cli_execution_intent(args: argparse.Namespace) -> bool:
     """Refuse before local image/project reads; retain explicit Eager intent."""
     import os
 

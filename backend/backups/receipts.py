@@ -18,13 +18,14 @@ from collections.abc import Buffer
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, BinaryIO, Literal, Never
+from typing import TYPE_CHECKING, BinaryIO, Literal, Never, cast
 
 from .. import gallery_lock, legacy_names, sidecar_io
 from .policy import Protection
 
 if TYPE_CHECKING:
     import backend.bundles.mode as bundle_mode
+    from ..bundles.leases import ArchiveRead
 
 MARKER = "managed_backup"
 MAX_RECEIPTS = 20_000
@@ -157,19 +158,19 @@ class Receipt:
     images: int
 
     def __post_init__(self) -> None:
-        if not isinstance(self.identity, ManagedIdentity) or not isinstance(self.stamp, FileStamp):
+        if not isinstance(cast(object, self.identity), ManagedIdentity) or not isinstance(cast(object, self.stamp), FileStamp):
             raise ReceiptError("invalid receipt identity")
         # Absolute, already resolved destination supplied by bundle_directory().
-        if (not isinstance(self.directory, str) or len(self.directory) > 4096
+        if (not isinstance(cast(object, self.directory), str) or len(self.directory) > 4096
                 or any(ord(char) < 32 for char in self.directory)
                 or not Path(self.directory).is_absolute() or ".." in Path(self.directory).parts
                 or str(Path(self.directory)) != self.directory):
             raise ReceiptError("a receipt needs an absolute destination")
-        if not isinstance(self.name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,240}\.(zip|ldbundle)", self.name) is None:
+        if not isinstance(cast(object, self.name), str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,240}\.(zip|ldbundle)", self.name) is None:
             raise ReceiptError("invalid managed archive basename")
         if re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", self.name.split(".", 1)[0], re.IGNORECASE):
             raise ReceiptError("invalid managed archive basename")
-        if not isinstance(self.sha256, str) or re.fullmatch("[0-9a-f]{64}", self.sha256) is None:
+        if not isinstance(cast(object, self.sha256), str) or re.fullmatch("[0-9a-f]{64}", self.sha256) is None:
             raise ReceiptError("invalid managed archive digest")
         if self.protection not in {"unencrypted", "encrypted"}:
             raise ReceiptError("invalid managed archive protection")
@@ -177,7 +178,7 @@ class Receipt:
             raise ReceiptError("managed archive protection or size mismatch")
         _integer(self.records)
         _integer(self.images)
-        if not isinstance(self.verified_at, datetime) or self.verified_at.utcoffset() is None:
+        if not isinstance(cast(object, self.verified_at), datetime) or self.verified_at.utcoffset() is None:
             raise ReceiptError("receipt verification time must be timezone-aware")
         object.__setattr__(self, "verified_at", self.verified_at.astimezone(timezone.utc))
 
@@ -192,7 +193,7 @@ class PendingDeletion:
     mode: bundle_mode.SharedMode
 
     def __post_init__(self) -> None:
-        if not isinstance(self.receipt, Receipt):
+        if not isinstance(cast(object, self.receipt), Receipt):
             raise ReceiptError(_ERROR)
         _uuid(self.attempt_id)
         _uuid(self.new_success)
@@ -213,7 +214,7 @@ class RetirementSummary:
     physical_removal_confirmed: bool = False
 
     def __post_init__(self) -> None:
-        if (not isinstance(self.intent, PendingDeletion) or not isinstance(self.mark, str)
+        if (not isinstance(cast(object, self.intent), PendingDeletion) or not isinstance(cast(object, self.mark), str)
                 or self.mark not in {"accepted", "refused", "not_requested"}
                 or self.owned_archive_close_confirmed is not True or self.physical_removal_confirmed is not False):
             raise ReceiptError(_ERROR)
@@ -235,7 +236,7 @@ class Journal:
         return self.receipts + ((self.pending.receipt,) if self.pending is not None else ()) + self.retired
 
 
-def shared_mode_wire(mode: bundle_mode.SharedMode) -> dict[str, object]:
+def shared_mode_wire(mode: object) -> dict[str, object]:
     """Pure full-mode binding; no qualification, resolution or native I/O."""
     import backend.bundles.mode as bundle_mode
 
@@ -582,7 +583,7 @@ def matches_current(receipt: Receipt, directory: Path) -> bool:
         return _matches_current(receipt, directory, read_owner)
 
 
-def _matches_current(receipt: Receipt, directory: Path, read_owner=None) -> bool:
+def _matches_current(receipt: Receipt, directory: Path, read_owner: ArchiveRead | None = None) -> bool:
     """Fact check under the caller's read lease (`read_owner`), not an
     exclusive/handle-bound mutation authority."""
     try:

@@ -42,7 +42,7 @@ class _WithSeed(BaseModel):
 
     @field_validator("seed", mode="before")
     @classmethod
-    def valid_seed(cls, value):
+    def valid_seed(cls, value: object) -> list[str] | None:
         return _optional_seed_list(value)
 
 
@@ -57,7 +57,7 @@ class ModelListChange(_WithSeed):
 
     @field_validator("model_id", mode="before")
     @classmethod
-    def valid_id(cls, value):
+    def valid_id(cls, value: object) -> str:
         return checked_model_id(value)
 
 
@@ -69,7 +69,7 @@ class ModelListImport(_WithSeed):
 
     @field_validator("model_ids", mode="before")
     @classmethod
-    def valid_ids(cls, value):
+    def valid_ids(cls, value: object) -> list[str]:
         return _checked_id_list(value, field_name="model_ids")
 
 

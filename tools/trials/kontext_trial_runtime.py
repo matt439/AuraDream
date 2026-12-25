@@ -6,7 +6,7 @@ import os
 import time
 import uuid
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from backend import sidecar_io
 
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 _backend: GenerationBackend | None = None
 
 
-def require_fixture(edit: StoredInstructionEdit, proofs: dict[int, dict]) -> None:
+def require_fixture(edit: StoredInstructionEdit, proofs: dict[int, dict[str, Any]]) -> None:
     if edit.source is None or proofs.get(edit.source) != edit.edit_source.model_dump():
         raise ValueError("The bound source differs from the fixture planted for this trial.")
 
@@ -65,7 +65,7 @@ class Trial:
         self.loads = 0
         self.accepted_unloads = 0
 
-    def install(self, fixture_proofs: dict[int, dict]) -> None:
+    def install(self, fixture_proofs: dict[int, dict[str, Any]]) -> None:
         global _backend
         if _backend is not None:
             raise RuntimeError("The trial backend is already installed.")
@@ -108,7 +108,13 @@ class Trial:
             load()
             self.loads += 1
 
-        def guarded_generate(request, seed, on_progress=None, should_cancel=None, on_preview=None):
+        def guarded_generate(
+            request: Any,
+            seed: int,
+            on_progress: Callable[[int, int], Any] | None = None,
+            should_cancel: Callable[[], bool] | None = None,
+            on_preview: Callable[[bytes, int, int], Any] | None = None,
+        ) -> list[Any]:
             edit = request.validate_edit(require_bound=True)
             if not isinstance(edit, StoredInstructionEdit) or self.loads != 1 or self.accepted_unloads:
                 raise ValueError("The trial accepts only bound instruction edits on its one live load.")
@@ -134,7 +140,7 @@ class Trial:
         backend.try_unload = observed_unload
         _backend = backend
 
-    def status(self, digest: str) -> dict:
+    def status(self, digest: str) -> dict[str, Any]:
         allocated, reserved = 0, 0
         if self.mode == "real" and self.load_attempted:
             import torch

@@ -24,7 +24,7 @@ class _StrictPreset(BaseModel):
 
     @field_validator("*", mode="after")
     @classmethod
-    def _unicode_text(cls, value):
+    def _unicode_text(cls, value: object) -> object:
         if isinstance(value, str):
             try:
                 value.encode("utf-8")

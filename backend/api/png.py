@@ -73,7 +73,7 @@ def _workflow(chunks: dict[str, str]) -> bool:
     return False
 
 
-def _verified_references(meta: dict) -> tuple[list[int], int]:
+def _verified_references(meta: dict[str, Any]) -> tuple[list[int], int]:
     """The record's references this gallery holds as the same picture.
 
     The ids are the gallery's that made the image - another one's, for a
@@ -153,7 +153,7 @@ def _request(
         raise PngSettingsError(f"the settings in {name} do not fit this app: {_reason(exc)}") from None
 
 
-def _from_record(meta: dict, name: str) -> tuple[dict, _ImageSize, bool, list[str]]:
+def _from_record(meta: dict[str, Any], name: str) -> tuple[dict[str, Any], _ImageSize, bool, list[str]]:
     """This app's record as request fields, the size, whether to write it, notes."""
     notes: list[str] = []
     if not isinstance(meta.get("prompt"), str) or not meta["prompt"].strip():
@@ -228,7 +228,7 @@ def _panel_sampling(fields: dict[str, Any], panel: PngPanelSampling | None) -> d
 
 def _from_parameters(
     text: str, name: str, panel: PngPanelSampling | None
-) -> tuple[dict, _ImageSize, bool, list[str]]:
+) -> tuple[dict[str, Any], _ImageSize, bool, list[str]]:
     """An A1111 'parameters' block as request fields, the size, notes."""
     prompt, negative, params = png_settings.parse_parameters(text)
     if not prompt:

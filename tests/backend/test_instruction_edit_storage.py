@@ -64,6 +64,7 @@ def test_legacy_migration_and_absence_do_not_invent_edit_metadata(store):
     ordinary = save_source()
     assert "edit" not in png_metadata(store.settings.outputs_dir / ordinary.filename)
     with closing(sqlite3.connect(store.settings.db_path)) as conn:
+        conn.execute("DROP INDEX IF EXISTS idx_images_edit_sparse")
         conn.execute("ALTER TABLE images DROP COLUMN edit")
         conn.commit()
     assert store.get_image(ordinary.id).edit is None

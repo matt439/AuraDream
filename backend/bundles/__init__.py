@@ -23,9 +23,30 @@ from PIL import Image
 from . import crypto as bundle_crypto, images as bundle_images, leases as bundle_leases
 from .. import deleted_files, gallery_lock, png_settings, storage
 from .. import mask_crop as mask_crop_rule
-from .archive import ArchiveSelection, _DATABASE, _check_space, _verify_archive  # noqa: F401
-from .common import _CHUNK, MASK_HASH, BundleChanged, BundleError, Progress, _basename, _connect_read, _mask_rows, _quiet, _rows  # noqa: F401
-from .files import CannotDelete, ManagedBundle, delete_saved_bundle, list_bundles  # noqa: F401
+from .archive import (
+    ArchiveSelection,
+    _DATABASE,
+    _check_space as _check_space,
+    _verify_archive,
+)
+from .common import (
+    _CHUNK,
+    MASK_HASH,
+    BundleChanged as BundleChanged,
+    BundleError,
+    Progress,
+    _basename,
+    _connect_read,
+    _mask_rows,
+    _quiet,
+    _rows,
+)
+from .files import (
+    CannotDelete as CannotDelete,
+    ManagedBundle as ManagedBundle,
+    delete_saved_bundle as delete_saved_bundle,
+    list_bundles as list_bundles,
+)
 from .recovery import _embedded_member, _mask_crop, _rebuilt_member, _recovered_outpaint
 from .images import _critical_digest, _inspect_source, _metadata, _references, _rewrite_all, _validate_row
 from ..metadata import require_header_metadata
@@ -74,7 +95,7 @@ class MissingImage(BundleError):
     dialog's Show it.
     """
 
-    def __init__(self, row: dict, outputs: Path):
+    def __init__(self, row: dict[str, Any], outputs: Path):
         self.image_id = row["id"]
         self.binned = bool(row.get("binned_at"))
         way = ("delete it permanently from the recycle bin" if self.binned
@@ -164,7 +185,7 @@ def _inventory(skipped: list[str] | None = None) -> list[tuple[str, Path]]:
     return found
 
 
-def preview() -> dict:
+def preview() -> dict[str, Any]:
     settings = _settings()
     with gallery_lock.hold(settings.db_path, create=False):
         # A stale partial refused every count until something swept it, and
@@ -216,7 +237,7 @@ def _backup(source: Path, target: Path) -> None:
     _rows(target)
 
 
-def _merge_masks(conn: sqlite3.Connection, bundle: dict[str, dict], members: dict[str, tuple[int, int]]) -> set[str]:
+def _merge_masks(conn: sqlite3.Connection, bundle: dict[str, dict[str, Any]], members: dict[str, tuple[int, int]]) -> set[str]:
     """Merge a bundle's inpaint masks into the staged database, by hash, and
     answer every mask hash this gallery holds once the import lands.
 
@@ -337,7 +358,7 @@ def _install(source: Path, target: Path, installed: list[Path]) -> None:
         partial.unlink(missing_ok=True)
 
 
-def _proven_source_ids(row: dict) -> list[int]:
+def _proven_source_ids(row: dict[str, Any]) -> list[int]:
     """All numeric provenance links carried by a bundle row."""
     sources: list[int] = []
     detail = detailer_from_json(row.get("detailer"))
@@ -355,7 +376,7 @@ def _proven_source_ids(row: dict) -> list[int]:
     return sources
 
 
-def _cyclic_proven_sources(rows: dict[int, dict]) -> set[int]:
+def _cyclic_proven_sources(rows: dict[int, dict[str, Any]]) -> set[int]:
     """Imported dependency cycles never become usable numeric links."""
     cyclic: set[int] = set()
     finished: set[int] = set()
@@ -388,26 +409,26 @@ def _cyclic_proven_sources(rows: dict[int, dict]) -> set[int]:
     return cyclic
 
 
-from .export import export_bundle  # noqa: E402, F401
+from .export import export_bundle as export_bundle  # noqa: E402
 
 
-def import_bundle(path: Path, password: str | None = None, progress: Progress = _quiet) -> dict:
+def import_bundle(path: Path, password: str | None = None, progress: Progress = _quiet) -> dict[str, Any]:
     """Consume a published archive under one lease through staging and merge."""
     return _import_bundle(path, password, progress, lambda: bundle_leases.reading(path))
 
 
-def _import_uploaded_bundle(path: Path, password: str | None = None, progress: Progress = _quiet) -> dict:
+def _import_uploaded_bundle(path: Path, password: str | None = None, progress: Progress = _quiet) -> dict[str, Any]:
     """Only the API worker's owned unpublished upload; never infer by suffix."""
     return _import_bundle(path, password, progress, nullcontext)
 
 
-def restore_selection(path: Path, archive: zipfile.ZipFile, selection: ArchiveSelection, progress: Progress) -> dict:
+def restore_selection(path: Path, archive: zipfile.ZipFile, selection: ArchiveSelection, progress: Progress) -> dict[str, Any]:
     """Merge selected members from a browse worker's pinned source reader."""
     return _import_bundle(path, None, progress, nullcontext, opened=archive, selection=selection)
 
 
-def _restore_receipt(image_id: int, mapping: dict[int, int], original: dict, by_id: dict[int, dict],
-                     carried: set[str], mask_file: Callable[[str], Path]) -> dict:
+def _restore_receipt(image_id: int, mapping: dict[int, int], original: dict[str, Any], by_id: dict[int, dict[str, Any]],
+                     carried: set[str], mask_file: Callable[[str], Path]) -> dict[str, Any]:
     local_id = mapping[image_id]
     record = by_id[local_id]
     expected_links = [(role, mapping.get(source) if source is not None else None)
@@ -432,7 +453,7 @@ def _restore_receipt(image_id: int, mapping: dict[int, int], original: dict, by_
 
 
 def _remap_proven_pass(original_id: int, recorded_id: int | None, proof: Any, *, cyclic: set[int],
-                       source_by_id: dict[int, dict], inspected: dict, mapping: dict[int, int]) -> int | None:
+                       source_by_id: dict[int, dict[str, Any]], inspected: dict[str, Any], mapping: dict[int, int]) -> int | None:
     """Resolve a pass's upstream source id only when its filename, size and full RGB hash match."""
     source = source_by_id.get(recorded_id) if recorded_id is not None else None
     pixels = inspected["images/" + source["filename"]][0] if source is not None else None
@@ -467,7 +488,7 @@ def _rebuild_detailer_masks(detail: Any, *, work: Path, carried: set[str], conn:
 
 def _import_bundle(path: Path, password: str | None, progress: Progress,
                    read_scope: Callable[[], AbstractContextManager[bundle_leases.ArchiveRead | None]], *,
-                   opened: zipfile.ZipFile | None = None, selection: ArchiveSelection | None = None) -> dict:
+                   opened: zipfile.ZipFile | None = None, selection: ArchiveSelection | None = None) -> dict[str, Any]:
     settings = _settings()
     # Every path reserves the destination first. Only published inputs acquire
     # a source reader; private uploads have no shared archive to protect.
@@ -491,7 +512,7 @@ def _import_bundle(path: Path, password: str | None, progress: Progress,
             def mask_file(name: str) -> Path:
                 return settings.outputs_dir / storage.MASKS_DIR / name
 
-            def inspect(row: dict, data: bytes):
+            def inspect(row: dict[str, Any], data: bytes):
                 target = present_file(row["filename"])
                 if target is None:
                     pixels = _inspect_source(row, data)

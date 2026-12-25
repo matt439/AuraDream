@@ -41,6 +41,7 @@ def downgrade(archive, tmp_path, version, *, drop_database_field):
         database = tmp_path / "downgraded.sqlite3"
         database.write_bytes(members["database.sqlite3"])
         with closing(sqlite3.connect(database)) as conn:
+            conn.execute("DROP INDEX IF EXISTS idx_images_tiled_sparse")
             conn.execute("ALTER TABLE images DROP COLUMN tiled_refine")
             conn.commit()
         data = members["database.sqlite3"] = database.read_bytes()

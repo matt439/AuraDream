@@ -10,10 +10,11 @@ import hashlib
 import io
 import json
 import os
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, nullcontext
 from pathlib import Path, PurePosixPath
-from typing import IO, NamedTuple
+from typing import Any, IO, NamedTuple
 
 from PIL import Image, ImageFile
 
@@ -74,7 +75,7 @@ def _raw_digest(image: Image.Image) -> str:
     return digest.hexdigest()
 
 
-def _pixels(path: Path | str | IO[bytes], *, name: str | None = None, row: dict | None = None) -> _Pixels:
+def _pixels(path: Path | str | IO[bytes], *, name: str | None = None, row: dict[str, Any] | None = None) -> _Pixels:
     name = name or (Path(path).name if isinstance(path, (str, Path)) else str(getattr(path, "name", "PNG")))
     try:
         with (open(path, "rb") if isinstance(path, (str, Path)) else nullcontext(path)) as stream:
@@ -116,7 +117,7 @@ def _pixels(path: Path | str | IO[bytes], *, name: str | None = None, row: dict 
         raise BundleError(f"cannot read image {name}: {exc}") from exc
 
 
-def _critical_digest(source) -> str | None:
+def _critical_digest(source: Any) -> str | None:
     """SHA-256 of the chunks that decide a PNG's pixels (None if malformed).
 
     Equal digests mean equal decoded pixels; metadata chunks are ignored.
@@ -148,7 +149,7 @@ def _critical_digest(source) -> str | None:
         return None
 
 
-def _references(row: dict) -> list[int]:
+def _references(row: dict[str, Any]) -> list[int]:
     value = row.get("reference")
     if value is None:
         return []
@@ -161,13 +162,13 @@ def _references(row: dict) -> list[int]:
     return refs
 
 
-def _validate_source_row(row: dict, source, *, name: str | None = None) -> _Pixels:
+def _validate_source_row(row: dict[str, Any], source: Any, *, name: str | None = None) -> _Pixels:
     pixels = _pixels(source, name=name, row=row)
     _validate_row(row, pixels.width, pixels.height, pixels.hash)
     return pixels
 
 
-def _validate_row(row: dict, width: int, height: int, content_hash: str) -> None:
+def _validate_row(row: dict[str, Any], width: int, height: int, content_hash: str) -> None:
     if (width, height) != (row["width"], row["height"]):
         raise BundleError(f"image dimensions disagree with the database: {row['filename']}")
     if row.get("imported_name") is not None and row.get("content_hash") != content_hash:
@@ -232,7 +233,7 @@ def _validate_row(row: dict, width: int, height: int, content_hash: str) -> None
         raise BundleError(f"invalid metadata for {row['filename']}: {exc}") from exc
 
 
-def _execution(row: dict, info: dict | None = None) -> str | None:
+def _execution(row: dict[str, Any], info: Mapping[Any, Any] | None = None) -> str | None:
     """Validate both stored sources, retaining a recipe an older schema lacks.
 
     Called during the existing in-memory image inspection, including the
@@ -245,7 +246,7 @@ def _execution(row: dict, info: dict | None = None) -> str | None:
         raise BundleError(f"invalid execution metadata for {row['filename']}: {exc}") from exc
 
 
-def _edit(row: dict, info: dict | None = None) -> str | None:
+def _edit(row: dict[str, Any], info: Mapping[Any, Any] | None = None) -> str | None:
     """Require matching durable SQL/PNG intent, even in pixel-equality paths."""
     try:
         edit = edit_from_json(row.get("edit")) if info is None else edit_from_info(row, info)
@@ -257,12 +258,12 @@ def _edit(row: dict, info: dict | None = None) -> str | None:
         raise BundleError(f"invalid instruction-edit metadata for {row['filename']}: {exc}") from exc
 
 
-def _portable_edit(value: str | None) -> tuple | None:
+def _portable_edit(value: str | None) -> tuple[Any, ...] | None:
     edit = edit_from_json(value)
     return None if edit is None else (edit.recipe, edit.edit_source)
 
 
-def _detailer(row: dict, info: dict | None = None) -> str | None:
+def _detailer(row: dict[str, Any], info: Mapping[Any, Any] | None = None) -> str | None:
     """Require matching complete SQL/PNG provenance, including fast imports."""
     try:
         stored = detailer_from_json(row.get("detailer")) if info is None else detailer_from_info(row, info)
@@ -275,7 +276,7 @@ def _detailer(row: dict, info: dict | None = None) -> str | None:
         raise BundleError(f"invalid detailer metadata for {row['filename']}: {exc}") from exc
 
 
-def _portable_detailer(value: str | None) -> dict | None:
+def _portable_detailer(value: str | None) -> dict[str, Any] | None:
     stored = detailer_from_json(value)
     if stored is None:
         return None
@@ -284,7 +285,7 @@ def _portable_detailer(value: str | None) -> dict | None:
     return result
 
 
-def _tiled_refine(row: dict, info: dict | None = None) -> str | None:
+def _tiled_refine(row: dict[str, Any], info: Mapping[Any, Any] | None = None) -> str | None:
     """Every tracked tiled result carries the same recipe in SQL and PNG."""
     try:
         stored = (
@@ -297,19 +298,19 @@ def _tiled_refine(row: dict, info: dict | None = None) -> str | None:
         raise BundleError(f"invalid Tiled Refine metadata for {row['filename']}: {exc}") from exc
 
 
-def _portable_tiled_refine(value: str | None) -> dict | None:
+def _portable_tiled_refine(value: str | None) -> dict[str, Any] | None:
     stored = tiled_refine_from_json(value)
     return None if stored is None else stored.model_dump(mode="json", exclude={"source"})
 
 
-def _conditioning(row: dict, info: dict | None = None) -> SpatialConditioning | None:
+def _conditioning(row: dict[str, Any], info: Mapping[Any, Any] | None = None) -> SpatialConditioning | None:
     try:
         return conditioning_from_sources(row, None) if info is None else conditioning_from_info(row, info)
     except ValueError as exc:
         raise BundleError(f"invalid spatial conditioning metadata for {row['filename']}: {exc}") from exc
 
 
-def _check_known_record(known: dict, row: dict, execution: str | None, edit: str | None) -> None:
+def _check_known_record(known: dict[str, Any], row: dict[str, Any], execution: str | None, edit: str | None) -> None:
     """Portable identity for a matched filename, independent of remapped links."""
     name = row["filename"]
     for key in ("prompt", "negative_prompt", "steps", "guidance_scale", "mu", "seed", "model_id"):
@@ -334,7 +335,7 @@ def _check_known_record(known: dict, row: dict, execution: str | None, edit: str
         raise BundleError(f"different crop anchor already uses the filename {name}")
 
 
-def _image_links(row: dict) -> list[tuple[str, int | None]]:
+def _image_links(row: dict[str, Any]) -> list[tuple[str, int | None]]:
     links: list[tuple[str, int | None]] = [("reference", image_id) for image_id in _references(row)]
     if row.get("refine") is not None:
         links.append(("refine", row["refine"]))
@@ -350,18 +351,18 @@ def _image_links(row: dict) -> list[tuple[str, int | None]]:
     return links
 
 
-def _mask_hashes(row: dict) -> set[str]:
+def _mask_hashes(row: dict[str, Any]) -> set[str]:
     hashes = {row["mask"]} if row.get("mask") is not None else set()
     if (detail := detailer_from_json(row.get("detailer"))) is not None:
         hashes.update(detail.plan.masks)
     return hashes
 
 
-def _inspect_source(row: dict, data: bytes):
+def _inspect_source(row: dict[str, Any], data: bytes):
     return _validate_source_row(row, io.BytesIO(data), name=row["filename"])
 
 
-def _inspect_mask(member: str, data: bytes, known: dict | None) -> tuple[int, int]:
+def _inspect_mask(member: str, data: bytes, known: dict[str, Any] | None) -> tuple[int, int]:
     """Verify a bundle's `masks/<hash>.png` as the mask its name says: a PNG
     of one `L` channel whose `storage.mask_hash` - its size and decoded
     levels - is the name, at the size its `masks` row records (`known`, None
@@ -400,8 +401,10 @@ def _inspect_mask(member: str, data: bytes, known: dict | None) -> tuple[int, in
     return size
 
 
-def _metadata(row: dict, by_id: dict[int, dict]) -> dict:
-    def provenance(image_id):
+def _metadata(row: dict[str, Any], by_id: dict[int, dict[str, Any]]) -> dict[str, Any]:
+    def provenance(image_id: int | None):
+        if image_id is None:
+            return None
         source = by_id.get(image_id)
         if not source:
             return None
@@ -453,7 +456,7 @@ def _metadata(row: dict, by_id: dict[int, dict]) -> dict:
     }
 
 
-def _rewrite_metadata(path: Path, metadata: dict) -> None:
+def _rewrite_metadata(path: Path, metadata: dict[str, Any]) -> None:
     """Replace one PNG text chunk while streaming the untouched image data."""
     temp = path.with_suffix(".metadata.part")
     created = False
@@ -475,7 +478,7 @@ def _rewrite_metadata(path: Path, metadata: dict) -> None:
             temp.unlink(missing_ok=True)
 
 
-def _rewrite_all(directory: Path, rewrites: list[tuple[str, dict]]) -> None:
+def _rewrite_all(directory: Path, rewrites: list[tuple[str, dict[str, Any]]]) -> None:
     """Rewrite staged PNGs' metadata on a pool: each is file I/O and an fsync.
 
     Failures are raised in order, and every worker has stopped before the

@@ -5,6 +5,7 @@ import hashlib
 import io
 import zipfile
 from pathlib import Path
+from typing import Any
 
 from PIL import Image
 
@@ -19,7 +20,7 @@ from ..refusal_codes import CodedError
 
 
 class RestoreCatalogue:
-    def __init__(self, path: Path, archive: zipfile.ZipFile, rows: list[dict], manifest: dict, inspected: dict):
+    def __init__(self, path: Path, archive: zipfile.ZipFile, rows: list[dict[str, Any]], manifest: dict[str, Any], inspected: dict[str, Any]):
         self.path = path
         self.archive = archive
         self.rows = {row["id"]: row for row in rows}
@@ -27,10 +28,10 @@ class RestoreCatalogue:
         self.files = manifest["files"]
         self.inspected = inspected
 
-    def _pixel_facts(self, row: dict) -> bundle_images._Pixels:
+    def _pixel_facts(self, row: dict[str, Any]) -> bundle_images._Pixels:
         return self.inspected["images/" + row["filename"]]
 
-    def _source_proven(self, row: dict, role: str, source: dict) -> bool:
+    def _source_proven(self, row: dict[str, Any], role: str, source: dict[str, Any]) -> bool:
         if role in {"refine", "reference"}:
             return True
         if row["id"] == source["id"]:
@@ -57,7 +58,7 @@ class RestoreCatalogue:
                 and pixels.rgb_hash == proof.hash
                 and (tiled is None or pixels.prepared_rgb_hash == tiled.prepared_rgb_sha256))
 
-    def _proven_source(self, row: dict, role: str, target: int | None) -> dict | None:
+    def _proven_source(self, row: dict[str, Any], role: str, target: int | None) -> dict[str, Any] | None:
         source = self.rows.get(target) if target is not None else None
         if source is None or not self._source_proven(row, role, source):
             return None
@@ -79,10 +80,10 @@ class RestoreCatalogue:
             pending.extend(source["id"] for _, _, source in reversed(links) if source is not None)
             yield row, links
 
-    def _live_rows(self) -> dict[str, dict]:
+    def _live_rows(self) -> dict[str, dict[str, Any]]:
         return {row["filename"].casefold(): row for row in _rows(storage.settings.db_path)}
 
-    def _present(self, row: dict, live: dict[str, dict]) -> dict | None:
+    def _present(self, row: dict[str, Any], live: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
         name = row["filename"]
         known = live.get(name.casefold())
         if known is None or known["filename"] != name:
@@ -101,7 +102,7 @@ class RestoreCatalogue:
             pass
         return None
 
-    def _archived_mask(self, row: dict, digest: str) -> bool:
+    def _archived_mask(self, row: dict[str, Any], digest: str) -> bool:
         if f"masks/{digest}.png" in self.files:
             return True
         detail = detailer_from_json(row.get("detailer"))
@@ -136,7 +137,7 @@ class RestoreCatalogue:
         mask.close()
         return True
 
-    def preview(self, image_id: int) -> dict:
+    def preview(self, image_id: int) -> dict[str, Any]:
         live = self._live_rows()
         present = {}
         dependencies = []
@@ -163,7 +164,7 @@ class RestoreCatalogue:
                 dependencies.append({"kind": "mask", "id": digest, "used_by": row["id"], "role": "mask", "status": status})
         return {"image_id": image_id, "dependencies": dependencies}
 
-    def restore(self, image_id: int, include_ids: list[int], progress: Progress) -> dict:
+    def restore(self, image_id: int, include_ids: list[int], progress: Progress) -> dict[str, Any]:
         live = self._live_rows()
         related = {row["id"]: (row, links) for row, links in self._closure(image_id)}
         chosen = {image_id, *include_ids}

@@ -199,7 +199,7 @@ def stored_json(value: object | None) -> str | None:
     return None if value is None else _canonical(StoredDetailer.model_validate(value).model_dump(mode="json"))
 
 
-def stored_from_json(value: str | None) -> StoredDetailer | None:
+def stored_from_json(value: object) -> StoredDetailer | None:
     if value is None:
         return None
     if not isinstance(value, str) or len(value.encode("utf-8")) > MAX_MANIFEST_BYTES:
@@ -292,7 +292,7 @@ def region_mask(width: int, height: int, region: ReviewRegion, padding: int, fea
     """
     if any(type(v) is not int or v < 0 for v in (width, height, padding, feather)) or not width or not height:
         raise ValueError("detailer mask dimensions, padding and feather must be nonnegative integers")
-    x1, y1, x2, y2 = region.box
+    _, _, x2, y2 = region.box
     if x2 > width or y2 > height:
         raise ValueError("the detail region is outside its mask")
     box = mask_box(width, height, region, padding)

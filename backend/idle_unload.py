@@ -27,7 +27,7 @@ class IdleUnload:
         self._was_ready = False
         self._failed = False
         self._stop = asyncio.Event()
-        self._task: asyncio.Task | None = None
+        self._task: asyncio.Task[None] | None = None
 
     async def check(self) -> bool:
         """One event-loop check; a busy interval gets its own full idle grace."""
