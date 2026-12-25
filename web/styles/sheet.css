@@ -157,6 +157,18 @@
   font-size: var(--fs-label); color: var(--text-readout);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
 }
+.sheet-diff-badge {
+  display: inline-flex; gap: 4px; font-size: var(--fs-xs); font-weight: 500;
+  margin-top: 2px;
+}
+.sheet-diff-add {
+  padding: 0 4px; border-radius: var(--r-xs);
+  color: var(--diff-ins-text); background: var(--diff-ins-bg);
+}
+.sheet-diff-del {
+  padding: 0 4px; border-radius: var(--r-xs);
+  color: var(--diff-del-text); background: var(--diff-del-bg);
+}
 /* The cells take the run's own aspect ratio (set by renderSheet from the
    commonest size on the sheet) and show the whole frame: `cover` centre-cropped
    every cell to its middle 68% on a portrait run, hiding the top and bottom of

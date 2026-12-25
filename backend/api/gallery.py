@@ -7,11 +7,11 @@ from collections.abc import Callable
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from .. import gallery_delete, gallery_import, gallery_reports, storage
+from .. import gallery_delete, gallery_import, gallery_reports, lineage, storage
 from ..jobs import JobManager
 from ..refusal_codes import IMAGE_UNKNOWN, SELECTION_CHANGED
 from ..refusals import Refused
-from ..schemas import BinResult, BinSummary, FavoritesBody, FavoritesResult, GalleryPage, IdsBody, ImageRecord, RestoreResult, PurgeBody, PurgeResult, RunSummary, UnstarredPreview
+from ..schemas import BinResult, BinSummary, FavoritesBody, FavoritesResult, GalleryPage, IdsBody, ImageRecord, LineageResponse, RestoreResult, PurgeBody, PurgeResult, RunSummary, UnstarredPreview
 from ..schemas.saved_searches import MAX_SEARCH_QUERY
 from ..search import SQLITE_INT, unstarred_scope
 from .helpers import read_capped_body, record_or_404
@@ -153,6 +153,15 @@ def create_router(
         the detail says; `binned` answers for an image in the recycle bin too.
         """
         return await _record_or_404(image_id, binned)
+
+
+    @router.get("/api/images/{image_id}/lineage", response_model=LineageResponse)
+    async def image_lineage(image_id: int) -> LineageResponse:
+        """Return the connected derivation tree and same-run batch-mates for an image."""
+        graph = await asyncio.to_thread(lineage.build_lineage, image_id)
+        if graph is None:
+            raise Refused(404, "unknown image", IMAGE_UNKNOWN, [image_id])
+        return LineageResponse(**graph)
 
 
     @router.get("/api/images/{image_id}/thumb")

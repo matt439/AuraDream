@@ -28,7 +28,7 @@ let phoneSearchHelp = null;
 const galleryFilterPlaces = () => [
   ['gallery-filter-chips', [els.favOnly.closest('label'), $('all-models-label')]],
   ['gallery-filter-run', [els.runList, $('btn-review-runs')]],
-  ['gallery-filter-view', [els.sheetBtn]],
+  ['gallery-filter-view', [els.sheetBtn, $('btn-triage')]],
   ['search-help-fold', [phoneSearchHelp]],
 ];
 const galleryMorePlaces = () => [
@@ -48,7 +48,7 @@ const phoneGalleryMoved = () => [
 const gallerySubRows = () => [
   els.pickedBtn, els.rerender, els.swap, els.refineBatch, els.moreSeeds, els.savedSearches,
   $('btn-gallery-import'), els.bundles, els.bin, els.restorePicked, els.purgePicked,
-  els.emptyBin, els.deleteUnstarred, els.sheetBtn, $('btn-review-runs'),
+  els.emptyBin, els.deleteUnstarred, els.sheetBtn, $('btn-triage'), $('btn-review-runs'),
 ];
 
 const galleryTabletFilterPlaces = () => [

@@ -359,10 +359,34 @@ function drawBlindResults(session) {
     return card;
   });
   const results = blindEl('results');
+  const pairSides = session.pairs[session.index].sides;
   const vote = session.pairs[session.index].vote;
   const choice = document.createElement('p');
   choice.textContent = !vote ? 'Current pair — Unreviewed' : vote === 'tie' ? 'Current pair — Tie' : `Current pair — Preferred ${vote.toUpperCase()}`;
-  results.replaceChildren(headline, totals, choice, ...facts);
+  const diffs = [];
+  if (session.revealed && pairSides.length === 2 && typeof renderPromptDiff === 'function') {
+    const recA = pairSides[0].record;
+    const recB = pairSides[1].record;
+    if ((recA.prompt ?? '') !== (recB.prompt ?? '')) {
+      const box = document.createElement('div');
+      box.className = 'blind-compare-diff';
+      renderPromptDiff(box, recA.prompt ?? '', recB.prompt ?? '', {
+        heading: `Prompt diff (A #${recA.id} → B #${recB.id})`,
+        maxLines: 6,
+      });
+      diffs.push(box);
+    }
+    if ((recA.negative_prompt ?? '') !== (recB.negative_prompt ?? '')) {
+      const box = document.createElement('div');
+      box.className = 'blind-compare-diff';
+      renderPromptDiff(box, recA.negative_prompt ?? '', recB.negative_prompt ?? '', {
+        heading: `Negative prompt diff (A #${recA.id} → B #${recB.id})`,
+        maxLines: 4,
+      });
+      diffs.push(box);
+    }
+  }
+  results.replaceChildren(headline, totals, choice, ...diffs, ...facts);
   results.hidden = false;
 }
 

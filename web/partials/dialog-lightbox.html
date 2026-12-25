@@ -48,6 +48,7 @@
     <button type="button" class="lbp-handle" id="lbp-handle" aria-expanded="false" aria-controls="lb-meta"><span class="lbp-peek" id="lbp-peek" aria-hidden="true"></span><span class="lbp-word">Details</span></button>
     <div class="lb-head">
       <span class="lb-count" id="lb-count" aria-live="polite"></span>
+      <button type="button" class="ghost tiny" id="lb-lineage" aria-haspopup="dialog" aria-controls="lineage-dialog" title="Inspect this image's ancestors, derived images and batch-mates">Lineage</button>
       <!-- autofocus: showModal() would otherwise focus the first control in
            the tree, which is now an arrow. -->
       <button class="close dialog-close" id="lb-close" aria-label="Close (Escape)" autofocus><svg class="ico" aria-hidden="true"><use href="#ico-close"></use></svg></button>
@@ -94,6 +95,7 @@
         <button type="button" class="ghost small" id="lb-steps-higher" aria-disabled="true">More steps →</button>
       </div>
       <label class="lb-against" id="lb-against">Against <select id="lb-compare-against"></select></label>
+      <div class="lb-compare-diff" id="lb-compare-diff" hidden></div>
     </div>
     <p class="hint lb-keys" id="lb-keys">←&nbsp;→&nbsp;walk&nbsp;· F&nbsp;star&nbsp;· R&nbsp;refine&nbsp;· S&nbsp;compare&nbsp;· Del&nbsp;bin&nbsp;· 0&nbsp;fit&nbsp;· 1&nbsp;1:1&nbsp;· +/&#8288;−&nbsp;zoom&nbsp;· Esc&nbsp;close</p>
     <div class="lb-zoom-group">

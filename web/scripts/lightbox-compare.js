@@ -229,6 +229,39 @@ function syncCompare(rec) {
   const note = said || (kind === 'source' ? sourceNote(rec, source) : on ? ladders.note : '');
   if (els.lbCompareNote.textContent !== note) els.lbCompareNote.textContent = note;
   els.lbCompareNote.title = kind === 'picked' && on ? ladders.full : '';
+  const diffEl = $('lb-compare-diff');
+  if (diffEl) {
+    if (on && source) {
+      const promptDiffers = (source.prompt ?? '') !== (rec.prompt ?? '');
+      const negDiffers = (source.negative_prompt ?? '') !== (rec.negative_prompt ?? '');
+      if (promptDiffers || negDiffers) {
+        diffEl.replaceChildren();
+        diffEl.hidden = false;
+        if (promptDiffers) {
+          const box = document.createElement('div');
+          diffEl.appendChild(box);
+          renderPromptDiff(box, source.prompt ?? '', rec.prompt ?? '', {
+            heading: `Prompt diff (#${source.id} → #${rec.id})`,
+            maxLines: 5,
+          });
+        }
+        if (negDiffers) {
+          const box = document.createElement('div');
+          diffEl.appendChild(box);
+          renderPromptDiff(box, source.negative_prompt ?? '', rec.negative_prompt ?? '', {
+            heading: `Negative diff (#${source.id} → #${rec.id})`,
+            maxLines: 4,
+          });
+        }
+      } else {
+        diffEl.hidden = true;
+        diffEl.replaceChildren();
+      }
+    } else {
+      diffEl.hidden = true;
+      diffEl.replaceChildren();
+    }
+  }
   for (const tag of [els.lbTagSrc, els.lbTagPass]) tag.classList.toggle('picked', kind === 'picked');
   if (disclosureChanged && els.lightbox.open) layoutLightbox();
 }

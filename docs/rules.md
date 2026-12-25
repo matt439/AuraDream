@@ -617,6 +617,11 @@ entrypoints stay at `backend/` top level).
   cost and size estimates and the cells' pricing arithmetic
   (`estimate_seconds`, `seeds_within_budget`), keep rates, runs, the
   picker's gallery timing (reads `storage` at call time)
+- `backend/lineage.py` — read-only derivation graph builder (`parent_edges`,
+  `build_lineage`): traverses ancestors and descendants across refine,
+  inpaint, outpaint, tiled refine, instruction edit, detailer, reference
+  and ControlNet edges with cycle protection, node cap, binned flags and
+  same-run batch-mate siblings
 - `backend/gallery_delete.py` — taking images out: the keep-favourites
   predicates, scoped delete and its preview, per-image delete, recycle bin,
   clear and VACUUM (under `storage._write_lock`, read at call time)
@@ -1072,7 +1077,7 @@ entrypoints stay at `backend/` top level).
 
 ### The page (`web/`)
 
-- `web/` - served as-is from `/static`; `index.html` loads 96 classic
+- `web/` - served as-is from `/static`; `index.html` loads 99 classic
   scripts from `web/scripts/` (served at `/static/scripts/*.js`; `web/sw.js`
   stays at `web/sw.js`) in order (with the SVG sprite and dialog markup included from
   `web/partials/*.html` — `icons-sprite.html`, `dialogs-mobile-and-review.html`,
@@ -1180,6 +1185,12 @@ entrypoints stay at `backend/` top level).
   (`renderImportRows`) - stateless, each file keeping its own state,
   preview, commit and uncertain-import flow.
   `saved-searches.js` owns named gallery filters and their native dialog;
+  `prompt-diff.js` the pure bounded prompt/tag diff engine and safe DOM renderer
+  used by lightbox comparison, blind review, contact sheet headers and triage;
+  `lineage.js` the derivation tree dialog (`openLineage`, `initLineage`) over
+  `GET /api/images/{id}/lineage`;
+  `triage.js` the keyboard triage dialog (`openTriage`, `initTriage`,
+  `syncTriageButton`) for Keep/Skip/Bin/Best/Compare/Undo over existing endpoints;
   `gallery.js` the single explicit filter transition out of sheets and the
   bin (`applyGalleryFilter`), which Apply, Show all, the Models picker's
   See all and a bundle's Show share. `touch.js`, just before `app.js`, the
@@ -1275,6 +1286,8 @@ entrypoints stay at `backend/` top level).
   region editor, `gallery.css` the stage and
   Gallery beside and image import, `sheet.css` the contact sheet,
   `lightbox.css` the lightbox, `blind-compare.css` the blind comparison review,
+  `lineage.css` the lineage derivation tree dialog,
+  `triage.css` the keyboard triage dialog,
   `refine.css` the Refine dialog and motion, `inpaint.css` and
   `outpaint.css` their dialogs, `instruction-edit.css` the Edit by
   instruction dialog and an edit's badge, `detailer.css` the face/hand region
@@ -15236,3 +15249,26 @@ the sticky foot, and pressing it leaves the sign-in page with the status
 and `/outputs/` 401 again. Turned off, the address is the app. The real
 machines (Safari's autofill, the home-screen icon, a session across a
 restart, the scripts) are not a smoke's to say.
+
+### Workstation curation smokes
+
+`smoke-prompt-diff.json` uses a fresh FLUX.1 Krea [dev] fake on 7960: it
+generates two same-seed images with different prompts and negative prompts,
+verifies Lightbox picked-pair comparison renders accessible `<del>`/`<ins>`
+diffs, verifies Blind comparison hides prompts and diff before reveal and
+shows both diffs after reveal, and checks contact-sheet prompt-axis header
+`+added`/`−removed` diff badges with `a11y_audit.js`.
+
+`smoke-lineage.json` uses a fresh FLUX.1 Krea [dev] fake on 7960: it plants
+a 2-image batch plus a 2-step refine chain, opens the Lineage tree from the
+Lightbox `#lb-lineage` button, verifies all chain nodes, relation badge and
+same-run sibling, hands off Compare to the Lightbox picked-pair view with
+prompt diff, and opens the tree again from a gallery card's context menu,
+with `a11y_audit.js`.
+
+`smoke-triage.json` uses a fresh FLUX.1 Krea [dev] fake on 7960: it opens
+Keyboard triage with `T`, pins a Best anchor (`B`), keeps the first image
+(`F`), toggles Best comparison (`C`) with prompt diff, bins the second (`X`,
+no confirm) and undoes the bin (`Z`), bins again, skips the third (`Space`)
+to the summary screen, and confirms persisted gallery/bin counts after close,
+with `a11y_audit.js`.

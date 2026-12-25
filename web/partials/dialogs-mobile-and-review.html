@@ -159,4 +159,65 @@
   </div>
   <div class="gallery-sheet-foot"></div>
 </dialog>
+<dialog class="lineage-dialog" id="lineage-dialog" aria-labelledby="lineage-title">
+  <div class="dialog-head lineage-head">
+    <h2 id="lineage-title">Lineage tree</h2>
+    <button type="button" class="close dialog-close" id="lineage-close" aria-label="Close" autofocus><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <p class="hint" id="lineage-status" role="status"></p>
+  <p class="error" id="lineage-error" role="alert" hidden></p>
+  <div class="lineage-tree" id="lineage-tree"></div>
+  <section class="lineage-siblings-section" id="lineage-siblings-section" hidden aria-labelledby="lineage-siblings-heading">
+    <h3 id="lineage-siblings-heading">Same-run batch-mates</h3>
+    <div class="lineage-siblings" id="lineage-siblings"></div>
+  </section>
+</dialog>
+<dialog class="triage-dialog" id="triage-dialog" aria-labelledby="triage-title">
+  <div class="dialog-head triage-head">
+    <h2 id="triage-title">Triage</h2>
+    <span class="triage-progress" id="triage-progress"></span>
+    <span class="triage-counts" id="triage-counts"></span>
+    <div class="triage-zoom" role="group" aria-label="Zoom">
+      <button type="button" class="ghost small" id="triage-zoom-fit" aria-pressed="true" title="Fit to frame (0)">Fit</button>
+      <button type="button" class="ghost small" id="triage-zoom-one" aria-pressed="false" title="One image pixel per screen pixel (1)">1:1</button>
+    </div>
+    <button type="button" class="close dialog-close" id="triage-close" aria-label="Close"><svg class="ico ico-md" aria-hidden="true"><use href="#ico-close"></use></svg></button>
+  </div>
+  <p class="error" id="triage-error" role="alert" hidden></p>
+  <p class="hint triage-status" id="triage-status" role="status"></p>
+  <div class="triage-body" id="triage-body">
+    <div class="triage-stage" id="triage-stage" tabindex="-1" aria-label="Triage stage">
+      <div class="triage-pane" id="triage-best-pane" hidden>
+        <div class="triage-pane-label" id="triage-best-label"></div>
+        <div class="triage-pane-scroll"><img id="triage-best-img" alt="" draggable="false"></div>
+      </div>
+      <div class="triage-pane" id="triage-current-pane">
+        <div class="triage-pane-label" id="triage-current-label"></div>
+        <div class="triage-pane-scroll"><img id="triage-current-img" alt="" draggable="false"></div>
+      </div>
+    </div>
+    <div class="triage-diff" id="triage-diff" hidden></div>
+    <p class="triage-meta" id="triage-meta"></p>
+    <div class="triage-actions" id="triage-actions" role="group" aria-label="Triage actions">
+      <button type="button" class="ghost" id="triage-prev" aria-keyshortcuts="ArrowLeft" title="Previous image (←)">← Prev</button>
+      <button type="button" class="primary" id="triage-keep" aria-keyshortcuts="F K" title="Star and advance (F or K)">Keep (F)</button>
+      <button type="button" class="ghost" id="triage-skip" aria-keyshortcuts="Space ArrowRight" title="Skip and advance (Space or →)">Skip (Space)</button>
+      <button type="button" class="ghost danger-ghost" id="triage-bin" aria-keyshortcuts="X Delete" title="Move to recycle bin and advance (X or Del)">Bin (X)</button>
+      <button type="button" class="ghost" id="triage-best" aria-keyshortcuts="B" title="Pin current image as Best anchor (B)">Set Best (B)</button>
+      <button type="button" class="ghost" id="triage-compare" aria-pressed="false" aria-keyshortcuts="C" title="Compare current image against Best anchor (C)">Compare Best (C)</button>
+      <button type="button" class="ghost" id="triage-undo" aria-keyshortcuts="Z" title="Undo last triage action (Z)">Undo (Z)</button>
+      <button type="button" class="ghost small" id="triage-load-more" hidden>Load more</button>
+    </div>
+  </div>
+  <section class="triage-done" id="triage-done" hidden aria-labelledby="triage-done-heading">
+    <h3 id="triage-done-heading">Triage complete</h3>
+    <p id="triage-done-summary" role="status"></p>
+    <div class="triage-done-actions">
+      <button type="button" class="primary" id="triage-done-starred">Show starred</button>
+      <button type="button" class="ghost" id="triage-done-bin">View bin</button>
+      <button type="button" class="ghost" id="triage-done-restart">Restart remaining</button>
+      <button type="button" class="ghost" id="triage-done-close">Close</button>
+    </div>
+  </section>
+</dialog>
 

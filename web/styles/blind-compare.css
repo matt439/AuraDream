@@ -52,3 +52,13 @@
 .blind-compare-result-actions {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2);
 }
+.blind-compare-diff {
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-2);
+  font-size: var(--fs-label);
+  line-height: var(--lh);
+  overflow-wrap: anywhere;
+}
+.blind-compare-diff .pdiff-heading { margin: 0 0 var(--sp-1); font-weight: 600; color: var(--text-2); }
+.blind-compare-diff .pdiff-del, .blind-compare-diff .pdiff-add { padding: 0 3px; border-radius: var(--r-xs); text-decoration: none; }
+.blind-compare-diff .pdiff-del { text-decoration: line-through; }

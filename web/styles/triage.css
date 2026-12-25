@@ -1,0 +1,332 @@
+/* ------------------------------------------------------------------ triage */
+
+.triage-dialog {
+  width: min(1440px, calc(100vw - 2 * var(--sp-3)));
+  height: calc(100dvh - 2 * var(--sp-3));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow: hidden;
+}
+
+.triage-dialog:not([open]) { display: none; }
+
+.triage-dialog::backdrop {
+  background: var(--backdrop);
+  backdrop-filter: blur(10px);
+}
+
+.triage-dialog :is(h2, h3, p) { margin: 0; }
+
+.triage-head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--line);
+}
+
+#triage-title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+#triage-progress,
+#triage-counts {
+  color: var(--text-readout);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+}
+
+#triage-counts {
+  color: var(--muted);
+}
+
+.triage-head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.triage-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+#triage-zoom-fit[aria-pressed="true"],
+#triage-zoom-one[aria-pressed="true"],
+#triage-compare[aria-pressed="true"] {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+#triage-body:not([hidden]) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+#triage-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+
+#triage-stage.comparing {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#triage-current-pane:not([hidden]),
+#triage-best-pane:not([hidden]) {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--surface-well);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+#triage-best-pane:not([hidden]) {
+  border-color: var(--accent);
+}
+
+#triage-current-label,
+#triage-best-label {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: 1;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--scrim-pill);
+  color: var(--text);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+#triage-best-label {
+  color: var(--star);
+}
+
+#triage-current-img,
+#triage-best-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#triage-stage.zoom-one #triage-current-pane:not([hidden]),
+#triage-stage.zoom-one #triage-best-pane:not([hidden]) {
+  overflow: auto;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+#triage-stage.zoom-one #triage-current-img,
+#triage-stage.zoom-one #triage-best-img {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  object-fit: none;
+}
+
+#triage-diff:not([hidden]) {
+  flex: 0 0 auto;
+  max-height: 12lh;
+  overflow-y: auto;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh);
+}
+
+#triage-meta {
+  flex: 0 0 auto;
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+#triage-actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+
+#triage-keep {
+  color: var(--star);
+  border-color: var(--star);
+  background: color-mix(in srgb, var(--star) 12%, var(--panel-2));
+}
+
+#triage-bin {
+  color: var(--danger);
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+}
+
+.triage-dialog button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.triage-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 1.5lh;
+}
+
+#triage-error:not([hidden]) {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-label);
+}
+
+#triage-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-label);
+}
+
+#triage-load-more:not([hidden]) {
+  margin-left: auto;
+}
+
+#triage-done:not([hidden]) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+#triage-done-summary {
+  max-width: 60ch;
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: var(--lh);
+  font-variant-numeric: tabular-nums;
+}
+
+.triage-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+@media (forced-colors: active) {
+  #triage-zoom-fit[aria-pressed="true"],
+  #triage-zoom-one[aria-pressed="true"],
+  #triage-compare[aria-pressed="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .triage-dialog {
+    width: min(1760px, calc(100vw - 2 * var(--sp-4)));
+    height: calc(100dvh - 2 * var(--sp-4));
+    padding: var(--sp-4);
+    gap: var(--sp-3);
+  }
+
+  #triage-meta {
+    font-size: var(--fs-md);
+  }
+
+  #triage-actions {
+    gap: var(--sp-3);
+  }
+}
+
+@media (pointer: coarse) {
+  .triage-dialog {
+    width: calc(100vw - 2 * var(--sp-2));
+    height: calc(100dvh - 2 * var(--sp-2));
+    padding: var(--sp-2);
+  }
+
+  .triage-dialog button {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: var(--sp-3);
+  }
+
+  #triage-actions {
+    gap: var(--sp-1);
+    justify-content: stretch;
+  }
+
+  #triage-actions button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait),
+       (pointer: coarse) and (max-width: 700px) {
+  #triage-stage.comparing {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  #triage-meta {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}

@@ -224,6 +224,10 @@ function imageItems({ kind, rec, host }) {
       title: recordRunScope(rec) ? `${RUN_PICK_TITLE}, up to ${selectionCap()}` : RUN_NONE,
       run: () => pickRun(rec),
     }] : []),
+    {
+      label: 'Lineage tree…', title: `Inspect ancestors, derived images and batch-mates for #${rec.id}`,
+      run: () => { void openLineage(rec.id, host); },
+    },
     null,
     ...(!rec.imported_name ? [
       copyItem('Copy prompt', 'Copy the prompt as text', () => navigator.clipboard.writeText(rec.prompt), host, 'Prompt copied', rec),

@@ -124,6 +124,7 @@ function loadGallery() {
       // held or not as the sheet is open (gallery-select.js).
       syncSelection();
       syncGalleryEmpty();
+      syncTriageButton();
       galleryMore = !!page.has_more;
       els.more.hidden = sheetMode || !galleryMore;
       watchMore();
