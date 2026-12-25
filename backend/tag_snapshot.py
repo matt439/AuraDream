@@ -214,16 +214,20 @@ def change(database: Path, request: SnapshotChange) -> SnapshotStatus:
     if not _update_lock.acquire(blocking=False):
         raise SnapshotError("The tag index is already being updated. Try again when it finishes.", 409)
     try:
-        with gallery_lock.hold(path):
-            if request.action == "download":
-                data = _download(tags.request_json)
-            else:
+        if request.action == "download":
+            # Fetch outside gallery_lock so cached readers and live lookups stay
+            # responsive across slow or timed-out Danbooru pages.
+            data = _download(tags.request_json)
+            with gallery_lock.hold(path):
+                _publish(path, data)
+        else:
+            with gallery_lock.hold(path):
                 previous = _load(path)
                 if previous is None:
                     raise SnapshotError("Download an offline tag index first.", 409)
                 data = previous.data.model_copy(update={"enabled": request.action == "offline"})
-            _publish(path, data)
-            return OfflineTagVocabulary(data).status()
+                _publish(path, data)
+        return OfflineTagVocabulary(data).status()
     except gallery_lock.GalleryBusy as exc:
         raise SnapshotError("Another AuraDream process is updating the tag index.", 409) from exc
     except (tags.TagLookupUnavailable, OSError, ValueError) as exc:

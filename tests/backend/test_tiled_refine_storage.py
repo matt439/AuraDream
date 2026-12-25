@@ -270,3 +270,32 @@ def test_cli_closes_tiled_refine_images_after_save(cli, store, monkeypatch, fail
     ])
     assert code == (1 if fail_save else 0)
     assert closed == [True]
+
+
+def test_keep_favorites_and_bin_summary_protect_tiled_refine_root_source(store):
+    root, spec = _source(store)
+    request = _request().model_copy(update={"tiled_refine": spec})
+    child = _save(store, request)
+    other = _save(store, GenerateRequest(prompt="unrelated image"))
+    store.set_favorite(child.id, True)
+
+    preview = store.matching_preview(None, keep_favorites=True)
+    assert preview["favorites"] == 1
+    assert preview["sources_kept"] == 1
+    assert root.id in preview["sources"]
+
+    summary = store.summarise()
+    assert summary["sources_kept"] == 1
+
+    deleted = store.delete_matching("unrelated", free_words=True, keep_favorites=True)
+    assert deleted["ids"] == [other.id]
+    assert store.get_image(root.id) is not None
+
+    cleared = store.clear_history(keep_favorites=True)
+    assert cleared["records"] == 0
+    assert store.get_image(root.id) is not None
+
+    # Binning the root while a live Tiled Refine child references it reports it in use.
+    store.bin_images([root.id])
+    bin_info = store.bin_summary()
+    assert root.id in bin_info["sources_in_use"]

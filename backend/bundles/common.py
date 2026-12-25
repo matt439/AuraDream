@@ -56,12 +56,49 @@ _DB_REQUIRED = {
     "favorite", "created_at",
 }
 
+_SQLITE_MAX_LENGTH = 16 * 1024 * 1024
+_SQLITE_PROGRESS_STEPS = 10_000
+_SQLITE_MAX_PROGRESS_CALLS = 5_000
+
+
+def _harden_connection(conn: sqlite3.Connection) -> None:
+    """Restrict SQLite evaluation on untrusted gallery database inputs."""
+    conn.execute("PRAGMA trusted_schema=OFF")
+    conn.execute("PRAGMA temp_store=MEMORY")
+    conn.execute("PRAGMA query_only=ON")
+    if hasattr(conn, "setlimit") and hasattr(sqlite3, "SQLITE_LIMIT_LENGTH"):
+        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, _SQLITE_MAX_LENGTH)
+    calls = 0
+
+    def _progress() -> int:
+        nonlocal calls
+        calls += 1
+        return 1 if calls > _SQLITE_MAX_PROGRESS_CALLS else 0
+
+    conn.set_progress_handler(_progress, _SQLITE_PROGRESS_STEPS)
+
+
+def _require_plain_table(conn: sqlite3.Connection, table: str, *, required: bool) -> bool:
+    """Ensure `main.<table>` is a real table with no generated/hidden columns."""
+    tables = {(row[0], row[1]): row[2] for row in conn.execute("PRAGMA table_list")}
+    table_type = tables.get(("main", table))
+    if table_type is None:
+        if required:
+            raise BundleError(f"the bundle has no usable AuraDream {table} table")
+        return False
+    if table_type != "table":
+        raise BundleError(f"the bundle {table} entry is not a plain table")
+    info = conn.execute(f'PRAGMA table_xinfo("{table}")').fetchall()
+    if any(row[6] != 0 for row in info):
+        raise BundleError(f"the bundle {table} table contains generated or hidden columns")
+    return True
+
 
 def _connect_read(path: Path):
     conn = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
     try:
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA trusted_schema=OFF")
+        _harden_connection(conn)
         return conn
     except BaseException:
         conn.close()
@@ -76,13 +113,18 @@ def _rows(path: Path) -> list[dict]:
 
 
 def _image_rows(conn: sqlite3.Connection) -> list[dict]:
+    from .. import storage
+
     try:
         if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise BundleError("the gallery database failed its integrity check")
+        _require_plain_table(conn, "images", required=True)
         columns = {r["name"] for r in conn.execute("PRAGMA table_info(images)")}
         if _DB_REQUIRED - columns:
             raise BundleError("the bundle has no usable AuraDream images table")
-        rows = [dict(r) for r in conn.execute("SELECT * FROM images ORDER BY id")]
+        selected = [name for name in ("id", *storage._COLUMNS) if name in columns]
+        column_sql = ", ".join(f'"{name}"' for name in selected)
+        rows = [dict(r) for r in conn.execute(f"SELECT {column_sql} FROM images ORDER BY id")]
         for row in rows:
             if (not _basename(row["filename"]) or Path(row["filename"]).suffix.lower() != ".png"
                     or not isinstance(row["id"], int) or row["id"] <= 0):
@@ -109,7 +151,7 @@ def _mask_rows(path: Path) -> dict[str, dict]:
 
 def _read_masks(conn: sqlite3.Connection) -> dict[str, dict]:
     try:
-        if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'masks'").fetchone() is None:
+        if not _require_plain_table(conn, "masks", required=False):
             return {}
         found = {}
         for row in conn.execute("SELECT hash, width, height, created_at FROM masks"):

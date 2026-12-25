@@ -297,3 +297,23 @@ def test_parse_parameters_reads_as_a1111_does():
         "a cat\nStyle: ink, Mood: calm", "", {},
     )
     assert png_settings.parse_parameters("  a cat  \n") == ("a cat", "", {})
+
+
+def test_parse_parameters_is_linear_and_capped():
+    import time
+
+    pathological = "a " * 50_000
+    started = time.monotonic()
+    prompt, negative, params = png_settings.parse_parameters(pathological)
+    elapsed = time.monotonic() - started
+    assert elapsed < 0.5
+    assert prompt == pathological.strip() and negative == "" and params == {}
+
+    three_then_tail = "Steps: 20, Sampler: Euler, Size: 512x512, " + "a " * 40_000
+    started = time.monotonic()
+    prompt, negative, params = png_settings.parse_parameters(three_then_tail)
+    assert time.monotonic() - started < 0.5
+    assert prompt == "" and negative == "" and params["Steps"] == "20"
+
+    with pytest.raises(png_settings.PngSettingsError, match="too large"):
+        png_settings.parse_parameters("a" * (png_settings.MAX_PARAMETERS_CHARS + 1))

@@ -194,6 +194,7 @@ const phoneLoaderNodes = () => [
   $('model-performance'),
   $('model-format-field'),
 ].filter(Boolean);
+let phoneLoaderItems = [];
 let phoneLoaderFold = null;
 
 function syncPhoneLoaderSummary() {
@@ -211,6 +212,7 @@ function syncPhoneLoaderSummary() {
 function initPhoneModelLoader() {
   const nodes = phoneLoaderNodes();
   if (!nodes.length) return;
+  phoneLoaderItems = nodes;
   for (const node of nodes) {
     const mark = document.createComment(` ${node.id || node.className}'s place off the phone (phone-sheets.js) `);
     node.before(mark);
@@ -245,7 +247,7 @@ function syncPhoneModels() {
   if (isPhone()) {
     for (const node of modelsFootNodes()) if (node.parentNode !== foot) phoneMove(node, foot);
     if (phoneLoaderFold) {
-      for (const node of phoneLoaderNodes()) if (node.parentNode !== phoneLoaderFold) phoneMove(node, phoneLoaderFold);
+      for (const node of phoneLoaderItems) if (node.parentNode !== phoneLoaderFold) phoneMove(node, phoneLoaderFold);
       if (desktopLoader) desktopLoader.hidden = true;
       phoneLoaderFold.hidden = false;
       syncPhoneLoaderSummary();
@@ -253,7 +255,7 @@ function syncPhoneModels() {
   } else {
     for (const node of modelsFootNodes()) phoneHome(node);
     if (phoneLoaderFold) {
-      for (const node of phoneLoaderNodes()) phoneHome(node);
+      for (const node of phoneLoaderItems) phoneHome(node);
       if (desktopLoader) desktopLoader.hidden = false;
       phoneLoaderFold.hidden = true;
       phoneLoaderFold.open = false;

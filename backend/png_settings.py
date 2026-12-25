@@ -10,7 +10,6 @@ load at import, through `metadata` and `instruction_edit`.)
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
@@ -31,9 +30,66 @@ PARAMETERS_KEY = "parameters"
 
 # The A1111 infotext format: one `Key: value` per comma, a value that holds a
 # comma quoted as JSON. The settings line is the last line, and only when it
-# holds three or more.
-_PARAM = re.compile(r'\s*(\w[\w \-/]+):\s*("(?:\\.|[^\\"])+"|[^,]*)(?:,|$)')
+# holds three or more. Parsed linearly so pathological colon-less text cannot
+# trigger regex backtracking while holding the GIL.
+MAX_PARAMETERS_CHARS = 128 * 1024
 _NEGATIVE = "Negative prompt:"
+
+
+def _is_key_char(ch: str) -> bool:
+    return ch.isalnum() or ch in "_ -/"
+
+
+def _parse_param_pairs(line: str) -> list[tuple[str, str]]:
+    """Single-pass linear parser for A1111 `Key: value, ...` infotext lines."""
+    pairs: list[tuple[str, str]] = []
+    n = len(line)
+    i = 0
+    while i < n:
+        while i < n and line[i].isspace():
+            i += 1
+        if i >= n:
+            break
+        if not (line[i].isalnum() or line[i] == "_"):
+            break
+        key_start = i
+        i += 1
+        while i < n and _is_key_char(line[i]):
+            i += 1
+        if i - key_start < 2 or i >= n or line[i] != ":":
+            break
+        key = line[key_start:i]
+        i += 1  # skip ':'
+        while i < n and line[i].isspace():
+            i += 1
+        if i < n and line[i] == '"':
+            val_start = i
+            j = i + 1
+            escaped = False
+            closed = False
+            while j < n:
+                ch = line[j]
+                if escaped:
+                    escaped = False
+                elif ch == "\\":
+                    escaped = True
+                elif ch == '"':
+                    closed = True
+                    j += 1
+                    break
+                j += 1
+            if closed and j > val_start + 2 and (j == n or line[j] == ","):
+                pairs.append((key, line[val_start:j]))
+                i = j + 1 if j < n else j
+                continue
+        val_start = i
+        comma = line.find(",", i)
+        if comma == -1:
+            pairs.append((key, line[val_start:]))
+            break
+        pairs.append((key, line[val_start:comma]))
+        i = comma + 1
+    return pairs
 
 
 class PngSettingsError(ValueError):
@@ -155,11 +211,14 @@ def parse_parameters(text: str) -> tuple[str, str, dict[str, str]]:
     too. Each line is stripped, as A1111 strips it. The settings keep A1111's
     keys and their order, unread here: what they mean is the caller's to say.
     """
+    if len(text) > MAX_PARAMETERS_CHARS:
+        raise PngSettingsError("the 'parameters' text is too large to read")
     lines = text.strip().split("\n")
     last = lines.pop() if lines else ""
-    if len(_PARAM.findall(last)) < 3:
+    parsed = _parse_param_pairs(last)
+    if len(parsed) < 3:
         lines.append(last)
-        last = ""
+        parsed = []
     prompt: list[str] = []
     negative: list[str] = []
     in_negative = False
@@ -170,7 +229,7 @@ def parse_parameters(text: str) -> tuple[str, str, dict[str, str]]:
             line = line[len(_NEGATIVE):].strip()
         (negative if in_negative else prompt).append(line)
     params: dict[str, str] = {}
-    for key, value in _PARAM.findall(last):
+    for key, value in parsed:
         params.setdefault(key.strip(), _unquote(value.strip()))
     if any(key.casefold() == "instruction edit" for key in params):
         raise PngSettingsError("instruction-edit settings must be reopened from the gallery image")
