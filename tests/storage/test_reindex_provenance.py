@@ -186,6 +186,7 @@ def test_legacy_destination_preview_keeps_closed_database_and_png_bytes(store, m
 
     with closing(sqlite3.connect(mine.db_path)) as conn:
         with conn:
+            conn.execute("DROP INDEX IF EXISTS idx_images_detailer_sparse")
             conn.execute("ALTER TABLE images DROP COLUMN detailer")
         conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         before_schema = conn.execute("SELECT sql FROM sqlite_master ORDER BY name").fetchall()

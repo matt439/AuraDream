@@ -260,25 +260,36 @@ def _fetch_descendant_candidates(
 ) -> dict[int, sqlite3.Row]:
     """Batch-query potential children of `frontier_ids`.
 
-    Uses exact `refine IN (...)` plus parameterized `LIKE` prefilters for JSON
-    columns. Callers must verify exact parsed integer IDs via parent edges.
+    Uses separate indexed queries for exact `refine IN (...)` and each sparse
+    JSON edge column guarded with `IS NOT NULL` so SQLite can use partial
+    indexes instead of scanning the full `images` table. Callers must verify
+    exact parsed integer IDs via parent edges.
     """
     candidates: dict[int, sqlite3.Row] = {}
-    for start in range(0, len(frontier_ids), _FRONTIER_CHUNK):
-        chunk = frontier_ids[start : start + _FRONTIER_CHUNK]
-        marks = ",".join("?" * len(chunk))
-        clauses = [f"refine IN ({marks})"]
-        params: list[Any] = [*chunk]
-        for col in _JSON_EDGE_COLUMNS:
-            for item_id in chunk:
-                clauses.append(f"{col} LIKE ?")
-                params.append(f"%{item_id}%")
-        where_sql = " OR ".join(clauses)
-        for row in conn.execute(f"SELECT * FROM images WHERE {where_sql}", params):
+
+    def _collect(sql: str, params: list[Any]) -> None:
+        for row in conn.execute(sql, params):
             row_id = int(row["id"])
             if row_id not in already_loaded and row_id not in candidates:
                 candidates[row_id] = row
-    return candidates
+
+    for start in range(0, len(frontier_ids), _FRONTIER_CHUNK):
+        chunk = frontier_ids[start : start + _FRONTIER_CHUNK]
+        if not chunk:
+            continue
+        marks = ",".join("?" * len(chunk))
+        _collect(
+            f"SELECT * FROM images WHERE refine IS NOT NULL AND refine IN ({marks})",
+            list(chunk),
+        )
+        for col in _JSON_EDGE_COLUMNS:
+            like_clauses = " OR ".join(f"{col} LIKE ?" for _ in chunk)
+            like_params = [f"%{item_id}%" for item_id in chunk]
+            _collect(
+                f"SELECT * FROM images WHERE {col} IS NOT NULL AND ({like_clauses})",
+                like_params,
+            )
+    return dict(sorted(candidates.items()))
 
 
 def _fetch_siblings(

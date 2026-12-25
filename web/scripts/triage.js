@@ -5,6 +5,8 @@
 // ------------------------------------------------------------------ state
 
 let triageState = null;
+let triageDiffKey = null;
+let triageDiffEl = null;
 
 function createTriageState(records, { total = records.length, hasMore = false } = {}) {
   const items = Array.isArray(records) ? records.map((rec) => ({ ...rec })) : [];
@@ -33,7 +35,7 @@ function triageCounts(state) {
     else if (decision === 'bin') binned += 1;
     else if (decision === 'skip') skipped += 1;
   }
-  const remaining = state.items.filter((rec) => !state.decisions.has(rec.id)).length;
+  const remaining = Math.max(0, state.items.length - state.decisions.size);
   return { kept, binned, skipped, remaining, total: state.items.length };
 }
 
@@ -326,6 +328,8 @@ function renderTriage() {
     triageImageSrc(bestImg, null);
     if (bestPane) bestPane.hidden = true;
     if (diffEl) {
+      triageDiffKey = null;
+      triageDiffEl = null;
       diffEl.hidden = true;
       diffEl.replaceChildren();
     }
@@ -365,9 +369,16 @@ function renderTriage() {
       const showDiff = comparing && best.id !== current.id && bestPrompt !== curPrompt
         && typeof globalThis.renderPromptDiff === 'function';
       if (showDiff) {
-        globalThis.renderPromptDiff(diffEl, bestPrompt, curPrompt, { heading: 'Prompt diff (Best → Current)' });
+        const diffKey = `${best.id}:${current.id}:${bestPrompt.length}:${bestPrompt}\0${curPrompt.length}:${curPrompt}`;
+        if (triageDiffEl !== diffEl || triageDiffKey !== diffKey) {
+          globalThis.renderPromptDiff(diffEl, bestPrompt, curPrompt, { heading: 'Prompt diff (Best → Current)' });
+          triageDiffKey = diffKey;
+          triageDiffEl = diffEl;
+        }
         diffEl.hidden = false;
       } else {
+        triageDiffKey = null;
+        triageDiffEl = null;
         diffEl.hidden = true;
         diffEl.replaceChildren();
       }
@@ -424,7 +435,6 @@ async function triageKeep() {
     triageSyncFavoriteEverywhere(rec.id, true);
     state.dirty = true;
     triageShowStatus(`Kept & starred #${rec.id}.`);
-    if (typeof loadRuns === 'function') void loadRuns();
   } catch (err) {
     if (typeof imageGone === 'function' && imageGone(err)) {
       const binned = typeof imageBinned === 'function' && imageBinned(err);
@@ -711,6 +721,8 @@ function openTriage(opener = document.activeElement) {
     total: Math.max(total, live.length),
     hasMore: galleryMore,
   });
+  triageDiffKey = null;
+  triageDiffEl = null;
   triageState.opener = opener;
   triageShowError('');
   triageShowStatus('Use F/K to keep, Space/→ to skip, X/Del to bin, B for Best, C to compare, Z to undo.');
@@ -827,6 +839,8 @@ function initTriage() {
     triageImageSrc(triageEl('current-img'), null);
     triageImageSrc(triageEl('best-img'), null);
     const diffEl = triageEl('diff');
+    triageDiffKey = null;
+    triageDiffEl = null;
     if (diffEl) {
       diffEl.hidden = true;
       diffEl.replaceChildren();

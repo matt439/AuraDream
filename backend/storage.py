@@ -160,6 +160,61 @@ def _place_thumb(partial, path) -> None:
         log.warning("thumbnail for %s not written", path.name, exc_info=True)
         _unlink(partial)
 
+_QUERY_INDEXES: tuple[tuple[str, str], ...] = (
+    (
+        "idx_images_live_model_id",
+        "CREATE INDEX IF NOT EXISTS idx_images_live_model_id ON images (model_id, id DESC) WHERE binned_at IS NULL;",
+    ),
+    (
+        "idx_images_live_fav_id",
+        "CREATE INDEX IF NOT EXISTS idx_images_live_fav_id ON images (id DESC) WHERE binned_at IS NULL AND favorite = 1;",
+    ),
+    (
+        "idx_images_binned_id",
+        "CREATE INDEX IF NOT EXISTS idx_images_binned_id ON images (id DESC) WHERE binned_at IS NOT NULL;",
+    ),
+    (
+        "idx_images_binned_cover",
+        "CREATE INDEX IF NOT EXISTS idx_images_binned_cover ON images (binned_at, id, filename) WHERE binned_at IS NOT NULL;",
+    ),
+    (
+        "idx_images_seed",
+        "CREATE INDEX IF NOT EXISTS idx_images_seed ON images (seed, binned_at, id DESC);",
+    ),
+    (
+        "idx_images_content_hash",
+        "CREATE INDEX IF NOT EXISTS idx_images_content_hash ON images (content_hash, id DESC) WHERE content_hash IS NOT NULL;",
+    ),
+    (
+        "idx_images_refine",
+        "CREATE INDEX IF NOT EXISTS idx_images_refine ON images (refine) WHERE refine IS NOT NULL;",
+    ),
+    (
+        "idx_images_live_refine",
+        "CREATE INDEX IF NOT EXISTS idx_images_live_refine ON images (refine) WHERE binned_at IS NULL AND refine IS NOT NULL;",
+    ),
+    (
+        "idx_images_ref_sparse",
+        "CREATE INDEX IF NOT EXISTS idx_images_ref_sparse ON images (id) WHERE reference IS NOT NULL;",
+    ),
+    (
+        "idx_images_edit_sparse",
+        "CREATE INDEX IF NOT EXISTS idx_images_edit_sparse ON images (id) WHERE edit IS NOT NULL;",
+    ),
+    (
+        "idx_images_detailer_sparse",
+        "CREATE INDEX IF NOT EXISTS idx_images_detailer_sparse ON images (id) WHERE detailer IS NOT NULL;",
+    ),
+    (
+        "idx_images_tiled_sparse",
+        "CREATE INDEX IF NOT EXISTS idx_images_tiled_sparse ON images (id) WHERE tiled_refine IS NOT NULL;",
+    ),
+    (
+        "idx_images_spatial_sparse",
+        "CREATE INDEX IF NOT EXISTS idx_images_spatial_sparse ON images (id) WHERE spatial_conditioning IS NOT NULL;",
+    ),
+)
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS images (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -218,7 +273,7 @@ CREATE TRIGGER IF NOT EXISTS images_ad AFTER DELETE ON images BEGIN
 END;
 CREATE INDEX IF NOT EXISTS idx_images_mask ON images (mask);
 CREATE INDEX IF NOT EXISTS idx_images_outpaint ON images (outpaint);
-"""
+""" + "\n".join(ddl for _, ddl in _QUERY_INDEXES) + "\n"
 
 # The inpaint masks the server holds, by the hash `mask_hash` names each one
 # by. Not gallery images: no row in `images`, no card, no bin state, never a
@@ -364,6 +419,19 @@ def _migrate(conn: sqlite3.Connection) -> None:
             conn.execute(f"ALTER TABLE images ADD COLUMN {column} {kind}")
             if index:
                 conn.execute(f"CREATE INDEX IF NOT EXISTS {index} ON images ({column})")
+        except sqlite3.OperationalError:  # another process got there first
+            pass
+    existing_indexes = {
+        row["name"]
+        for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='images'"
+        )
+    }
+    for name, ddl in _QUERY_INDEXES:
+        if name in existing_indexes:
+            continue
+        try:
+            conn.execute(ddl)
         except sqlite3.OperationalError:  # another process got there first
             pass
 

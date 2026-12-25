@@ -298,7 +298,16 @@ def test_a_bundle_from_before_the_bin_imports_its_images_live(store, monkeypatch
     database = tmp_path / "bundle.sqlite3"
     database.write_bytes(members["database.sqlite3"])
     with closing(sqlite3.connect(database)) as conn:
-        conn.execute("DROP INDEX IF EXISTS idx_images_binned")
+        for idx in (
+            "idx_images_binned",
+            "idx_images_live_model_id",
+            "idx_images_live_fav_id",
+            "idx_images_binned_id",
+            "idx_images_binned_cover",
+            "idx_images_seed",
+            "idx_images_live_refine",
+        ):
+            conn.execute(f"DROP INDEX IF EXISTS {idx}")
         conn.execute("ALTER TABLE images DROP COLUMN binned_at")
         conn.commit()
     members["database.sqlite3"] = database.read_bytes()

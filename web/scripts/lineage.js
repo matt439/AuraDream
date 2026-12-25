@@ -480,6 +480,7 @@ function renderLineageSiblings(data) {
 
   list.replaceChildren();
   const focusId = data.focus_id ?? lineageState.focusId;
+  const fragment = document.createDocumentFragment();
   for (const sib of siblings) {
     const card = document.createElement('div');
     card.className = 'lineage-sibling';
@@ -530,8 +531,9 @@ function renderLineageSiblings(data) {
     actions.append(compareBtn);
     card.append(actions);
 
-    list.append(card);
+    fragment.append(card);
   }
+  list.append(fragment);
 }
 
 async function openLineage(imageId, opener = document.activeElement) {

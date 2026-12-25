@@ -430,8 +430,10 @@ function currentRunsScope(scope) {
   return true;
 }
 
+const optionInRunList = (option) => !!option
+  && (option.parentElement === els.runList || option.parentElement?.parentElement === els.runList);
 const runsRetryOption = () => [...els.runList.options].find((option) => option.dataset.runsRetry === 'true');
-const realRunOption = (option) => !!option && [...els.runList.options].includes(option)
+const realRunOption = (option) => optionInRunList(option)
   && !option.disabled && !!option.value && option.dataset.runsRetry !== 'true';
 const readyRunList = () => runsHaveList && currentRunsScope(runsShownScope);
 const readyRunsRetry = () => runsFailed && !runsLoading && currentRunsScope(runsShownScope) && !!runsRetryOption();
@@ -547,21 +549,34 @@ function syncRunList() {
     runRetryPending = false;
     runKeyed = false;
   }
-  const retry = runsRetryOption();
-  if (!readyRunsRetry()) runRetryPending = false;
-  if (runPending !== null && ![...els.runList.options].some((option) => realRunOption(option) && option.value === runPending)) {
+  const options = els.runList.options;
+  const shownNow = shownRun();
+  let retry = null;
+  let retryIndex = -1;
+  let hasPending = false;
+  let hasShownNow = false;
+  for (let i = 0; i < options.length; i++) {
+    const option = options[i];
+    if (!retry && option.dataset.runsRetry === 'true') { retry = option; retryIndex = i; }
+    if (!option.disabled && option.value && option.dataset.runsRetry !== 'true') {
+      if (runPending !== null && option.value === runPending) hasPending = true;
+      if (shownNow && option.value === shownNow) hasShownNow = true;
+    }
+  }
+  const hasReadyRetry = runsFailed && !runsLoading && current && !!retry;
+  if (!hasReadyRetry) runRetryPending = false;
+  if (runPending !== null && !hasPending) {
     runPending = null;
   }
   if (runRetryPending && retry) {
     // Selecting by index preserves the action even if a real run's value
     // happens to collide with its value or the hidden head is empty.
-    els.runList.selectedIndex = [...els.runList.options].indexOf(retry);
+    els.runList.selectedIndex = retryIndex;
   } else {
-    const shown = runPending ?? shownRun();
-    els.runList.value = current && shown && [...els.runList.options].some((option) => realRunOption(option) && option.value === shown)
-      ? shown : '';
+    const shown = runPending ?? shownNow;
+    els.runList.value = current && shown && (runPending !== null ? hasPending : hasShownNow) ? shown : '';
   }
-  els.runList.disabled = !current || (!runsHaveList && !readyRunsRetry());
+  els.runList.disabled = !current || (!runsHaveList && !hasReadyRetry);
   const selected = els.runList.selectedOptions[0];
   els.runList.title = binMode ? BIN_HELD
     : !current || (runsLoading && !runsHaveList) ? 'Loading runs…'
@@ -607,7 +622,7 @@ function runListKey(e) {
 
 function runListChange() {
   const option = els.runList.selectedOptions[0];
-  if (binMode || !currentRunsScope(runsShownScope) || !option || ![...els.runList.options].includes(option)) {
+  if (binMode || !currentRunsScope(runsShownScope) || !optionInRunList(option)) {
     runPending = null;
     runRetryPending = false;
     syncRunList();
@@ -903,6 +918,8 @@ async function loadReviewRuns({ older = false } = {}) {
     $('review-runs-scope').textContent = runs.length
       ? `${plural(runs.length, 'recent run')}${all ? ' across all checkpoints' : ' on the current checkpoint'}. This list is limited to the latest ${reviewRunsLimit}; it is not all history. Gallery Search and Starred do not narrow it. Check remaining work before finishing.`
       : 'No recent runs in this checkpoint scope.';
+    const list = $('review-runs-list');
+    const fragment = runs.length ? document.createDocumentFragment() : null;
     for (const run of runs) {
       const row = document.createElement('section');
       row.className = 'review-run'; row.dataset.run = run.run_id;
@@ -940,8 +957,9 @@ async function loadReviewRuns({ older = false } = {}) {
       };
       actions.append(view);
       row.append(title, whenLine, stateLine, actions, feedback);
-      $('review-runs-list').append(row);
+      fragment.append(row);
     }
+    if (fragment) list.append(fragment);
     filterReviewRuns();
     syncReviewRuns();
   } catch (err) {

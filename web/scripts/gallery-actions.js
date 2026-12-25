@@ -189,7 +189,8 @@ async function binPicked() {
     }
     const { binned, already, missing } = result;
     // Kept before they are forgotten, so a Restore can put their cards back.
-    const moved = recs.filter((r) => binned.includes(r.id)).sort((a, b) => a.id - b.id);
+    const binnedSet = new Set(binned);
+    const moved = recs.filter((r) => binnedSet.has(r.id)).sort((a, b) => a.id - b.id);
     for (const rec of moved) keepBinned(rec);
     let also = forgetImages([...binned, ...already], { binned: true })
       + (missing.length ? forgetImages(missing) : '');

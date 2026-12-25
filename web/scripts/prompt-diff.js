@@ -136,25 +136,31 @@ function _promptDiffEl(tag, className, text, colorKind) {
   return el;
 }
 
+const _promptDiffSummaryCache = new Map();
+
 function promptDiffSummary(a, b) {
-  const diff = promptDiffTokens(a, b);
+  const strA = typeof a === 'string' ? a : '';
+  const strB = typeof b === 'string' ? b : '';
+  const cacheKey = `${strA.length}:${strA}\0${strB.length}:${strB}`;
+  const cached = _promptDiffSummaryCache.get(cacheKey);
+  if (cached) return { ...cached, addedItems: [...cached.addedItems], removedItems: [...cached.removedItems] };
+  const diff = promptDiffTokens(strA, strB);
   const addedItems = [];
   const removedItems = [];
   for (const tok of diff.tokens) {
     if (tok.kind === 'add') addedItems.push(tok.text);
     else if (tok.kind === 'del') removedItems.push(tok.text);
   }
-  return {
-    added: diff.added,
-    removed: diff.removed,
-    mode: diff.mode,
-    truncated: diff.truncated,
+  const summary = {
+    added: diff.added, removed: diff.removed, mode: diff.mode, truncated: diff.truncated,
     changed: diff.added > 0 || diff.removed > 0,
     addedText: _promptDiffCapText(addedItems, diff.mode),
     removedText: _promptDiffCapText(removedItems, diff.mode),
-    addedItems,
-    removedItems,
+    addedItems, removedItems,
   };
+  if (_promptDiffSummaryCache.size > 200) _promptDiffSummaryCache.clear();
+  _promptDiffSummaryCache.set(cacheKey, summary);
+  return { ...summary, addedItems: [...addedItems], removedItems: [...removedItems] };
 }
 
 function renderPromptDiff(container, a, b, { heading, labelA, labelB, maxLines } = {}) {
