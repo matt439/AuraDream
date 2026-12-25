@@ -132,21 +132,29 @@ def _plant_delete_fixtures(hub: Path) -> list[str]:
     return sorted(set(planted))
 
 
+_INPAINT_STRENGTH_CACHE: dict[str, float | None] = {}
+
+
 def _resolve_inpaint_strength(model_id: str, inpaint_supported: bool) -> float | None:
     if not inpaint_supported:
         return None
-    import diffusers
-
-    from backend import refine
     from backend.model_defaults import inpaint_family, inpaint_start
 
     strength = inpaint_start(model_id)
-    if strength is None:
-        family = inpaint_family(model_id)
-        assert family is not None, "an inpaint-capable profile requires a pipeline family"
-        sibling = refine.sibling(getattr(diffusers, family), "Inpaint")
-        assert sibling is not None, "an inpaint-capable profile requires its inpaint pipeline"
-        strength = refine.library_strength(sibling)
+    if strength is not None:
+        return strength
+    if model_id in _INPAINT_STRENGTH_CACHE:
+        return _INPAINT_STRENGTH_CACHE[model_id]
+    import diffusers
+
+    from backend import refine
+
+    family = inpaint_family(model_id)
+    assert family is not None, "an inpaint-capable profile requires a pipeline family"
+    sibling = refine.sibling(getattr(diffusers, family), "Inpaint")
+    assert sibling is not None, "an inpaint-capable profile requires its inpaint pipeline"
+    strength = refine.library_strength(sibling)
+    _INPAINT_STRENGTH_CACHE[model_id] = strength
     return strength
 
 
@@ -167,7 +175,18 @@ class _DrawingBackendMixin:
         super()._sync_model_profile()  # type: ignore[misc]
         after = getattr(self, "_profile_model", None)
         if after and after != before:
-            self._inpaint_strength = _resolve_inpaint_strength(after, getattr(self, "inpaint_supported", False))
+            if not getattr(self, "inpaint_supported", False):
+                self._inpaint_strength = None
+            else:
+                from backend.model_defaults import inpaint_start
+
+                known = inpaint_start(after)
+                if known is not None:
+                    self._inpaint_strength = known
+                else:
+                    # Never trigger diffusers lazy pipeline imports synchronously on
+                    # the event loop; load() resolves and caches it on the worker.
+                    self._inpaint_strength = _INPAINT_STRENGTH_CACHE.get(after)
 
     def load(self) -> None:
         time.sleep(self.load_seconds)
@@ -184,6 +203,10 @@ class _DrawingBackendMixin:
             )
             raise gated
         super().load()  # type: ignore[misc]
+        self._inpaint_strength = _resolve_inpaint_strength(
+            getattr(self, "_profile_model", self._fake_args.model),
+            getattr(self, "inpaint_supported", False),
+        )
 
     def expand_prompt(self, prompt, width, height, should_cancel=None):
         time.sleep(self.expand_seconds)
