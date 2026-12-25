@@ -77,6 +77,19 @@ from collections import Counter
 from collections.abc import Callable, Iterator
 from typing import Any, Protocol
 
+_SENSITIVE_ENV_KEYS = frozenset({
+    "AURADREAM_PASSCODE",
+    "HF_TOKEN",
+    "HUGGING_FACE_HUB_TOKEN",
+    "AURADREAM_SSL_CERTFILE",
+    "AURADREAM_SSL_KEYFILE",
+})
+
+
+def _helper_env() -> dict[str, str]:
+    return {key: value for key, value in os.environ.items() if key.upper() not in _SENSITIVE_ENV_KEYS}
+
+
 log = logging.getLogger("auradream.keep_awake")
 
 INTERVAL = 15.0                     # seconds between checks
@@ -235,7 +248,7 @@ class Inhibitor:
                 raise OSError(self._refused[0])
             try:
                 proc = self._popen(self.argv(), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                                   stderr=subprocess.PIPE, close_fds=True)
+                                   stderr=subprocess.PIPE, close_fds=True, env=_helper_env())
             except OSError as exc:
                 self._refused = (f"systemd-inhibit could not be started: {exc}", self._monotonic())
                 raise OSError(self._refused[0]) from None
@@ -601,7 +614,7 @@ class WslPowerRequest:
                 raise OSError(self._refused[0])
             try:
                 proc = self._popen(self.argv(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                   stderr=subprocess.DEVNULL, close_fds=True)
+                                   stderr=subprocess.DEVNULL, close_fds=True, env=_helper_env())
             except OSError as exc:
                 raise self._refuse(f"powershell.exe could not be started through WSL interop: {exc}") from None
             line = _first_line(proc, self.START_WAIT)

@@ -398,6 +398,7 @@ def _settled(created_at: Any, cutoff: float) -> bool:
         return True
 
 
+@gallery_lock.protected(lambda: storage.settings.db_path)
 def sweep_masks(in_flight: InFlight | None = None, *, settle: bool = True, orphans: bool = False) -> int:
     """Remove the inpaint masks nothing needs any more: their `masks` rows
     and their files. Answers how many went.
@@ -468,6 +469,7 @@ def _toggle_bin(ids: Sequence[int], *, to_bin: bool) -> tuple[list[int], list[in
     wanted = sorted(set(ids))
     changed: list[int] = []
     already: list[int] = []
+    gallery_lock.assert_held(storage.settings.db_path)
     if to_bin:
         update, stays = "binned_at = ?", "binned_at IS NULL"
         there = "binned_at IS NOT NULL"
@@ -685,7 +687,7 @@ def empty_bin(
     if before is not None:
         parse_cutoff(before)  # A malformed cutoff is refused before any lock.
     with storage._write_lock, storage._session() as conn:
-        if before is not None:
+        if expected is not None or pin is not None or before is not None:
             conn.execute("BEGIN IMMEDIATE")
         rows: list = []
         ids: list[int] = []

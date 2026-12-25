@@ -25,6 +25,18 @@ log = logging.getLogger(__name__)
 # Deleting files inside a repository other entries' recipes also name, file
 # by file, is the plan's stage 4, built: the parts it takes carry
 # `shared_repository: true`. Off, a plan with such a removal is held.
+def _strip_extended_prefix(path: str) -> str:
+    if path.startswith("\\\\?\\UNC\\"):
+        return "\\\\" + path[8:]
+    if path.startswith("\\\\?\\"):
+        return path[4:]
+    return path
+
+
+def _path_key(path: Path | str) -> str:
+    return os.path.normcase(_strip_extended_prefix(os.path.abspath(path)))
+
+
 SHARED_REPOSITORY_DELETE = True
 # huggingface_hub 1.33's cache-wide shared Xet store marks `<hub>/blobs`
 # with this file: its payloads serve several repositories (held, never planned).
@@ -383,8 +395,8 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
                                 f"{', '.join(sorted(_label(other) for other in others - {entry.repo}))} "
                                 "could also own; deleting it is not built.")
     survivors = [file for file in index.files if file.entry not in taken]
-    surviving_blobs = {file.blob for file in survivors}
-    counted: set[Path] = set()
+    surviving_blobs = {_path_key(file.blob) for file in survivors}
+    counted: set[str] = set()
     parts: dict[tuple[str, str], Part] = {}
     shares: dict[frozenset[str], list[int]] = defaultdict(list)
     for path, (file, sharers) in sorted(taken.items(), key=lambda item: str(item[0])):
@@ -408,13 +420,14 @@ def _plan(entry_id: str, context: PlanContext, cache_dir: Path | None,
         part.entries.append(path)
         collect.item(part.kind, "hub", path)
         freed = 0
-        if file.blob != file.entry and file.blob not in surviving_blobs and file.blob not in counted:
+        blob_key = _path_key(file.blob)
+        if file.blob != file.entry and blob_key not in surviving_blobs and blob_key not in counted:
             part.units.append(file.blob)
             part.blobs.append(file.blob)
             collect.item(part.kind, "hub", file.blob)
-        if file.blob not in surviving_blobs and file.blob not in counted:
+        if blob_key not in surviving_blobs and blob_key not in counted:
             freed = file.size
-            counted.add(file.blob)
+            counted.add(blob_key)
         part.bytes += freed
         if sharers:
             shares[sharers].append(freed)

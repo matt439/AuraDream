@@ -27,6 +27,7 @@ import hmac
 import io
 import os
 import struct
+import threading
 import unicodedata
 from contextlib import ExitStack
 from pathlib import Path
@@ -48,6 +49,13 @@ HEADER_SIZE = _HEADER.size
 _TAG = 16
 _CHUNK = 1024 * 1024
 _LOG2_N, _R, _P = 17, 8, 1  # 128 MiB, about 0.2 s on the measured desktop
+# Bound concurrent scrypt memory (at most 2 x 256 MiB at worst-case header params).
+_DERIVE_SLOTS = threading.BoundedSemaphore(2)
+_DERIVE_WAIT_SECONDS = 0.05
+
+
+class DeriveBusy(RuntimeError):
+    """Too many bundle password derivations are already running."""
 
 
 class CryptoError(ValueError):
@@ -69,7 +77,12 @@ def _secret(password: str) -> bytes:
 
 
 def _derive(password: str, log2_n: int, r: int, p: int, salt: bytes) -> tuple[bytes, bytes]:
-    out = Scrypt(salt=salt, length=64, n=1 << log2_n, r=r, p=p).derive(_secret(password))
+    if not _DERIVE_SLOTS.acquire(timeout=_DERIVE_WAIT_SECONDS):
+        raise DeriveBusy("Another bundle password check is still running; try again in a moment.")
+    try:
+        out = Scrypt(salt=salt, length=64, n=1 << log2_n, r=r, p=p).derive(_secret(password))
+    finally:
+        _DERIVE_SLOTS.release()
     # Frozen from the old name (Local Diffusion): it feeds the stored password
     # check, so changing it would refuse every existing protected bundle.
     return out[:32], hashlib.sha256(b"local-diffusion bundle password check" + out[32:]).digest()[:16]

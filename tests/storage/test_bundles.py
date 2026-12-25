@@ -273,6 +273,36 @@ def test_locked_image_is_reported_and_keeps_its_row_after_a_verified_export(stor
         assert "images/" + removed.filename in bundle.namelist()
 
 
+def test_locked_inpaint_image_retains_its_mask_on_partial_clear(store, monkeypatch):
+    from backend.schemas import GenerateRequest
+
+    source = save_source("source", 1)
+    mask_img = Image.new("L", (256, 256), 255)
+    mask_digest = store.store_mask(mask_img)[0]
+    locked = store.save_image(
+        Image.new("RGB", (256, 256), (10, 20, 30)),
+        GenerateRequest(prompt="masked", width=256, height=256, refine=source.id, strength=0.4, mask=mask_digest),
+        seed=2, duration_ms=1, model_id=store.settings.model_id,
+    )
+    img_path = store.settings.outputs_dir / locked.filename
+    mask_path = store.mask_path(mask_digest)
+    real_unlink = Path.unlink
+
+    def refuse_one(self, *args, **kwargs):
+        if self == img_path:
+            raise PermissionError("file is open in another application")
+        return real_unlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", refuse_one)
+    archive = export_all()
+    assert archive["cleared"] is False
+    assert str(img_path) in archive["retained"]
+    assert str(mask_path) in archive["retained"]
+    assert mask_path.is_file()
+    with store._session() as conn:
+        assert conn.execute("SELECT 1 FROM masks WHERE hash = ?", (mask_digest,)).fetchone() is not None
+
+
 def test_export_reservation_holds_until_clear_so_a_new_image_cannot_be_lost(store, monkeypatch):
     # The save encodes its `.png.part` before it waits for the reservation,
     # so the export's post-verification inventory finds an incomplete write

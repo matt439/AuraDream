@@ -456,7 +456,23 @@ def merge_database(
         try:
             png_execution = canonical_execution(png_meta.get("execution") if png_meta is not None else None)
             png_crop = png_meta.get("mask_crop") if png_meta is not None else None
+            png_links_changed = (
+                png_meta is not None and (
+                    png_meta.get("reference") != (references or None)
+                    or png_meta.get("mask") != mask
+                    or png_meta.get("outpaint") != meta.get("outpaint")
+                    or png_meta.get("outpaint_fill") != meta.get("outpaint_fill")
+                    or (refine is None and png_meta.get("strength") is not None)
+                    or png_meta.get("upscaler") != meta.get("upscaler")
+                )
+            )
             if (copied or row.get("refine") != refine or row.get("crop_anchor") != meta.get("crop_anchor")
+                    or row.get("reference") != (json.dumps(references) if references else None)
+                    or row.get("mask") != mask
+                    or row.get("outpaint") != (spec.key() if spec is not None else None)
+                    or (refine is None and row.get("strength") is not None)
+                    or row.get("upscaler") != meta.get("upscaler")
+                    or png_links_changed
                     or execution != png_execution or remapped_edit != stored_edit or remapped_detailer != stored_detailer
                     or remapped_tiled != stored_tiled
                     or remapped_spatial != stored_spatial

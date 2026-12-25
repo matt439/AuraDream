@@ -437,10 +437,10 @@ def _strict_terms(search: str | None, *, free_words: bool) -> tuple[list[str], l
     terms = parse_search(search)
     if terms.words and not free_words:
         raise ValueError(f"key:value terms only; {' '.join(terms.words)!r} is free text")
-    odd = [word for word in terms.words if word.count('"') % 2]
-    if odd:
+    quoted = [word for word in terms.words if '"' in word]
+    if quoted:
         raise ValueError(
-            f"{' '.join(odd)!r} has an odd double quote, which the gallery matches literally, "
+            f"{' '.join(quoted)!r} contains a double quote, which the gallery matches literally, "
             "not through its index; take the quote out"
         )
     if terms.excluded:

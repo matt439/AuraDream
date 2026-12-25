@@ -398,7 +398,10 @@ def test_delete_unstarred_takes_free_words_as_the_gallery_matches_them(client, s
 
 @pytest.mark.parametrize(("search", "said"), [
     ("fox -blonde", "'-blonde' is an excluded word, which a delete's scope never takes"),
-    ('a 6" figure', """'6"' has an odd double quote"""),
+    ('a 6" figure', """'6"' contains a double quote"""),
+    ('a")"b', """'a")"b' contains a double quote"""),
+    ('a"-"b', """'a"-"b' contains a double quote"""),
+    ('a":"b', """'a":"b' contains a double quote"""),
 ])
 def test_delete_unstarred_still_refuses_an_excluded_word_and_the_literal_fallback(client, store, search, said):
     # The gallery matches `-word` through the same index, and a word with an

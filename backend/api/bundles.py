@@ -7,6 +7,7 @@ import asyncio
 import base64
 import binascii
 import logging
+import shutil
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
@@ -30,10 +31,17 @@ from .helpers import bundle_password as _password, parse_content_length
 log = logging.getLogger(__name__)
 PASSWORD_HEADER = "X-Bundle-Password"
 _UPLOAD_BUFFER = 8 * 1024 * 1024
+_UPLOAD_FREE_HEADROOM = 64 * 1024 * 1024
 UPLOAD_STOPPED = "The upload stopped before the whole file arrived; nothing was imported."
 
 
-async def _receive_upload(request: Request, stream, manager: BundleManager) -> None:
+def _check_upload_space(directory: Path, extra_bytes: int = 0) -> None:
+    free = shutil.disk_usage(directory).free
+    if free < _UPLOAD_FREE_HEADROOM + extra_bytes:
+        raise bundles.BundleError("not enough free space to receive the uploaded bundle")
+
+
+async def _receive_upload(request: Request, stream, manager: BundleManager, directory: Path) -> None:
     """Stream an uploaded bundle body to `stream` using shielded chunk writes."""
     total = parse_content_length(request.headers.get("content-length")) or 0
     received = 0
@@ -47,6 +55,7 @@ async def _receive_upload(request: Request, stream, manager: BundleManager) -> N
                 if writing is not None:
                     # Shielded: a cancelled request must not orphan the thread writing.
                     await asyncio.shield(writing)
+                _check_upload_space(directory, len(pending))
                 # Each batch is a new bytearray, never changed while its write runs.
                 writing = asyncio.ensure_future(asyncio.to_thread(stream.write, pending))
                 pending = bytearray()
@@ -55,6 +64,7 @@ async def _receive_upload(request: Request, stream, manager: BundleManager) -> N
             await asyncio.shield(writing)
             writing = None
         if pending:
+            _check_upload_space(directory, len(pending))
             await asyncio.to_thread(stream.write, pending)
     finally:
         # A write still running holds the file: let it finish before close/unlink.
@@ -127,6 +137,8 @@ def create_router(get_manager: Callable[[], BundleManager], services: AppService
         password = _password(request.password)
         try:
             await asyncio.to_thread(bundle_crypto.check_password, header, password or "")
+        except bundle_crypto.DeriveBusy as exc:
+            raise HTTPException(429, str(exc)) from exc
         except bundle_crypto.CryptoError as exc:
             raise HTTPException(400, sentence(str(exc))) from exc
         return {"ok": True}
@@ -169,6 +181,12 @@ def create_router(get_manager: Callable[[], BundleManager], services: AppService
     @router.post(PREFIX + "/upload", status_code=202)
     async def upload(request: Request):
         password = _header_password(request)
+        declared = parse_content_length(request.headers.get("content-length")) or 0
+        directory = await asyncio.to_thread(storage.bundle_staging_dir)
+        try:
+            await asyncio.to_thread(_check_upload_space, directory, declared)
+        except bundles.BundleError as exc:
+            raise HTTPException(507, sentence(str(exc))) from exc
         manager = get_manager()
         manager.reserve("import")
         path = None
@@ -178,11 +196,10 @@ def create_router(get_manager: Callable[[], BundleManager], services: AppService
             # Staged on the images' volume, where the import unpacks too;
             # writes are batched, and one runs while the next batch arrives,
             # so the socket does not wait on the disk.
-            directory = await asyncio.to_thread(storage.bundle_staging_dir)
             with tempfile.NamedTemporaryFile(prefix=".bundle-upload-", suffix=".part", dir=directory,
                                              delete=False) as stream:
                 path = Path(stream.name)
-                await _receive_upload(request, stream, manager)
+                await _receive_upload(request, stream, manager, directory)
             # A Cancel just after the last byte ends the body normally; one
             # the server has already seen still stops the import. A later
             # one is too late: the page then reports what the status says.

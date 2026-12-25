@@ -28,6 +28,10 @@ from ..detailer import iter_rebuilt_masks, stored_json as detailer_json
 from ..metadata import PNG_SIGNATURE, edit_chunk, edit_from_info, edit_from_json, execution_from_info, require_header_metadata, rewrite_png_metadata, validate_edit_record, detailer_chunk, detailer_from_info, detailer_from_json, validate_detailer_record, tiled_refine_chunk, tiled_refine_from_info, tiled_refine_from_sources, tiled_refine_from_json, validate_import_sources_from_info
 
 
+# Bound mask pixel allocations before decoding (e.g. during archive browse/verify).
+MAX_MASK_PIXELS = 32 * 1024 * 1024
+
+
 class _Pixels(NamedTuple):
     hash: str  # storage.content_hash: the gallery's own, of the raw bytes only
     width: int
@@ -374,6 +378,10 @@ def _inspect_mask(member: str, data: bytes, known: dict | None) -> tuple[int, in
         with Image.open(io.BytesIO(data)) as image:
             fmt, mode = image.format, image.mode
             if fmt == "PNG" and mode == "L":
+                if image.width * image.height > MAX_MASK_PIXELS:
+                    raise BundleError(
+                        f"inpaint mask {digest[:16]} is too large ({image.width}x{image.height} pixels)"
+                    )
                 image.load()
                 actual, size = storage.mask_hash(image), image.size
     except (OSError, ValueError, Image.DecompressionBombError) as exc:

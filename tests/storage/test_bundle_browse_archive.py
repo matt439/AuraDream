@@ -159,3 +159,13 @@ def test_bundle_sqlite_rejects_views_and_generated_columns(tmp_path):
         bundle_browse_archive._catalogue(gen_mask_db)
     with pytest.raises(bundles.BundleError, match="generated or hidden columns"):
         bundle_common._mask_rows(tmp_path / "gen_mask.sqlite3")
+
+
+def test_inspect_mask_refuses_oversized_dimensions_before_load(monkeypatch):
+    from backend.bundles import images as bundle_images
+
+    monkeypatch.setattr(bundle_images, "MAX_MASK_PIXELS", 16 * 16)
+    buf = io.BytesIO()
+    Image.new("L", (32, 32), 255).save(buf, format="PNG")
+    with pytest.raises(bundles.BundleError, match="too large"):
+        bundle_images._inspect_mask(f"masks/{'a' * 64}.png", buf.getvalue(), None)

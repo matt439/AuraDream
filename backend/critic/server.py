@@ -72,12 +72,25 @@ def server_command(server: Path, model: Path, port: int, profile: AssistantModel
     ]
 
 
+_SENSITIVE_ENV_KEYS = frozenset({
+    "AURADREAM_PASSCODE",
+    "HF_TOKEN",
+    "HUGGING_FACE_HUB_TOKEN",
+    "AURADREAM_SSL_CERTFILE",
+    "AURADREAM_SSL_KEYFILE",
+})
+
+
 def _server_env(server: Path, api_key: str) -> dict[str, str]:
     """The server's environment: this process's, less every `LLAMA_*` - a
     user's settings for their own servers (`LLAMA_ARG_TOOLS` would switch on
-    its shell and file tools) - plus this start's key as `LLAMA_API_KEY`, which
-    b11206 reads in place of `--api-key`."""
-    env = {key: value for key, value in os.environ.items() if not key.startswith("LLAMA_")}
+    its shell and file tools) - and sensitive server credentials, plus this
+    start's key as `LLAMA_API_KEY`, which b11206 reads in place of `--api-key`."""
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("LLAMA_") and key.upper() not in _SENSITIVE_ENV_KEYS
+    }
     env["LLAMA_API_KEY"] = api_key
     if sys.platform.startswith("linux"):
         env["LD_LIBRARY_PATH"] = os.pathsep.join(

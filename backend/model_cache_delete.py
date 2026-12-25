@@ -177,7 +177,7 @@ def _refuse_before_change(result: Plan, pin: str) -> None:
 
 
 def _same_folder(one: Path, other: Path) -> bool:
-    return os.path.normcase(os.path.abspath(one)) == os.path.normcase(os.path.abspath(other))
+    return _key(one) == _key(other)
 
 
 def assert_inside_roots(result: Plan) -> None:
@@ -669,8 +669,16 @@ def _remove_trash(result: Plan, moves: list[_Move], outcome: Outcome) -> None:
 # ------------------------------------- files inside a shared repository
 
 
+def _strip_extended_prefix(path: str) -> str:
+    if path.startswith("\\\\?\\UNC\\"):
+        return "\\\\" + path[8:]
+    if path.startswith("\\\\?\\"):
+        return path[4:]
+    return path
+
+
 def _key(path: Path | str) -> str:
-    return os.path.normcase(os.path.abspath(path))
+    return os.path.normcase(_strip_extended_prefix(os.path.abspath(path)))
 
 
 def _refs_naming(folder: Path, commits: set[str]) -> dict[str, list[Path]]:

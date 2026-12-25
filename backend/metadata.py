@@ -250,7 +250,9 @@ def validate_detailer_record(stored: StoredDetailer | None, record: Mapping[str,
     mask = record.get("mask")
     if mask is not None and mask != stored.expected_mask:
         raise ValueError("detailer result mask disagrees with its frozen region")
-    if any(record.get(key) is not None for key in ("edit", "outpaint", "mask_crop", "upscaler", "crop_anchor")):
+    if any(record.get(key) is not None for key in (
+        "edit", "outpaint", "mask_crop", "upscaler", "crop_anchor", "tiled_refine", "spatial_conditioning",
+    )):
         raise ValueError("detailer provenance belongs to a whole-canvas ordinary inpaint")
     batch = record.get("batch")
     if batch is not None and (type(batch) is not int or batch != 1):
@@ -306,7 +308,7 @@ def validate_tiled_refine_record(stored: tiled.StoredTiledRefine | None, record:
         raise ValueError("Tiled Refine result disagrees with its frozen checkpoint, dimensions or sampling recipe.")
     if any(record.get(key) is not None for key in (
         "refine", "strength", "mask", "outpaint", "upscaler", "mask_crop", "crop_anchor", "lora", "lora_scale",
-        "edit", "detailer", "mu",
+        "edit", "detailer", "mu", "spatial_conditioning",
     )) or record.get("reference") not in (None, [], "[]") or record.get("execution") not in (None, {}, "{}", "null"):
         raise ValueError("Tiled Refine result cannot carry another generation workflow.")
 
@@ -381,7 +383,8 @@ def validate_edit_record(edit: StoredInstructionEdit | None, record: Mapping[str
     if record.get("negative_prompt") not in (None, "") or record.get("reference") not in (None, [], "[]"):
         raise ValueError("instruction edits cannot carry negative prompts or references")
     if any(record.get(key) is not None for key in (
-        "refine", "strength", "mask", "outpaint", "upscaler", "crop_anchor", "lora", "lora_scale", "true_cfg", "mu",
+        "refine", "strength", "mask", "outpaint", "upscaler", "mask_crop", "crop_anchor", "lora", "lora_scale",
+        "true_cfg", "mu", "detailer", "tiled_refine", "spatial_conditioning",
     )) or record.get("execution") not in (None, {}, "{}", "null"):
         raise ValueError("an instruction edit cannot also carry another generation workflow")
     batch = record.get("batch")

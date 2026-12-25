@@ -351,7 +351,7 @@ def test_the_page_renews_a_cookie_a_day_old_and_is_never_served_cached(client, g
     # A poll or a file does not renew: an idle open tab is not someone using it.
     assert "set-cookie" not in client.get("/api/status").headers
     assert "set-cookie" not in client.get("/static/scripts/app.js").headers
-    assert "cache-control" not in client.get("/api/status").headers
+    assert client.get("/api/status").headers["cache-control"] == "private, no-store"
     page = client.get("/")
     assert page.status_code == 200 and page.headers["cache-control"] == "no-cache"
     renewed = session_cookie(page)
@@ -462,6 +462,33 @@ def test_a_passcode_outside_ascii_passes_as_a_header_and_in_the_form(client, mon
     utf8 = {"Authorization": b"Bearer " + spoken.encode("utf-8")}
     assert client.get("/api/status", headers=utf8).status_code == 200
     assert sign_in(client, spoken).status_code == 204
+
+
+def test_lone_surrogate_passcode_returns_422_without_counting_and_matches_false(client, gate):
+    bad_json = b'{"passcode": "\\ud800"}'
+    response = client.post("/api/passcode", content=bad_json, headers={"content-type": "application/json"})
+    assert response.status_code == 422
+    assert gate.limiter.wrong_in_a_row == 0
+    assert gate.matches("\ud800") is False
+
+
+def test_outputs_guard_blocks_dotfiles_part_and_masks_while_serving_png(client, gate, store, monkeypatch):
+    assert sign_in(client).status_code == 204
+    out = store.settings.outputs_dir
+    (out / "ok.png").write_bytes(b"png")
+    (out / ".auradream-staging").mkdir(exist_ok=True)
+    (out / ".auradream-staging" / "secret.png").write_bytes(b"x")
+    (out / "masks").mkdir(exist_ok=True)
+    (out / "masks" / ("a" * 64 + ".png")).write_bytes(b"x")
+    (out / "tmp.png.part").write_bytes(b"x")
+    outputs_mount = next(r.app for r in main.app.routes if getattr(r, "name", None) == "outputs")
+    monkeypatch.setattr(outputs_mount, "directory", str(out))
+    monkeypatch.setattr(outputs_mount, "all_directories", [str(out)])
+    ok = client.get("/outputs/ok.png")
+    assert ok.status_code == 200 and "private" in ok.headers["cache-control"]
+    assert client.get("/outputs/.auradream-staging/secret.png").status_code == 404
+    assert client.get(f"/outputs/masks/{'a' * 64}.png").status_code == 404
+    assert client.get("/outputs/tmp.png.part").status_code == 404
 
 
 # ------------------------------------------------------------------ the limiter

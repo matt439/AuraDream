@@ -723,10 +723,27 @@ async def block_cross_site_writes(request: Request, call_next):
 # mounts below (a layer wraps the whole app, whatever is added to it later).
 app.add_middleware(response_headers.ResponseHeadersMiddleware)
 
+class _GuardedOutputs(StaticFiles):
+    """StaticFiles mount refusing dotfiles (`.auradream-staging/`, `.part`) and `masks/`."""
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope.get("type") == "http":
+            path = scope.get("path", "")
+            parts = [part for part in path.split("/") if part]
+            if parts and parts[0] == "outputs":
+                parts = parts[1:]
+            if any(part.startswith(".") or part.endswith(".part") for part in parts) or (
+                parts and parts[0].casefold() == "masks"
+            ):
+                await JSONResponse({"detail": "Not Found"}, status_code=404)(scope, receive, send)
+                return
+        await super().__call__(scope, receive, send)
+
+
 # StaticFiles checks the directory exists at mount time; storage owns creating
 # it (config no longer does at import, so a --dry-run can promise "nothing").
 storage.ensure_outputs_dir()
-app.mount("/outputs", StaticFiles(directory=settings.outputs_dir), name="outputs")
+app.mount("/outputs", _GuardedOutputs(directory=settings.outputs_dir), name="outputs")
 app.mount("/static", StaticFiles(directory=settings.web_dir), name="static")
 
 
