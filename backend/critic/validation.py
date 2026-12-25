@@ -73,6 +73,8 @@ def _answer_json(content: str) -> dict[str, Any]:
     return critic_context.extract_think_json(
         content,
         predicate=lambda value: any(key in value for key in _ANSWER_KEYS),
+        unique_keys=True,
+        allowed_trailing=("",),
         invalid_json_message=lambda exc: f"the critic's answer was not valid JSON: {exc}",
         wrong_object_message="the critic's answer was not the JSON object it was asked for",
         missing_message="the critic's answer held no JSON object",
@@ -341,17 +343,37 @@ def dropped_content(rewrite: str, prompt: str, style: str) -> tuple[list[str], l
     rewrite's job.
     """
     pieces = [_tag_words(rewrite[start:end]) for start, end, _ in critic_reorder._piece_spans(rewrite, "tags")]
+    # Precompute each piece's joined text and token-boundary offsets once so
+    # membership checks are linear rather than O(m^3) slice concatenations.
+    indexed_pieces: list[tuple[str, set[int], set[int]]] = []
+    for piece in pieces:
+        if not piece:
+            continue
+        parts: list[str] = []
+        starts: set[int] = set()
+        ends: set[int] = set()
+        pos = 0
+        for word in piece:
+            starts.add(pos)
+            parts.append(word)
+            pos += len(word)
+            ends.add(pos)
+        indexed_pieces.append(("".join(parts), starts, ends))
 
     def kept(words: tuple[str, ...]) -> bool:
         # Spacing aside: `twintails` and `twin tails` (a Danbooru alias) are
-        # one tag, so the words are compared run together.
+        # one tag, so the words are compared run together on token boundaries.
         joined = "".join(words)
-        return any(
-            "".join(piece[start:end]) == joined
-            for piece in pieces
-            for start in range(len(piece))
-            for end in range(start + 1, len(piece) + 1)
-        )
+        if not joined:
+            return False
+        step = len(joined)
+        for whole, starts, ends in indexed_pieces:
+            at = whole.find(joined)
+            while at != -1:
+                if at in starts and (at + step) in ends:
+                    return True
+                at = whole.find(joined, at + 1)
+        return False
 
     tags: list[str] = []
     prose: list[str] = []

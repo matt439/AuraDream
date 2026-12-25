@@ -413,11 +413,15 @@ class _ServerProcess(subprocess.Popen):
             return bool(self._hold())
         if sys.platform == "win32":
             return False
+        if getattr(self, "_linux_session_clear", False):
+            return False
         if sys.platform.startswith("linux"):
             pids = critic_linux.session_pids(self.pid)
             if not pids - {self._linux_guard} and self._linux_release is not None:
                 # Let the guard check for a last descendant before it exits.
                 self._linux_release.close()
+            if not pids:
+                self._linux_session_clear = True
             return bool(pids)
         try:
             os.killpg(self.pid, 0)
@@ -462,9 +466,14 @@ def _spawn(command: list[str], log_file: Any, api_key: str) -> _ServerProcess:
     )
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 # A proxy from the environment must never see loopback traffic - it would be
 # handed the prompt and the key, or answer for a server it cannot reach.
-_LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
 def _request(

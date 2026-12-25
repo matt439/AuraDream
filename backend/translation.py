@@ -143,12 +143,20 @@ class MarianTranslator:
             if len(token_ids) <= limit:
                 chunks.append(sentence)
                 continue
-            for start in range(0, len(token_ids), limit):
-                piece = tokenizer.decode(
-                    token_ids[start:start + limit], skip_special_tokens=True
-                ).strip()
-                if piece:
-                    chunks.append(piece)
+            idx = 0
+            while idx < len(token_ids):
+                take = min(limit, len(token_ids) - idx)
+                while take > 0:
+                    piece = tokenizer.decode(
+                        token_ids[idx:idx + take], skip_special_tokens=True
+                    ).strip()
+                    if not piece:
+                        break
+                    if take == 1 or len(list(tokenizer.encode(piece, add_special_tokens=False))) <= limit:
+                        chunks.append(piece)
+                        break
+                    take = max(1, take // 2)
+                idx += max(1, take)
         return chunks
 
     def translate(self, text: str, should_cancel: Callable[[], bool] | None = None) -> str:
@@ -167,6 +175,8 @@ class MarianTranslator:
             tokenizer, model = self._load()
             check()
             chunks = self._chunks(source, tokenizer)
+            if not chunks:
+                raise RuntimeError("Marian returned no English translation")
             inputs = tokenizer(
                 chunks,
                 return_tensors="pt",

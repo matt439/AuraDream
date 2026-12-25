@@ -103,7 +103,10 @@ def lookup_tags(helper: dict, tags: list[str], *, vocabulary: TagVocabulary | No
     def asks(tag: str) -> bool:
         if prompt_text.is_grid_variable(tag):
             return False
-        return not too_long(artist_tag_name(helper, tag) or tag) or is_model_tag(tag, special, year)
+        artist_name = artist_tag_name(helper, tag)
+        if artist_name == "":
+            return False
+        return not too_long(artist_name or tag) or is_model_tag(tag, special, year)
 
     asked = [artist_tag_name(helper, tag) or tag for tag in tags if asks(tag)]
     answers = iter(
@@ -114,6 +117,19 @@ def lookup_tags(helper: dict, tags: list[str], *, vocabulary: TagVocabulary | No
     for tag in tags:
         if prompt_text.is_grid_variable(tag):
             results.append(grid_variable_result(tag))
+            continue
+        if artist_tag_name(helper, tag) == "":
+            assert prefix is not None, "an artist-prefixed name requires its guide's prefix"
+            results.append({
+                "tag": tag,
+                "valid": False,
+                "canonical": None,
+                "source": None,
+                "category": None,
+                "post_count": None,
+                "reason": f"no artist name after {prefix.strip()}",
+                "code": "not_found",
+            })
             continue
         if not asks(tag):
             results.append(too_long_result(tag))
