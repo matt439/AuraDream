@@ -133,6 +133,40 @@ def _plant_delete_fixtures(hub: Path) -> list[str]:
 
 
 _INPAINT_STRENGTH_CACHE: dict[str, float | None] = {}
+_INPAINT_PIPELINE_FILES = {
+    "StableDiffusionXLPipeline": "pipelines/stable_diffusion_xl/pipeline_stable_diffusion_xl_inpaint.py",
+    "ZImagePipeline": "pipelines/z_image/pipeline_z_image_inpaint.py",
+}
+
+
+def _ast_inpaint_strength(family: str) -> float | None:
+    """Read an installed diffusers inpaint pipeline's default `strength` via
+    AST so fake model switches never trigger a cold torch/diffusers import."""
+    import ast
+    import importlib.util
+
+    rel = _INPAINT_PIPELINE_FILES.get(family)
+    if rel is None:
+        return None
+    try:
+        spec = importlib.util.find_spec("diffusers")
+        if spec is None or spec.origin is None:
+            return None
+        source = (Path(spec.origin).parent / rel).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        target_cls = family.removesuffix("Pipeline") + "InpaintPipeline"
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef) and node.name == target_cls:
+                for item in node.body:
+                    if isinstance(item, ast.FunctionDef) and item.name == "__call__":
+                        args = item.args.args
+                        defaults = item.args.defaults
+                        for arg, default in zip(args[len(args) - len(defaults):], defaults):
+                            if arg.arg == "strength" and isinstance(default, ast.Constant) and isinstance(default.value, (int, float)):
+                                return float(default.value)
+    except (OSError, SyntaxError, ValueError):
+        return None
+    return None
 
 
 def _resolve_inpaint_strength(model_id: str, inpaint_supported: bool) -> float | None:
@@ -143,18 +177,22 @@ def _resolve_inpaint_strength(model_id: str, inpaint_supported: bool) -> float |
     strength = inpaint_start(model_id)
     if strength is not None:
         return strength
-    if model_id in _INPAINT_STRENGTH_CACHE:
-        return _INPAINT_STRENGTH_CACHE[model_id]
+    family = inpaint_family(model_id)
+    assert family is not None, "an inpaint-capable profile requires a pipeline family"
+    if family in _INPAINT_STRENGTH_CACHE:
+        return _INPAINT_STRENGTH_CACHE[family]
+    parsed = _ast_inpaint_strength(family)
+    if parsed is not None:
+        _INPAINT_STRENGTH_CACHE[family] = parsed
+        return parsed
     import diffusers
 
     from backend import refine
 
-    family = inpaint_family(model_id)
-    assert family is not None, "an inpaint-capable profile requires a pipeline family"
     sibling = refine.sibling(getattr(diffusers, family), "Inpaint")
     assert sibling is not None, "an inpaint-capable profile requires its inpaint pipeline"
     strength = refine.library_strength(sibling)
-    _INPAINT_STRENGTH_CACHE[model_id] = strength
+    _INPAINT_STRENGTH_CACHE[family] = strength
     return strength
 
 
@@ -175,18 +213,7 @@ class _DrawingBackendMixin:
         super()._sync_model_profile()  # type: ignore[misc]
         after = getattr(self, "_profile_model", None)
         if after and after != before:
-            if not getattr(self, "inpaint_supported", False):
-                self._inpaint_strength = None
-            else:
-                from backend.model_defaults import inpaint_start
-
-                known = inpaint_start(after)
-                if known is not None:
-                    self._inpaint_strength = known
-                else:
-                    # Never trigger diffusers lazy pipeline imports synchronously on
-                    # the event loop; load() resolves and caches it on the worker.
-                    self._inpaint_strength = _INPAINT_STRENGTH_CACHE.get(after)
+            self._inpaint_strength = _resolve_inpaint_strength(after, getattr(self, "inpaint_supported", False))
 
     def load(self) -> None:
         time.sleep(self.load_seconds)
@@ -203,10 +230,6 @@ class _DrawingBackendMixin:
             )
             raise gated
         super().load()  # type: ignore[misc]
-        self._inpaint_strength = _resolve_inpaint_strength(
-            getattr(self, "_profile_model", self._fake_args.model),
-            getattr(self, "inpaint_supported", False),
-        )
 
     def expand_prompt(self, prompt, width, height, should_cancel=None):
         time.sleep(self.expand_seconds)
