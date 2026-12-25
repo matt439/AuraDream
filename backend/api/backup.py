@@ -9,6 +9,7 @@ from ..backups import settings as backup_settings
 from ..bundles import manager as bundle_manager
 from .. import gallery_lock
 from ..backups.service import BackupService
+from ..bundles.manager import QuietBundleFailure
 from ..schemas.backup import BackupSettingsRequest, BackupStatus
 from .bounded_route import fixed_validation_route
 
@@ -69,7 +70,11 @@ def create_router(get_service: Callable[[], BackupService]) -> APIRouter:
             except Exception as exc:
                 failure.append(exc)
                 # Preserve fixed/public failures without logging file payloads.
-                return {"configured": False}
+                if isinstance(exc, (backup_settings.SettingsConflict, gallery_lock.GalleryBusy, backup_settings.SettingsError)):
+                    detail = str(exc)
+                else:
+                    detail = "Backup settings could not be saved. Reload them to check the outcome before retrying."
+                raise QuietBundleFailure(detail) from None
 
         try:
             service.manager.start(save)

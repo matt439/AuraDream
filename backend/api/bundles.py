@@ -23,7 +23,13 @@ from ..bundles.common import sentence
 from ..bundles.leases import LeasedFileResponse
 # Re-exported: main, the tests and the automatic backup's tests reach the
 # service objects and models as `api_bundles.<name>`.
-from ..bundles.manager import BUSY as BUSY, PREFIX as PREFIX, BundleManager as BundleManager, GalleryAdmission as GalleryAdmission
+from ..bundles.manager import (
+    BUSY as BUSY,
+    PREFIX as PREFIX,
+    BundleManager as BundleManager,
+    GalleryAdmission as GalleryAdmission,
+    is_ticket_control_path as is_ticket_control_path,
+)
 from ..refusals import Refused, refusal
 from ..schemas.bundles import ExportRequest as ExportRequest, ImportRequest as ImportRequest, PasswordCheck as PasswordCheck
 from .helpers import bundle_password as _password, parse_content_length
@@ -65,11 +71,18 @@ async def _receive_upload(request: Request, stream, manager: BundleManager, dire
             writing = None
         if pending:
             _check_upload_space(directory, len(pending))
-            await asyncio.to_thread(stream.write, pending)
+            writing = asyncio.ensure_future(asyncio.to_thread(stream.write, pending))
+            await asyncio.shield(writing)
+            writing = None
     finally:
-        # A write still running holds the file: let it finish before close/unlink.
+        # A write still running holds the file: let it finish before close/unlink,
+        # even across repeated cancellations.
         if writing is not None:
-            await asyncio.wait({writing})
+            while not writing.done():
+                try:
+                    await asyncio.shield(writing)
+                except asyncio.CancelledError:
+                    continue
             if not writing.cancelled():
                 writing.exception()
 

@@ -465,3 +465,13 @@ def test_password_check_busy_returns_429_and_low_disk_refuses_upload(client, sto
     up = client.post("/api/gallery/bundles/upload", content=b"zip", headers={"content-length": "3"})
     assert up.status_code == 507
     assert client.get("/api/gallery/bundles/status").json()["state"] == "idle"
+
+
+def test_ticket_control_routes_exempt_from_gallery_maintenance(client, monkeypatch):
+    manager = main.bundle_manager
+    manager.reserve("export")
+    try:
+        assert client.post("/api/prompt/expand/abc/stop").status_code == 200
+        assert client.post("/api/prompt/assist/abc/stop").status_code == 200
+    finally:
+        manager.fail("done")

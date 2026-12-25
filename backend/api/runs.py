@@ -392,13 +392,15 @@ def create_router(services: AppServices) -> APIRouter:
                     then_refine_cells=plan.then_refine_cells,
                 )
             except ValueError as exc:
-                if any(cell.request.spatial_conditioning is not None for cell in plan.cells):
-                    raise refusal(409, error_detail(exc), exc) from exc
-                if plan.cells or not plan.source_passes:
+                from ..jobs import MaskGone
+
+                if isinstance(exc, MaskGone):
                     raise
-                # Every base whose pass was missing went between the check
-                # and the submit: nothing is queued.
-                raise HTTPException(status_code=409, detail=f"{exc}; check Finish run again") from exc
+                if not plan.cells and plan.source_passes:
+                    # Every base whose pass was missing went between the check
+                    # and the submit: nothing is queued.
+                    raise HTTPException(status_code=409, detail=f"{exc}; check Finish run again") from exc
+                raise refusal(409, error_detail(exc), exc) from exc
             return FinishRunAccepted.model_validate({
                 "job_id": job.id, "seed": job.seed, "run_id": run_id, "estimate_seconds": job.estimate_seconds,
                 "cells": preview.cells, "images": preview.images,

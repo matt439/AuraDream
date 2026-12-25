@@ -29,7 +29,7 @@ class AppServices:
     critic: Callable[[], Any]
     translator: Callable[[], Any]
     ensure_loaded: Callable[[], Awaitable[None]]
-    # Whether a load holds the load lock (`_load_lock.locked()`).
+    # Whether a load holds the load lock or has entered the loading state.
     loading: Callable[[], bool]
     merged_defaults: Callable[[dict], dict]
 

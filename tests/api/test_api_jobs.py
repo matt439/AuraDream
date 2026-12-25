@@ -499,3 +499,16 @@ def test_a_snapshot_says_what_the_job_is(client, fake):
     release.set()
     stream_job(client, grid)
     stream_job(client, varied)
+
+
+def test_services_loading_and_manual_unload_guard_expand(client, fake, monkeypatch):
+    from backend import main
+
+    monkeypatch.setattr(main, "_load_state", {"state": "loading", "detail": None})
+    assert main.services.loading() is True
+    monkeypatch.setattr(main, "_load_state", {"state": "ready", "detail": None})
+    assert main.services.loading() is False
+
+    monkeypatch.setattr(main.jobs, "card", lambda: ("expand", "t1"))
+    resp = client.post("/api/model/unload")
+    assert resp.status_code == 409 and "prompt expansion" in resp.json()["detail"]
