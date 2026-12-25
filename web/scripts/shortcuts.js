@@ -384,7 +384,7 @@ function handleDocumentKeydown(e) {
       else if (dialog === els.swapDialog) void queueSwap();
       else if (dialog === els.moreSeedsDialog) void runMoreSeeds();
     } else if (els.gridSection.open && e.target.closest?.('#grid-section')) els.gridRun.click();
-    else generate();
+    else pressGenerate();
     return;
   }
   // Native Escape cancels the top dialog; only the lightbox has a custom

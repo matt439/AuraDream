@@ -46,7 +46,9 @@ function controlNetSubmitHold() {
   if (!sizeMatches || steps !== 28 || cfg !== 5 || +els.batch.value !== 1) {
     return 'ControlNet needs 1024 × 1024, 28 steps, CFG 5 and batch 1.';
   }
-  return els.lora.value || referenceIds.length ? 'Clear the LoRA and references before generating with ControlNet.' : '';
+  return (!els.lora.disabled && els.lora.value) || (referenceSupported && referenceIds.length)
+    ? 'Clear the LoRA and references before generating with ControlNet.'
+    : '';
 }
 
 function controlNetPreviewHold() {

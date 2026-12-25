@@ -415,7 +415,7 @@ function forgetImages(ids, { binned = false } = {}) {
   const sheetPlace = sheetMode ? sheetFocusPlace() : null;
   const current = currentCard();
   let lost = null;
-  document.querySelectorAll('[data-id]').forEach((el) => {
+  document.querySelectorAll('#gallery .card[data-id], #viewer > [data-id]').forEach((el) => {
     if (!gone.has(+el.dataset.id)) return;
     if (!el.classList.contains('card') && el.parentElement !== els.viewer) { el.remove(); return; }
     const held = el.contains(focused);

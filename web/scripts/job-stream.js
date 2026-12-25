@@ -82,12 +82,12 @@ function updatePreviewFrame(previewEl, data) {
   previewEl.querySelector('.foot').textContent = `Live preview · step ${data.step}/${data.total_steps}`;
 }
 
-function streamJob(jobId, { reattached = 0 } = {}) {
+function streamJob(jobId, { reattached = 0, staleBefore: priorStale = undefined } = {}) {
   // The finish line on show is a job's before this one from here on, until
   // this one's own end replaces it - or for good, if its stream gives up.
   // Another tab's job never replaces it (finishJob), and gives back what it
-  // was at its end.
-  const staleBefore = finishStale;
+  // was at its end. Preserve the original staleBefore across reattachments.
+  const staleBefore = priorStale !== undefined ? priorStale : finishStale;
   finishStale = true;
   syncFinishLead();
   // Watched: a queued submission's answer that lands after this does not
@@ -349,7 +349,7 @@ function streamJob(jobId, { reattached = 0 } = {}) {
       try { alive = await api(`/api/jobs/${jobId}`); } catch (err) { failure = err; }
       // Still there: watch it again - events() opens with `done` for one
       // that ended meanwhile.
-      if (alive && reattached < 3) return streamJob(jobId, { reattached: reattached + 1 });
+      if (alive && reattached < 3) return streamJob(jobId, { reattached: reattached + 1, staleBefore });
       const grid = job?.grid;
       const submitted = submissions.get(jobId);
       const detailer = !!job?.detailer || submitted?.path === '/api/detailer';

@@ -831,7 +831,9 @@ async function api(path, options, responseType = options?.responseType ?? 'json'
     throw Object.assign(new Error(readableDetail(detail)), { status: res.status, body, code });
   }
   const body = res.status === 204 ? null : responseType === 'blob' ? await res.blob() : await res.json();
-  const advisory = /^\/api\/(?:prompt\/|tags\/|loras$|grid\/preview$|tiled-refine\/preview$|detailer\/preview$|swap-tags\/preview$|refine\/batch\/preview$|more-seeds\/preview$|png\/settings$|runs\/[^/]+(?:\/finish\/preview)?$)/.test(path.split('?')[0]);
+  const cleanPath = path.split('?')[0];
+  const ticketControl = /^\/api\/prompt\/(?:assist\/[^/]+\/status|(?:expand|assist)\/[^/]+\/stop)$/.test(cleanPath);
+  const advisory = !ticketControl && /^\/api\/(?:prompt\/|tags\/|loras$|grid\/preview$|tiled-refine\/preview$|detailer\/preview$|swap-tags\/preview$|refine\/batch\/preview$|more-seeds\/preview$|png\/settings$|runs\/[^/]+(?:\/finish\/preview)?$)/.test(cleanPath);
   if (advisory && revision !== null && revision !== modelRevision) {
     throw Object.assign(new Error('The checkpoint changed while this request was running. Try again with the current checkpoint.'), { status: 409 });
   }

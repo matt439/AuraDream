@@ -348,6 +348,11 @@ function forgetExecutionDraft(selected = modelPickerSettings(), { revert = false
     invalidDraftReplacements.clear();
     setLoaderChoice('compilation', modelRuntimeSettings?.compilation ?? '');
     setLoaderChoice('attention', modelRuntimeSettings?.attention ?? '');
+    executionDraftBase = {
+      compilation: performanceChoiceValue(els.modelCompilation),
+      attention: performanceChoiceValue(els.modelAttention),
+    };
+  } else {
+    executionDraftBase = { compilation: selected.compilation, attention: selected.attention };
   }
-  executionDraftBase = { compilation: selected.compilation, attention: selected.attention };
 }
