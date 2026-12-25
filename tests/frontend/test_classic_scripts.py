@@ -212,3 +212,97 @@ def test_missing_node_fails_instead_of_skipping(tmp_path):
     )
     assert done.returncode == 1
     assert "Node is required" in done.stderr
+
+
+# ------------------------------------------------------- DOM ID parity checks
+
+@pytest.mark.parametrize("source", [
+    "const $ = (id) => document.getElementById(id);\nfunction f() { return $('missing-id'); }",
+    "function f() { return document.getElementById('missing-id'); }",
+    "const $ = (id) => document.getElementById(id);\nfunction f() { return $(`missing-id`); }",
+])
+def test_dom_id_check_refuses_unknown_static_ids(tmp_path, source):
+    index = _page(
+        tmp_path,
+        {"app.js": "'use strict';\n" + source},
+        tags='<div id="present"></div>\n<script src="/static/app.js"></script>',
+    )
+    done = _run(index)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "'#missing-id' is not in the HTML" in done.stderr
+    assert "DYNAMIC_IDS" in done.stderr
+
+
+def test_dom_id_check_allows_html_dynamic_and_interpolated_ids(tmp_path):
+    index = _page(
+        tmp_path,
+        {
+            "app.js": (
+                "'use strict';\n"
+                "const $ = (id) => document.getElementById(id);\n"
+                "function f(name) {\n"
+                "  return [$('present'), document.getElementById('also-here'), $(`item-${name}`), $(name)];\n"
+                "}\n"
+            ),
+        },
+        tags='<div id="present"></div><span id="also-here" />\n<script src="/static/app.js"></script>',
+    )
+    done = _run(index)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+# ----------------------------------------------------- AGENTS.md guardrails
+
+@pytest.mark.parametrize("source,expected", [
+    ("function f() { return localStorage.getItem('k'); }", "unguarded localStorage access"),
+    ("function f() { sessionStorage.setItem('k', 'v'); }", "unguarded sessionStorage access"),
+    ("function f() { return window.localStorage.getItem('k'); }", "unguarded window.localStorage access"),
+    ("function f() { return globalThis.sessionStorage.length; }", "unguarded globalThis.sessionStorage access"),
+    ("function f() { try { return localStorage.getItem('k'); } finally {} }", "unguarded localStorage access"),
+    ("function f() { try {} catch { return localStorage.getItem('k'); } }", "unguarded localStorage access"),
+    ("function f() { try { return () => localStorage.getItem('k'); } catch { return null; } }", "unguarded localStorage access"),
+    ("function other(fn) { return fn(); }\nother(() => localStorage);", "unguarded localStorage access"),
+])
+def test_storage_guardrail_refuses_unguarded_access(tmp_path, source, expected):
+    done = _run(_page(tmp_path, {"app.js": "'use strict';\n" + source}))
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert expected in done.stderr
+
+
+@pytest.mark.parametrize("source", [
+    "function f() { try { return localStorage.getItem('k'); } catch { return null; } }",
+    "function f() { try { sessionStorage.setItem('k', 'v'); } catch {} }",
+    "function f() { try { return window.localStorage.length; } catch { return 0; } }",
+    "function f() { return typeof localStorage !== 'undefined'; }",
+    "function f() { return typeof sessionStorage; }",
+    "function f() { return { localStorage: 1, sessionStorage: 2 }; }",
+    "function carryLegacyStorage(fn) { try { return fn(); } catch { return null; } }\ncarryLegacyStorage(() => localStorage);",
+])
+def test_storage_guardrail_allows_guarded_access(tmp_path, source):
+    done = _run(_page(tmp_path, {"app.js": "'use strict';\n" + source}))
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+@pytest.mark.parametrize("source,box", [
+    ("const els = {};\nfunction f() { els.prompt.value = 'hi'; }", "prompt"),
+    ("const els = {};\nfunction f() { els.negative.value = ''; }", "negative"),
+    ("const els = {};\nfunction f() { els.prompt.value += 'x'; }", "prompt"),
+    ("const els = {};\nfunction f() { els['prompt'].value = 'hi'; }", "prompt"),
+    ("const els = {};\nfunction f() { els.negative['value'] = 'no'; }", "negative"),
+])
+def test_box_write_guardrail_refuses_direct_assignment(tmp_path, source, box):
+    done = _run(_page(tmp_path, {"app.js": "'use strict';\n" + source}))
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert f"direct assignment to els.{box}.value" in done.stderr
+
+
+@pytest.mark.parametrize("source", [
+    "const els = {};\nfunction f() { return els.prompt.value + els.negative.value; }",
+    "const els = {};\nfunction writeBox(el, text) { els.prompt.value = text; }",
+    "const els = {};\nfunction rewriteBox(el, text) { els.negative.value = text; }",
+    "const els = {};\nfunction replaceBoxText(el, text) { els.prompt.value = text; el.value = text; }",
+    "const els = {};\nfunction f() { els.seed.value = '42'; }",
+])
+def test_box_write_guardrail_allows_reads_helpers_and_other_fields(tmp_path, source):
+    done = _run(_page(tmp_path, {"app.js": "'use strict';\n" + source}))
+    assert done.returncode == 0, done.stdout + done.stderr
