@@ -210,6 +210,7 @@
   {"expect": "__until(() => !els.lightbox.open)"},
   {"log": "'Its entry: the lightbox open held one, and the swipe that closed it took it back'"},
   {"expect": "__until(() => backDepth === 0 && !backGoing && !history.state?.auradreamLayer && history.scrollRestoration === 'auto')"},
+  {"wait": 400, "why": "past Chromium mobile gesture cooldown after swipe-close before tapping the card"},
   {"tap": "#gallery .card[data-id] img"},
   {"expect": "__until(() => els.lightbox.open && lbIndex === 0 && els.lbImg.complete)", "fatal": true},
   {"pinch": [196, 250, 60, 220]},

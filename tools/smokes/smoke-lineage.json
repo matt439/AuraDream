@@ -17,7 +17,7 @@
   {"eval": "const btn = [...document.querySelectorAll('#lineage-tree button')].find((b) => b.textContent.trim() === 'Compare' && b.closest('.lineage-node')?.textContent.includes('#' + __ref1)); btn?.click();"},
   {"expect": "__when(() => !document.getElementById('lineage-dialog').open && els.lightbox.open && lbCompare.id === __rootId && lbCompare.kind === 'picked' && !document.getElementById('lb-compare-diff').hidden)"},
   {"eval": "dismissLightbox();"},
-  {"expect": "__when(() => !els.lightbox.open)"},
+  {"expect": "__when(() => !els.lightbox.open && document.activeElement?.closest('#gallery .card[data-id=\"' + __rootId + '\"]'))"},
   {"log": "'Context menu offers Lineage tree… on a gallery card'"},
   {"eval": "(() => { const el = document.querySelector('#gallery .card[data-id=\"' + __rootId + '\"]'); openContextMenu(contextTarget(el), el.getBoundingClientRect().left + 10, el.getBoundingClientRect().top + 10); })()"},
   {"expect": "__when(() => !els.contextMenu.hidden && els.contextMenu.textContent.includes('Lineage tree…'))"},

@@ -925,6 +925,7 @@ function dismissLightbox() {
     : from === galleryRecords ? ['gallery', 'sheet', 'viewer', 'recent'] : ['sheet', 'gallery', 'viewer', 'recent'];
   const shown = (selector) => [...document.querySelectorAll(selector)].find(isShown);
   requestAnimationFrame(() => {
+    if (!els.contextMenu.hidden) return;
     for (const strip of order) {
       const img = shown(strips[strip]);
       if (img) { img.focus(); return; }
