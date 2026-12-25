@@ -75,8 +75,7 @@ function setupGalleryImport() {
     const visible = galleryRecords.find((rec) => rec.id === result?.id);
     if (!result) return;
     dialog.close();
-    const opener = isPhone() ? $('btn-gallery-more') : button;
-    openLightbox(visible ?? result, visible ? galleryRecords : [result], opener);
+    openLightbox(visible ?? result, visible ? galleryRecords : [result], visible ? null : 'import');
   };
   choose.onclick = () => {
     if (galleryImportPending) galleryImportNote(choose.title);

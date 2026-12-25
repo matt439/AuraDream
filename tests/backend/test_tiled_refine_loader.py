@@ -145,8 +145,10 @@ def test_an_unavailable_pin_leaves_ordinary_animagine_load_available(monkeypatch
     attempted = []
 
     def unavailable():
+        from huggingface_hub.errors import LocalEntryNotFoundError
+
         attempted.append("pin")
-        raise OSError("offline")
+        raise LocalEntryNotFoundError("offline")
 
     def load(execution, *, tiled_refine_snapshot=None):
         assert execution is None

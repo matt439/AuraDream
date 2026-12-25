@@ -88,7 +88,7 @@ def _piece_spans(text: str, style: str) -> list[tuple[int, int, str]]:
         if not any(start <= match.start() < end for start, end in held)
         and not (
             style not in ("tags", "xml") and match.group() == "."
-            and _ABBREVIATION.search(masked, 0, match.end())
+            and _ABBREVIATION.search(masked, max(0, match.end() - 16), match.end())
         )
     ]
     # A block is a piece by itself: cut at both its edges.

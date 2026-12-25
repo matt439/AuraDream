@@ -58,7 +58,7 @@ def page_url(host: str, port: int, *, secure: bool = False) -> str:
         host = "127.0.0.1"
     elif host == "::":
         host = "::1"
-    if ":" in host:
+    if ":" in host and not host.startswith("["):
         host = f"[{host}]"
     scheme = "https" if secure else "http"
     return f"{scheme}://{host}:{port}/"
@@ -202,6 +202,7 @@ def status_json(url: str, passcode: str | None = None, timeout: float = PROBE_SE
             return json.loads(response.read(1 << 20))
     except urllib.error.HTTPError as exc:
         refused = refusal(exc, sent=False)
+        exc.close()
         if refused is None:
             raise
         if refused.locked or not passcode:
@@ -212,6 +213,7 @@ def status_json(url: str, passcode: str | None = None, timeout: float = PROBE_SE
             return json.loads(response.read(1 << 20))
     except urllib.error.HTTPError as exc:
         refused = refusal(exc, sent=True)
+        exc.close()
         if refused is None:
             raise
         raise refused from None

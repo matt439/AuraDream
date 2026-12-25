@@ -132,6 +132,70 @@ def _plant_delete_fixtures(hub: Path) -> list[str]:
     return sorted(set(planted))
 
 
+_INPAINT_STRENGTH_CACHE: dict[str, float | None] = {}
+_INPAINT_PIPELINE_FILES = {
+    "StableDiffusionXLPipeline": "pipelines/stable_diffusion_xl/pipeline_stable_diffusion_xl_inpaint.py",
+    "ZImagePipeline": "pipelines/z_image/pipeline_z_image_inpaint.py",
+}
+
+
+def _ast_inpaint_strength(family: str) -> float | None:
+    """Read an installed diffusers inpaint pipeline's default `strength` via
+    AST so fake model switches never trigger a cold torch/diffusers import."""
+    import ast
+    import importlib.util
+
+    rel = _INPAINT_PIPELINE_FILES.get(family)
+    if rel is None:
+        return None
+    try:
+        spec = importlib.util.find_spec("diffusers")
+        if spec is None or spec.origin is None:
+            return None
+        source = (Path(spec.origin).parent / rel).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        target_cls = family.removesuffix("Pipeline") + "InpaintPipeline"
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef) and node.name == target_cls:
+                for item in node.body:
+                    if isinstance(item, ast.FunctionDef) and item.name == "__call__":
+                        args = item.args.args
+                        defaults = item.args.defaults
+                        for arg, default in zip(args[len(args) - len(defaults):], defaults):
+                            if arg.arg == "strength" and isinstance(default, ast.Constant) and isinstance(default.value, (int, float)):
+                                return float(default.value)
+    except (OSError, SyntaxError, ValueError):
+        return None
+    return None
+
+
+def _resolve_inpaint_strength(model_id: str, inpaint_supported: bool) -> float | None:
+    if not inpaint_supported:
+        return None
+    from backend.model_defaults import inpaint_family, inpaint_start
+
+    strength = inpaint_start(model_id)
+    if strength is not None:
+        return strength
+    family = inpaint_family(model_id)
+    assert family is not None, "an inpaint-capable profile requires a pipeline family"
+    if family in _INPAINT_STRENGTH_CACHE:
+        return _INPAINT_STRENGTH_CACHE[family]
+    parsed = _ast_inpaint_strength(family)
+    if parsed is not None:
+        _INPAINT_STRENGTH_CACHE[family] = parsed
+        return parsed
+    import diffusers
+
+    from backend import refine
+
+    sibling = refine.sibling(getattr(diffusers, family), "Inpaint")
+    assert sibling is not None, "an inpaint-capable profile requires its inpaint pipeline"
+    strength = refine.library_strength(sibling)
+    _INPAINT_STRENGTH_CACHE[family] = strength
+    return strength
+
+
 class _DrawingBackendMixin:
     """Drawing, edit, tiled-refine and preview hooks layered onto `FakeBackend`."""
 
@@ -143,6 +207,13 @@ class _DrawingBackendMixin:
     load_gate: threading.Event | None = None
     expand_seconds = 0.0
     expand_gate: threading.Event | None = None
+
+    def _sync_model_profile(self) -> None:
+        before = getattr(self, "_profile_model", None)
+        super()._sync_model_profile()  # type: ignore[misc]
+        after = getattr(self, "_profile_model", None)
+        if after and after != before:
+            self._inpaint_strength = _resolve_inpaint_strength(after, getattr(self, "inpaint_supported", False))
 
     def load(self) -> None:
         time.sleep(self.load_seconds)
@@ -168,6 +239,8 @@ class _DrawingBackendMixin:
 
     def generate(self, request, seed, on_progress=None, should_cancel=None, on_preview=None):
         self._last_peak = None
+        # Check readiness and admission before synthetic failures or drawing.
+        self._preflight_generate(request)  # type: ignore[attr-defined]
         if "[fail]" in request.prompt:
             raise RuntimeError("a [fail] cell, as the prompt asked")
         if request.detailer is not None and request.detailer.pass_index == self._detailer_fixture["fail_pass"]:
@@ -191,7 +264,12 @@ class _DrawingBackendMixin:
                 small.save(buffer, format="JPEG", quality=70)
                 on_preview(buffer.getvalue(), step, total)
 
-        ran = super().generate(request, seed, progress, should_cancel)  # type: ignore[misc]
+        try:
+            ran = super().generate(request, seed, progress, should_cancel)  # type: ignore[misc]
+        except BaseException:
+            for image in out:
+                image.close()
+            raise
         if request.edit is not None or request.tiled_refine is not None:
             for image in ran:
                 image.close()
@@ -431,21 +509,7 @@ def install_fake_environment(app_main: Any, data: Path, args: Any, stranger_name
     # measured start (FLUX.1's 0.95), else the strength the installed
     # inpaint class of the profile's family defaults to.
     fake.inpaint_supported = profile["inpaint_supported"]
-    inpaint_strength = None
-    if fake.inpaint_supported:
-        import diffusers
-
-        from backend import refine
-        from backend.model_defaults import inpaint_family, inpaint_start
-
-        inpaint_strength = inpaint_start(args.model)
-        if inpaint_strength is None:
-            family = inpaint_family(args.model)
-            assert family is not None, "an inpaint-capable profile requires a pipeline family"
-            sibling = refine.sibling(getattr(diffusers, family), "Inpaint")
-            assert sibling is not None, "an inpaint-capable profile requires its inpaint pipeline"
-            inpaint_strength = refine.library_strength(sibling)
-    fake._inpaint_strength = inpaint_strength
+    fake._inpaint_strength = _resolve_inpaint_strength(args.model, fake.inpaint_supported)
     # A Mu only where the claimed checkpoint's schedule can take one: on an
     # Anima or SDXL fake the row drops it, as the real applied() does.
     fake.mu_supported = profile["mu_supported"]

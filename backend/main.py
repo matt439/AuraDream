@@ -199,6 +199,38 @@ def _catalogue_label(repo: str) -> str | None:
     return next((checkpoint.name for checkpoint in CHECKPOINTS if checkpoint.repo == repo), None)
 
 
+def _hub_repo_from_exc(exc: BaseException) -> str | None:
+    import re
+    from urllib.parse import urlsplit
+
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        response = getattr(cur, "response", None)
+        try:
+            req = getattr(cur, "request", None)
+        except RuntimeError:
+            req = None
+        if req is None and response is not None:
+            try:
+                req = response.request
+            except RuntimeError:
+                req = None
+        url = str(getattr(req, "url", "") or "")
+        if url:
+            parts = [p for p in urlsplit(url).path.split("/") if p]
+            if len(parts) >= 2 and parts[0] not in ("api",) and parts[1] not in ("resolve", "blob", "tree", "raw"):
+                return f"{parts[0]}/{parts[1]}"
+            if len(parts) >= 4 and parts[0] == "api" and parts[1] in ("models", "datasets"):
+                return f"{parts[2]}/{parts[3]}"
+        match = re.search(r"huggingface\.co/([^/\s'\"?]+/[^/\s'\"?]+)", str(cur))
+        if match and match.group(1).split("/", 1)[1] not in ("resolve", "blob", "tree", "raw"):
+            return match.group(1)
+        cur = cur.__cause__ or cur.__context__
+    return None
+
+
 def _load_failure(exc: BaseException) -> tuple[str, str | None, str | None]:
     """What the status says about a failed load: the sentence, with the steps
     that fix it; its kind ("gated", a refused sign-in too; "not_found";
@@ -212,9 +244,19 @@ def _load_failure(exc: BaseException) -> tuple[str, str | None, str | None]:
     # App selectors (`repo@variant`) name individual files inside a Hub
     # repository; error links must point at the real repository.
     hub_repo = repo.split("@", 1)[0] if "@" in repo else repo
+    kind = _hub_failure(exc)
+    failing_repo = _hub_repo_from_exc(exc) if kind in ("GatedRepoError", "RepositoryNotFoundError") else None
+    if failing_repo and failing_repo.casefold() != hub_repo.casefold():
+        hub_repo = failing_repo
+        dep = next((checkpoint for checkpoint in CHECKPOINTS if checkpoint.repo.casefold() == failing_repo.casefold()), None)
+        if dep is not None:
+            entry = dep
+            name = dep.name
+        else:
+            entry = None
+            name = failing_repo
     page = f"https://huggingface.co/{hub_repo}"
     login = hub_access.LOGIN
-    kind = _hub_failure(exc)
     if kind == "GatedRepoError":
         gate = entry.gate if entry else ""
         if gate.startswith("click-through"):
@@ -268,6 +310,7 @@ async def ensure_loaded() -> None:
                 selected.model_id, qualified=backend.instruction_edit_qualified(),
                 loader=backend.instruction_edit_loader(selected),
             )
+            require_configured_loader_available(selected)
         except ValueError as exc:
             # An edit-only checkpoint this backend may not load - a saved
             # choice with Load automatically on startup among them - is a
@@ -276,7 +319,6 @@ async def ensure_loaded() -> None:
             detail = str(exc)
             _load_state.update(state="error", detail=detail, detail_kind=None, detail_url=None, started_at=None)
             raise LoadFailed(detail) from exc
-        require_configured_loader_available(selected)
         if backend.is_ready():
             _load_state.update(state="ready", detail=None, started_at=None)
             return
@@ -323,6 +365,9 @@ async def _load_in_background() -> None:
     except Exception as exc:  # unexpected pre-load/lock failure
         log.error("background model load failed unexpectedly: %s", short_error(exc))
         log.debug("background load traceback", exc_info=True)
+        if not _load_lock.locked() and _load_state["state"] == "loading":
+            detail, kind, url = _load_failure(exc)
+            _load_state.update(state="error", detail=detail, detail_kind=kind, detail_url=url, started_at=None)
 
 
 jobs = JobManager(backend, ensure_loaded)
@@ -516,6 +561,10 @@ async def lifespan(app: FastAPI):
         # wait out. Stopped under it, the request fails at once.
         await asyncio.to_thread(_stop_critic)
         await jobs.shutdown()
+        # Stop any active prompt expansions before unloading the translator.
+        stop_expansions = getattr(app.state, "stop_expansions", None)
+        if stop_expansions is not None:
+            stop_expansions()
         await asyncio.to_thread(backend.try_unload)
         await asyncio.to_thread(prompt_translator.unload)
         await asyncio.to_thread(prompt_encoding.unload)
@@ -566,17 +615,9 @@ async def hold_model_for_request(request: Request, call_next):
     global _model_requests
 
     path = request.url.path
-    parts = path.split("/")
-    if (request.method == "GET" and len(parts) == 6 and parts[1:4] == ["api", "prompt", "assist"]
-            and parts[4] and parts[5] == "status"):
-        # A ticket's phase is request metadata, independent of the selected
-        # checkpoint. It must remain readable while switching and must never
-        # reserve the model or reject the page's older revision header.
-        return await call_next(request)
-    if (request.method == "POST" and len(parts) == 6 and parts[1:3] == ["api", "prompt"]
-            and parts[3] in {"expand", "assist"} and parts[4] and parts[5] == "stop"):
-        # Stop routes only cancel in-memory tickets and must keep working
-        # during switches, deletes and stale revisions.
+    if api_bundles.is_ticket_control_path(request.method, path):
+        # Ticket status/stop routes only inspect or cancel in-memory tickets
+        # and must keep working during switches, deletes and stale revisions.
         return await call_next(request)
     depends_on_model = path in {
         "/api/instruction-edit/preview", "/api/instruction-edit",
@@ -723,10 +764,27 @@ async def block_cross_site_writes(request: Request, call_next):
 # mounts below (a layer wraps the whole app, whatever is added to it later).
 app.add_middleware(response_headers.ResponseHeadersMiddleware)
 
+class _GuardedOutputs(StaticFiles):
+    """StaticFiles mount refusing dotfiles (`.auradream-staging/`, `.part`) and `masks/`."""
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope.get("type") == "http":
+            path = scope.get("path", "")
+            parts = [part for part in path.split("/") if part]
+            if parts and parts[0] == "outputs":
+                parts = parts[1:]
+            if any(part.startswith(".") or part.endswith(".part") for part in parts) or (
+                parts and parts[0].casefold() == "masks"
+            ):
+                await JSONResponse({"detail": "Not Found"}, status_code=404)(scope, receive, send)
+                return
+        await super().__call__(scope, receive, send)
+
+
 # StaticFiles checks the directory exists at mount time; storage owns creating
 # it (config no longer does at import, so a --dry-run can promise "nothing").
 storage.ensure_outputs_dir()
-app.mount("/outputs", StaticFiles(directory=settings.outputs_dir), name="outputs")
+app.mount("/outputs", _GuardedOutputs(directory=settings.outputs_dir), name="outputs")
 app.mount("/static", StaticFiles(directory=settings.web_dir), name="static")
 
 
@@ -1241,6 +1299,8 @@ async def _unload_weights(*, idle: bool = False) -> None:
     # then discard what it built, with the request unanswered for minutes.
     if _load_lock.locked() or _load_state["state"] == "loading":
         raise HTTPException(status_code=409, detail="the weights are still loading; wait for the load")
+    if jobs.card()[0] == "expand":
+        raise HTTPException(status_code=409, detail="prompt expansion is using the checkpoint; wait for it to finish")
     if _switching or _switch_draining:
         raise HTTPException(status_code=409, detail="the checkpoint is in use; wait for its requests to finish")
     if _deleting_model is not None:
@@ -1261,6 +1321,8 @@ def _unload_finished(task: asyncio.Task) -> None:
     if task.cancelled():
         return
     if (exc := task.exception()) is not None:
+        if isinstance(exc, HTTPException):
+            return
         log.error("model unload failed: %s", short_error(exc))
         log.debug("unload traceback", exc_info=(type(exc), exc, exc.__traceback__))
 
@@ -1279,7 +1341,9 @@ async def _release_owned(*, idle: bool) -> None:
 async def _release_model() -> None:
     global _switch_error
     if not await asyncio.to_thread(backend.try_unload):
-        raise HTTPException(status_code=409, detail="the weights are still loading; wait for the load")
+        if _load_lock.locked() or _load_state["state"] == "loading":
+            raise HTTPException(status_code=409, detail="the weights are still loading; wait for the load")
+        raise HTTPException(status_code=409, detail="the checkpoint is in use; wait for it to finish")
     # Said as soon as it is true: status must not read "ready" over no
     # weights while the rest lets go, and a load asked for meanwhile must not
     # be relabelled "unloaded" when this route finishes.
@@ -1479,13 +1543,15 @@ services = app_context.AppServices(
     critic=lambda: prompt_critic,
     translator=lambda: prompt_translator,
     ensure_loaded=lambda: ensure_loaded(),
-    loading=lambda: _load_lock.locked(),
+    loading=lambda: _load_lock.locked() or _load_state["state"] == "loading",
     merged_defaults=lambda info: _merged_defaults(info),
 )
 
 
 # The routers read the app-owned worker and scope when a request arrives.
-app.include_router(api_prompt.create_router(services))
+prompt_router = api_prompt.create_router(services)
+app.state.stop_expansions = prompt_router.stop_expansions  # type: ignore[attr-defined]
+app.include_router(prompt_router)
 app.include_router(api_prompt_assistant.create_router(services))
 app.include_router(guide_router)
 app.include_router(api_model_storage.create_plan_router(

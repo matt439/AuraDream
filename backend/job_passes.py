@@ -79,6 +79,7 @@ class _JobPassesMixin:
             linked_message=f"detailer source image #{image_id} cannot be a linked file; start a new detailer review",
             decode_message=f"detailer source image #{image_id} cannot be decoded; start a new detailer review",
             dimensions_error=changed,
+            check_provenance="handle",
             recorded=proof,
             recorded_error=changed,
             keep_rgb=False,

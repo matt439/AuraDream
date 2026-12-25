@@ -342,7 +342,13 @@ function Invoke-Main {
     Wait-ServerAwake $target $wake $server
 
     if ($action -eq 'open') {
-        if ($pageUrl) { $url = $pageUrl } else { $url = "http://$($target.Host):$port/" }
+        if ($pageUrl) {
+            $url = $pageUrl
+        } else {
+            $hostPart = $target.Host
+            if ($hostPart -like '*:*' -and -not $hostPart.StartsWith('[')) { $hostPart = "[$hostPart]" }
+            $url = "http://${hostPart}:$port/"
+        }
         Write-Host "Opening $url"
         if (-not $env:AURADREAM_INSTALL_TEST_NO_BROWSER) { Start-Process $url }
         exit 0

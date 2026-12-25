@@ -111,3 +111,47 @@ def test_snapshot_alias_to_ineligible_target_keeps_not_found_verdict():
         assert verdict["valid"] is False
         assert verdict["code"] == "not_found"
         assert verdict["canonical"] is None
+
+
+def test_download_does_not_block_cached_readers_and_rejects_second_update(client, fake, monkeypatch, store):
+    import threading
+
+    claim(monkeypatch, fake, ANIMAGINE)
+    _download(monkeypatch, _row("cached_tag"))
+    assert client.post(SNAPSHOT, json={"action": "download"}).status_code == 200
+    monkeypatch.setattr(tag_snapshot, "PAGE_INTERVAL", 0)
+    monkeypatch.setattr(tag_snapshot, "PAGE_SIZE", 1)
+    monkeypatch.setattr(tag_snapshot, "PAGES", 1)
+
+    entered = threading.Event()
+    release = threading.Event()
+
+    def slow_fetch(path, params):
+        entered.set()
+        assert release.wait(timeout=10)
+        return [_row("newer_tag")]
+
+    monkeypatch.setattr(tags, "request_json", slow_fetch)
+    db = store.settings.db_path
+    outcome: dict[str, object] = {}
+
+    def run_download():
+        outcome["status"] = tag_snapshot.change(db, tag_snapshot.SnapshotChange(action="download"))
+
+    worker = threading.Thread(target=run_download, daemon=True)
+    worker.start()
+    try:
+        assert entered.wait(timeout=10)
+        # Cached status and enabled() must return immediately without waiting for release.
+        assert tag_snapshot.status(db).tag_count == 1
+        assert tag_snapshot.enabled(db) is not None
+        # A concurrent in-process update still gets 409 via _update_lock.
+        with __import__("pytest").raises(tag_snapshot.SnapshotError) as exc:
+            tag_snapshot.change(db, tag_snapshot.SnapshotChange(action="download"))
+        assert exc.value.status == 409
+    finally:
+        release.set()
+        worker.join(timeout=10)
+    assert not worker.is_alive()
+    assert isinstance(outcome.get("status"), tag_snapshot.SnapshotStatus)
+    assert tag_snapshot.status(db).tag_count == 1

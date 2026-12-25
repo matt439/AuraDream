@@ -111,8 +111,11 @@ class FakeBackend(GenerationBackend):
         # (`instruction_edit_qualified`).
         self.edit_qualified = False
         self.tiled_refine_qualified = False
+        self.tiled_refine_owner_reason: str | None = None
         self.controlnet_available = False
+        self.controlnet_owner_reason: str | None = None
         self.regional_prompts_qualified = False
+        self.regional_prompts_owner_reason: str | None = None
         # The host the envelope's loader check is told this fake runs on
         # (`instruction_edit_host`): the measured one, so an open gate's
         # answers never depend on the machine the tests run on.
@@ -137,8 +140,10 @@ class FakeBackend(GenerationBackend):
 
         if self.tiled_refine_qualified is not True:
             return tiled.HELD
-        if (selected.model_id, selected.quantization, selected.offload) != (
-            tiled.MODEL_ID, tiled.QUANTIZATION, tiled.OFFLOAD,
+        if self.tiled_refine_owner_reason is not None:
+            return self.tiled_refine_owner_reason
+        if not tiled.selection_matches(selected) or not tiled.host_matches(
+            self.refine_host(), check_card=check_hardware,
         ):
             return tiled.LOADER_REQUIRED
         return None
@@ -146,15 +151,25 @@ class FakeBackend(GenerationBackend):
     def controlnet_qualified(self, mode: str) -> bool:
         return self.controlnet_available is True and mode in ("pose", "depth")
 
+    def controlnet_owner_refusal(self) -> str | None:
+        return self.controlnet_owner_reason
+
     def refine_host(self) -> tuple[str, str | None, str | None, bool]:
         return self.refine_host_facts
 
     def regional_prompts_refusal(self, selected, *, check_hardware=True):
-        from backend.spatial_conditioning import MODEL_ID, REGIONAL_LOADER_REQUIRED, REGIONAL_UNAVAILABLE
+        from backend import tiled_refine_contract as tiled
+        from backend.spatial_conditioning import REGIONAL_LOADER_REQUIRED, REGIONAL_UNAVAILABLE
 
         if self.regional_prompts_qualified is not True:
             return REGIONAL_UNAVAILABLE
-        return None if selected.model_id == MODEL_ID else REGIONAL_LOADER_REQUIRED
+        if self.regional_prompts_owner_reason is not None:
+            return self.regional_prompts_owner_reason
+        if not tiled.selection_matches(selected) or not tiled.host_matches(
+            self.refine_host(), check_card=check_hardware,
+        ):
+            return REGIONAL_LOADER_REQUIRED
+        return None
 
     def _sync_model_profile(self) -> None:
         """Switch the fake's capabilities with the server's selected model.
@@ -270,11 +285,12 @@ class FakeBackend(GenerationBackend):
                 cfg_threshold=0.0 if self.cfg_threshold is None else self.cfg_threshold,
                 instruction_edit_supported=qualified,
             )
-        if self.cfg_threshold is None:
-            return request
-        return request.applied(
+        # When cfg_threshold is None (tests that do not configure a CFG
+        # threshold), preserve the original negative_prompt and true_cfg
+        # while still running every other normalisation in request.applied().
+        applied = request.applied(
             negative_prompt_supported=self.negative_prompt_supported,
-            cfg_threshold=self.cfg_threshold,
+            cfg_threshold=0.0 if self.cfg_threshold is None else self.cfg_threshold,
             mu_supported=self.mu_supported,
             true_cfg_supported=self.true_cfg_supported,
             reference_supported=self.reference_supported,
@@ -282,6 +298,12 @@ class FakeBackend(GenerationBackend):
             refine_supported=self.refine_supported,
             inpaint_supported=self.inpaint_supported,
         )
+        if self.cfg_threshold is None:
+            return applied.model_copy(update={
+                "negative_prompt": request.negative_prompt,
+                "true_cfg": request.true_cfg,
+            })
+        return applied
 
     def load(self) -> None:
         from backend.execution import require_configured_loader_available
@@ -304,8 +326,7 @@ class FakeBackend(GenerationBackend):
     def is_ready(self) -> bool:
         return self.loaded
 
-    def generate(self, request, seed, on_progress=None, should_cancel=None, on_preview=None):
-        from backend.backends import Cancelled
+    def _preflight_generate(self, request):
         from backend.execution import require_configured_loader_available, require_default_execution
         from backend.instruction_edit import require_execution_available, require_model_available
 
@@ -334,6 +355,12 @@ class FakeBackend(GenerationBackend):
                 raise ValueError(reason)
             if refine_qualification.applies(selected.model_id):
                 refine_admission.check_source(request, selected.model_id)
+        return selected, request
+
+    def generate(self, request, seed, on_progress=None, should_cancel=None, on_preview=None):
+        from backend.backends import Cancelled
+
+        selected, request = self._preflight_generate(request)
         self._last_peak = None
         self._last_mask_crop = None
         self.requests.append(request)
@@ -475,9 +502,12 @@ class FakeBackend(GenerationBackend):
             "model_id": selected.model_id,
             "quantization": selected.quantization,
             "offload": selected.offload,
-            "cfg_threshold": None,
+            "cfg_threshold": self.cfg_threshold if self.loaded else None,
             "reference_supported": self.reference_supported,
-            "refine_supported": self.refine_supported and refine_reason is None,
+            "refine_supported": (
+                (self.refine_supported and refine_reason is None)
+                if self.loaded else (False if refine_reason is not None else None)
+            ),
             "refine_reason": refine_reason,
             "inpaint_supported": self.inpaint_supported,
             "lora_supported": self.lora_supported(),

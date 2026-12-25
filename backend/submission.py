@@ -375,7 +375,8 @@ def input_spec(request: GenerateRequest, *, model_id: str | None = None) -> tupl
         return (*inputs, request.spatial_conditioning)
     if request.refine is not None and model_id is not None and refine_qualification.applies(model_id):
         return (*inputs, request.width, request.height, request.steps, request.guidance_scale,
-                request.strength, request.true_cfg, request.mu, request.crop_anchor)
+                request.strength, request.true_cfg, request.mu, request.crop_anchor,
+                bool(request.negative_prompt))
     return inputs
 
 

@@ -128,6 +128,14 @@ def hold(database: Path, *, create: bool = True, wait: float = 0.0):
         lock.release()
 
 
+def assert_held(database: Path) -> None:
+    """Guard private helpers that must run inside the caller's gallery hold."""
+    key = os.path.normcase(str(database.resolve()))
+    held = getattr(_local, "held", None)
+    if not held or key not in held:
+        raise RuntimeError("internal lock-order error: gallery lock must be held before _write_lock")
+
+
 def protected(database, *, waits: bool = False):
     """Reserve a whole operation, including its file work outside SQLite.
 

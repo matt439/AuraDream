@@ -440,10 +440,13 @@ function showUndo(note) {
 // server's "unknown image", so a passing failure never takes a live one out -
 // and why an adapter the record ran with is not in the LoRA box.
 async function checkReused(note, rec) {
+  const model = loadedModel;
+  const revision = modelRevision;
   const extra = [];
   const restored = referenceSupported ? (rec.reference ?? []) : [];
   const answers = await Promise.all(restored.map((id) => api(`/api/images/${id}`)
     .then(() => null, (err) => (imageGone(err) ? id : null))));
+  if (loadedModel !== model || modelRevision !== revision) return;
   const dead = answers.filter((id) => id != null);
   if (dead.length) {
     // Part of what the Reuse left, so not a change that retires its Undo.
@@ -462,15 +465,14 @@ async function checkReused(note, rec) {
       else if (entry?.detail) reason = entry.detail;
       else if (entry) reason = 'the adapter list had not loaded yet; pick it in the LoRA box';
     } catch { /* the plain reason stands */ }
+    if (loadedModel !== model || modelRevision !== revision) return;
     extra.push(`Its adapter ${rec.lora} @ ${rec.lora_scale ?? 1} is not applied here - ${reason}.`);
   }
   if (!extra.length) return;
-  // Onto the note while it is still the one shown; on its own where nothing
-  // has replaced it with something else to say.
   if (reuseNote === note && note.button?.isConnected) {
     note.parts.push(...extra);
     showReuseNote();
-  } else if (els.error.hidden) showError(extra.join(' '), true);
+  } else if (reuseNote === note && els.error.hidden) showError(extra.join(' '), true);
 }
 
 // The panel as the Reuse found it: the boxes through `replaceBoxText` again,

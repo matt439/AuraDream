@@ -204,7 +204,7 @@ def create_router(
     async def restore_images(body: IdsBody) -> RestoreResult:
         """Bring images back out of the recycle bin, usable again at once."""
         result = await asyncio.to_thread(gallery_delete.restore_images, body.ids)
-        get_jobs().restore_images(result["restored"])
+        await get_jobs().restore_images_async(result["restored"])
         return RestoreResult(**result)
 
 

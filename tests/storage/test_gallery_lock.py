@@ -31,6 +31,13 @@ except GalleryBusy:
     assert child.returncode == 0, child.stdout + child.stderr
 
 
+def test_assert_held_enforces_gallery_lock(store):
+    with pytest.raises(RuntimeError, match="gallery lock must be held"):
+        gallery_lock.assert_held(store.settings.db_path)
+    with gallery_lock.hold(store.settings.db_path):
+        gallery_lock.assert_held(store.settings.db_path)
+
+
 def test_a_waiting_session_gets_the_gallery_once_another_process_lets_go(store):
     child = holding_child(store.settings.db_path)
     try:

@@ -469,10 +469,14 @@ async function lbSourceFailed() {
     await api(`/api/images/${source.id}`);
   } catch (err) {
     if (!imageGone(err)) return;
-    if (kind === 'picked') forgetImages([source.id]);
+    const binned = imageBinned(err);
+    if (kind === 'picked') forgetImages([source.id], { binned });
     else forgetLadderImages(new Set([source.id]));
     if (lbList[lbIndex] !== rec || lbCompareSaid?.id !== rec.id) return;
-    lbCompareSaid = { id: rec.id, text: `#${source.id} is no longer in the gallery` };
+    lbCompareSaid = {
+      id: rec.id,
+      text: binned ? `#${source.id} is in the recycle bin` : `#${source.id} is no longer in the gallery`,
+    };
     syncCompare(rec);
   }
 }

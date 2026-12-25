@@ -406,3 +406,16 @@ def test_the_magic_packet(mac):
     length, hex_bytes = result.stdout.split()
     assert length == "102"
     assert hex_bytes == "-".join(["FF"] * 6 + ["AA", "BB", "CC", "DD", "EE", "FF"] * 16)
+
+
+@on_windows
+def test_open_brackets_ipv6_target_host(sandbox):
+    stubs = sandbox["tmp"] / "stubs"
+    (stubs / "ssh_stub.py").write_text(
+        STUB.replace("hostname 127.0.0.1", "hostname ::1"), encoding="utf-8",
+    )
+    sandbox["env"]["STUB_SSH_PORT"] = str(_closed_port())
+    sandbox["env"]["AURADREAM_SERVER"] = "me@my-box"
+    result = _run(sandbox, "open")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Opening http://[::1]:7860/" in result.stdout

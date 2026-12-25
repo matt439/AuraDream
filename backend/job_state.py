@@ -5,7 +5,6 @@ gallery, the settings or the backend, and `jobs` re-exports both names.
 """
 from __future__ import annotations
 
-import asyncio
 import functools
 import logging
 import threading
@@ -134,7 +133,7 @@ class Job:
     # One queue per attached stream. A single shared queue is destructive: a
     # reconnecting client that overlaps the stream it replaces splits the events
     # between the two readers, and only one of them ever sees `done`.
-    subscribers: list[asyncio.Queue] = field(default_factory=list)
+    subscribers: list[Any] = field(default_factory=list)
     # Set from the event loop, read from the worker thread between steps.
     cancel_requested: bool = False
     # An exact call token prevents a slow Skip POST from stopping the next
@@ -316,8 +315,11 @@ class Job:
 
     def publish(self, event: dict) -> None:
         """Hand an event to every attached stream. Event-loop thread only."""
-        for queue in self.subscribers:
-            queue.put_nowait(event)
+        for sub in list(self.subscribers):
+            if hasattr(sub, "push"):
+                sub.push(event)
+            else:
+                sub.put_nowait(event)
 
     def snapshot(self, images: bool = True) -> dict[str, Any]:
         """The job as one JSON frame.

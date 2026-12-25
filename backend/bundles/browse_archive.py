@@ -18,7 +18,7 @@ import backend.bundles.crypto as bundle_crypto
 import backend.bundles.images as bundle_images
 import backend.bundles.leases as bundle_leases
 from .. import bundles, storage
-from .common import BrowseUnavailable, BundleError, _image_rows, _read_masks
+from .common import BrowseUnavailable, BundleError, _harden_connection, _image_rows, _read_masks
 from .restore import RestoreCatalogue
 from ..metadata import PNG_SIGNATURE
 
@@ -33,9 +33,7 @@ def _catalogue(data: bytes) -> tuple[list[dict], dict[str, dict]]:
         try:
             conn.deserialize(data)
             conn.row_factory = sqlite3.Row
-            conn.execute("PRAGMA trusted_schema=OFF")
-            conn.execute("PRAGMA temp_store=MEMORY")
-            conn.execute("PRAGMA query_only=ON")
+            _harden_connection(conn)
             tables = {row["name"]: row["type"] for row in conn.execute("PRAGMA table_list")}
             if tables.get("images") != "table" or tables.get("masks", "table") != "table":
                 raise BundleError("the bundle has no usable AuraDream gallery tables")

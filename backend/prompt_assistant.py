@@ -461,7 +461,7 @@ def validate_answer(
             tags, words = critic_validation.dropped_content(draft.prompt, source, style)
             if tags:
                 review_notes.append(_changed_note("tags", tags))
-            if len(words) >= critic_validation.DROPPED_WORDS:
+            if len(words) >= critic_validation.DROPPED_WORDS and not critic_validation._CJK.search(source):
                 review_notes.append(_changed_note("words", words))
             lettering = [
                 match.group()[1:-1] for match in prompt_text.QUOTED.finditer(source)

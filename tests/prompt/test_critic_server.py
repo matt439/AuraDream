@@ -63,6 +63,12 @@ def test_server_env_drops_llama_settings_and_carries_the_key(monkeypatch):
     # b11206 reads --api-key from LLAMA_API_KEY: this start's, never the user's.
     assert env["LLAMA_API_KEY"] == "k3y"
     assert env["AURADREAM_KEEP"] == "1"
+    for secret in ("AURADREAM_PASSCODE", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "AURADREAM_SSL_KEYFILE"):
+        monkeypatch.setenv(secret, "top-secret")
+    cleaned = critic_server._server_env(Path("bin/llama-server"), "k3y")
+    for secret in ("AURADREAM_PASSCODE", "HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "AURADREAM_SSL_KEYFILE"):
+        assert secret not in cleaned
+    assert cleaned["AURADREAM_KEEP"] == "1"
 
 
 def test_configured_paths_are_absolute(tmp_path, monkeypatch):

@@ -104,16 +104,20 @@ function mirrorJob() {
 // outcome while it waits to be seen: another tab's job picked up meanwhile
 // shows its progress there, and its end gives the title back (finishJob).
 let titleHeld = null;
+let titleRelease = null;
 function holdTitle(text) {
   setTitle(text);
   titleHeld = text;
+  if (titleRelease) return;
   const back = () => {
     window.removeEventListener('focus', back);
     document.removeEventListener('pointerdown', back, true);
     document.removeEventListener('keydown', back, true);
+    titleRelease = null;
     titleHeld = null;
     if (!busy) setTitle('');
   };
+  titleRelease = back;
   window.addEventListener('focus', back);
   document.addEventListener('pointerdown', back, true);
   document.addEventListener('keydown', back, true);

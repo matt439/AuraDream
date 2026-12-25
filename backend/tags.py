@@ -466,13 +466,13 @@ class DanbooruTagVocabulary:
 
     @staticmethod
     def _chunks(
-        names: Iterable[str], maximum_encoded_length: int = 1200
+        names: Iterable[str], maximum_encoded_length: int = 1200, maximum_items: int = 100
     ) -> Iterable[list[str]]:
         chunk: list[str] = []
         length = 0
         for name in names:
             encoded = len(urlencode({"name": name}))
-            if chunk and length + encoded + 1 > maximum_encoded_length:
+            if chunk and (len(chunk) >= maximum_items or length + encoded + 1 > maximum_encoded_length):
                 yield chunk
                 chunk, length = [], 0
             chunk.append(name)
@@ -486,20 +486,34 @@ class DanbooruTagVocabulary:
             cache.pop(next(iter(cache)))
         cache[key] = value
 
+
+def _int_field(row: dict, key: str, default: int = 0) -> int:
+    value = row.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise TagLookupUnavailable(f"Danbooru returned an invalid {key} field")
+    try:
+        return int(value)
+    except ValueError as exc:
+        raise TagLookupUnavailable(f"Danbooru returned an invalid {key} field") from exc
+
+
 def tag_eligible(row: dict, cutoff: str | None) -> bool:
     created = str(row.get("created_at") or "")[:10]
     return (
         not bool(row.get("is_deprecated"))
-        and int(row.get("post_count", 0)) > 0
+        and _int_field(row, "post_count", 0) > 0
         and (cutoff is None or (bool(created) and created <= cutoff))
     )
 
 def tag_suggestion(row: dict) -> dict:
+    name = row.get("name")
+    if not isinstance(name, str) or not name:
+        raise TagLookupUnavailable("Danbooru returned an invalid tag name")
     return {
-        "text": display_tag(str(row["name"])),
-        "canonical": str(row["name"]),
-        "category": _CATEGORIES.get(int(row.get("category", 0)), "general"),
-        "post_count": int(row.get("post_count", 0)),
+        "text": display_tag(name),
+        "canonical": name,
+        "category": _CATEGORIES.get(_int_field(row, "category", 0), "general"),
+        "post_count": _int_field(row, "post_count", 0),
     }
 
 def _tag_validation(tag: str, row: dict | None, cutoff: str | None) -> dict:
@@ -521,7 +535,7 @@ def _tag_validation(tag: str, row: dict | None, cutoff: str | None) -> dict:
         return base
     if bool(row.get("is_deprecated")):
         return {**base, "reason": "deprecated Danbooru tag", "code": "deprecated"}
-    if int(row.get("post_count", 0)) <= 0:
+    if _int_field(row, "post_count", 0) <= 0:
         return {**base, "reason": "Danbooru tag has no posts", "code": "empty"}
     created = str(row.get("created_at") or "")[:10]
     if cutoff is not None and not created:
@@ -563,7 +577,7 @@ def request_json(path: str, params: dict[str, str]) -> list[dict]:
         data = json.loads(payload)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise TagLookupUnavailable("Danbooru returned invalid JSON") from exc
-    if not isinstance(data, list):
+    if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
         raise TagLookupUnavailable("Danbooru returned an unexpected response")
     return data
 

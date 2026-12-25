@@ -318,6 +318,21 @@ def test_reader_release_errors_are_not_swallowed_as_missing_files(store, monkeyp
     assert caught.value is original_error
 
 
+def test_list_bundles_skips_temporarily_busy_archive_without_500(store, monkeypatch):
+    save_source()
+    exported = bundles.export_bundle(keep_gallery=True)
+    archive = Path(exported["path"])
+    real = bundle_leases.reading
+
+    def busy(path):
+        if path == archive:
+            raise bundle_leases.LeaseBusy("in use")
+        return real(path)
+
+    monkeypatch.setattr(bundle_leases, "reading", busy)
+    assert bundles.list_bundles() == []
+
+
 def test_receipt_hash_has_one_outer_claim_even_for_false_result(tmp_path, monkeypatch):
     directory = tmp_path / "archives"
     receipt = fact(directory)

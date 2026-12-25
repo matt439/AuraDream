@@ -16,13 +16,16 @@ from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from PIL import Image
+
 from . import deleted_files, gallery_lock, gallery_partials, storage
 from .controlnet_admission import guide_matches_path
 from .controlnet_contract import ControlNetSpec
 from .instruction_edit import InstructionEditSource, prove_source_file
-from .metadata import edit_from_json
+from .metadata import edit_from_json, tiled_refine_from_json
 from .search import strict_scope, unstarred_scope
 from .spatial_conditioning import conditioning_from_json
+from .tiled_refine_contract import descriptor_from_image as tiled_descriptor_from_image
 
 
 # The images a starred one was made from: refine sources, references, and
@@ -113,10 +116,49 @@ def _controlnet_sources(conn, *, starred: bool = False, candidates: set[int] | N
     return kept
 
 
+def _tiled_refine_sources(conn, *, starred: bool = False, candidates: set[int] | None = None) -> set[int]:
+    """Find Tiled Refine root sources backed by their recorded RGB proof and gallery row."""
+    if candidates is not None and not candidates:
+        return set()
+    where = " AND favorite = 1" if starred else ""
+    rows = conn.execute(f"SELECT tiled_refine FROM images WHERE binned_at IS NULL "
+                        f"AND tiled_refine IS NOT NULL{where}")
+    kept: set[int] = set()
+    checked: set[tuple[int, InstructionEditSource]] = set()
+    for row in rows:
+        try:
+            spec = tiled_refine_from_json(row["tiled_refine"])
+        except ValueError:
+            continue
+        if spec is None or spec.source is None:
+            continue
+        source, root = spec.source, spec.root_source
+        if source in kept or (candidates is not None and source not in candidates) or (source, root) in checked:
+            continue
+        checked.add((source, root))
+        image = conn.execute("SELECT filename, width, height FROM images WHERE id = ?", (source,)).fetchone()
+        if image is None or tuple(image) != (root.filename, root.width, root.height):
+            continue
+        path = storage.settings.outputs_dir / root.filename
+        try:
+            if not path.is_file() or path.is_symlink() or path.is_junction():
+                continue
+            with Image.open(path, formats=["PNG"]) as handle:
+                if tiled_descriptor_from_image(root.filename, handle) == root:
+                    kept.add(source)
+        except (OSError, ValueError, Image.DecompressionBombError):
+            continue
+    return kept
+
+
 def _prepare_proven_sources(conn) -> None:
     # Per-connection immutable membership, computed in the same storage
     # reservation/write transaction as the predicate that consumes it.
-    kept = _edit_sources(conn, starred=True) | _controlnet_sources(conn, starred=True)
+    kept = (
+        _edit_sources(conn, starred=True)
+        | _controlnet_sources(conn, starred=True)
+        | _tiled_refine_sources(conn, starred=True)
+    )
     conn.create_function("proven_source_kept", 1, lambda image_id: int(image_id in kept))
 
 
@@ -356,6 +398,7 @@ def _settled(created_at: Any, cutoff: float) -> bool:
         return True
 
 
+@gallery_lock.protected(lambda: storage.settings.db_path)
 def sweep_masks(in_flight: InFlight | None = None, *, settle: bool = True, orphans: bool = False) -> int:
     """Remove the inpaint masks nothing needs any more: their `masks` rows
     and their files. Answers how many went.
@@ -426,6 +469,7 @@ def _toggle_bin(ids: Sequence[int], *, to_bin: bool) -> tuple[list[int], list[in
     wanted = sorted(set(ids))
     changed: list[int] = []
     already: list[int] = []
+    gallery_lock.assert_held(storage.settings.db_path)
     if to_bin:
         update, stays = "binned_at = ?", "binned_at IS NULL"
         there = "binned_at IS NOT NULL"
@@ -539,7 +583,12 @@ def bin_summary(before: str | None = None) -> dict[str, Any]:
             )
             if row[0] in scoped
         ]
-        in_use = sorted(set(in_use) | (_edit_sources(conn) & scoped) | _controlnet_sources(conn, candidates=scoped))
+        in_use = sorted(
+            set(in_use)
+            | (_edit_sources(conn) & scoped)
+            | _controlnet_sources(conn, candidates=scoped)
+            | _tiled_refine_sources(conn, candidates=scoped)
+        )
     size = 0
     for name in names:
         png = storage.settings.outputs_dir / name
@@ -638,7 +687,7 @@ def empty_bin(
     if before is not None:
         parse_cutoff(before)  # A malformed cutoff is refused before any lock.
     with storage._write_lock, storage._session() as conn:
-        if before is not None:
+        if expected is not None or pin is not None or before is not None:
             conn.execute("BEGIN IMMEDIATE")
         rows: list = []
         ids: list[int] = []

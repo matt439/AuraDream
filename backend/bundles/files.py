@@ -50,8 +50,14 @@ def list_bundles() -> list[dict]:
         if p.suffix.lower() not in _bundles()._SUFFIXES or not p.is_file() or _bundles()._is_link(p):
             continue
         # Acquisition and release remain outside the availability catch: an
-        # installed-mode/native failure must not silently hide an archive.
-        with bundle_leases.reading(p) as read_owner:
+        # installed-mode/native failure must not silently hide an archive. A
+        # transient LeaseBusy during concurrent delete or lock contention skips
+        # that entry instead of turning the whole listing into HTTP 500.
+        try:
+            read_ctx = bundle_leases.reading(p)
+        except bundle_leases.LeaseBusy:
+            continue
+        with read_ctx as read_owner:
             try:
                 encrypted = bundle_crypto._is_encrypted(p, read_owner)
                 info = p.stat()

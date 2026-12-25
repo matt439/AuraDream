@@ -454,24 +454,47 @@ if ($isCheckout) {
             Remove-Item -LiteralPath $gitDir -Recurse -Force -ErrorAction SilentlyContinue
             Warn "Could not set up updates: $failed failed. The folder is unchanged and still works; run install.cmd again later to retry."
         } else {
-            [void](Invoke-Live $git @('-C', $Root, 'branch', '-q', '--set-upstream-to=origin/main', 'main'))
-            $diff = Invoke-Capture $git @('-C', $Root, 'diff', '--name-only')
-            $changed = @($diff.Text -split "`n" | Where-Object { $_.Trim() })
-            if ($changed.Count -gt 0) {
-                $backup = Join-Path $Root ('zip-files-replaced-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-                foreach ($rel in $changed) {
-                    $source = Join-Path $Root $rel
-                    if (Test-Path -LiteralPath $source) {
-                        $target = Join-Path $backup $rel
-                        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
-                        Copy-Item -LiteralPath $source -Destination $target -Force
+            $branchCode = Invoke-Live $git @('-C', $Root, 'branch', '-q', '--set-upstream-to=origin/main', 'main')
+            $diff = Invoke-Capture $git @('-c', 'core.quotepath=false', '-C', $Root, 'diff', '--name-only', '--diff-filter=d')
+            if ($diff.Code -ne 0) {
+                Warn "Could not list changed files before restoring the checkout (git diff exit $($diff.Code)). Inspect $Root before running update.cmd."
+            } else {
+                $changed = @($diff.Text -split "`r?`n" | Where-Object { $_.Trim() })
+                $backup = $null
+                $backupFailed = $false
+                if ($changed.Count -gt 0) {
+                    $backup = Join-Path $Root ('zip-files-replaced-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+                    foreach ($rel in $changed) {
+                        $source = Join-Path $Root $rel
+                        if (Test-Path -LiteralPath $source) {
+                            $target = Join-Path $backup $rel
+                            try {
+                                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+                                Copy-Item -LiteralPath $source -Destination $target -Force
+                            } catch {
+                                Warn "Could not back up $rel before checkout: $($_.Exception.Message)"
+                                $backupFailed = $true
+                            }
+                        }
                     }
                 }
-                [void](Invoke-Live $git @('-C', $Root, 'checkout', '--', '.'))
-                Note "$($changed.Count) code file(s) differed from the latest version; the old copies are in $backup."
+                if ($backupFailed) {
+                    Warn "Skipping git checkout -- . because one or more modified files could not be backed up."
+                } else {
+                    $checkoutCode = Invoke-Live $git @('-C', $Root, 'checkout', '--', '.')
+                    if ($checkoutCode -ne 0) {
+                        Warn "git checkout -- . failed (exit $checkoutCode); local files were not fully restored."
+                    } elseif ($changed.Count -gt 0) {
+                        Note "$($changed.Count) code file(s) differed from the latest version; the old copies are in $backup."
+                    }
+                }
+                if ($branchCode -ne 0) {
+                    Warn "Could not configure upstream tracking for main (exit $branchCode)."
+                } elseif (-not $backupFailed -and $checkoutCode -eq 0) {
+                    Ok 'This folder is now a Git checkout of the latest AuraDream; update.cmd can update it.'
+                    $isCheckout = $true
+                }
             }
-            Ok 'This folder is now a Git checkout of the latest AuraDream; update.cmd can update it.'
-            $isCheckout = $true
         }
     }
 }

@@ -102,7 +102,7 @@ else:
             with socket.create_connection(("127.0.0.1", port), timeout=2) as connection:
                 with ssl.create_default_context().wrap_socket(connection, server_hostname="127.0.0.1"):
                     pass
-        except ssl.SSLError:
+        except (ssl.SSLError, OSError):
             print("tls_unverified")
             sys.exit(0)
     print("auradream" if auradream_at(f"{scheme}://127.0.0.1:{port}/") else "other")
@@ -118,7 +118,7 @@ PY
         page=$(curl --noproxy '*' --silent --max-time 2 "$scheme://127.0.0.1:$port/" 2>/dev/null) || code=$?
         if [ "$code" = 7 ]; then
             printf 'free\n'          # connection refused: nothing listens
-        elif [ "$scheme" = https ] && { [ "$code" = 60 ] || [ "$code" = 35 ]; }; then
+        elif [ "$scheme" = https ] && [ "$code" -ne 0 ]; then
             printf 'tls_unverified\n'
         elif [[ "$page" == *"<title>AuraDream</title>"* ]]; then
             printf 'auradream\n'

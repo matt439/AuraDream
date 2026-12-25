@@ -51,6 +51,38 @@ def _is_json(text: str) -> bool:
     return is_json(text)
 
 
+def _collapsed_openers(text: str, opener: str, max_run: int = 2) -> tuple[str, list[int]]:
+    """Collapse repeated unescaped openers for linear regex scanning with index map."""
+    if opener * (max_run + 1) not in text:
+        return text, []
+    out: list[str] = []
+    mapping: list[int] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\\" and i + 1 < n:
+            out.append(ch)
+            out.append(text[i + 1])
+            mapping.extend((i, i + 1))
+            i += 2
+            continue
+        if ch == opener:
+            start = i
+            while i < n and text[i] == opener:
+                i += 1
+            keep_from = max(start, i - max_run)
+            for pos in range(keep_from, i):
+                out.append(opener)
+                mapping.append(pos)
+            continue
+        out.append(ch)
+        mapping.append(i)
+        i += 1
+    mapping.append(n)
+    return "".join(out), mapping
+
+
 def _weighting_spans(text: str) -> list[tuple[int, int, str, str]]:
     """(start, end, kind, words) per construct, outermost where they nest.
 
@@ -59,20 +91,28 @@ def _weighting_spans(text: str) -> list[tuple[int, int, str, str]]:
     JSON prompt brackets and braces are its structure.
     """
     found: list[tuple[int, int, str, str]] = []
-    for match in _WEIGHT.finditer(text):
-        words, weight = match["words"].rstrip(), match["weight"]
-        # "(16:9)" and "(at 3:30)" are a ratio and a time, not a weight.
-        if words[-1:].isdigit() and "." not in weight:
-            continue
-        found.append((match.start(), match.end(), "weight", words))
-    for match in _EMPHASIS.finditer(text):
-        found.append((match.start(), match.end(), "emphasis", match["words"]))
+    if ")" in text:
+        paren_text, pmap = _collapsed_openers(text, "(", max_run=2)
+        def _ppos(idx: int) -> int:
+            return pmap[idx] if pmap else idx
+        if ":" in paren_text:
+            for match in _WEIGHT.finditer(paren_text):
+                words, weight = match["words"].rstrip(), match["weight"]
+                if words[-1:].isdigit() and "." not in weight:
+                    continue
+                found.append((_ppos(match.start()), _ppos(match.end()), "weight", words))
+        if "))" in paren_text:
+            for match in _EMPHASIS.finditer(paren_text):
+                found.append((_ppos(match.start()), _ppos(match.end()), "emphasis", match["words"]))
     structured = _is_json(text)
-    for match in () if structured else _BRACKETS.finditer(text):
-        # A bracket in prose is usually a placeholder ("portrait of
-        # [character]"); as a whole tag, or with editing syntax, it is A1111's.
-        if _EDITING.search(match["words"]) or _whole_item(text, match.start(), match.end()):
-            found.append((match.start(), match.end(), "brackets", match["words"]))
+    if not structured and "[" in text and "]" in text:
+        bracket_text, bmap = _collapsed_openers(text, "[", max_run=2)
+        def _bpos(idx: int) -> int:
+            return bmap[idx] if bmap else idx
+        for match in _BRACKETS.finditer(bracket_text):
+            real_start, real_end = _bpos(match.start()), _bpos(match.end())
+            if _EDITING.search(match["words"]) or _whole_item(text, real_start, real_end):
+                found.append((real_start, real_end, "brackets", match["words"]))
     patterns = [("break", _BREAK), ("lora", _LORA), ("embedding", _EMBEDDING)]
     if not structured:
         patterns.append(("alternation", _ALTERNATION))

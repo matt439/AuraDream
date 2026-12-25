@@ -37,7 +37,7 @@ def _prove(
         dimensions_error=ValueError(
             f"Instruction-edit source #{spec.source} no longer matches its gallery dimensions."
         ),
-        check_provenance="none",
+        check_provenance="handle",
         recorded=recorded,
         recorded_error=ValueError(
             f"Instruction-edit source #{spec.source} no longer matches its recorded pixels or provenance."

@@ -440,10 +440,18 @@ function initBlindComparison() {
     });
     stage.addEventListener('pointermove', (event) => {
       const drag = blindReview?.drag;
-      if (drag?.id === event.pointerId) blindPan(blindReview, stage, drag.center, drag.x - event.clientX, drag.y - event.clientY);
+      if (drag?.id !== event.pointerId) return;
+      if (event.pointerType === 'mouse' && !(event.buttons & 1)) {
+        blindReview.drag = null;
+        return;
+      }
+      blindPan(blindReview, stage, drag.center, drag.x - event.clientX, drag.y - event.clientY);
     });
-    stage.addEventListener('lostpointercapture', (event) => {
+    const endDrag = (event) => {
       if (blindReview?.drag?.id === event.pointerId) blindReview.drag = null;
-    });
+    };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    stage.addEventListener('lostpointercapture', endDrag);
   }
 }

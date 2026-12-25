@@ -229,9 +229,10 @@ def resolve_model(model_id: str, *, weights: bool = False, quantization: str | N
             ]
         log.info("resolving %s (%s)", NOOB_MODEL_ID, "weights" if weights else "configs")
         return snapshot_download(NOOB_MODEL_ID, revision=NOOB_REVISION, allow_patterns=patterns)
-    source = NESTED_MODELS.get(model_id)
+    source = next((val for key, val in NESTED_MODELS.items() if key.casefold() == model_id.casefold()), None)
     if source is None:
         return model_id
+    canonical_id = next(key for key in NESTED_MODELS if key.casefold() == model_id.casefold())
     from huggingface_hub import snapshot_download
 
     revision, folder = source
@@ -240,11 +241,11 @@ def resolve_model(model_id: str, *, weights: bool = False, quantization: str | N
         f"{folder}/*/config.json",
         f"{folder}/scheduler/scheduler_config.json",
     ]
-    log.info("resolving %s/%s (%s)", model_id, folder, "weights" if weights else "configs")
+    log.info("resolving %s/%s (%s)", canonical_id, folder, "weights" if weights else "configs")
     options: _NestedSnapshotOptions = (
-        {"ignore_patterns": [f"{folder}/text_encoder/*"]} if weights and model_id == "SeeSee21/Z-Anime" else {}
+        {"ignore_patterns": [f"{folder}/text_encoder/*"]} if weights and canonical_id == "SeeSee21/Z-Anime" else {}
     )
-    snapshot = snapshot_download(model_id, revision=revision, allow_patterns=patterns, **options)
+    snapshot = snapshot_download(canonical_id, revision=revision, allow_patterns=patterns, **options)
     return str(Path(snapshot) / folder)
 
 
@@ -353,8 +354,11 @@ def lora_refusal(model_id: str) -> str | None:
     the loaders' own constants, so the two cannot drift apart.
     """
     from . import anima_loading, flux3_loading, moss_loading, newbie_loading
+    from ..instruction_edit import KONTEXT_V1
 
     key = model_id.lower()
+    if key == KONTEXT_V1.model_id.lower():
+        return "User LoRAs are not supported by this FLUX.1 Kontext [dev] editing integration"
     if key == anima_loading.MODEL_ID.lower():
         return "User LoRAs are not supported by this Anima Turbo integration"
     if key == anima_loading.TURBO_V12_MODEL_ID.lower():

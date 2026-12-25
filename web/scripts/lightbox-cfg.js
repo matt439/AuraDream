@@ -84,7 +84,7 @@ function ladderOf(axis, rec, pool = ladderPool(rec), keep = []) {
   let set = [rec];
   seen.add(rec.id);
   for (const r of pool) {
-    if (seen.has(r.id) || deletedIds.has(r.id)) continue;
+    if (seen.has(r.id) || isGone(r.id)) continue;
     seen.add(r.id);
     if (sameExcept(r, rec, axis.skip)) set.push(r);
   }
@@ -196,7 +196,7 @@ async function fetchLadder(q) {
     if (now && asksFor(now, q)) askLadder(now);
     return;
   }
-  entry.records = entry.records.filter((r) => !deletedIds.has(r.id));
+  entry.records = entry.records.filter((r) => !isGone(r.id));
   lbLadders.set(q.key, { ...entry, ...q.match, head });
   if (now && asksFor(now, q)) ladderAnswered(now);
 }

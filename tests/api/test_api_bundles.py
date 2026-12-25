@@ -442,3 +442,36 @@ def test_an_export_request_out_of_shape_is_refused_before_any_work(client, store
     assert client.get("/api/gallery/bundles/status").json()["state"] == "idle"
     assert client.get("/api/gallery/bundles").json()["bundles"] == []
     assert store.list_images()[1] == 1
+
+
+def test_password_check_busy_returns_429_and_low_disk_refuses_upload(client, store, monkeypatch):
+    import base64
+    from backend.bundles import crypto as bundle_crypto
+
+    def busy(*_args, **_kwargs):
+        raise bundle_crypto.DeriveBusy("busy")
+
+    monkeypatch.setattr(bundle_crypto, "check_password", busy)
+    resp = client.post(
+        "/api/gallery/bundles/password",
+        json={"header": base64.b64encode(b"h").decode("ascii"), "password": "pw"},
+    )
+    assert resp.status_code == 429
+
+    class LowSpace:
+        free = 1024
+
+    monkeypatch.setattr(api_bundles.shutil, "disk_usage", lambda _path: LowSpace())
+    up = client.post("/api/gallery/bundles/upload", content=b"zip", headers={"content-length": "3"})
+    assert up.status_code == 507
+    assert client.get("/api/gallery/bundles/status").json()["state"] == "idle"
+
+
+def test_ticket_control_routes_exempt_from_gallery_maintenance(client, monkeypatch):
+    manager = main.bundle_manager
+    manager.reserve("export")
+    try:
+        assert client.post("/api/prompt/expand/abc/stop").status_code == 200
+        assert client.post("/api/prompt/assist/abc/stop").status_code == 200
+    finally:
+        manager.fail("done")

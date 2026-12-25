@@ -295,7 +295,11 @@ def create_router(services: AppServices) -> APIRouter:
         try:
             run.check()
             if state.get("translate", True):
-                translated = await asyncio.to_thread(services.translator().translate, expanded, run.stopped.is_set)
+                def _translate() -> str:
+                    with keep_awake.busy("translating the expanded prompt"):
+                        return services.translator().translate(expanded, run.stopped.is_set)
+
+                translated = await detached(_translate, name="prompt-translate")
         except Cancelled:
             raise
         except Exception as exc:  # expansion remains useful on its own
@@ -469,4 +473,9 @@ def create_router(services: AppServices) -> APIRouter:
             update={"rewrite_findings": merged, "rewrite_artists_checked": artists_checked}
         )
 
+    def stop_all_expansions() -> None:
+        for run, _ in list(expansions.values()):
+            run.stop()
+
+    router.stop_expansions = stop_all_expansions  # type: ignore[attr-defined]
     return router

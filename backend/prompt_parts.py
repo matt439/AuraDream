@@ -41,10 +41,15 @@ def _prose_ranges(
     for index, item in enumerate(items):
         row = results[index] if index < len(results) else None
         known = is_model_tag(item.text, special, bool(helper.get("year_tag")))
+        prefix_match = bool(prefix and item.text.lower().startswith(prefix))
+        # A word-like prefix such as RouWei's "by " collides with ordinary prose
+        # ("by the sea"); keep symbol prefixes like "@" protected.
+        if prefix_match and prefix[0].isalnum() and prompt_text._is_prose(item.text):
+            prefix_match = False
         protected = (
             known or prompt_text.is_grid_variable(item.text)
             or prompt_text._norm(item.text) in placed
-            or bool(prefix and item.text.lower().startswith(prefix))
+            or prefix_match
             or bool(row and (row.get("valid") is True or row.get("category")))
             or bool(row and row.get("code") not in (None, "not_found"))
         )

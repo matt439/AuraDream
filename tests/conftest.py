@@ -215,6 +215,17 @@ def fake(store, monkeypatch):
     monkeypatch.setattr(main, "prompt_critic", critic)
     monkeypatch.setattr(main, "_load_state", {"state": "unloaded", "detail": None})
     monkeypatch.setattr(main, "_load_lock", asyncio.Lock())
+    monkeypatch.setattr(main, "_idle_unloaded", False)
+    monkeypatch.setattr(main, "_switching", False)
+    monkeypatch.setattr(main, "_switch_draining", False)
+    monkeypatch.setattr(main, "_deleting_model", None)
+    monkeypatch.setattr(main, "_model_requests", 0)
+    monkeypatch.setattr(main, "_model_request_paths", {})
+    monkeypatch.setattr(main, "_unload_task", None)
+    monkeypatch.setattr(main, "_switch_task", None)
+    monkeypatch.setattr(main, "_delete_task", None)
+    monkeypatch.setattr(main, "_idle_unload", None)
+    monkeypatch.setattr(main, "_passcode_gate", None)
     # A fresh manager per test: shutting the app down drains its one worker
     # thread for good. Wired the way main.py wires it, so the single load path
     # the whole app relies on is the one under test.

@@ -86,6 +86,18 @@ def readable(caches) -> None:
     assert model_cache_storage.snapshot()["warnings"] == []
 
 
+def test_extended_length_prefix_normalizes_for_blob_and_folder_keys():
+    from backend import model_cache_plan as plan_mod
+
+    plain = r"C:\cache\blobs\abc"
+    extended = r"\\?\C:\cache\blobs\abc"
+    if os.name == "nt":
+        assert delete._key(extended) == delete._key(plain)
+        assert delete._same_folder(Path(extended), Path(plain))
+        assert plan_mod._path_key(extended) == plan_mod._path_key(plain)
+    assert delete._strip_extended_prefix(r"\\?\UNC\server\share\x") == r"\\server\share\x"
+
+
 def notes(caches, repo: str, commit: str) -> Path:
     """A `.no_exist/<commit>` note, as the Hub client writes for a file a
     revision lacks."""

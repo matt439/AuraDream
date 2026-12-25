@@ -305,6 +305,18 @@ def create_router(services: AppServices) -> APIRouter:
             base.check_budget()
             base.check_refine_steps()
             applied = services.backend().applied(base)
+            refine_refusal = services.backend().refine_refusal(selected, base)
+            if refine_refusal is not None:
+                raise ValueError(refine_refusal)
+            if base.lora is not None:
+                lora_reason = services.backend().lora_unavailable_reason()
+                if lora_reason is not None:
+                    raise ValueError(lora_reason)
+                from .. import loras
+                loras.path_for(base.lora)
+                mismatch = services.backend().lora_mismatch(base.lora)
+                if mismatch is not None:
+                    raise ValueError(mismatch)
             recipe = applied.model_dump(mode="json", exclude={"refine", "mask", "detailer", "seed"})
             recipe.update(model_id=services.model_id(), quantization=selected.quantization,
                           offload=selected.offload)

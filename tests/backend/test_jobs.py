@@ -741,3 +741,18 @@ def test_each_job_runner_is_held_until_it_finishes(store):
         await manager.shutdown()
 
     asyncio.run(scenario())
+
+
+def test_event_subscriber_coalesces_previews_and_bounds_durable_queue():
+    from backend.jobs import _EventSubscriber
+
+    sub = _EventSubscriber(durable_limit=3)
+    for i in range(100):
+        sub.push({"type": "preview", "step": i})
+        sub.push({"type": "progress", "step": i})
+    for i in range(5):
+        sub.push({"type": "image", "id": i})
+    sub.push({"type": "done", "status": "done"})
+    assert len(sub._durable) == 4  # 3 retained + terminal done
+    assert sub._preview == {"type": "preview", "step": 99}
+    assert sub._progress == {"type": "progress", "step": 99}

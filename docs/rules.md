@@ -85,7 +85,7 @@ entrypoints stay at `backend/` top level).
 - `backend/bundles/failure_state.py` - traceback/cause/context-free ownership failure
   snapshots; process-lifetime quarantine never stores caller exceptions
 - `backend/backups/preferences.py` - names a database's backup settings
-  sidecar (`path_for`); `backup_settings` reads and writes it. Its version-1
+  sidecar (`path_for`); `backend/backups/settings.py` reads and writes it. Its version-1
   policy format is legacy, read as inactive; only `tests/helpers/backup_helpers.py`
   still writes one
 - `backend/backups/settings.py` - explicit versioned activation (v2 plaintext,
@@ -94,7 +94,7 @@ entrypoints stay at `backend/` top level).
   activate implicitly
 - `backend/backups/receipts.py` - internal managed-export marker, outer-byte
   proof, strict atomic ownership journal and current-file identity checks;
-  its callers are the coordinator and `backup_retention`
+  its callers are the coordinator and `backend/backups/retention.py`
 - `backend/backups/coordinator.py` - explicitly invoked one-attempt
   due/export worker under bundle admission and gallery reservation; supplied
   policy, identities, clock and transient protection
@@ -164,7 +164,7 @@ entrypoints stay at `backend/` top level).
   without rerouting existing local sidecar readers
 - `backend/api/bounded_route.py` - `bounded_json_route` and `fixed_validation_route`, the `APIRoute` helpers
 - `backend/api/helpers.py` — shared non-route API helpers (`parse_content_length`, `read_capped_body`, `bundle_password`, `record_or_404`, `prompt_failure`, `critic_unsupported`, `refuse_critique_now`)
-  `api_presets` and `api_snippets` build: their import POSTs read as bounded
+  `backend/api/presets.py` and `backend/api/snippets.py` build: their import POSTs read as bounded
   raw bytes (never trusting Content-Length) and parsed by the router's own
   strict parser before FastAPI's; each router passes its bound (read per
   request), its too-large words and its own error mapping
@@ -227,7 +227,7 @@ entrypoints stay at `backend/` top level).
 
 - `backend/schemas/__init__.py` — re-exports the pydantic request/response models;
   `settings` there is a binding for readers, so runtime patches target
-  `schemas_generate`
+  `backend/schemas/generate.py`
 - `backend/schemas/generate.py` — the generation request and its one
   normalisation `applied()`, `GenerateSubmission`/`ThenRefine`,
   `InstructionEditSubmission`, grids and their preview, `JobAccepted`, Load
@@ -238,7 +238,7 @@ entrypoints stay at `backend/` top level).
   (`OutpaintSpec`, its grid checks and `key()`) and as a request asks for it
   (`Outpaint`), the stored mask's answer (`MaskStored`) and the presets'
   (`OutpaintPreset(s)`); a leaf over `outpaint`'s constants, no settings.
-  `schemas_generate` imports `Outpaint` for the request
+  `backend/schemas/generate.py` imports `Outpaint` for the request
 - `backend/schemas/mask_crop.py` — only the masked area's spec
   (`MaskCropSpec`: the frozen rule, the padding, the working tier) and its
   one spelling (`key()`, `bbox16:32@1`, and its inverse `parse_key()`); a
@@ -255,9 +255,9 @@ entrypoints stay at `backend/` top level).
   conversation messages, pinned requirements, continuation briefs, focused
   options, drafts, literal comparisons, candidate tags and lookup verdicts
 - `backend/schemas/encoder.py` — `EncoderReport` (re-exported by
-  `schemas_prompt`) and the grid preview's `GridPromptBudget(s)`; a leaf, so
-  `schemas_generate.GridPreview` can carry them without importing
-  `schemas_prompt`
+  `backend/schemas/prompt.py`) and the grid preview's `GridPromptBudget(s)`; a leaf, so
+  `backend/schemas/generate.py.GridPreview` can carry them without importing
+  `backend/schemas/prompt.py`
 - `backend/schemas/gallery.py` — `ImageRecord`, run summaries, gallery pages,
   Delete unstarred's preview, the recycle bin's bodies and answers, the
   picked cards' stars (`FavoritesBody`, `FavoritesResult`)
@@ -666,7 +666,7 @@ entrypoints stay at `backend/` top level).
   completion (`BundleManager`, the ASGI `GalleryAdmission`, the bundle and
   backup route prefixes), which the automatic backup imports instead of a
   router; `schemas/bundles.py` the export, import and password-check bodies.
-  `api_bundles` re-exports the manager, the admission and the bodies
+  `backend/api/bundles.py` re-exports the manager, the admission and the bodies
 - `backend/search.py` — the search box's grammar: `key:value` terms as SQL
   predicates (`size:WxH` both sides exact, orientation or MP comparisons; `lora:none` is IS NULL, every
   other text key a substring; an integer past SQLite's 64 bits a
@@ -2537,7 +2537,7 @@ measured on the card and when.
   expander's counterpart of the critic's `describe()`. The route answers a
   load that failed with 503 and the status's sentence; its other failures,
   and a translation's, come without the class name in front
-  (`api_prompt.expand_detail`) - a message of one word keeps the class, and the
+  (`backend/api/prompt.py.expand_detail`) - a message of one word keeps the class, and the
   log always does. `generate()`
   still sets `use_pe=False` wherever the switch exists. The tests'
   conftest refuses `loading.hub_file` for every test; one that needs an index stubs it.
@@ -2814,7 +2814,7 @@ measured on the card and when.
   refusal; without, the gallery's filter (search, Starred, `AppServices.model_scope`),
   404 for none, 422 past `max_grid_images` by count. What to do with
   another checkpoint's records is the caller's (Re-render refuses the
-  selection, `api_rerender.foreign_refusal`, naming picked ones to unpick;
+  selection, `backend/api/rerender.py.foreign_refusal`, naming picked ones to unpick;
   Swap tags reports each image `foreign`;
   Mass refine reports it `foreign` unless `include_foreign`, then
   substitutes the running profile; More seeds reports each batch
@@ -3004,7 +3004,7 @@ measured on the card and when.
   by the CLI. Both recheck after loading and fail before rendering if the
   live capability would drop the requested source. `applied()` drops the source, puts `strength` back to
   the checkpoint's default with it, and drops references under a pass. That
-  default is the profile's `refine_strength` (`schemas_generate.default_strength`,
+  default is the profile's `refine_strength` (`backend/schemas/generate.py.default_strength`,
   `refine.DEFAULT_STRENGTH` where the profile names none), filled in for a
   request that gives no strength and returned by live status when an
   unprofiled pipeline supports the pass, and where the Refine dialog's
@@ -3191,11 +3191,11 @@ measured on the card and when.
   its own top-level prefix (older readers skip it) and the `masks` table in
   its database. A selection carries only its rows' masks. The import holds
   each mask member to its name
-  (`bundle_images._inspect_mask`: `L`, `storage.mask_hash` equal to the
+  (`backend/bundles/images.py._inspect_mask`: `L`, `storage.mask_hash` equal to the
   name, the size its row records), merges rows by hash (`bundles._merge_masks`;
   one hash at another size is refused), installs absent files, and counts a
   row whose mask neither the bundle nor its result's own embedded copy
-  (`bundle_recovery._embedded_member`, held to the hash and the row's size) holds
+  (`backend/bundles/recovery.py._embedded_member`, held to the hash and the row's size) holds
   as `masks_missing`, keeping the hash; an unresolved source takes the
   row's mask with it. A whole-gallery inventory carries only files in
   `masks/` named by 64 lowercase hex digits plus `.png` that decode to that
@@ -3374,7 +3374,7 @@ measured on the card and when.
   `tests/backend/test_profiles.py` holds the labels to that section. A request
   with a mask and no strength (`--mask`, the API) starts at the same
   start before any load
-  (`schemas_generate.default_inpaint_strength`, through each enabled
+  (`backend/schemas/generate.py.default_inpaint_strength`, through each enabled
   profile's `inpaint_family`, the text-to-image class it runs). An inpaint
   runs at its source's size (`refine.inpaint_source` refuses another; the
   mask through `refine.mask_image`), one call per image through `_refine`'s
@@ -3895,7 +3895,7 @@ measured on the card and when.
   Import and reindex remap a guide ID only after proof, otherwise keeping
   the intent and refusing replay until its guide is resolved. Selective
   archive restore offers the guide as an image dependency.
-- Every archive is read once: `bundle_archive._verify_archive` checks CRC, manifest SHA-256
+- Every archive is read once: `backend/bundles/archive.py._verify_archive` checks CRC, manifest SHA-256
   and (encrypted) every chunk tag, and tracked PNGs are decoded from the bytes
   it just read on the bounded decode pool, which also hashes them; errors are
   raised in row order. A present image whose pixel-deciding chunks equal the
@@ -3960,13 +3960,13 @@ measured on the card and when.
   (`api()` keeps the error's `body`) to close the dialog and search the
   gallery, or the bin, for `id:N` on every checkpoint, Starred off.
 - A password bundle (`.ldbundle`) is the ordinary ZIP streamed through
-  `bundle_crypto`; no plaintext archive ever reaches disk, and export verifies
+  `backend/bundles/crypto.py`; no plaintext archive ever reaches disk, and export verifies
   it by decrypting before anything is cleared. The password is never stored,
   logged, put in a URL or echoed in an error; a raw upload carries it
   base64-encoded in `X-Bundle-Password`. Every route's password passes
-  `api_bundles._password` (length, and a UTF-8 form: JSON can carry a lone
+  `backend/api/bundles.py._password` (length, and a UTF-8 form: JSON can carry a lone
   surrogate), refused with a fixed 422 before any check or worker;
-  `bundle_crypto._secret` raises `CryptoError`, never a codec error that
+  `backend/bundles/crypto.py._secret` raises `CryptoError`, never a codec error that
   names a position. Header parameters are untrusted and
   bounded before key derivation. A wrong password, a bad header, or a
   truncated or extended file is refused before anything is staged; any other
@@ -3980,17 +3980,17 @@ measured on the card and when.
   or bulk (`GAL#22`'s decline). The route sits on `GalleryAdmission`'s
   uncounted `/files/` control path so a running operation reaches it and is
   refused as `bundle_in_use`; the file is then taken under
-  `bundle_leases.downloads.exclusive`, which refuses while any download or
+  `backend/bundles/leases.py.downloads.exclusive`, which refuses while any download or
   import reader holds it (`bundle_in_use` too, as is Windows' sharing
   violation, `winerror` 32, from another process; any other
   `PermissionError` - Linux never refuses an unlink for an open file - is
   refused uncoded in its own words, `CannotDelete`), and a missing file is
   `bundle_gone`. An archive the automatic backup's journal counts as live
-  or pending (`backup_receipts.counted_archives`) is refused uncoded, as is
+  or pending (`backend/backups/receipts.py.counted_archives`) is refused uncoded, as is
   any delete while that journal cannot be read: retention owns a managed
   copy, and one gone by hand would still be counted. The list says so
   first: each saved bundle's `delete_hold` is that reason (or None), and
-  the row's Delete is held with it before any question. `bundle_delete.py`'s
+  the row's Delete is held with it before any question. `backend/bundles/delete.py`'s
   handle-bound mechanism is not used: it needs a receipt and an installed
   shared mode, which an ordinary saved bundle has neither of. The row's
   button is `aria-disabled` with its reason while an operation runs or
@@ -4014,10 +4014,10 @@ measured on the card and when.
   protected files stay encrypted. Secret lifetimes remain as described below.
 - An upload whose body stops early (the page's Cancel, a reload, a closed tab:
   `ClientDisconnect`) or whose request is cancelled fails the reservation with
-  `api_bundles.UPLOAD_STOPPED` and removes its `.bundle-upload-*.part` before
+  `backend/api/bundles.py.UPLOAD_STOPPED` and removes its `.bundle-upload-*.part` before
   anything is imported. `BundleManager.fail` never stores a bare class name,
   and stores a worker's lowercase `BundleError`/`CryptoError` clause as a
-  sentence (`bundle_common.sentence`, as the password check's 400 and
+  sentence (`backend/bundles/common.py.sentence`, as the password check's 400 and
   `main.invalid_bundle`'s 422/409 detail say it).
   The page's Cancel aborts only a request still being sent; once the server
   answers 202 the import is the server's. The route checks for a disconnect
@@ -4714,7 +4714,7 @@ measured on the card and when.
   status, whose "unloaded" is the image model's and whose VRAM is read off
   the image model's card (the server is pinned to no card, so only on a
   one-card machine does what it still holds show there).
-  `CriticUnavailable` is 503, `CriticError` 502; `api_prompt.prompt_failure` sends
+  `CriticUnavailable` is 503, `CriticError` 502; `backend/api/prompt.py.prompt_failure` sends
   their messages without the class-name prefix (the log line keeps it).
 - The critic's answer is checked before it is shown (`critic.validate`):
   `cite_id` is an enum of the numbered G and A sources in the answer's JSON
@@ -6626,7 +6626,7 @@ measured on the card and when.
     recipe. Cards get the `edited` class and badge, and the viewer labels the
     prompt "Instruction". Models adds an "Edit" note (`model_info`'s
     `instruction_edit_note`) and no fact cell.
-- Load settings from PNG (`png-settings.js`, `api_png.py`,
+- Load settings from PNG (`png-settings.js`, `backend/api/png.py`,
   `png_settings.py`; `smoke-png-settings.json`, `tests/api/test_api_png.py`).
   A file dragged over the page outlines the window (`body.png-drop::after`,
   "Drop a PNG to load its settings", `pointer-events: none`, dropEffect
@@ -7720,7 +7720,7 @@ measured on the card and when.
   #N": cell keys as `applied()` runs them, plus the size), `by_hand`,
   `structured`, `deleted` (an id gone, or binned since it was picked:
   detail "in the recycle bin", `submission.gone_detail`), `foreign`. The preview lists the
-  first `api_swap.SWAP_PREVIEW_ROWS` (200) of them - each with its text, the
+  first `backend/api/swap.py.SWAP_PREVIEW_ROWS` (200) of them - each with its text, the
   original where it is not changed, so a missing image can be read - and
   counts all, with the ids the
   selection resolved (`ids`), how many are queued and in how many jobs; it
@@ -7815,14 +7815,14 @@ measured on the card and when.
   before the gallery is asked) refuse it by count (422). The preview's
   `queued` counts passes, `queued_images` the images they are of and
   `versions` echoes the request's. The preview lists the
-  first `api_refine_batch.REFINE_BATCH_PREVIEW_ROWS` (200) with each source's size and the
+  first `backend/api/refine_batch.py.REFINE_BATCH_PREVIEW_ROWS` (200) with each source's size and the
   pass's, counts all, and answers the resolved `ids`, the strength, the
   `foreign` count and `models`, `passes`, `largest` (the largest source the
   scale applies to, by pixels, `pass` and `foreign` left out), `seconds`
   (summed per size from `gallery_reports.refine_cost_ms`, None with
   `unpriced_sizes` where any size has no history) and
   `start_sigma_low`/`high` (`backend.start_sigma` over the distinct applied
-  passes, None where any reads None or past `api_refine_batch.REFINE_BATCH_SIGMA_KEYS`, 8);
+  passes, None where any reads None or past `backend/api/refine_batch.py.REFINE_BATCH_SIGMA_KEYS`, 8);
   it has no side effects, is not model-dependent and is advisory in `api`.
   The queueing route is model-dependent, refuses 409 when `expected` is
   not the ids resolved now, prunes what the gallery holds (`pruned`),
@@ -7996,7 +7996,7 @@ measured on the card and when.
   `_carry_then_refine`, above) and `deleted` (an id gone or binned); nothing is
   ever `rendered`. Past `max_grid_images` images in all (batches ×
   `count`) is a 422 for the whole, by count. The preview lists the first
-  `api_more_seeds.MORE_SEEDS_PREVIEW_ROWS` (200) by id - each batch's newest picked image,
+  `backend/api/more_seeds.py.MORE_SEEDS_PREVIEW_ROWS` (200) by id - each batch's newest picked image,
   its picked `ids`, the prompt (300 characters), the images and seed range
   it holds, `first`/`last` new seed, `skipped`, `batch` and `recorded` -
   counts all, and answers the resolved `ids`, `queued` (images),
@@ -8017,7 +8017,7 @@ measured on the card and when.
   advisory in `api`. The queueing route is model-dependent, refuses 409
   when `expected` is not the ids resolved now, 422 naming every count when
   no batch is queued, and submits one job per lineage and size
-  (`api_more_seeds._more_seeds_jobs`; `jobs.submit_cells(..., run_id=<the batch's run>,
+  (`backend/api/more_seeds.py._more_seeds_jobs`; `jobs.submit_cells(..., run_id=<the batch's run>,
   more_seeds=count)`), so the images join the run they extend and every
   job keeps one size; a batch with no run id gets a run of its own. The
   snapshot's `more_seeds` names the job ("more seeds · <first prompt>",
@@ -8195,7 +8195,7 @@ measured on the card and when.
   confirmation, is written at once in the width its box had (inline, an
   ellipsis inside), both put right by `releaseHead`.
   Re-render's refusal of another
-  checkpoint's images (`api_rerender.foreign_refusal`) advises unticking All
+  checkpoint's images (`backend/api/rerender.py.foreign_refusal`) advises unticking All
   models; it offers `model:<the whole running id>` only where that id is
   contained in none of the foreign ids selected (`model:Anima` is
   Animagine too), and its verb agrees with the count. For picked cards,
@@ -10026,7 +10026,7 @@ below; and every `/api/fake/...` route and command-line flag
 both `AGENTS.md` and this file, and every explicit `backend/`, `web/`, `tests/` or `tools/` path in either document exists on disk - so a new file, knob or flag is added to the
 maps with it.
 
-The command-line tests are three files sharing `tests/helpers/cli_helpers.py` (the
+The command-line tests are four files sharing `tests/helpers/cli_helpers.py` (the
 local `cli` fixture, its autouse execution-environment isolation and the
 passes' sources and masks): `tests/backend/test_cli.py` (seeds and the loop equality,
 resume, budgets, `--from-image`, conditioning, Then refine),
@@ -14199,7 +14199,7 @@ later chunk too, after members were staged), a failed encrypted
 read-back that clears nothing and one scrypt run per password export are in
 `tests/storage/test_bundles_password.py`. Re-encoded existing images on repeat
 import are in `tests/storage/test_bundles_repeat.py`, with the speed paths'
-guarantees: `bundle_images._raw_digest` equal to `tobytes()` and a repeat
+guarantees: `backend/bundles/images.py._raw_digest` equal to `tobytes()` and a repeat
 import that decodes and unpacks nothing present but still validates its
 rows; `tests/storage/test_bundles_merge.py` holds a declined member that vanished
 and a failed parallel metadata rewrite.

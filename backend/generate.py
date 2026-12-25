@@ -196,27 +196,26 @@ def _server_holds_gpu(host: str, port: int, timeout: float = 5.0) -> str | None:
     `AURADREAM_PASSCODE`; one whose gate still refuses raises
     `server_probe.PasscodeRefused`, since what it holds could not be asked.
     """
-    import json
     import urllib.error
-    import urllib.request
 
     from backend import server_probe
 
     url = server_probe.page_url(host, port, secure=bool(os.getenv("AURADREAM_SSL_CERTFILE", "").strip())) + "api/status"
     try:
-        try:
-            with urllib.request.urlopen(url, timeout=timeout) as resp:
-                status = json.load(resp)
-        except urllib.error.HTTPError as exc:
-            if exc.code not in (401, 429):
-                raise
-            # The passcode's gate, or nothing of ours: `status_json` tells.
-            status = server_probe.status_json(url, server_probe.environment_passcode(), timeout)
+        status = server_probe.status_json(url, server_probe.environment_passcode(), timeout)
     except urllib.error.URLError as exc:
         if isinstance(exc.reason, ConnectionRefusedError):
             return None  # no server at all
         return "a server that did not answer in time"
-    except (OSError, ValueError):
+    except server_probe.PasscodeRefused:
+        raise
+    except ValueError as exc:
+        if server_probe.PASSCODE_VARIABLE in str(exc):
+            raise
+        return "a server that did not answer in time"
+    except OSError:
+        return "a server that did not answer in time"
+    if not isinstance(status, dict):
         return "a server that did not answer in time"
     if status.get("state") in ("ready", "loading"):
         return f"{status.get('model_id', 'a checkpoint')} ({status['state']})"
@@ -498,7 +497,10 @@ def _main(argv: list[str] | None, awake: contextlib.ExitStack) -> int:
     # settings freeze on import.
     source = _image_settings(args.from_image, parser) if args.from_image else None
     if source is not None:
-        _apply_image_settings(args, source)
+        try:
+            _apply_image_settings(args, source)
+        except ValueError as exc:
+            parser.error(f"--from-image: {exc}")
     args.spatial_conditioning = (source or {}).get("spatial_conditioning")
     args.tiled_refine_spec = _tiled_refine_flags(args, parser, source)
     if not args.prompt:

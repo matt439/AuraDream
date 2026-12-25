@@ -16,31 +16,67 @@ function latin1(bytes) {
   return text;
 }
 
+const PNG_MAX_INFLATED_BYTES = 1024 * 1024;
+
 // zTXt's and a compressed iTXt's text: zlib, which DecompressionStream calls
-// 'deflate'.
-async function inflate(bytes) {
+// 'deflate', bounded incrementally so a zip-bomb chunk cannot exhaust RAM.
+async function inflate(bytes, limit = PNG_MAX_INFLATED_BYTES) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = stream.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw new Error('PNG_TEXT_TOO_LARGE');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const part of chunks) {
+    out.set(part, offset);
+    offset += part.byteLength;
+  }
+  return out;
 }
 
 // A tEXt, zTXt or iTXt chunk's keyword and text, or null for one that does
 // not parse - skipped, as Pillow skips it, rather than failing the file.
-async function textChunk(type, data) {
+// Unknown keys return [key, ''] before inflating or decoding their payload.
+async function textChunk(type, data, allowedKeys = null) {
   const nul = data.indexOf(0);
   if (nul < 1) return null;
   const key = latin1(data.subarray(0, nul));
-  try {
-    if (type === 'tEXt') return [key, latin1(data.subarray(nul + 1))];
-    if (type === 'zTXt') return [key, latin1(await inflate(data.subarray(nul + 2)))];
-    // iTXt: keyword, compression flag and method, language tag, translated
-    // keyword, then the text.
-    const compressed = data[nul + 1] === 1;
+  if (type === 'zTXt' && nul + 2 > data.length) return null;
+  if (type === 'iTXt') {
     const language = data.indexOf(0, nul + 3);
     const translated = language < 0 ? -1 : data.indexOf(0, language + 1);
     if (translated < 0) return null;
-    const body = data.subarray(translated + 1);
-    return [key, new TextDecoder('utf-8', { fatal: true }).decode(compressed ? await inflate(body) : body)];
-  } catch {
+    if (allowedKeys && !allowedKeys.has(key)) return [key, ''];
+    try {
+      const compressed = data[nul + 1] === 1;
+      const body = data.subarray(translated + 1);
+      return [key, new TextDecoder('utf-8', { fatal: true }).decode(compressed ? await inflate(body) : body)];
+    } catch (err) {
+      if (err?.message === 'PNG_TEXT_TOO_LARGE') throw err;
+      return null;
+    }
+  }
+  if (allowedKeys && !allowedKeys.has(key)) return [key, ''];
+  try {
+    if (type === 'tEXt') return [key, latin1(data.subarray(nul + 1))];
+    if (type === 'zTXt') return [key, latin1(await inflate(data.subarray(nul + 2)))];
+    return null;
+  } catch (err) {
+    if (err?.message === 'PNG_TEXT_TOO_LARGE') throw err;
     return null;
   }
 }
@@ -49,7 +85,7 @@ async function textChunk(type, data) {
 // `.info` keeps it for `--from-image` - or null for a file that is not a
 // PNG. Only the chunk headers are walked, up to IEND; the pixels are neither
 // decoded nor sent anywhere.
-async function pngTextChunks(buffer) {
+async function pngTextChunks(buffer, allowedKeys = null) {
   const bytes = new Uint8Array(buffer);
   if (bytes.length < 8 || PNG_SIGNATURE.some((b, i) => bytes[i] !== b)) return null;
   const view = new DataView(buffer);
@@ -61,7 +97,7 @@ async function pngTextChunks(buffer) {
     if (start + length > bytes.length) break;
     if (type === 'IEND') break;
     if (type === 'tEXt' || type === 'zTXt' || type === 'iTXt') {
-      const entry = await textChunk(type, bytes.subarray(start, start + length));
+      const entry = await textChunk(type, bytes.subarray(start, start + length), allowedKeys);
       if (entry) chunks[entry[0]] = entry[1];
     }
     at = start + length + 4; // the CRC
@@ -93,10 +129,18 @@ async function loadPngSettings(file) {
   const epoch = ++pngEpoch;
   const name = file.name || 'The file';
   let chunks = null;
+  let tooLarge = false;
   try {
-    chunks = await pngTextChunks(await file.arrayBuffer());
-  } catch { /* unreadable: said below as not a PNG */ }
+    chunks = await pngTextChunks(await file.arrayBuffer(), PNG_SETTINGS_KEYS);
+  } catch (err) {
+    if (err?.message === 'PNG_TEXT_TOO_LARGE') tooLarge = true;
+  }
   if (epoch !== pngEpoch) return;
+  if (tooLarge) {
+    showError(`${name}'s settings text is over 1 MiB, so it was not read.`);
+    sayAtGenerate();
+    return;
+  }
   if (!chunks) {
     showError(`${name} is not a PNG: settings are read from a PNG's text, so only a PNG can fill the panel.`);
     // On a phone, picked from the topbar's ⋯: said over the bars (touch.js).

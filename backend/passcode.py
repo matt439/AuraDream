@@ -228,7 +228,11 @@ class Gate:
         submitted = submitted.strip()
         if len(submitted) > MAX_LENGTH:
             return False
-        return hmac.compare_digest(hashlib.sha256(submitted.encode("utf-8")).digest(), self._digest)
+        try:
+            encoded = submitted.encode("utf-8")
+        except UnicodeEncodeError:
+            return False
+        return hmac.compare_digest(hashlib.sha256(encoded).digest(), self._digest)
 
     def attempt(self, submitted: str) -> Attempt:
         """Try a passcode through the limiter. During a lock a right one is
@@ -418,18 +422,24 @@ class PasscodeMiddleware:
         if not is_page:
             # The poll mark is read too: a marked GET or grid preview is a
             # timer, not someone using the tab.
-            if not (renew and scope_counts_as_activity(scope)):
-                await self.app(scope, receive, send)
-                return
+            should_renew = renew and scope_counts_as_activity(scope)
 
-            # Someone using an open tab: a fresh cookie once the one sent is
-            # a day old, on whatever the answer is.
-            async def send_renewed(message: Any) -> None:
-                if message.get("type") == "http.response.start" and renewal_stands():
-                    MutableHeaders(scope=message).append("Set-Cookie", gate.cookie(gate.mint(), secure=secure))
+            async def send_gated(message: Any) -> None:
+                if message.get("type") == "http.response.start":
+                    headers = MutableHeaders(scope=message)
+                    existing = headers.get("cache-control")
+                    if path.startswith("/outputs/") or path.startswith("/api/masks/"):
+                        if existing is None:
+                            headers["Cache-Control"] = "private"
+                        elif "private" not in existing.lower() and "no-store" not in existing.lower():
+                            headers["Cache-Control"] = f"private, {existing}"
+                    elif path.startswith("/api/") and (existing is None or "no-store" not in existing.lower()):
+                        headers["Cache-Control"] = "private, no-store"
+                    if should_renew and renewal_stands():
+                        headers.append("Set-Cookie", gate.cookie(gate.mint(), secure=secure))
                 await send(message)
 
-            await self.app(scope, receive, send_renewed)
+            await self.app(scope, receive, send_gated)
             return
 
         # The page itself, signed in: never the cached copy on a signed-out
@@ -497,6 +507,14 @@ class PasscodeMiddleware:
         if not isinstance(submitted, str):
             malformed = JSONResponse(
                 {"detail": 'Send the passcode as JSON: {"passcode": "..."}.'}, status_code=422,
+            )
+            await malformed(scope, receive, send)
+            return
+        try:
+            submitted.encode("utf-8")
+        except UnicodeEncodeError:
+            malformed = JSONResponse(
+                {"detail": "The passcode contains characters that cannot be encoded as UTF-8."}, status_code=422,
             )
             await malformed(scope, receive, send)
             return

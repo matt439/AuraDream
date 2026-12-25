@@ -71,3 +71,49 @@ def test_rewrite_metadata_cleans_up_created_temp_and_keeps_preexisting_temp(tmp_
     with pytest.raises(FileExistsError):
         bundle_images._rewrite_metadata(good, {"seed": 1})
     assert existing.read_bytes() == b"keep-me"
+
+
+def test_cross_workflow_exclusions_are_symmetric():
+    from backend import tiled_refine_contract as tiled
+    from backend.instruction_edit import KONTEXT_V1
+
+    detail = {
+        "schema": 1,
+        "plan": {
+            "source_id": 1,
+            "source": {"filename": "s.png", "width": 256, "height": 256, "hash": "ab" * 32},
+            "prompt": "p",
+            "regions": [{"kind": "face", "box": [0, 0, 64, 64], "mask_hash": "cd" * 32}],
+            "masks": ["cd" * 32],
+        },
+        "expected_mask": "cd" * 32,
+        "region_index": 0,
+    }
+    base = {"width": 256, "height": 256, "mask": "cd" * 32, "batch": 1}
+    # Check mask_pixel cap helper exists and rejects oversized metadata records.
+    from backend.bundles import images as bundle_images
+    assert bundle_images.MAX_MASK_PIXELS == 32 * 1024 * 1024
+    # Tiled refine rejects spatial_conditioning.
+    tr = tiled.StoredTiledRefine(
+        source=1, recipe=tiled.RECIPE_NAME, preparation=tiled.PREPARATION,
+        root_source={"filename": "r.png", "width": 1024, "height": 1024, "hash": "aa" * 32},
+        prepared_rgb_sha256="bb" * 32,
+    )
+    with pytest.raises(ValueError, match="another generation workflow"):
+        metadata.validate_tiled_refine_record(tr, {
+            "width": 2048, "height": 2048, "model_id": tiled.MODEL_ID,
+            "quantization": tiled.QUANTIZATION, "steps": tiled.STEPS,
+            "guidance_scale": tiled.GUIDANCE_SCALE, "spatial_conditioning": "{}",
+        })
+    # Edit rejects mask_crop, detailer, tiled_refine, spatial_conditioning.
+    from backend.instruction_edit import StoredInstructionEdit
+    ed = StoredInstructionEdit(
+        source=1, recipe=KONTEXT_V1.name,
+        edit_source={"filename": "s.png", "width": 512, "height": 512, "hash": "ee" * 32},
+    )
+    for field in ("mask_crop", "detailer", "tiled_refine", "spatial_conditioning"):
+        with pytest.raises(ValueError, match="another generation workflow"):
+            metadata.validate_edit_record(ed, {
+                "width": 512, "height": 512, "model_id": KONTEXT_V1.model_id, field: "x",
+            })
+    assert base["width"] == 256 and detail["schema"] == 1

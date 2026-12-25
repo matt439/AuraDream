@@ -21,8 +21,24 @@ from typing import TYPE_CHECKING, Literal
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 
-from .common import sentence
+from .common import BundleError, sentence
 from ..refusal_codes import GALLERY_MAINTENANCE
+
+
+class QuietBundleFailure(BundleError):
+    """A sanitized failure recorded without logging a traceback."""
+
+
+def is_ticket_control_path(method: str, path: str) -> bool:
+    """Ticket status/stop routes independent of model revision and gallery maintenance."""
+    parts = path.split("/")
+    if (method == "GET" and len(parts) == 6 and parts[1:4] == ["api", "prompt", "assist"]
+            and parts[4] and parts[5] == "status"):
+        return True
+    if (method == "POST" and len(parts) == 6 and parts[1:3] == ["api", "prompt"]
+            and parts[3] in {"expand", "assist"} and parts[4] and parts[5] == "stop"):
+        return True
+    return False
 
 if TYPE_CHECKING:
     from ..jobs import JobManager
@@ -158,6 +174,8 @@ class BundleManager:
             if self.state["operation"] == "export":
                 self.get_jobs().forget_images(result["deleted_ids"])
             self.state = {**self.state, "state": "done", "result": result}
+        except QuietBundleFailure as exc:
+            self.fail(str(exc))
         except Exception as exc:
             log.exception("gallery bundle %s failed", self.state["operation"])
             self.fail(exc)
@@ -197,10 +215,12 @@ class GalleryAdmission:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         path = scope["path"]
+        method = str(scope.get("method", "")).upper()
         control = path in {BACKUP_PREFIX, BACKUP_PREFIX + "/reload", PREFIX, PREFIX + "/status", PREFIX + "/export", PREFIX + "/import", RESTORE_PATH,
                            PREFIX + "/upload", PREFIX + "/password", BROWSE_PREFIX,
                            BROWSE_PREFIX + "/images"} or path.startswith((PREFIX + "/files/", BROWSE_PREFIX + "/thumb/"))
         status = path == "/api/status" or path == "/api/jobs" or path.startswith("/api/jobs/")
+        ticket_control = is_ticket_control_path(method, path)
         # Personal snippets, setups and searches have their own sidecars and reservations. Their
         # complete route shapes stay independent of gallery maintenance.
         snippets = re.fullmatch(r"/api/snippets(?:/[a-f0-9]{32}|/export|/import(?:/preview)?)?", path) is not None
@@ -208,7 +228,11 @@ class GalleryAdmission:
         saved_searches = re.fullmatch(r"/api/gallery/saved-searches(?:/[a-f0-9]{32})?", path) is not None
         # Model list likewise (`api_model_list`), by its exact paths.
         model_list_routes = path in {"/api/models/list", "/api/models/list/import"}
-        counted = (path.startswith("/api/") or path.startswith("/outputs/")) and not control and not status and not snippets and not presets and not saved_searches and not model_list_routes
+        counted = (
+            (path.startswith("/api/") or path.startswith("/outputs/"))
+            and not control and not status and not ticket_control
+            and not snippets and not presets and not saved_searches and not model_list_routes
+        )
         if not counted:
             return await self.app(scope, receive, send)
         manager = self.get_manager()

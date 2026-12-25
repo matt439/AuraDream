@@ -207,19 +207,41 @@ def _clear_gallery_after_export(
         progress("clearing", 0, len(files))
         with storage._session() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            for _, source in files:
+            for member, source in files:
+                if member.startswith("masks/"):
+                    continue
                 try:
                     _bundles()._remove_file(source)
                 except OSError:
                     result["retained"].append(str(source.resolve()))
-            remaining = {p.name for member, p in files
-                         if member.startswith("images/") and p.suffix.lower() == ".png" and p.exists()}
-            deleted = [r["id"] for r in rows if r["filename"] not in remaining]
+            remaining_names = {p.name for member, p in files
+                               if member.startswith("images/") and p.suffix.lower() == ".png" and p.exists()}
+            surviving_rows = [r for r in rows if r["filename"] in remaining_names]
+            deleted = [r["id"] for r in rows if r["filename"] not in remaining_names]
+            surviving_masks: set[str] = set()
+            for r in surviving_rows:
+                if r.get("mask"):
+                    surviving_masks.add(r["mask"])
+                if r.get("detailer"):
+                    stored = detailer_from_json(r["detailer"])
+                    if stored is not None:
+                        surviving_masks.update(stored.plan.masks)
+            removed_masks: list[tuple[str]] = []
+            for member, source in files:
+                if not member.startswith("masks/"):
+                    continue
+                digest = PurePosixPath(member).stem
+                if digest in surviving_masks:
+                    result["retained"].append(str(source.resolve()))
+                    continue
+                try:
+                    _bundles()._remove_file(source)
+                except OSError:
+                    result["retained"].append(str(source.resolve()))
+                if not source.exists():
+                    removed_masks.append((digest,))
             conn.executemany("DELETE FROM images WHERE id = ?", [(i,) for i in deleted])
-            conn.executemany("DELETE FROM masks WHERE hash = ?", [
-                (PurePosixPath(member).stem,) for member, p in files
-                if member.startswith("masks/") and not p.exists()
-            ])
+            conn.executemany("DELETE FROM masks WHERE hash = ?", removed_masks)
             if not result["retained"]:
                 conn.execute("DELETE FROM run_jobs")
         result["deleted_ids"] = deleted

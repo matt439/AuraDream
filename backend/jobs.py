@@ -13,6 +13,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from collections import deque
 from collections.abc import Awaitable, Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
@@ -221,6 +222,50 @@ def _check_loaded_refine_support(backend: GenerationBackend, job: Job) -> None:
                 break
 
 
+_SSE_DURABLE_LIMIT = 256
+
+
+class _EventSubscriber:
+    """Bounded SSE subscriber: durable events in a deque, replaceable frames in slots."""
+
+    def __init__(self, durable_limit: int = _SSE_DURABLE_LIMIT) -> None:
+        self._durable: deque[dict] = deque()
+        self._durable_limit = durable_limit
+        self._progress: dict | None = None
+        self._preview: dict | None = None
+        self._wake = asyncio.Event()
+
+    def empty(self) -> bool:
+        return not self._durable and self._progress is None and self._preview is None
+
+    def push(self, event: dict) -> None:
+        kind = event.get("type")
+        if kind == "progress":
+            self._progress = event
+        elif kind == "preview":
+            self._preview = event
+        else:
+            if len(self._durable) >= self._durable_limit and kind != "done":
+                self._durable.popleft()
+            self._durable.append(event)
+        self._wake.set()
+
+    async def get(self) -> dict:
+        while True:
+            if self._durable:
+                return self._durable.popleft()
+            if self._progress is not None:
+                event, self._progress = self._progress, None
+                return event
+            if self._preview is not None:
+                event, self._preview = self._preview, None
+                return event
+            self._wake.clear()
+            if self._durable or self._progress is not None or self._preview is not None:
+                continue
+            await self._wake.wait()
+
+
 class JobManager(_JobPassesMixin):
     def __init__(
         self,
@@ -344,6 +389,46 @@ class JobManager(_JobPassesMixin):
                 if image.get("refine") in gone:
                     image["refine_missing"] = True
                     image["refine_binned"] = binned
+
+    async def restore_images_async(self, ids) -> None:
+        """Undo `forget_images(binned=True)` without running PNG proofs on the event loop."""
+        back = set(ids)
+        if not back:
+            return
+        candidates: set[int] = set()
+        for job in self._jobs.values():
+            job.deleted -= back
+            for image in job.images:
+                if (image.get("edit") or {}).get("source") in back:
+                    candidates.add(image["id"])
+                if (image.get("tiled_refine") or {}).get("source") in back:
+                    candidates.add(image["id"])
+                if image.get("refine") in back:
+                    image["refine_missing"] = False
+                    image["refine_binned"] = False
+        if not candidates:
+            return
+
+        def _load_records() -> dict[int, Any]:
+            loaded: dict[int, Any] = {}
+            for image_id in candidates:
+                try:
+                    loaded[image_id] = storage.get_image(image_id)
+                except (sqlite3.Error, OSError):
+                    loaded[image_id] = None
+            return loaded
+
+        records = await asyncio.to_thread(_load_records)
+        for job in self._jobs.values():
+            for image in job.images:
+                if (image.get("edit") or {}).get("source") in back:
+                    record = records.get(image["id"])
+                    image["edit_missing"] = record is None or record.edit_missing
+                    image["edit_binned"] = record is not None and record.edit_binned
+                if (image.get("tiled_refine") or {}).get("source") in back:
+                    record = records.get(image["id"])
+                    image["tiled_refine_missing"] = record is None or record.tiled_refine_missing
+                    image["tiled_refine_binned"] = record is not None and record.tiled_refine_binned
 
     def restore_images(self, ids) -> None:
         """Undo `forget_images(binned=True)` for images restored from the
@@ -1300,26 +1385,24 @@ class JobManager(_JobPassesMixin):
         """Yield SSE payloads until the job finishes.
 
         Subscribing before the snapshot rather than after it: an event emitted
-        in between would otherwise fall down the gap. A duplicate is harmless -
-        the snapshot carries the accumulated images and the client keys them by
-        id - but a missed one is not.
+        in between would otherwise fall down the gap. Replaceable `progress` and
+        `preview` frames are coalesced into latest-value slots so a stalled
+        client cannot grow server memory without bound; durable events stay
+        ordered in a bounded deque.
         """
-        queue: asyncio.Queue = asyncio.Queue()
-        job.subscribers.append(queue)
+        subscriber = _EventSubscriber()
+        job.subscribers.append(subscriber)
         try:
-            # A stream opened on a job that has already ended - a reload, or one
-            # the cancel endpoint finished off while it was still queued - gets
-            # the terminal event rather than a status snapshot it would then
-            # wait on for good.
             done = job.status in _TERMINAL
             yield {"type": "done" if done else "status", **job.snapshot()}
             if done:
                 return
             while True:
-                event = await queue.get()
+                event = await subscriber.get()
                 yield event
                 if event.get("type") == "done":
                     return
         finally:
-            job.subscribers.remove(queue)
+            if subscriber in job.subscribers:
+                job.subscribers.remove(subscriber)
 

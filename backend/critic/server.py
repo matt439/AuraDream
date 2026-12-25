@@ -72,12 +72,25 @@ def server_command(server: Path, model: Path, port: int, profile: AssistantModel
     ]
 
 
+_SENSITIVE_ENV_KEYS = frozenset({
+    "AURADREAM_PASSCODE",
+    "HF_TOKEN",
+    "HUGGING_FACE_HUB_TOKEN",
+    "AURADREAM_SSL_CERTFILE",
+    "AURADREAM_SSL_KEYFILE",
+})
+
+
 def _server_env(server: Path, api_key: str) -> dict[str, str]:
     """The server's environment: this process's, less every `LLAMA_*` - a
     user's settings for their own servers (`LLAMA_ARG_TOOLS` would switch on
-    its shell and file tools) - plus this start's key as `LLAMA_API_KEY`, which
-    b11206 reads in place of `--api-key`."""
-    env = {key: value for key, value in os.environ.items() if not key.startswith("LLAMA_")}
+    its shell and file tools) - and sensitive server credentials, plus this
+    start's key as `LLAMA_API_KEY`, which b11206 reads in place of `--api-key`."""
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("LLAMA_") and key.upper() not in _SENSITIVE_ENV_KEYS
+    }
     env["LLAMA_API_KEY"] = api_key
     if sys.platform.startswith("linux"):
         env["LD_LIBRARY_PATH"] = os.pathsep.join(
@@ -400,11 +413,15 @@ class _ServerProcess(subprocess.Popen):
             return bool(self._hold())
         if sys.platform == "win32":
             return False
+        if getattr(self, "_linux_session_clear", False):
+            return False
         if sys.platform.startswith("linux"):
             pids = critic_linux.session_pids(self.pid)
             if not pids - {self._linux_guard} and self._linux_release is not None:
                 # Let the guard check for a last descendant before it exits.
                 self._linux_release.close()
+            if not pids:
+                self._linux_session_clear = True
             return bool(pids)
         try:
             os.killpg(self.pid, 0)
@@ -449,9 +466,14 @@ def _spawn(command: list[str], log_file: Any, api_key: str) -> _ServerProcess:
     )
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 # A proxy from the environment must never see loopback traffic - it would be
 # handed the prompt and the key, or answer for a server it cannot reach.
-_LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
 def _request(

@@ -454,6 +454,10 @@ def _hub_source_state(source: dict, names: list[str] | None, cache_dir: str) -> 
     def find(name):
         nonlocal unexpected_revision
         cached = try_to_load_from_cache(source["repo_id"], name, revision=source["revision"], cache_dir=cache_dir)
+        if not isinstance(cached, str) and source["revision"] == "main":
+            repo_dir = Path(cache_dir) / ("models--" + source["repo_id"].replace("/", "--"))
+            if not (repo_dir / "refs" / "main").exists():
+                cached = try_to_load_from_cache(source["repo_id"], name, revision=source["commit"], cache_dir=cache_dir)
         if not isinstance(cached, str):
             return None
         path = Path(cached)

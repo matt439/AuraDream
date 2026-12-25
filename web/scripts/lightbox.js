@@ -587,17 +587,13 @@ function syncLightboxPick(rec = lbList[lbIndex]) {
 function lightboxQuickCopy(rec) {
   const row = document.createElement('div');
   row.className = 'lb-quick-copy';
-  const copyText = async (value, label) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      showError(`${label} copied.`, true, { slot: els.lbError, mirror: false });
-    } catch {
-      showError(`Could not copy ${label.toLowerCase()}.`, false, { slot: els.lbError, mirror: false });
-    }
-  };
-  const promptCopy = factButton('Copy prompt', 'Copy the prompt as text', () => { void copyText(rec.prompt, 'Prompt'); });
+  const promptItem = copyItem('Copy prompt', 'Copy the prompt as text', () => navigator.clipboard.writeText(rec.prompt), els.lbStage, 'Prompt copied.', rec);
+  const seedItem = copyItem('Copy seed', `Copy seed ${rec.seed}`, () => navigator.clipboard.writeText(String(rec.seed)), els.lbStage, `Seed ${rec.seed} copied.`, rec);
+  const promptCopy = factButton(promptItem.label, promptItem.title, () => { void promptItem.run(); });
+  promptCopy.setAttribute('aria-disabled', String(promptItem.held));
   promptCopy.replaceChildren(lbSvgIcon('ico-copy'), 'Copy prompt');
-  const seedCopy = factButton('Copy seed', `Copy seed ${rec.seed}`, () => { void copyText(String(rec.seed), `Seed ${rec.seed}`); });
+  const seedCopy = factButton(seedItem.label, seedItem.title, () => { void seedItem.run(); });
+  seedCopy.setAttribute('aria-disabled', String(seedItem.held));
   seedCopy.replaceChildren(lbSvgIcon('ico-copy'), 'Copy seed');
   row.append(promptCopy, seedCopy);
   return row;
@@ -911,6 +907,13 @@ function dismissLightbox() {
     requestAnimationFrame(() => dock.focus({ preventScroll: true }));
     return;
   }
+  if (origin === 'import') {
+    const back = isPhone() ? $('btn-gallery-more') : $('btn-gallery-import');
+    if (back?.isConnected && isShown(back)) {
+      requestAnimationFrame(() => back.focus({ preventScroll: true }));
+      return;
+    }
+  }
   const strips = { viewer: `#viewer img[data-id="${last.id}"]`, recent: `#recent img[data-id="${last.id}"]`,
     gallery: `#gallery .card[data-id="${last.id}"] img`, sheet: `#sheet-grid .sheet-cell[data-id="${last.id}"] img` };
   const order = origin === 'recent' ? ['recent', 'viewer', 'gallery', 'sheet']
@@ -980,7 +983,7 @@ function returnToLightbox(place) {
     // frozen, less anything deleted meanwhile.
     if (place.compare.kind === 'source') lbSources.set(comparisonSourceId(rec), place.compare.source);
     lbCompare.kind = place.compare.kind;
-    lbCompare.ladder = place.compare.ladder.filter((r) => !deletedIds.has(r.id));
+    lbCompare.ladder = place.compare.ladder.filter((r) => !isGone(r.id));
     lbCompare.source = place.compare.source;
     lbCompare.split = place.compare.split;
     setCompare(rec.id, place.compare.mode);

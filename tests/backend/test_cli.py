@@ -574,54 +574,39 @@ def test_a_server_holding_the_gpu_is_refused_with_its_own_code(cli, store, monke
 def test_the_probe_tells_no_server_from_a_busy_one(monkeypatch):
     import urllib.error
 
-    import urllib.request
+    from backend import server_probe
 
-    def refused(url, timeout):
+    def refused(url, passcode=None, timeout=None):
         raise urllib.error.URLError(ConnectionRefusedError(111, "refused"))
 
-    monkeypatch.setattr(urllib.request, "urlopen", refused)
+    monkeypatch.setattr(server_probe, "status_json", refused)
     assert generate._server_holds_gpu("127.0.0.1", 7860) is None
 
-    def slow(url, timeout):
+    def slow(url, passcode=None, timeout=None):
         raise TimeoutError("timed out")
 
-    monkeypatch.setattr(urllib.request, "urlopen", slow)
+    monkeypatch.setattr(server_probe, "status_json", slow)
     assert "did not answer" in generate._server_holds_gpu("127.0.0.1", 7860)
 
-    class Reply:
-        def __init__(self, body):
-            self.body = body
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            return False
-
-        def read(self):
-            return self.body
-
-    import json
-
     monkeypatch.setattr(
-        urllib.request, "urlopen",
-        lambda url, timeout: Reply(json.dumps({"state": "unloaded", "model_id": "m"}).encode()),
+        server_probe, "status_json",
+        lambda url, passcode=None, timeout=None: {"state": "unloaded", "model_id": "m"},
     )
     assert generate._server_holds_gpu("0.0.0.0", 7860) is None
     monkeypatch.setattr(
-        urllib.request, "urlopen",
-        lambda url, timeout: Reply(json.dumps({"state": "loading", "model_id": "m"}).encode()),
+        server_probe, "status_json",
+        lambda url, passcode=None, timeout=None: {"state": "loading", "model_id": "m"},
     )
     assert generate._server_holds_gpu("127.0.0.1", 7860) == "m (loading)"
 
 
 def test_the_probe_allows_the_windows_closed_port_refusal_to_arrive(monkeypatch):
     import urllib.error
-    import urllib.request
+    from backend import server_probe
 
     observed = []
 
-    def refused(url, timeout):
+    def refused(url, passcode=None, timeout=None):
         observed.append(timeout)
         # The native Windows probe took about 2.03 s to receive WSAECONNREFUSED.
         # Model the result without sleeping or racing CI's clock.
@@ -629,7 +614,7 @@ def test_the_probe_allows_the_windows_closed_port_refusal_to_arrive(monkeypatch)
             raise urllib.error.URLError(TimeoutError("timed out"))
         raise urllib.error.URLError(ConnectionRefusedError(10061, "refused"))
 
-    monkeypatch.setattr(urllib.request, "urlopen", refused)
+    monkeypatch.setattr(server_probe, "status_json", refused)
     assert generate._server_holds_gpu("127.0.0.1", 7992) is None
     assert observed == [5.0]
 
@@ -638,14 +623,13 @@ def test_the_probe_allows_the_windows_closed_port_refusal_to_arrive(monkeypatch)
     ("unloaded", None), ("ready", "m (ready)"), ("loading", "m (loading)"),
 ])
 def test_the_longer_probe_keeps_loaded_and_unloaded_server_verdicts(monkeypatch, state, expected):
-    import json
-    import urllib.request
+    from backend import server_probe
 
-    def answer(url, timeout):
+    def answer(url, passcode=None, timeout=None):
         assert timeout == 5.0
-        return io.BytesIO(json.dumps({"state": state, "model_id": "m"}).encode())
+        return {"state": state, "model_id": "m"}
 
-    monkeypatch.setattr(urllib.request, "urlopen", answer)
+    monkeypatch.setattr(server_probe, "status_json", answer)
     assert generate._server_holds_gpu("127.0.0.1", 7992) == expected
 
 
@@ -653,37 +637,47 @@ def test_the_longer_probe_keeps_loaded_and_unloaded_server_verdicts(monkeypatch,
     TimeoutError("timed out"), OSError("unavailable"), ValueError("invalid status JSON"),
 ])
 def test_the_longer_probe_still_refuses_timeout_and_unknown_status(monkeypatch, error):
-    import urllib.request
+    from backend import server_probe
 
-    def refused(url, timeout):
+    def refused(url, passcode=None, timeout=None):
         assert timeout == 5.0
         raise error
 
-    monkeypatch.setattr(urllib.request, "urlopen", refused)
+    monkeypatch.setattr(server_probe, "status_json", refused)
     assert "did not answer" in generate._server_holds_gpu("127.0.0.1", 7992)
+
+
+def test_the_probe_handles_non_dict_status_and_invalid_passcode(monkeypatch):
+    from backend import server_probe
+
+    monkeypatch.setattr(
+        server_probe, "status_json",
+        lambda url, passcode=None, timeout=None: ["unexpected"],
+    )
+    assert "did not answer" in generate._server_holds_gpu("127.0.0.1", 7992)
+
+    def bad_passcode(url, passcode=None, timeout=None):
+        raise ValueError(f"{server_probe.PASSCODE_VARIABLE} holds a control character")
+
+    monkeypatch.setattr(server_probe, "status_json", bad_passcode)
+    with pytest.raises(ValueError, match="control character"):
+        generate._server_holds_gpu("127.0.0.1", 7992)
 
 
 @pytest.mark.parametrize("status", [401, 429])
 def test_the_longer_probe_passes_its_budget_through_passcode_refusals(monkeypatch, status):
-    import urllib.error
-    import urllib.request
     from backend import server_probe
 
     calls = []
 
-    def asks(url, timeout):
-        calls.append(timeout)
-        raise urllib.error.HTTPError(url, status, "gate refused", {}, None)
-
-    def checked(url, passcode, timeout):
+    def checked(url, passcode=None, timeout=None):
         calls.append(timeout)
         raise server_probe.PasscodeRefused(status, sent=True)
 
-    monkeypatch.setattr(urllib.request, "urlopen", asks)
     monkeypatch.setattr(server_probe, "status_json", checked)
     with pytest.raises(server_probe.PasscodeRefused) as refused:
         generate._server_holds_gpu("127.0.0.1", 7992)
-    assert refused.value.status == status and calls == [5.0, 5.0]
+    assert refused.value.status == status and calls == [5.0]
 
 
 def test_the_cli_card_probe_does_not_redirect_an_authenticated_request(monkeypatch):
@@ -695,7 +689,7 @@ def test_the_cli_card_probe_does_not_redirect_an_authenticated_request(monkeypat
     try:
         monkeypatch.setenv("AURADREAM_PASSCODE", secret)
         assert "did not answer" in generate._server_holds_gpu("127.0.0.1", server.port)
-        assert server.requests == [("GET", "/api/status", False), ("GET", "/api/status", False), ("GET", "/api/status", True)]
+        assert server.requests == [("GET", "/api/status", False), ("GET", "/api/status", True)]
         assert elsewhere.requests == []
     finally:
         server.close()

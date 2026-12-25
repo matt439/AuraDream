@@ -833,13 +833,28 @@ class _DiffusersLoadingMixin:
 
     @staticmethod
     def _register_and_place(pipe: Any, components: dict[str, Any], current: Any) -> None:
+        previous_internal = dict(getattr(pipe, "_internal_dict", {}) or {})
+        previous_attrs = {name: (hasattr(pipe, name), getattr(pipe, name, None)) for name in components}
         pipe.register_modules(**components)
         try:
             _db().loading.place_pipeline(pipe, current)
         except BaseException:
-            for name in components:
-                if hasattr(pipe, name):
-                    setattr(pipe, name, None)
+            if hasattr(pipe, "_internal_dict"):
+                internal = pipe._internal_dict
+                if type(internal) is dict:
+                    internal.clear()
+                    internal.update(previous_internal)
+                else:
+                    pipe._internal_dict = type(internal)(previous_internal)
+            for name, (existed, old_value) in previous_attrs.items():
+                if existed:
+                    setattr(pipe, name, old_value)
+                elif hasattr(pipe, name):
+                    delattr(pipe, name)
+            try:
+                _db().loading.place_pipeline(pipe, current)
+            except Exception:
+                _db().log.warning("could not restore pipeline placement after helper registration failed", exc_info=True)
             raise
 
     def expand_prompt(

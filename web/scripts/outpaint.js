@@ -42,7 +42,6 @@ let outpaintFill = '';
 // preset, or a held preset's reason.
 let outpaintSaid = null;
 let outpaintReturn = null;
-let outpaintReturnKeep = null;
 let outpaintLora = null;
 let outpaintRan = false;
 let outpaintSending = false;
@@ -317,8 +316,8 @@ async function openOutpaint(rec, from = null, restart = false) {
 // pressed in was dismissed or moved to another image, or another dialog has
 // opened since. A late answer then opens nothing over it.
 function outpaintMovedOn(rec, fromLightbox, restart) {
-  if (restart) return false;
-  if (fromLightbox && (!els.lightbox.open || lbList[lbIndex]?.id !== rec.id)) return true;
+  if (restart && (!els.outpaintDialog.open || outpaintSource !== rec)) return true;
+  if (!restart && fromLightbox && (!els.lightbox.open || lbList[lbIndex]?.id !== rec.id)) return true;
   return [...document.querySelectorAll('dialog[open]')]
     .some((dialog) => dialog !== els.lightbox && dialog !== els.outpaintDialog);
 }
@@ -392,11 +391,13 @@ function applyOutpaintValues(values) {
 function startOutpaintOver() {
   const rec = outpaintSource;
   if (!rec || outpaintSending) return;
+  const savedReturn = outpaintReturn;
+  const expectedEpoch = outpaintOpenEpoch;
   outpaintKept.delete(rec.id);
-  outpaintReturnKeep = outpaintReturn;
-  void openOutpaint(rec, outpaintFrom, true).then(() => {
-    outpaintReturn = outpaintReturnKeep;
-    outpaintReturnKeep = null;
+  void openOutpaint(rec, outpaintFrom, true).then((opened) => {
+    if (opened && els.outpaintDialog.open && outpaintSource === rec && outpaintOpenEpoch === expectedEpoch + 1) {
+      outpaintReturn = savedReturn;
+    }
   });
 }
 
@@ -994,6 +995,7 @@ function outpaintCancelEvent(event) {
 // lightbox, gives the lightbox back where it was; where it ran, focus goes
 // to the source's card.
 function outpaintClosed() {
+  if (els.outpaintDialog.open) return;
   const src = outpaintSource;
   const ran = outpaintRan || outpaintSending;
   if (src && !ran) {
